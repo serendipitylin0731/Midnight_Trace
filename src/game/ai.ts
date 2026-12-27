@@ -1,3 +1,4 @@
+import { intersection, clearEvidenceCache } from './evidence'
 import { needsStamp, willEscape } from './operations'
 import { decide } from './engine'
 import { cards } from './cards'
@@ -13,8 +14,6 @@ import {
   canUseCard,
   isInterchange,
   legalMoves,
-  probeBand,
-  probeDirection,
   sameLine,
   useCard,
   visibleChances,
@@ -141,41 +140,16 @@ function network(state: GameState, side: Side): Network {
   return lookup
 }
 
-// Build a reverse lookup for each sensor location. It contains only public
-// station geometry. The agent never queries the hidden runner's coordinate.
-const probeTables = new WeakMap<BoardMap, Map<string, Map<string, Set<string>>>>()
-function possibleStations(map: BoardMap, clue: GameState['clues'][number]) {
-  let centers = probeTables.get(map)
-  if (!centers) probeTables.set(map, (centers = new Map()))
-  let groups = centers.get(clue.from)
-  if (!groups) {
-    centers.set(clue.from, (groups = new Map()))
-    for (const station of Object.keys(map.stations)) {
-      if (station === clue.from) continue
-      const direction = probeDirection(map, clue.from, station)
-      for (const key of [direction, direction + probeBand(map, clue.from, station)]) {
-        let options = groups.get(key)
-        if (!options) groups.set(key, (options = new Set()))
-        options.add(station)
-      }
-    }
-  }
-  return groups.get(clue.direction + (clue.band ?? ''))
-}
-
 function inferContact(state: GameState, id: string): Contact | undefined {
   const clues = state.clues.filter((c) => c.runnerId === id)
   const exact = clues.find((c) => c.station)
   if (exact?.station) return { station: exact.station, line: null, age: 0 }
   if (!clues.length) return
-  const groups = clues
-    .map((c) => possibleStations(state.map, c))
-    .sort((a, b) => (a?.size ?? 0) - (b?.size ?? 0))
-  const candidates = [...(groups[0] ?? [])].filter(
-    (station) =>
-      (state.map.mode === 'relay' || state.map.mode === 'night' || !state.exits.includes(station)) &&
-      groups.every((g) => g?.has(station)) &&
-      !state.players.some((p) => p.side === 'hunter' && p.station === station),
+  const candidates = intersection(
+    state.map,
+    clues,
+    state.players.filter((p) => p.side === 'hunter' || p.revealed).map((p) => p.station),
+    state.exits,
   )
   if (!candidates.length) return
   const last = state.sightings[id]
@@ -686,7 +660,10 @@ export function takeTurn(state: GameState, agent: Agent, override?: (s: GameStat
   }
   if (!idle && !early && agent.chooseSkill(s)) s = castSkill(s)
   const card = idle ? null : agent.chooseCard(s)
-  if (card) s = useCard(s, card)
+  if (card) {
+    s = useCard(s, card)
+    if (cards[card].effect.charge && !s.cast && agent.chooseSkill(s)) s = castSkill(s)
+  }
   const step = idle ? legalMoves(s)[0] : override ? override(s) : agent.chooseMove(s)
   let next = move(s, step)
   if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
@@ -698,6 +675,6 @@ export function takeTurn(state: GameState, agent: Agent, override?: (s: GameStat
 // boards. This never erases an agent's observations or changes the match.
 export function clearRouteCache(map: BoardMap) {
   networks.delete(map)
-  probeTables.delete(map)
+  clearEvidenceCache(map)
   interchanges.delete(map)
 }

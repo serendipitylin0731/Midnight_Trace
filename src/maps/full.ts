@@ -1,3 +1,4 @@
+import { localCast } from './casts'
 import data from './networks.json'
 import { termini } from '../game/setup'
 import type { BoardMap, Settings } from '../game/types'
@@ -179,7 +180,7 @@ export const fullMaps: BoardMap[] = cities.map(
       title,
       description,
       ...(data[id as keyof typeof data] as unknown as Pick<BoardMap, 'stations' | 'lines'>),
-      settings: { ...base, ...knobs },
+      settings: { ...base, ...knobs, ...localCast(key) },
       mode: 'full',
       runnerStarts: center.split(' '),
       hunterStarts: [],

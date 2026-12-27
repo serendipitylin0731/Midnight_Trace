@@ -1,3 +1,4 @@
+import { Departures, noteForMove } from './Departures'
 import { needsStamp } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
@@ -18,7 +19,6 @@ import {
   Play,
   Plus,
   Zap,
-  Footprints,
   ShieldCheck,
   EyeOff,
   Eye,
@@ -137,6 +137,11 @@ export function Panel({
                   </div>
                 ))
               )}
+              {s.probed && (
+                <button className="open-intel" onClick={() => show('intel')}>
+                  查看共享线索与候选站 <ChevronRight size={15} />
+                </button>
+              )}
             </div>
           ) : (
             <button className="mission" onClick={() => show('destinations')}>
@@ -169,12 +174,21 @@ export function Panel({
                 </div>
                 {chosen ? (
                   <>
+                    {!!noteForMove(s, p, chosen).length && (
+                      <div className="move-tags">
+                        {noteForMove(s, p, chosen).map((tag) => (
+                          <span key={tag}>{tag}</span>
+                        ))}
+                      </div>
+                    )}
                     <button className="primary go" onClick={() => confirm(chosen)}>
-                      {chosen.path.length
-                        ? '前往 ' + chosen.to
-                        : chosen.line === p.line
-                          ? '原地待命'
-                          : '换乘 ' + lineName(chosen.line!, s.map)}
+                      {!escape && !s.probed
+                        ? '先探测，再确认路线'
+                        : chosen.path.length
+                          ? '前往 ' + chosen.to
+                          : chosen.line === p.line
+                            ? '原地待命'
+                            : '换乘 ' + lineName(chosen.line!, s.map)}
                       <ArrowRight size={18} />
                     </button>
                     {chosen.legs.length > 1 && (
@@ -289,7 +303,7 @@ export function Panel({
           </div>
           <LogList entries={entries.slice(-9)} state={s} />
         </section>
-        <button className="vision-bar" onClick={() => show('guide')}>
+        <button className="vision-bar" onClick={() => show(escape ? 'guide' : 'intel')}>
           <ArrowLeftRight size={15} />
           轮流探测
           <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
@@ -314,29 +328,16 @@ export function Panel({
         </Dialog>
       )}
       {all && (
-        <Dialog title="可选路线" close={() => setAll(false)}>
-          <div className="scroll-inner routes">
-            {moves.map((m, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  select(m)
-                  setAll(false)
-                }}
-              >
-                <Footprints size={16} />
-                <b>{m.path.length ? m.to : i ? '仅换线' : '原地待命'}</b>
-                <span>
-                  {m.legs.length > 1
-                    ? m.legs.map((l) => l.line).join(' → ')
-                    : m.line && lineName(m.line, s.map)}{' '}
-                  {m.transfer > 0 && ' · 含换乘 ' + m.transfer + ' 点'}
-                </span>{' '}
-                {m.cost} 点
-              </button>
-            ))}
-          </div>
-        </Dialog>
+        <Departures
+          s={s}
+          p={p}
+          moves={moves}
+          choose={(m) => {
+            select(m)
+            setAll(false)
+          }}
+          close={() => setAll(false)}
+        />
       )}
     </aside>
   )

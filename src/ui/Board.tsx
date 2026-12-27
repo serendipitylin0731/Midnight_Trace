@@ -1,3 +1,5 @@
+import { needsStamp, willEscape } from '../game/operations'
+import { evidence as collectEvidence } from '../game/evidence'
 import { DispatchButton } from './Dispatch'
 import { TicketCheck } from 'lucide-react'
 import { sites } from '../game/stories'
@@ -19,7 +21,7 @@ import {
   UserRound,
   ScanLine,
 } from 'lucide-react'
-import { probeDirection, probeBand, visibleClues, visiblePlayers, visibleChances } from '../game/engine'
+import { visibleClues, visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
@@ -114,6 +116,7 @@ interface BoardProps {
   confirm: (m: Move) => void
   openRules: () => void
   dispatch: () => void
+  intel: () => void
 }
 export function Board({
   goal,
@@ -128,6 +131,7 @@ export function Board({
   confirm,
   openRules,
   dispatch,
+  intel,
 }: BoardProps) {
   const map = s.map,
     active = s.players[s.turn]
@@ -188,6 +192,11 @@ export function Board({
     () => (tracked ? plan(map, focus.station, focus.line, tracked, s.settings.transfer) : null),
     [map, tracked, focus.station, focus.line, s.settings.transfer],
   )
+  const nextLeg = advice
+    ? moves
+        .filter((m) => m.path.length > 0 && m.path.every((n, i) => n === advice.stops[i + 1]))
+        .sort((a, b) => b.path.length - a.path.length || a.cost - b.cost)[0]
+    : null
   const target = units.find((u) => u.station === hit)
   const place = pos[hit] && viewPos(pos[hit])
   const options = moves.filter((m) => m.to === hit)
@@ -325,7 +334,9 @@ export function Board({
   function pick(name: string) {
     setHover('')
     setInspect(name)
-    const opt = moves.find((m) => m.to === name)
+    const opt =
+      (needsStamp(s, focus) ? moves.find((m) => m.to === name && willEscape(s, focus, m)) : undefined) ??
+      moves.find((m) => m.to === name)
     select(opt ?? null)
   }
   function up(e: PEvent<SVGSVGElement>) {
@@ -345,32 +356,12 @@ export function Board({
     return !compact && !moves.length && top > 21 && y < h && x > 25 && x < w - 25
   }
   const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
-  const clueIDs = [...new Set(visibleClues(s, side).map((c) => c.runnerId))]
+  const intelligence = useMemo(() => collectEvidence(s, side), [s, side])
+  const clueIDs = intelligence.map((r) => r.id)
   const currentTarget = clueIDs.includes(clueFilter) ? clueFilter : ''
-  const suspects = useMemo(() => {
-    const clues = visibleClues(s, side)
-    const out = new Set<string>()
-    if (!clues.length) return out
-    for (const id of new Set(clues.map((c) => c.runnerId))) {
-      if (currentTarget && id !== currentTarget) continue
-      const evidence = clues.filter((c) => c.runnerId === id)
-      if (units.some((u) => u.id === id)) continue
-      for (const n of Object.keys(map.stations)) {
-        if (
-          !units.some((p) => p.station === n) &&
-          (map.mode === 'relay' || map.mode === 'night' || !s.exits.includes(n)) &&
-          evidence.every(
-            (c) =>
-              n !== c.from &&
-              probeDirection(map, c.from, n) === c.direction &&
-              (!c.band || c.band === probeBand(map, c.from, n)),
-          )
-        )
-          out.add(n)
-      }
-    }
-    return out
-  }, [map, s, units, side, currentTarget])
+  const suspects = new Set(
+    intelligence.flatMap((r) => (r.exact || (currentTarget && r.id !== currentTarget) ? [] : r.candidates)),
+  )
   const canMove = moves.length > 0
   const history = s.players.filter(
     (p) =>
@@ -908,14 +899,19 @@ export function Board({
               key={i}
               onClick={() => (chosen === m ? confirm(m) : select(m))}
             >
-              {m.path.length
-                ? m.legs.length > 1
-                  ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
-                  : '前往 · ' + lineName(m.line!, map)
-                : m.line === focus.line
-                  ? '原地待命'
-                  : '仅换乘 ' + lineName(m.line!, map)}{' '}
+              {!s.probed && side === 'hunter' && chosen === m
+                ? '探测后确认'
+                : m.path.length
+                  ? m.legs.length > 1
+                    ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
+                    : '前往 · ' + lineName(m.line!, map)
+                  : m.line === focus.line
+                    ? '原地待命'
+                    : '仅换乘 ' + lineName(m.line!, map)}{' '}
               <span>
+                {needsStamp(s, focus) && m.path.some((n) => s.ops.checkpoints.includes(n)) && (
+                  <TicketCheck size={14} />
+                )}
                 {m.cost} 点 <ArrowRight size={13} />
               </span>
             </button>
@@ -931,8 +927,22 @@ export function Board({
             </button>
           </div>
           <small>
-            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（忽略道具、技能和封堵）
+            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（按基础票价，未计阻挡）
           </small>
+          {nextLeg && (
+            <button
+              className="trip-go"
+              onClick={() => {
+                select(nextLeg)
+                setInspect(nextLeg.to)
+              }}
+            >
+              沿路线到 {nextLeg.to}
+              <span>
+                {nextLeg.cost} 点 <ArrowRight size={12} />
+              </span>
+            </button>
+          )}
           {advice.legs.map((leg, i) => (
             <button key={i} onClick={() => jump(leg.to)}>
               <i className="lineNo" style={{ background: map.lines.find((l) => l.id === leg.line)!.color }}>
@@ -1182,10 +1192,10 @@ export function Board({
       </button>
       {clueIDs.length > 0 && (
         <div className="history hud candidates">
-          <span>
+          <button aria-label="查看共享探测" onClick={intel} className="intel-open">
             <ScanLine size={14} />
-            {suspects.size ? '候选 ' + suspects.size + ' 站' : '已锁定'}
-          </span>
+            {suspects.size ? '候选 ' + suspects.size + ' 站' : '已锁定'} <ArrowRight size={12} />
+          </button>
           {clueIDs.length > 1 &&
             ['', ...clueIDs].map((id) => (
               <button key={id} className={currentTarget === id ? 'on' : ''} onClick={() => setClueFilter(id)}>

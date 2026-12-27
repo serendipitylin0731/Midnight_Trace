@@ -1,3 +1,4 @@
+import { Intel } from './ui/Departures'
 import { Dispatch } from './ui/Dispatch'
 import { modes } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
@@ -97,8 +98,20 @@ function App() {
     setRolling(true)
     sound('roll', enabled)
   }
+  function scan() {
+    if (!human || pass || !canProbe(s)) return
+    setSession({ ...session, s: probe(s) })
+    select(null)
+    sound('card', enabled)
+  }
   function confirm(m: Move) {
-    if (human && !pass) transition(move(s, m))
+    if (!human || pass) return
+    if (canProbe(s)) {
+      scan()
+      tell('已完成探测，请根据线索确认路线')
+      return
+    }
+    transition(move(s, m))
   }
   useEffect(() => {
     save('current', { ...session, s: { ...session.s, map: undefined } })
@@ -253,6 +266,7 @@ function App() {
           confirm={confirm}
           openRules={() => show('guide')}
           dispatch={() => show('dispatch')}
+          intel={() => show('intel')}
         />
         <Panel
           key={session.seed + viewer + s.turn}
@@ -275,13 +289,7 @@ function App() {
               sound('card', enabled)
             }
           }}
-          scan={() => {
-            if (human && canProbe(s)) {
-              setSession({ ...session, s: probe(s) })
-              select(null)
-              sound('card', enabled)
-            }
-          }}
+          scan={scan}
           watch={watch}
           paused={paused}
           toggle={() => setPaused(!paused)}
@@ -291,6 +299,18 @@ function App() {
         <div className="toast" role="status">
           {notice}
         </div>
+      )}
+      {modal === 'intel' && player.side === 'hunter' && (
+        <Intel
+          s={s}
+          p={player}
+          close={close}
+          choose={(n) => {
+            setGoal(n)
+            select(null)
+            close()
+          }}
+        />
       )}
       {modal === 'dispatch' && (
         <Dispatch
