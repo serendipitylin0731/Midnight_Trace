@@ -14,6 +14,7 @@ const { values } = parseArgs({
     games: { type: 'string', default: '4000' },
     special: { type: 'string', default: '2000' },
     guard: { type: 'string', default: '1000' },
+    'all-guards': { type: 'boolean' },
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
     seed: { type: 'string', default: '3560128' },
     report: { type: 'string' },
@@ -37,7 +38,8 @@ if (
   throw Error('需要正整数局数、1 到 12 个进程，以及 32 位无符号种子')
 const tasks = boards.flatMap(({ board, mode }, i) => {
   const base = mode === 'full'
-  const scenarios = base ? ['preset', 'draft', 'guard', 'central'] : ['preset', 'draft']
+  const scenarios =
+    base || values['all-guards'] ? ['preset', 'draft', 'guard', 'central'] : ['preset', 'draft']
   return scenarios.map((set, k) => {
     const n = k < 2 ? (base ? games : special) : guard
     // Independent series for each table cell. Keep seed mapping stable

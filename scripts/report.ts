@@ -52,7 +52,7 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
     )
   }
   function series(name: string) {
-    return rows.filter((r) => r.strategy === name)
+    return rows.filter((r) => r.strategy === name && r.scenario === 'full')
   }
   function get(city: string, scenario = 'full', draft = true, strategy = 'base') {
     return rows.find(
@@ -192,6 +192,17 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
       ['全网合计', total(draft), total(series('guard')), total(series('central'))],
     ],
   )
+  const allGuards = rows.some((r) => r.scenario !== 'full' && r.strategy === 'guard')
+  if (allGuards) {
+    line('特殊赛制也进行了同样的检验。各格依次为就近把守和优先堵近路时，随机阵容的逃方胜率。')
+    table(
+      ['城市', ...extra.map((k) => modes[k].name)],
+      full((_, m) => [
+        m,
+        ...extra.map((k) => cell(get(m, k, true, 'guard')) + ' / ' + cell(get(m, k, true, 'central'))),
+      ]),
+    )
+  }
   line(
     '## 角色表现',
     '以下只汇总全网随机阵容。随队胜率以角色所在阵营为准。个人数据是逃方撤离率或追方每局抓获人数。不同地图、座次、队友和角色风格会影响结果，关联强弱不等同于单一技能的因果效果。',
@@ -250,6 +261,7 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
       special +
       ' --guard ' +
       guard +
+      (allGuards ? ' --all-guards' : '') +
       ' --seed ' +
       seed +
       ' --report docs/balance.md',
