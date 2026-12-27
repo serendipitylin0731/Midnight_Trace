@@ -1,3 +1,5 @@
+import { Formation } from './Formation'
+import { Link2 } from 'lucide-react'
 import { Loadout } from './Loadout'
 import { pairing } from '../game/links'
 import { abilities, equipped } from '../game/abilities'
@@ -88,6 +90,7 @@ export function Setup({
     list = seats(settings)
   const [humans, setHumans] = useState(session.humans)
   const [picking, setPicking] = useState('')
+  const [arranging, arrange] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
   const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)
   function adjust(next: Settings) {
@@ -111,6 +114,18 @@ export function Setup({
     go(fresh(map, settings, valid, seed === '' ? undefined : Number(seed)))
   }
   const seat = list.find((p) => p.id === picking)
+  if (arranging)
+    return (
+      <Formation
+        settings={settings}
+        initial={valid[0]?.startsWith('hunter') ? 'hunter' : 'runner'}
+        close={() => arrange(false)}
+        apply={(next) => {
+          change(next)
+          arrange(false)
+        }}
+      />
+    )
   if (seat) return <Loadout seat={seat} settings={settings} close={() => setPicking('')} change={change} />
   return (
     <Dialog title="新对局" close={close} wide>
@@ -226,7 +241,11 @@ export function Setup({
               </div>
             </div>
             <div className="row draft-help">
-              <small>点头像换角色和主动技能。同队相邻席位联动，首尾相接。</small>
+              <small>点头像换角色和技能。同队相邻席位联动。</small>
+              <button className="link-btn to-formation" onClick={() => arrange(true)}>
+                <Link2 size={15} />
+                联动编排
+              </button>
               <button
                 className="link-btn"
                 onClick={() => change(draftLineup(settings, Math.floor(Math.random() * 4294967296)))}
