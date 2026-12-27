@@ -22,9 +22,10 @@ import { roles, organizations, teams } from '../game/roles'
 import type { GameState, CardId } from '../game/types'
 import { Dialog, Face, ItemArt, teamName, teamColor, ExitIcon } from './shared'
 import { Stock } from './Loadout'
+import { Drills } from './Drills'
 import './guide.css'
 
-function Intro({ s }: { s: GameState }) {
+function Intro({ s, practice }: { s: GameState; practice: () => void }) {
   const v = s.settings
   const mode = modes[s.map.mode ?? 'full']
   return (
@@ -57,11 +58,16 @@ function Intro({ s }: { s: GameState }) {
         </article>
         <article className="hunter">
           <h4>追踪者 · 在外围集结</h4>
-          <p>掷骰后每人可免费探测一次。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。</p>
+          <p>每人掷骰后免费探测一次。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。</p>
         </article>
       </div>
       <p>全体逃方离场或末轮结束后结算。平分人数时为平局。全员撤离、全员抓获、超时封锁都有不同评价。</p>
-      <h3>一轮怎么走</h3>
+      <div className="guide-learn">
+        <h3>一轮怎么走</h3>
+        <button onClick={practice}>
+          上手练习 <ArrowRight size={14} />
+        </button>
+      </div>
       <div className="book-steps">
         <span>
           <Dices size={17} />
@@ -109,7 +115,7 @@ function Atlas({ s }: { s: GameState }) {
     <>
       <h3>只有追方需要探测</h3>
       <p>
-        每位追踪者掷骰后可主动探测一次。{v.radius}{' '}
+        每位追踪者掷骰后主动探测一次，再确认行程。{v.radius}{' '}
         站内精确锁定站名，远处显示八方位和最短站数区间（1–4、5–8、9–12、13 站以上）。信号增益最多精确到 7
         站，隐身只留方向。
       </p>
@@ -392,7 +398,7 @@ export function Guide({ state: s, close }: { state: GameState; close: () => void
   return (
     <Dialog title="玩法指南" close={close} wide>
       <div className="tabs guide-tabs">
-        {['入门', '地图', ...sorted].map((name, i) => (
+        {['入门', '地图', ...sorted, '练习'].map((name, i) => (
           <button
             key={name}
             className={i === tab ? 'on' : ''}
@@ -403,11 +409,13 @@ export function Guide({ state: s, close }: { state: GameState; close: () => void
           </button>
         ))}
       </div>
-      {tab >= 2 ? (
+      {tab === 6 ? (
+        <Drills finish={() => setTab(0)} />
+      ) : tab >= 2 ? (
         <Library tab={tab} key={tab} />
       ) : (
         <div className="scroll-inner guide" key={tab}>
-          {tab === 0 ? <Intro s={s} /> : <Atlas s={s} />}
+          {tab === 0 ? <Intro s={s} practice={() => setTab(6)} /> : <Atlas s={s} />}
         </div>
       )}
     </Dialog>

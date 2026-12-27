@@ -1,8 +1,8 @@
-import type { GameState, Outcome, Player } from './types'
+import type { Outcome, Player } from './types'
 export function onBoard(p: Player) {
   return !p.captured && !p.escaped
 }
-export function score(s: Pick<GameState, 'players'>) {
+export function score(s: { players: readonly Pick<Player, 'side' | 'escaped' | 'captured'>[] }) {
   const roster = s.players.filter((p) => p.side === 'runner')
   const total = roster.length
   const escaped = roster.filter((p) => p.escaped).length
