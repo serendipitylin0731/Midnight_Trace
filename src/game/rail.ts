@@ -100,7 +100,7 @@ export function distances(map: BoardMap, from: string) {
 export function distance(map: BoardMap, from: string, to: string) {
   return distances(map, from).get(to) ?? Infinity
 }
-const connector = (s?: Service) => s === 'walk' || s === 'shuttle'
+export const connector = (s?: Service) => s === 'walk' || s === 'shuttle'
 export const fast = (s?: Service) => s === 'airport' || s === 'intercity' || s === 'maglev'
 export function changeFare(map: BoardMap, station: string, from: string | null, to: string, modifier = 0) {
   if (!from || sameLine(from, to)) return 0
