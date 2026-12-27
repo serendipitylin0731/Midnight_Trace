@@ -1,0 +1,97 @@
+import type { GameState, Move } from '../game/types'
+
+// One small itinerary per completed action, stored with the current browser
+// session only. Simulator workers and AI observations never import this module.
+export interface Footage {
+  origins: string[]
+  steps: TravelStep[]
+}
+export interface TravelStep {
+  turn: number
+  round: number
+  stops: string[]
+  lines: string[]
+  out?: number
+  escaped?: boolean
+  gates?: string[]
+}
+export function recordTrip(
+  history: Footage | undefined,
+  s: GameState,
+  next: GameState,
+  move?: Move,
+): Footage | undefined {
+  if (!history || next === s) return history
+  const i = s.turn,
+    p = s.players[i],
+    arrived = next.players[i]
+  let steps = history.steps
+  let step: TravelStep
+  if (move) {
+    const visit = arrived.stats.stops - p.stats.stops
+    const lines: string[] = []
+    let distance = 0
+    for (const leg of move.legs) {
+      if (distance >= visit && leg.steps) break
+      lines.push(leg.line)
+      distance += leg.steps
+    }
+    const out = next.players.findIndex((q, k) => q.captured && !s.players[k].captured)
+    step = { turn: i, round: s.round, stops: [p.station, ...move.path.slice(0, visit)], lines }
+    if (out >= 0) step.out = out
+  } else {
+    // An encounter choice completes the previous movement; it isn't a turn.
+    const previous = steps.at(-1)
+    if (s.phase !== 'choice' || previous?.turn !== i || previous.round !== s.round) return history
+    step = { ...previous }
+    steps = steps.slice(0, -1)
+  }
+  if (arrived.escaped) step.escaped = true
+  if (next.exits.length !== s.exits.length || next.exits.some((n, k) => s.exits[k] !== n))
+    step.gates = next.exits
+  return { origins: history.origins, steps: [...steps, step] }
+}
+export function frameAt(history: Footage, initial: string[], through: number) {
+  const positions: (string | null)[] = history.origins.slice()
+  let gates = initial
+  for (let i = 0; i <= through && i < history.steps.length; i++) {
+    const step = history.steps[i]
+    positions[step.turn] = step.escaped ? null : step.stops.at(-1)!
+    if (step.out !== undefined) positions[step.out] = null
+    if (step.gates) gates = step.gates
+  }
+  return { positions, gates }
+}
+export function usableFootage(history: Footage | undefined, s: GameState): history is Footage {
+  const count = s.players.length
+  const person = (i: number) => Number.isInteger(i) && i >= 0 && i < count
+  const locations = (a: string[]) =>
+    Array.isArray(a) && a.every((n) => typeof n === 'string' && Object.hasOwn(s.map.stations, n))
+  if (
+    !history ||
+    !locations(history.origins) ||
+    history.origins.length !== count ||
+    !Array.isArray(history.steps) ||
+    history.steps.length > count * s.settings.rounds
+  )
+    return false
+  const positions = history.origins.slice()
+  return history.steps.every((t) => {
+    if (
+      !t ||
+      !person(t.turn) ||
+      !Number.isInteger(t.round) ||
+      t.round < 1 ||
+      t.round > s.round ||
+      (t.out !== undefined && !person(t.out)) ||
+      !locations(t.stops) ||
+      t.stops[0] !== positions[t.turn] ||
+      !Array.isArray(t.lines) ||
+      t.lines.some((id) => !s.map.lines.some((l) => l.id === id)) ||
+      (t.gates !== undefined && !locations(t.gates))
+    )
+      return false
+    positions[t.turn] = t.stops.at(-1)!
+    return true
+  })
+}

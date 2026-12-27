@@ -1,3 +1,4 @@
+import { recordTrip } from './ui/review'
 import { Announcement, DieThrow } from './ui/Feedback'
 import { highlight, type Alert } from './ui/alerts'
 import { useDialogOpen } from './ui/dialogs'
@@ -104,7 +105,13 @@ function App() {
     if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
     if (handover) tell(null)
     else if (event) tell(event)
-    setSession({ ...session, s: next, viewer: id, pass: handover })
+    setSession({
+      ...session,
+      s: next,
+      viewer: id,
+      pass: handover,
+      history: recordTrip(session.history, s, next, step),
+    })
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
     if (next.winner) {

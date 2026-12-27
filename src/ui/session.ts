@@ -1,3 +1,4 @@
+import { usableFootage, type Footage } from './review'
 import { validSave, validSettings } from './saves'
 import type { BoardMap, GameState, Settings } from '../game/types'
 import { createGame, visibleLogs } from '../game/engine'
@@ -11,6 +12,7 @@ export interface Session {
   viewer: string
   pass: boolean
   seed: number
+  history?: Footage
 }
 export function fresh(
   map: BoardMap,
@@ -21,6 +23,7 @@ export function fresh(
   const s = createGame(map, settings, seed)
   return {
     board: entry(map).id,
+    history: { origins: s.players.map((p) => p.station), steps: [] },
     s,
     humans,
     viewer: humans[0] || s.players[0].id,
@@ -56,6 +59,7 @@ export function restore(): Session {
   const map = boards.find((b) => b.id === game?.board)?.board
   if (!game || !map || !validSave(game, map)) return fresh(boards[0].board, boards[0].board.settings)
   game.s.map = map
+  if (!usableFootage(game.history, game.s)) delete game.history
   game.pass = game.humans.length > 1 && game.s.phase !== 'end'
   return game
 }

@@ -1,0 +1,254 @@
+.outcome-brief {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.outcome-brief .review-btn {
+  color: #ffdc55;
+}
+.replay .replay-picks,
+.replay-leg,
+.replay-leg b,
+.replay-leg em,
+.replay-slider,
+.replay-actions,
+.replay-actions button,
+.replay-stage button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.replay-picks {
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+.replay-picks button {
+  flex-shrink: 0;
+  padding: 3px;
+  line-height: 0;
+  color: #acc1d4;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: #203144;
+}
+.replay-picks button:first-child {
+  padding: 0 14px;
+  font-size: 12px;
+  height: 32px;
+  border-radius: 7px;
+}
+.replay-picks button.chosen {
+  border-color: #ffd34b;
+  color: #ffdc5e;
+  background: #39331e;
+}
+.replay-picks .portrait {
+  height: 34px;
+  width: 34px;
+}
+.replay-stage {
+  overflow: hidden;
+  position: relative;
+  width: 100%;
+  background: radial-gradient(circle at 50% 50%, #10283e, #081321 75%);
+  border: 1px solid #2c455f;
+  border-radius: 12px;
+}
+.replay-stage .review-map {
+  display: block;
+  width: 100%;
+  height: clamp(210px, 43dvh, 415px);
+}
+.play-time,
+.replay-stage .change-frame {
+  position: absolute;
+  top: 11px;
+  display: flex;
+  gap: 7px;
+  background: #0e1a2bee;
+  border: 1px solid #2a4158;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 12px;
+}
+.play-time {
+  left: 10px;
+  color: #ffdc60;
+  font-weight: 800;
+}
+.play-time small {
+  color: #c9d8e9;
+  font-weight: 500;
+  font-size: 11px;
+}
+.replay-stage .change-frame {
+  right: 10px;
+  color: #c9ddf2;
+}
+.replay .replay-leg {
+  margin: 15px 0 8px;
+  gap: 12px;
+  min-height: 46px;
+}
+.replay-leg b {
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.replay-leg small {
+  display: block;
+  color: #99b3ca;
+  font-size: 12px;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+.replay-leg .portrait {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+.replay-leg em {
+  margin-left: auto;
+  flex-shrink: 0;
+  font-size: 13px;
+  font-style: normal;
+}
+.replay-slider {
+  padding: 6px 0;
+  gap: 14px;
+  color: #adbed2;
+  font-size: 13px;
+}
+.replay-slider input {
+  flex: 1;
+  min-width: 70px;
+  cursor: pointer;
+  accent-color: #ffdc48;
+}
+.replay-slider span {
+  font-variant-numeric: tabular-nums;
+}
+.replay-actions {
+  justify-content: center;
+  margin-top: 8px;
+  position: relative;
+}
+.replay-actions button {
+  border-radius: 7px;
+  height: 36px;
+  min-width: 36px;
+  justify-content: center;
+  font-size: 13px;
+}
+.replay-actions .link-btn {
+  position: absolute;
+  left: 0;
+}
+.replay-actions .replay-rate {
+  position: absolute;
+  right: 0;
+}
+.replay-actions button:not(.primary, .link-btn) {
+  border: 1px solid #33475d;
+  color: #dce8f8;
+  background: #17283b;
+}
+.replay-actions button.primary {
+  min-width: 70px;
+  padding: 0 14px;
+}
+.replay p {
+  color: #8098b4;
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 15px 0 0;
+}
+.active-trace {
+  stroke-dasharray: 1;
+  animation: trace-path 0.46s cubic-bezier(0.18, 0.48, 0.49, 0.98) both;
+}
+@keyframes trace-path {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 650px) {
+  .replay-stage .review-map {
+    height: clamp(180px, 35dvh, 320px);
+  }
+  .replay-picks .portrait,
+  .replay-leg .portrait {
+    width: 27px;
+    height: 27px;
+  }
+  .replay .replay-picks,
+  .replay-actions,
+  .replay-actions button {
+    gap: 4px;
+  }
+  .replay-picks button:first-child {
+    font-size: 11px;
+    padding: 0 9px;
+  }
+  .replay .replay-leg {
+    gap: 7px;
+  }
+  .replay-leg b {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .replay-leg small,
+  .replay-leg em {
+    font-size: 11px;
+  }
+  .replay-leg em {
+    gap: 3px;
+  }
+  .replay-actions button {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .replay-actions button.primary {
+    min-width: 54px;
+  }
+  .replay-actions .link-btn {
+    padding-left: 0;
+  }
+  .play-time,
+  .replay-stage .change-frame {
+    top: 6px;
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  .outcome-brief > span {
+    display: none;
+  }
+}
+@media (max-width: 350px) {
+  .replay-actions .link-btn svg {
+    display: none;
+  }
+}
+.replay-hops {
+  font-size: 12px;
+  color: #9cbfe8;
+  margin-bottom: 4px;
+}
+.replay-hops summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.replay-hops p {
+  margin-top: 5px;
+}
+@media (max-width: 500px) {
+  .replay .replay-picks .portrait {
+    width: 26px;
+    height: 26px;
+  }
+  .replay .replay-picks {
+    padding-bottom: 8px;
+  }
+}

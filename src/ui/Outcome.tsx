@@ -1,3 +1,5 @@
+import { Review } from './Review'
+import { Clapperboard } from 'lucide-react'
 import { useState } from 'react'
 import {
   Award,
@@ -46,6 +48,9 @@ export function Result({
   const r = score(s)
   const winner = s.winner!
   const [details, change] = useState(false)
+  const [replay, view] = useState(false)
+  if (replay && s.winner && session.history?.steps.length)
+    return <Review s={s} history={session.history} back={() => view(false)} />
   return (
     <Dialog title="对局结算" wide close={close}>
       <div className="scroll-inner outcome">
@@ -81,6 +86,12 @@ export function Result({
           <span>
             开局种子 <b>{seed}</b>
           </span>
+          {!!session.history?.steps.length && (
+            <button className="link-btn review-btn" onClick={() => view(true)}>
+              <Clapperboard size={15} />
+              路线复盘
+            </button>
+          )}
           <button className="link-btn" onClick={openBook}>
             <BookOpen size={15} />
             城市护照 <ChevronsRight size={14} />
