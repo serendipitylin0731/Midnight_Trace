@@ -22,7 +22,7 @@ const profiles: Record<string, Record<Special, Profile>> = {
     orbit: [3, 3, 4, 14, 2, 8, 13, 4],
   },
   guangzhou: {
-    express: [3, 3, 4, 9, 4, 7, 12, 4],
+    express: [3, 3, 4, 8, 4, 8, 13, 4],
     night: [3, 3, 4, 10, 3, 8, 11, 4],
     relay: [3, 3, 4, 11, 3, 8, 12, 4],
     orbit: [4, 3, 4, 8, 3, 6, 10, 4],
@@ -72,13 +72,13 @@ const profiles: Record<string, Record<Special, Profile>> = {
   xian: {
     express: [3, 3, 5, 11, 2, 8, 12, 4],
     night: [3, 3, 5, 12, 1, 8, 14, 4],
-    relay: [4, 4, 5, 11, 1, 8, 12, 4],
+    relay: [4, 4, 5, 12, 1, 8, 12, 4],
     orbit: [4, 3, 4, 11, 2, 8, 12, 4],
   },
   changsha: {
     express: [3, 3, 5, 10, 4, 6, 11, 5],
     night: [4, 4, 5, 9, 4, 7, 11, 5],
-    relay: [3, 3, 5, 9, 4, 6, 11, 5],
+    relay: [3, 3, 5, 10, 4, 7, 11, 5],
     orbit: [3, 3, 4, 10, 2, 6, 12, 5],
   },
   zhengzhou: {
@@ -109,7 +109,7 @@ const profiles: Record<string, Record<Special, Profile>> = {
     express: [3, 3, 4, 11, 3, 6, 10, 4],
     night: [3, 3, 4, 11, 2, 6, 10, 4],
     relay: [4, 4, 4, 11, 4, 6, 11, 4],
-    orbit: [4, 3, 4, 10, 3, 6, 10, 5],
+    orbit: [4, 3, 4, 10, 4, 7, 10, 5],
   },
 }
 
@@ -122,14 +122,24 @@ const suggestions: Record<string, Pick<Settings, 'runnerRoles' | 'hunterRoles' |
   },
   'wuhan-express': { abilities: { runner2: 'pace' } },
   'wuhan-night': { abilities: { runner2: 'pace' } },
-  'xian-orbit': { abilities: {} },
-  'changsha-express': { abilities: { runner3: 'pace' } },
+  'xian-express': { abilities: { runner1: 'assist', runner3: 'pace', hunter1: 'wall' } },
+  'xian-relay': { abilities: { runner1: 'assist', runner2: 'assist', runner3: 'pace' } },
+  'xian-orbit': { abilities: { runner2: 'pace' } },
+  'changsha-express': {
+    runnerRoles: ['comet', 'bandage', 'rime'],
+    abilities: { runner2: 'assist' },
+  },
   'changsha-night': { abilities: { runner2: 'luck' } },
   'zhengzhou-express': { abilities: { runner2: 'pace', runner3: 'pace' } },
   'zhengzhou-orbit': { abilities: { runner1: 'pace', runner2: 'pace', runner3: 'pace' } },
   'qingdao-express': {
-    abilities: { runner2: 'luck', runner3: 'pace', runner1: 'pace', hunter2: 'pace', hunter1: 'pace' },
+    runnerRoles: ['pilot', 'lark', 'tide'],
+    abilities: { runner1: 'assist', runner2: 'luck', hunter1: 'pace' },
   },
+  'qingdao-night': { abilities: { runner2: 'luck', runner3: 'pace' } },
+  'qingdao-relay': { abilities: { runner2: 'luck', runner3: 'pace' } },
+  'qingdao-orbit': { abilities: { runner2: 'luck', runner3: 'pace' } },
+  'ningbo-orbit': { runnerRoles: ['amber', 'kite', 'bandage'] },
 }
 export function tuneScenario(map: BoardMap, city: string, mode: Special) {
   const settings = { ...map.settings }
