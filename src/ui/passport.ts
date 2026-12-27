@@ -121,3 +121,15 @@ export function stamp(record: Passport, match: Session) {
   r.badges = merge(record.badges, ...r.latest)
   return r
 }
+
+export function checkedPassport(saved: Passport): Passport {
+  if (
+    !saved ||
+    ![saved.played, saved.miles].every((v) => Number.isSafeInteger(v) && v >= 0) ||
+    ![saved.roles, saved.boards, saved.wins, saved.badges, saved.latest].every(
+      (list) => Array.isArray(list) && list.every((s) => typeof s === 'string'),
+    )
+  )
+    return emptyPassport()
+  return { ...saved, roles: saved.roles.filter((id) => Object.hasOwn(roles, id)) }
+}

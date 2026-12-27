@@ -1,0 +1,84 @@
+import test from 'node:test'
+import { strict as assert } from 'node:assert'
+import { fresh, restore, save, settingsFor, type Session } from '../src/ui/session'
+import { validSave, validSettings } from '../src/ui/saves'
+import { checkedPassport, emptyPassport } from '../src/ui/passport'
+import { boards, cityBoard } from '../src/maps/catalog'
+import { createAgents, takeTurn, clearRouteCache } from '../src/game/ai'
+import { probe, roll } from '../src/game/engine'
+import { stories } from '../src/game/stories'
+import { draftLineup } from '../src/game/lineup'
+function persisted(v: Session): Session {
+  return JSON.parse(JSON.stringify({ ...v, s: { ...v.s, map: undefined } }))
+}
+test('all city presets and randomized seats are valid after serialization', () => {
+  for (const { board: m } of boards) {
+    assert.ok(validSettings(m.settings, m), m.id)
+    const g = fresh(m, draftLineup(m.settings, 12), [], 12)
+    assert.ok(validSave(persisted(g), m), m.id)
+  }
+})
+test('probed turns, choice screens and completed games survive reload', () => {
+  for (const { board: m } of boards.slice(0, 5)) {
+    const g = fresh(m, m.settings, [], 14140)
+    const agents = createAgents(g.s)
+    while (!g.s.winner) {
+      const s = probe(roll(g.s))
+      const v = persisted({ ...g, s })
+      assert.ok(validSave(v, m), m.id + ' ' + s.round + ' ' + s.turn)
+      const next = takeTurn(g.s, agents[g.s.players[g.s.turn].id])
+      g.s = next.next
+    }
+    clearRouteCache(m)
+    assert.ok(validSave(persisted(g), m))
+  }
+  const m = boards[0].board
+  const g = fresh(m, m.settings)
+  g.s = roll(g.s)
+  g.s.phase = 'choice'
+  g.s.pending = stories[0]
+  assert.ok(validSave(persisted(g), m))
+})
+test('broken saves fall back independently and local multiplayer always resumes behind a curtain', () => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+  const storage = new Map<string, string>()
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: { getItem: (k: string) => storage.get(k), setItem: (k: string, v: string) => storage.set(k, v) },
+    configurable: true,
+  })
+  try {
+    const m = cityBoard('chengdu', 'night')
+    const game = fresh(m, m.settings, ['runner1', 'hunter2'], 72)
+    game.pass = false
+    save('current', persisted(game))
+    const active = restore()
+    assert.equal(active.pass, true)
+    assert.equal(active.seed, 72)
+    assert.equal(active.s.map, m)
+    for (const data of [
+      {},
+      '',
+      { board: m.id, s: { players: {} } },
+      { ...game, s: { ...game.s, turn: -1 } },
+      { ...game, humans: undefined },
+    ]) {
+      save('current', data)
+      assert.equal(restore().board, boards[0].id)
+    }
+    for (const data of [
+      { ...m.settings, runners: 90 },
+      { ...m.settings, hunters: 2 },
+      { ...m.settings, hunterRoles: ['bad'] },
+    ]) {
+      save('settings:' + m.id, data)
+      assert.equal(settingsFor(m), m.settings)
+    }
+    const g = persisted(game)
+    g.s.players[0].station = '失效的站名'
+    assert.ok(!validSave(g, m))
+    assert.deepEqual(checkedPassport({ ...emptyPassport(), roles: ['retired'] }), emptyPassport())
+  } finally {
+    if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
+    else Reflect.deleteProperty(globalThis, 'localStorage')
+  }
+})

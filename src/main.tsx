@@ -2,7 +2,7 @@ import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
-import { emptyPassport, stamp } from './ui/passport'
+import { emptyPassport, stamp, checkedPassport } from './ui/passport'
 import { Intel } from './ui/Departures'
 import { Dispatch } from './ui/Dispatch'
 import { modes } from './maps/catalog'
@@ -43,8 +43,8 @@ function App() {
   const [session, setSession] = useState(restore)
   const { s, humans, viewer, pass } = session
   const [modal, show] = useState(s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
-  const [record, setRecord] = useState(() => read('passport', emptyPassport()))
-  const [enabled, setEnabled] = useState(() => read('audio', true))
+  const [record, setRecord] = useState(() => checkedPassport(read('passport', emptyPassport())))
+  const [enabled, setEnabled] = useState(() => read<boolean>('audio', true) !== false)
   const [paused, setPaused] = useState(false)
   const [speed, setSpeed] = useState(() => {
     const rate = read<number>('speed', 1)

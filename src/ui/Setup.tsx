@@ -32,31 +32,8 @@ import type { BoardMap, Settings } from '../game/types'
 import { roles } from '../game/roles'
 import { trackPath } from './layout'
 
-type Values =
-  | 'runners'
-  | 'hunters'
-  | 'rounds'
-  | 'runnerDie'
-  | 'hunterDie'
-  | 'chances'
-  | 'refresh'
-  | 'radius'
-  | 'gates'
-  | 'transfer'
-  | 'interval'
-const knobs: [Values, string, number, number][] = [
-  ['runners', '逃跑者', 2, 4],
-  ['hunters', '追踪者', 3, 7],
-  ['runnerDie', '逃方骰面', 2, 8],
-  ['hunterDie', '追方骰面', 2, 8],
-  ['rounds', '回合上限', 5, 30],
-  ['gates', '撤离点数', 6, 22],
-  ['radius', '侦测站数', 1, 4],
-  ['transfer', '换乘修正', -1, 1],
-  ['chances', '机会站数', 0, 70],
-  ['refresh', '机会刷新间隔', 1, 6],
-  ['interval', '全城事件间隔', 0, 5],
-]
+import { knobs } from './saves'
+
 function MiniMap({ map }: { map: BoardMap }) {
   return (
     <svg className="mini-map" viewBox="0 0 1000 740" aria-hidden="true">

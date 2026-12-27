@@ -1,3 +1,4 @@
+import { validSave, validSettings } from './saves'
 import type { BoardMap, GameState, Settings } from '../game/types'
 import { createGame, visibleLogs } from '../game/engine'
 import { boards, entry } from '../maps/catalog'
@@ -53,19 +54,15 @@ export function read<T>(key: string, def: T): T {
 export function restore(): Session {
   const game = read<Session | null>('current', null)
   const map = boards.find((b) => b.id === game?.board)?.board
-  if (
-    !game?.s?.sites ||
-    !game.s.ops ||
-    !map ||
-    !game.s.players?.every((p) => p.ability) ||
-    !game.s.players.some((p) => p.id === game.viewer)
-  )
-    return fresh(boards[0].board, boards[0].board.settings)
+  if (!game || !map || !validSave(game, map)) return fresh(boards[0].board, boards[0].board.settings)
   game.s.map = map
-  if (game.humans.length > 1 && game.s.phase !== 'end') game.pass = true
+  game.pass = game.humans.length > 1 && game.s.phase !== 'end'
   return game
 }
-export const settingsFor = (map: BoardMap) => read<Settings>('settings:' + entry(map).id, map.settings)
+export function settingsFor(map: BoardMap) {
+  const value = read<Settings>('settings:' + entry(map).id, map.settings)
+  return validSettings(value, map) ? value : map.settings
+}
 export function seats(settings: Settings) {
   return (['runner', 'hunter'] as const).flatMap((side) => {
     const count = side === 'runner' ? settings.runners : settings.hunters
