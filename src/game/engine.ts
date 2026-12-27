@@ -426,6 +426,8 @@ export function move(state: GameState, choice: Move): GameState {
   const s = canProbe(state) ? probe(state) : copyState(state),
     p = s.players[s.turn]
   const changes = p.stats.changes
+  if (route.legs.length) delete p.prepaid
+  else if (route.deposit) p.prepaid = (p.prepaid ?? 0) + route.deposit
   if (p.side === 'runner') s.clues = s.clues.filter((c) => c.runnerId !== p.id)
   p.revealed = !!s.mods.expose
   p.hidden = !p.revealed && (!!s.mods.cloak || (p.role === 'scout' && s.round === 2 && !s.usedCard))
@@ -488,7 +490,14 @@ export function move(state: GameState, choice: Move): GameState {
       p.side,
       p.side,
     )
-  } else log(s, 'move', p.name + ' 留在' + p.station, p.side, p.side)
+  } else
+    log(
+      s,
+      'move',
+      p.name + ' 留在' + p.station + (route.deposit ? '，累计预付本站换乘 ' + p.prepaid + ' 点' : ''),
+      p.side,
+      p.side,
+    )
   if (s.phase === 'choice') return s
   return complete(s)
 }

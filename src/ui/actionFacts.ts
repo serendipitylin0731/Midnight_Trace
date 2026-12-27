@@ -1,6 +1,6 @@
 import type { GameState, Modifiers } from '../game/types'
 import { probeRadius } from '../game/engine'
-import { travelRules } from '../game/planner'
+import { depositOnHold, travelRules } from '../game/planner'
 import { lineName } from '../game/rail'
 import { cards } from '../game/cards'
 import { abilities } from '../game/abilities'
@@ -37,6 +37,9 @@ export function actionFacts(s: GameState, id: string) {
     if (rules.passes) travel.push('可免 ' + rules.passes + ' 次付费换乘。免费换线不消耗次数。')
   }
   if (rules.stride) travel.push('连续乘坐普通地铁或电车时，每第 ' + rules.stride + ' 站免费。')
+  if (p.prepaid) travel.push('本站已预付 ' + p.prepaid + ' 点，起步换线可抵扣。沿原线离站会清空。')
+  const deposit = depositOnHold(s, p, rules)
+  if (deposit) travel.push('有通道比本次点数更贵。待命可预付 ' + deposit + ' 点，仅用于本站起步换线。')
   if (rules.connector) travel.push('步行和接驳每站只需 1 点。')
   if (rules.slow) travel.push(lineName(rules.slow, s.map) + ' 每段行程多花 1 点。')
   if (rules.express) travel.push(lineName(rules.express, s.map) + ' 每段行程减 1 点，最低为 1。')

@@ -33,7 +33,7 @@ export function suggestions(s: GameState, player: Player, targets: string[]): Tr
   ]
   const rows = groups.flatMap<TravelAdvice>((list, i) => {
     if (!list.length) return []
-    const rules: AdvicePolicy = i ? { validateAt: stamps } : {}
+    const rules: AdvicePolicy = { prepaid: player.prepaid, validateAt: i ? stamps : undefined }
     const direct = run(list, rules)
     const first = (t: Journey | null) => t?.stops.find((n) => foes.has(n))
     if (side === 'hunter') return direct.map((r) => ({ ...r, contact: first(r.trip) }))

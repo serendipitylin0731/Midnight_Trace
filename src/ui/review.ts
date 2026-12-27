@@ -7,6 +7,7 @@ export interface Footage {
   steps: TravelStep[]
 }
 export interface TravelStep {
+  deposit?: number
   turn: number
   round: number
   stops: string[]
@@ -38,6 +39,7 @@ export function recordTrip(
     }
     const out = next.players.findIndex((q, k) => q.captured && !s.players[k].captured)
     step = { turn: i, round: s.round, stops: [p.station, ...move.path.slice(0, visit)], lines }
+    if (move.deposit) step.deposit = move.deposit
     if (out >= 0) step.out = out
   } else {
     // An encounter choice completes the previous movement; it isn't a turn.
@@ -87,6 +89,8 @@ export function usableFootage(history: Footage | undefined, s: GameState): histo
       !locations(t.stops) ||
       t.stops[0] !== positions[t.turn] ||
       !Array.isArray(t.lines) ||
+      (t.deposit !== undefined &&
+        (!Number.isInteger(t.deposit) || t.deposit < 1 || t.deposit > 12 || t.lines.length > 0)) ||
       t.lines.some((id) => !s.map.lines.some((l) => l.id === id)) ||
       (t.gates !== undefined && !locations(t.gates))
     )

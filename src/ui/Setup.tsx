@@ -380,6 +380,11 @@ export function Setup({
                   <br />
                   {zone !== map.deployment && '海湾通道狭窄，大队扩大集结区。'}追方在距{map.runnerStarts[0]}{' '}
                   {zone.min}–{zone.max} 站的区域出发。
+                  {zone.near && (
+                    <>
+                      近端从{zone.near.pool.join('、')}中开{zone.near.count}处。
+                    </>
+                  )}
                 </>
               )}
             </p>

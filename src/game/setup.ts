@@ -12,6 +12,19 @@ export function deploymentZone(map: BoardMap, settings: Pick<Settings, 'runners'
   const size = settings.runners + 'v' + settings.hunters
   return (map.mode === 'full' ? map.teamZones?.[size] : undefined) ?? map.deployment
 }
+function includeNear(exits: string[], area?: DeploymentZone) {
+  return area?.near ? [...new Set([...exits, ...area.near.pool])] : exits
+}
+// With explicit settings this is the current draw's pool. Topology tables
+// use the union so switching team sizes can reuse station paths.
+export function eligibleExits(map: BoardMap, settings?: Pick<Settings, 'runners' | 'hunters'>) {
+  if (settings) return includeNear(map.exits, deploymentZone(map, settings))
+  if (map.mode !== 'full' || !map.teamZones) return includeNear(map.exits, map.deployment)
+  return Object.values(map.teamZones).reduce<string[]>(
+    (list, area) => includeNear(list, area),
+    includeNear(map.exits, map.deployment),
+  )
+}
 function locations(map: BoardMap, area: DeploymentZone): Pool {
   const byZone = pools.get(map) ?? new Map<DeploymentZone, Pool>()
   pools.set(map, byZone)
@@ -54,7 +67,7 @@ function locations(map: BoardMap, area: DeploymentZone): Pool {
         fromCenter.get(s)! <= max,
     )
     .map(info)
-  const pool = { exits: map.exits.map(info), hunters }
+  const pool = { exits: includeNear(map.exits, area).map(info), hunters }
   byZone.set(area, pool)
   return pool
 }
@@ -90,12 +103,25 @@ export function termini(map: BoardMap) {
 // Rejection sampling keeps a lone endpoint in a sparse sector from being
 // selected every game. Prefer sets spanning four bearings, with few pairs
 // closer than three stops. Bound the work even on a tightly constrained map.
-function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number) {
-  const target = Math.min(4, count, new Set(pool.map((g) => g.sector)).size)
+function drawGates(
+  map: BoardMap,
+  stream: Seed,
+  pool: Location[],
+  count: number,
+  near?: DeploymentZone['near'],
+) {
+  let fixed: Location[] = []
+  if (near && near.count <= count && count - near.count < pool.length - near.pool.length) {
+    const options = pool.filter((s) => near.pool.includes(s.station))
+    fixed = shuffled(stream, options).slice(0, near.count)
+    pool = pool.filter((s) => !options.includes(s))
+  }
+  const target = Math.min(4, count, new Set([...fixed, ...pool].map((g) => g.sector)).size)
   let best: Location[] = []
   let penalty = Infinity
   for (let attempt = 0; attempt < 16; attempt++) {
-    const options = shuffled(stream, pool).slice(0, count)
+    const candidates = shuffled(stream, pool).slice(0, count - fixed.length)
+    const options = fixed.length ? [...fixed, ...candidates] : candidates
     if (new Set(options.map((g) => g.sector)).size < target) continue
     // In a dense draw, rejecting close pairs would make isolated ends
     // virtually permanent. Keep angular coverage and let all pairs compete.
@@ -112,6 +138,7 @@ function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number)
     if (closePairs <= Math.floor(count / 6)) break
   }
   if (!best.length) {
+    best.push(...fixed)
     const retry = shuffled(stream, pool)
     for (const spot of retry) {
       if (best.length === target) break
@@ -121,7 +148,7 @@ function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number)
   }
   return best.map((g) => g.station)
 }
-function spreadHunters(map: BoardMap, stream: Seed, pool: Location[], count: number) {
+function spreadHunters(map: BoardMap, area: DeploymentZone, stream: Seed, pool: Location[], count: number) {
   const remaining = pool.slice()
   const chosen: Location[] = []
   const facing = random(stream, 8)
@@ -137,8 +164,7 @@ function spreadHunters(map: BoardMap, stream: Seed, pool: Location[], count: num
       }
       const sectorScore = !chosen.length ? -sectorDistance(spot.sector, facing) : diff < 1 ? 0 : 4 + diff
       const spacing = separation < 3 ? -12 : Math.min(7, separation) * 0.55
-      const preference =
-        (spot.hub ? 2.8 : 0) - Math.abs(spot.range - (map.deployment!.min + map.deployment!.max) / 2) * 0.35
+      const preference = (spot.hub ? 2.8 : 0) - Math.abs(spot.range - (area.min + area.max) / 2) * 0.35
       const score = sectorScore + spacing + preference + random(stream, 10000) / 2600
       if (score > best) {
         best = score
@@ -161,9 +187,10 @@ export function deployment(map: BoardMap, settings: Settings, seed: number) {
   const pool = locations(map, area)
   const runners = shuffled(rng, map.runnerStarts).slice(0, settings.runners)
   const count = Math.min(pool.exits.length, Math.max(settings.gates, settings.runners + settings.hunters + 1))
-  const exits = drawGates(map, { seed: (seed ^ 0x58b45991) >>> 0 }, pool.exits, count)
+  const exits = drawGates(map, { seed: (seed ^ 0x58b45991) >>> 0 }, pool.exits, count, area.near)
   const hunters = spreadHunters(
     map,
+    area,
     rng,
     pool.hunters.filter((h) => !exits.includes(h.station)),
     settings.hunters,

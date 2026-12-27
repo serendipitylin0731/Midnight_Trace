@@ -9,6 +9,7 @@ export interface Journey {
 }
 export type Travel = {
   modifier: number
+  prepaid?: number
   discount?: number
   passes?: number
   slow?: string
@@ -23,6 +24,7 @@ export function travelRules(s: GameState, p: Player): Travel {
     m = s.mods
   return {
     modifier: s.settings.transfer + Number(s.ops.now?.id === 'gates'),
+    prepaid: p.prepaid,
     slow: s.ops.now?.id === 'work' ? s.ops.now.line : undefined,
     express: s.ops.now?.id === 'bypass' ? s.ops.now.line : undefined,
     discount: discount + (m.discount ?? 0) + (roll.discount ?? 0),
@@ -36,7 +38,23 @@ export function transferCost(s: GameState, p: Player, lineId: string) {
   const rules = travelRules(s, p)
   return rules.passes
     ? 0
-    : Math.max(0, changeFare(s.map, p.station, p.line, lineId, rules.modifier) - (rules.discount ?? 0))
+    : afterDiscounts(changeFare(s.map, p.station, p.line, lineId, rules.modifier), rules, true)
+}
+function afterDiscounts(fee: number, rules: Travel, origin: boolean) {
+  return Math.max(0, fee - (rules.discount ?? 0) - (origin ? (rules.prepaid ?? 0) : 0))
+}
+// Even a low die can eventually fund a long airport interchange. A player
+// can only bank points by giving up the whole move. Reserve effects already
+// convert unspent points to a future bonus and take precedence.
+export function depositOnHold(s: GameState, p: Player, rules: Travel) {
+  if (!p.line || s.phase !== 'move' || rules.direct || rules.passes || s.afters.includes('reserve')) return 0
+  const graph = network(s.map)
+  if (!graph.hubs.has(p.station)) return 0
+  for (const line of graph.lines.get(p.station)!) {
+    const fee = changeFare(s.map, p.station, p.line, line.id, rules.modifier)
+    if (afterDiscounts(fee, rules, true) > s.points) return s.points
+  }
+  return 0
 }
 export function segmentFare(line: Line, count: number, rules: Travel) {
   let fare = rideFare(line.service, count)
@@ -141,7 +159,7 @@ function explore(
       if (u.prev && u.line === line.id && !(validate?.has(u.at) && u.stamp && !u.prev.stamp)) continue
       if (rules.direct && u.line && !sameLine(u.line, line.id)) continue
       const base = changeFare(map, u.at, u.line, line.id, rules.modifier)
-      const charge = Math.max(0, base - (rules.discount ?? 0))
+      const charge = afterDiscounts(base, rules, !u.prev)
       const apply = charge > 0 && u.passes > 0
       const fee = apply ? 0 : charge,
         passes = u.passes - Number(apply)
@@ -157,7 +175,8 @@ function explore(
         line.service !== 'walk' &&
         line.service !== 'shuttle'
       ) {
-        choices.set('switch|' + first, {
+        // Merge identical branch fares, but keep a choice of local and airport service.
+        choices.set('switch|' + first + '|' + (line.service ?? 'urban'), {
           at: from,
           line: line.id,
           spent: fee,
@@ -237,12 +256,15 @@ function explore(
 export function legalRoutes(s: GameState, visible: Player[], via?: string) {
   if (s.phase !== 'move') return []
   const p = s.players[s.turn]
+  const rules = travelRules(s, p)
   const wait: Move = { to: p.station, line: p.line, path: [], legs: [], cost: 0, transfer: 0 }
+  const deposit = depositOnHold(s, p, rules)
+  if (deposit > 0) wait.deposit = wait.cost = deposit
   const choices = explore(
     s.map,
     p.station,
     p.line,
-    travelRules(s, p),
+    rules,
     s.points,
     p,
     visible,
@@ -272,6 +294,7 @@ function journey(map: BoardMap, from: string, cursor?: Cursor): Journey | null {
 export interface AdvicePolicy {
   avoid?: ReadonlySet<string>
   validateAt?: ReadonlySet<string>
+  prepaid?: number
 }
 function previews(
   map: BoardMap,
@@ -281,7 +304,19 @@ function previews(
   policy?: AdvicePolicy,
   to?: string,
 ) {
-  return explore(map, from, current, { modifier }, Infinity, undefined, [], to, undefined, undefined, policy)
+  return explore(
+    map,
+    from,
+    current,
+    { modifier, prepaid: policy?.prepaid },
+    Infinity,
+    undefined,
+    [],
+    to,
+    undefined,
+    undefined,
+    policy,
+  )
 }
 export function plan(
   map: BoardMap,
@@ -323,7 +358,7 @@ export function hasChange(s: GameState) {
     return m.legs.some((leg, i) => {
       const prev = i ? m.legs[i - 1].line : p.line
       const raw = changeFare(s.map, leg.from, prev, leg.line, rules.modifier)
-      return raw > (rules.discount ?? 0) && free-- <= 0
+      return afterDiscounts(raw, rules, i === 0) > 0 && free-- <= 0
     })
   })
 }

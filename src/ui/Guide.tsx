@@ -137,6 +137,9 @@ function Atlas({ s }: { s: GameState }) {
         {s.map.mode === 'express' && '换乘狂潮会再减 1 点。'}例如先乘普通地铁 2 站，换线花 1 点，再坐 2 站，共
         5 点。若使用换乘卡，首次付费换线免费，只需 4 点。
       </p>
+      <p>
+        付不起本站某条通道时，可待命预付本次点数。下次起步换线自动抵扣，可分多轮预付。先乘车再换线会清空预付，余额不能当车费。已有余点储备效果时，先按储备结算。
+      </p>
       {Object.entries(tariffs).map(([key, t]) => {
         const lines = s.map.lines.filter((l) => (l.service ?? 'urban') === key)
         if (!lines.length) return null

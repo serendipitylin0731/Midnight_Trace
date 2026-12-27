@@ -1,4 +1,5 @@
 import { pursuit } from '../src/game/threat'
+import { suggestions } from '../src/ui/advice'
 import { tripForView, fractions, pointAt, timeAt } from '../src/ui/motion'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -242,4 +243,87 @@ test('手动设途经站不会提前泄露隐藏角色，途中遇敌就停止',
   const t = move(s, trip)
   assert.ok(t.players[0].captured)
   assert.equal(t.players[1].station, 'H')
+})
+function slowConnection(points: number) {
+  const s = { ...roll(createGame(map, { ...map.settings, rounds: 12 }, 177)), points }
+  Object.assign(s.players[0], { station: 'D', line: '2', role: 'swift' })
+  s.mods = {}
+  s.ops.now = null
+  s.afters = []
+  return s
+}
+function again(state: GameState, points: number) {
+  const next = move(state, legalMoves(state)[0])
+  const hunter = roll(next)
+  const s = roll(move(hunter, legalMoves(hunter)[0]))
+  s.points = points
+  s.mods = {}
+  s.ops.now = null
+  s.afters = []
+  return s
+}
+test('长通道可以分轮预付，换入机场线累计仍付全款，不会增加可用车费', () => {
+  const start = slowConnection(1)
+  const wait = legalMoves(start)[0]
+  assert.equal(wait.deposit, 1)
+  assert.equal(wait.cost, 1)
+  const b = again(start, 2)
+  assert.equal(start.players[0].prepaid, undefined)
+  assert.equal(b.players[0].prepaid, 1)
+  assert.ok(!legalMoves(b).find((m) => m.line === '快'))
+  const c = again(b, 2)
+  assert.equal(c.players[0].prepaid, 3)
+  assert.equal(legalMoves(c)[0].deposit, undefined)
+  const ride = legalMoves(c).find((m) => m.to === 'F')!
+  assert.equal(suggestions(c, c.players[0], ['F'])[0].trip?.cost, 2)
+  assert.equal(suggestions(c, c.players[0], ['F', 'A']).find((t) => t.to === 'F')?.trip?.cost, 2)
+  assert.equal(ride.transfer, 1)
+  assert.equal(ride.cost, 2)
+  assert.ok(!legalMoves(c).some((m) => m.to === 'G'))
+  const next = move(c, ride)
+  assert.equal(next.players[0].prepaid, undefined)
+  assert.equal(next.players[0].stats.changes, 1)
+  assert.equal(next.players[0].station, 'F')
+})
+test('预付只抵本站起步换乘，沿原线离站或只换线都会清空', () => {
+  const s = slowConnection(5)
+  s.players[0].prepaid = 3
+  const farther = legalMoves(s).find((m) => m.to === 'A')!
+  assert.equal(farther.transfer, 2)
+  assert.equal(farther.cost, 5)
+  assert.equal(move(s, farther).players[0].prepaid, undefined)
+  const change = legalMoves(s).find((m) => m.line === '快' && !m.path.length)!
+  assert.equal(change.transfer, 1)
+  assert.equal(move(s, change).players[0].prepaid, undefined)
+  const same = legalMoves(s).find((m) => m.to === 'C')!
+  assert.equal(same.cost, 1)
+  assert.equal(move(s, same).players[0].prepaid, undefined)
+  assert.equal(move(s, legalMoves(s)[0]).players[0].prepaid, 3)
+})
+test('已有免费换线、只能直行、储备余点或付得起通道费时不会重复预付', () => {
+  const s = slowConnection(4)
+  assert.equal(legalMoves(s)[0].deposit, undefined)
+  s.points = 1
+  for (const mods of [{ pass: 1 }, { discount: 3 }, { direct: true }]) {
+    assert.equal(legalMoves({ ...s, mods })[0].deposit, undefined)
+  }
+  s.afters = ['reserve']
+  assert.equal(legalMoves(s)[0].cost, 0)
+  assert.equal(move(s, legalMoves(s)[0]).players[0].prepaid, undefined)
+  s.afters = []
+  const altered = { ...legalMoves(s)[0], deposit: 10, cost: 10 }
+  assert.equal(move(s, altered).players[0].prepaid, 1)
+  s.players[0].line = null
+  assert.equal(legalMoves(s)[0].deposit, undefined)
+})
+test('预付足额后保留免费换乘次数，抵扣下一条非零费用的通道', () => {
+  const s = slowConnection(4)
+  Object.assign(s.players[0], { station: 'B', line: '1', prepaid: 2 })
+  s.mods = { pass: 1 }
+  const next = legalMoves(s).find((m) => m.to === 'F')!
+  assert.equal(next.cost, 3)
+  assert.deepEqual(
+    next.legs.map((l) => l.transfer),
+    [0, 0],
+  )
 })

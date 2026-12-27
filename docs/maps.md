@@ -49,3 +49,15 @@
 
 - 上海参考了[市交通委的换乘说明](https://jtw.sh.gov.cn/zsk/20210707/e9b74f0f9aff4e70819586a5f0cefe11.html)、[徐家汇](https://zh.wikipedia.org/wiki/徐家汇站)、[东方体育中心](https://zh.wikipedia.org/wiki/东方体育中心站)、[3 与 4 号线共线段](https://zh.wikipedia.org/wiki/上海轨道交通4号线)、[虹口足球场实测](https://img1.xinmin.cn/xmwb/2025-07-16/70716.pdf#page=1)、[长清路](https://zh.wikipedia.org/wiki/长清路站)、[虹桥 2 号航站楼](https://www.metromap.me/zh/station/02-03)及[虹桥火车站](https://zh.wikipedia.org/wiki/虹桥火车站站)。
 - 其他城市参考了[北京国家图书馆](https://ipr.pku.edu.cn/docs/2022-01/20220101154431209629.pdf#page=16)、[广州嘉禾望岗](https://static.nfnews.com/content/202609/21/c12840091.html)与[深圳车公庙](https://gzw.sz.gov.cn/hdjl/mxq/content/post_4712436.html)的站台布局。
+
+### 线路对与资料
+
+16 个城市共有 74 项按「车站、两条线路」指定的基础费用，详见[通道配置](../src/maps/passages.ts)。其中上海有 34 项。两条线能同台换乘的方向通常按 1 点，跨站厅或一般通道通常按 2 点，长距离、多层绕行通常按 3 点。地图对不同方向采用同一基础费用。在估算时只要有直达的短通道，就优先采用短通道的档位。以下资料说明定档依据，部分报道早于近期改造。游戏里的点数不适合作为现实出行时间。
+
+- 上海 14 号线的 13 座换乘站细分到 16 组线路对。根据[开通时记者实测及示意图](https://news.sina.cn/2021-12-30/detail-ikyamrmz2118766.d.html?vt=4)，用时在 2 分钟内的按 1 点，超过 2 分钟、至多 5 分钟的按 2 点，超过 5 分钟的按 3 点。静安寺换 2 号线与换 7 号线的点数因此不同。另参考[娄山关路地下通道](https://www.shobserver.cn/staticsg/wap/newsDetail?id=836628)、[中春路至机场线](https://ep.shxwcb.com/2024/12/23/img/021223.pdf#page=1)、[景洪路地下通道](https://m.thepaper.cn/newsDetail_forward_31114507)和[步行记录](https://www.sina.cn/news/detail/5185749982118424.html)。
+- 北京、广州参考[平安里站内换乘](https://xinwen.bjd.com.cn/content/s65f8e073e4b01e989cf13695.html)、[南锣鼓巷的通道](https://jtw.beijing.gov.cn/xxgk/dtxx/201312/t20131226_336719.html)和[长距离换乘及镇龙站改造实例](https://static.nfnews.com/content/202411/18/c10261826.html)。深圳的[岗厦北 11、14 号线](https://jtys.sz.gov.cn/gkmlpt/content/11/11718/post_11718261.html?jump=true)采用短通道。
+- 成都[中医大·省医院](https://www.cdrx.net/cdrx/news/2016/1/2/44945_2.shtml)、重庆[民安大道](https://cq.bendibao.com/news/2019116/75553.shtm)与[重庆西站](https://www.sohu.com/a/446432955_120083964)、杭州[火车西站](https://www.hzzx.gov.cn/cshz/content/2022-09/19/content_8356753_0.htm)、武汉[中南路与洪山广场](https://news.cnhubei.com/content/2020-10/07/content_13376904.html)都有同台换乘的方向。
+- 西安参考[三处同台站的换乘方向](https://www.sohu.com/a/845392883_122153004)，长沙参考[高铁南站地铁至磁浮路径](https://jtt.hunan.gov.cn/xxgk/gzdt/jtyw1/201508/t20150803_3753713.html)，苏州参考[红庄站布局](https://jsnews.jschina.com.cn/jsyw/201704/t20170418_374334.shtml)，天津参考[肿瘤医院站布局](https://news.enorth.com.cn/system/2016/01/23/030775192.shtml)，青岛参考[五四广场换乘研究](https://umt1998.tongji.edu.cn/cn/article/pdf/preview/10.16037/j.1007-869x.2022.07.032.pdf#page=1)，宁波参考[小洋江站三线布局](https://orientalningbo.zainanjing365.com/siteapp/gdmm/jsp?appscheme=gdmm-zainingbo&id=107903&method_name=shareJsp&service_name=gdmmArticle)。
+- 南京南站的 1 与 3 号线、S1 与 S3，郑州东站的 5 与 8 号线等，结合[各城市同台换乘站汇总](https://zh.wikipedia.org/wiki/%E8%B7%A8%E6%9C%88%E5%8F%B0%E8%BD%89%E8%BB%8A%E7%AB%99)和棋盘内已有的站序核对。仅收录棋盘中两条线都停靠的组合。
+
+上海在建项目与已运营线路分开处理。按[上海市政府公布的 21 号线建设进度](https://www.shanghai.gov.cn/nw17239/20261106/4a2c0c1be9fc42ea8e6caeec8b890f53.html)及[年末路网回顾](https://www.shobserver.cn/sgh/detail?id=4117404)，未把轨道铺通、结构贯通当作已经载客运营。

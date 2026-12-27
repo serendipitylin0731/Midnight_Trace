@@ -6,6 +6,7 @@ import { read, save } from './session'
 import { TrainFront, CloudSun } from 'lucide-react'
 import type { Clip } from './motion'
 import { Arrival } from './Arrival'
+import { eligibleExits } from '../game/setup'
 import { Passages } from './Passages'
 import { needsStamp, willEscape } from '../game/operations'
 import { evidence as collectEvidence } from '../game/evidence'
@@ -1096,7 +1097,9 @@ export function Board({
                       ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
                       : '前往 · ' + lineName(m.line!, map)
                     : m.line === focus.line
-                      ? '原地待命'
+                      ? m.deposit
+                        ? '待命预付换乘'
+                        : '原地待命'
                       : '仅换乘 ' + lineName(m.line!, map)}{' '}
               <span>
                 {needsStamp(s, focus) && m.path.some((n) => s.ops.checkpoints.includes(n)) && (
@@ -1117,7 +1120,7 @@ export function Board({
             </button>
           </div>
           <small>
-            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（基础费用）
+            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（{focus.prepaid ? '已计预付' : '基础费用'}）
           </small>
           {guidance?.stamp && s.exits.includes(tracked) && (
             <small className="via-route">途经{guidance.stamp}验票</small>
@@ -1130,7 +1133,7 @@ export function Board({
           {shift?.closing.includes(tracked) && (
             <small className="blocked-route">第 {shift.round} 轮起关闭</small>
           )}
-          {map.exits.includes(tracked) && !s.exits.includes(tracked) && (
+          {eligibleExits(map, s.settings).includes(tracked) && !s.exits.includes(tracked) && (
             <small className="blocked-route">此站当前不开放撤离</small>
           )}
           {nextLeg && (

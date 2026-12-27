@@ -55,7 +55,11 @@ export function Departures({
   const trips = useMemo(() => (via ? legalMoves(s, via) : moves), [s, via, moves])
   const list = trips.map((m, i) => ({ m, i, tags: noteForMove(s, p, m) }))
   const rows = list.filter(({ m, tags }) => {
-    if (filter === '换乘' && !m.legs.some((l, i) => i > 0 || (p.line !== null && l.line !== p.line)))
+    if (
+      filter === '换乘' &&
+      !m.deposit &&
+      !m.legs.some((l, i) => i > 0 || (p.line !== null && l.line !== p.line))
+    )
       return false
     if (filter === '机会' && !tags.some((t) => t.includes('站'))) return false
     if (filter === '关键站' && !tags.some((t) => !t.includes('站'))) return false
@@ -123,9 +127,10 @@ export function Departures({
           </p>
         )}
         {p.side === 'runner' && (
-          <p className="rail-tip">
-            预警表示至少一名追方按基础骰面能抵达。费用包含换乘和快线，不含技能、道具、事件。
-          </p>
+          <p className="rail-tip">预警表示追方按基础骰面可达。预警未计技能、道具、事件和预付。</p>
+        )}
+        {!!p.prepaid && (
+          <p className="rail-tip">本站预付 {p.prepaid} 点。起步换线的走法已抵扣，直接离站会清空预付。</p>
         )}
         {canProbe(s) && <p className="rail-tip">确认移动前需免费探测一次。增强探测的能力请在扫描前发动。</p>}
         {rows.map(({ m, i, tags }) => (
@@ -134,7 +139,15 @@ export function Departures({
               {m.path.length ? <Footprints size={16} /> : <Timer size={16} />}
             </div>
             <span>
-              <b>{m.path.length ? m.to : i ? '仅换乘 ' + lineName(m.line!, s.map) : '原地待命'}</b>
+              <b>
+                {m.path.length
+                  ? m.to
+                  : i
+                    ? '仅换乘 ' + lineName(m.line!, s.map)
+                    : m.deposit
+                      ? '待命预付换乘'
+                      : '原地待命'}
+              </b>
               {tags.map((tag) => (
                 <em className={tag.startsWith('预警') ? 'danger-notice' : ''} key={tag}>
                   {tag}
@@ -159,7 +172,9 @@ export function Departures({
                     ? '　免费换线'
                     : m.legs.length
                       ? ''
-                      : '不移动'}
+                      : m.deposit
+                        ? '不移动，下次从本站换线时抵扣'
+                        : '不移动'}
               </small>
               {(m.legs.length > 1 || via) && <small className="trail">{m.path.join(' › ')}</small>}
             </span>

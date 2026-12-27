@@ -65,7 +65,7 @@ const profiles: Record<string, [Profile, Profile]> = {
   ],
   qingdao: [
     [5, 3, 4, 6],
-    [4, 3, 3, 11],
+    [5, 5, 2, 11],
   ],
   ningbo: [
     [3, 4, 4, 9],

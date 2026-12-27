@@ -197,7 +197,15 @@ export const fullMaps: BoardMap[] = cities.map(
     }
     // A narrow approach to the bay makes a six-hunter inner ring too
     // strong. Expand their deployment, keeping the map and fares intact.
-    if (key === 'qingdao') map.teamZones = { '4v6': { min: 17, max: 23, buffer: 5 } }
+    if (key === 'qingdao')
+      map.teamZones = {
+        '4v6': {
+          min: 17,
+          max: 23,
+          buffer: 5,
+          near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
+        },
+      }
     map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
     return map

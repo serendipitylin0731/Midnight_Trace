@@ -172,7 +172,7 @@ function observe(s: GameState) {
     return (
       i +
       ' ' +
-      (i ? m.legs.map((l) => l.line + '到' + l.to).join('→') : '停留') +
+      (i ? m.legs.map((l) => l.line + '到' + l.to).join('→') : m.deposit ? '待命预付换乘' : '停留') +
       ' ' +
       m.cost +
       '点 ' +
@@ -194,6 +194,7 @@ function observe(s: GameState) {
       s.die +
       ' 可用' +
       s.points +
+      (p.prepaid ? '点 已预付本站换乘' + p.prepaid : '') +
       '点；已撤离' +
       result.escaped +
       ' 被捕' +

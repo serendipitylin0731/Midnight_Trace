@@ -42,6 +42,20 @@ for (const m of fullMaps) {
     '',
     '**候选出口**（' + m.exits.length + ' 选 ' + m.settings.gates + '）　' + m.exits.join('、'),
     '',
+    ...Object.entries(m.teamZones ?? {}).flatMap(([size, zone]) =>
+      zone?.near
+        ? [
+            '**' +
+              size +
+              ' 近端轮换**　' +
+              zone.near.pool.join('、') +
+              ' 中开 ' +
+              zone.near.count +
+              ' 处，其余名额从其他候选出口抽取。',
+            '',
+          ]
+        : [],
+    ),
     '**虚构星环**　' + orbit.stops.join(' → ') + ' → ' + orbit.stops[0],
     '',
     '|标记|交路|类型|站数|起讫或环线沿途站|',

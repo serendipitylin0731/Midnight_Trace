@@ -3,15 +3,16 @@
 import { writeFile } from 'node:fs/promises'
 import { boards, modes, modeIds } from '../src/maps/catalog'
 import { teamSetup } from '../src/teamSizes'
-import { deployment } from '../src/game/setup'
+import { deployment, eligibleExits } from '../src/game/setup'
 import { network } from '../src/game/rail'
 const samples = 2500,
   seed = 500010091,
   stride = 65543
 function measure({ board, mode }: (typeof boards)[number], size: 2 | 3 | 4) {
   const settings = mode === 'full' ? { ...board.settings, ...teamSetup(board, size) } : board.settings
+  const pool = eligibleExits(board, settings)
   const openings = new Map<string, number>()
-  const gates = Object.fromEntries(board.exits.map((n) => [n, 0]))
+  const gates = Object.fromEntries(pool.map((n) => [n, 0]))
   for (let i = 0; i < samples; i++) {
     const { exits, hunters, runners } = deployment(board, settings, (seed + i * stride) >>> 0)
     if (
@@ -39,7 +40,7 @@ function measure({ board, mode }: (typeof boards)[number], size: 2 | 3 | 4) {
     size,
     hunters: settings.hunters,
     gates: settings.gates,
-    pool: board.exits.length,
+    pool: pool.length,
     unique: openings.size,
     effective: Math.round(2 ** entropy),
     smallest,

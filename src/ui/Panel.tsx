@@ -210,7 +210,9 @@ export function Panel({
                         : chosen.path.length
                           ? '前往 ' + chosen.to
                           : chosen.line === p.line
-                            ? '原地待命'
+                            ? chosen.deposit
+                              ? '待命并预付换乘'
+                              : '原地待命'
                             : '换乘 ' + lineName(chosen.line!, s.map)}
                       <ArrowRight size={18} />
                     </button>
@@ -233,8 +235,14 @@ export function Panel({
                       </div>
                     )}
                     <button className="small-tip" onClick={() => select(null)}>
-                      {chosen.path.length ? chosen.path.length + ' 站 · ' : ''}
-                      换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 · 余 {s.points - chosen.cost} 点{' '}
+                      {chosen.deposit ? (
+                        '预付后共 ' + ((p.prepaid ?? 0) + chosen.deposit) + ' 点 · 仅抵本站起步换线'
+                      ) : (
+                        <>
+                          {chosen.path.length ? chosen.path.length + ' 站 · ' : ''}
+                          换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 · 余 {s.points - chosen.cost} 点
+                        </>
+                      )}{' '}
                       <X size={13} />
                     </button>
                   </>
@@ -244,7 +252,9 @@ export function Panel({
                       <MapPinned size={15} />
                       可选路线 ({moves.length - 1})
                     </button>
-                    <button onClick={() => select(moves[0])}>原地待命</button>
+                    <button onClick={() => select(moves[0])}>
+                      {moves[0]?.deposit ? '待命预付 ' + moves[0].deposit + ' 点' : '原地待命'}
+                    </button>
                   </div>
                 )}
               </div>
@@ -282,18 +292,22 @@ export function Panel({
           )}
           {!s.pending && !end && (!isMove || !chosen) && (
             <div className="action-tip">
-              {isMove
-                ? escape
-                  ? '点选亮站，红色虚圈为追方基础可达范围'
-                  : '在地图上选择高亮站点，或使用道具'
-                : human
-                  ? '掷出 1–' +
-                    dice +
-                    ' 点，途中可以换线' +
-                    (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
-                  : !onBoard(p)
-                    ? '等待队友完成行动'
-                    : '轮流探测' + ' · ' + teamName[active.side] + '行动中'}
+              {human && !!p.prepaid
+                ? '本站已预付 ' + p.prepaid + ' 点 · 起步换线可抵扣'
+                : isMove && moves[0]?.deposit
+                  ? '点数不够走长通道时，可原地预付换乘'
+                  : isMove
+                    ? escape
+                      ? '点选亮站，红色虚圈为追方基础可达范围'
+                      : '在地图上选择高亮站点，或使用道具'
+                    : human
+                      ? '掷出 1–' +
+                        dice +
+                        ' 点，途中可以换线' +
+                        (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
+                      : !onBoard(p)
+                        ? '等待队友完成行动'
+                        : '轮流探测' + ' · ' + teamName[active.side] + '行动中'}
             </div>
           )}
         </section>

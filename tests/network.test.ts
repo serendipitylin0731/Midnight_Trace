@@ -6,26 +6,45 @@ import { fullMaps } from '../src/maps/full'
 import { plan, destinations } from '../src/game/planner'
 import { bearing, distances, changeFare, baseLine, network, fast } from '../src/game/rail'
 import { createGame } from '../src/game/engine'
-import { deployment, deploymentZone } from '../src/game/setup'
+import { deployment, deploymentZone, eligibleExits } from '../src/game/setup'
 
 test('青岛大队与标准局使用各自的集结区，来回切换不污染出生站', () => {
   const map = cityBoard('qingdao', 'full')
   const main = map.settings
   const large = { ...main, runners: 4, hunters: 6, gates: 11 }
   assert.equal(deploymentZone(map, main), map.deployment)
-  assert.deepEqual(deploymentZone(map, large), { min: 17, max: 23, buffer: 5 })
+  assert.deepEqual(deploymentZone(map, large), {
+    min: 17,
+    max: 23,
+    buffer: 5,
+    near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
+  })
   const range = distances(map, map.runnerStarts[0])
+  const mainSet = eligibleExits(map, main),
+    bigSet = eligibleExits(map, large),
+    near = deploymentZone(map, large)!.near!
+  assert.ok(bigSet.includes('四川路(轮渡)') && !mainSet.includes('四川路(轮渡)'))
+  assert.deepEqual(bigSet, eligibleExits(map))
+  const options = new Set<string>()
   for (let seed = 0; seed < 120; seed++) {
     const first = deployment(map, large, seed)
     const second = deployment(map, main, seed)
     assert.deepEqual(first, deployment(map, large, seed))
     assert.equal(first.hunters.length, 6)
+    const group = first.exits.filter((n) => near.pool.includes(n))
+    assert.equal(group.length, 2)
+    options.add(group.sort().join(' '))
+    assert.ok(first.exits.every((n) => bigSet.includes(n)))
+    assert.ok(!second.exits.includes('四川路(轮渡)'))
+    assert.equal(new Set([...first.exits, ...first.hunters, ...first.runners]).size, 21)
+    assert.ok(new Set(first.exits.map((n) => bearing(map, map.runnerStarts[0], n))).size >= 4)
     assert.ok(
       first.hunters.every((n) => range.get(n)! >= 17 && range.get(n)! <= 23 && !first.exits.includes(n)),
     )
     assert.ok(second.hunters.every((n) => range.get(n)! >= 8 && range.get(n)! <= 12))
     assert.deepEqual(first.runners.slice(0, 3), second.runners)
   }
+  assert.equal(options.size, 3)
   for (const { board, mode } of boards) {
     if (board !== map || mode !== 'full') assert.equal(deploymentZone(board, large), board.deployment)
   }

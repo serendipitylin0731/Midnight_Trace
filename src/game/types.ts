@@ -43,6 +43,9 @@ export interface DeploymentZone {
   min: number
   max: number
   buffer?: number
+  // Rotate a fixed number of relatively easy termini independently of the
+  // long-haul draw. May reopen an otherwise excluded short branch.
+  near?: { pool: string[]; count: number }
 }
 export interface BoardMap {
   id: string
@@ -194,6 +197,9 @@ export interface Player {
   partner: string
   previous: PreviousMove | null
   savedPass: number
+  // Action points paid while waiting. Expire as soon as this unit leaves
+  // its current platform, even if it continues along the same line.
+  prepaid?: number
   signal: number
   rallied: boolean
   side: Side
@@ -250,6 +256,7 @@ export interface Leg {
   ride: number
 }
 export interface Move {
+  deposit?: number
   via?: string // optional intermediate stop requested by this seat
   to: string
   line: string | null

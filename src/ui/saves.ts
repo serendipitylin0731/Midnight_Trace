@@ -1,3 +1,4 @@
+import { eligibleExits } from '../game/setup'
 import type { Settings, BoardMap } from '../game/types'
 import type { Session } from './session'
 import { roles } from '../game/roles'
@@ -92,6 +93,8 @@ export function validSave(match: Session, map: BoardMap) {
       !station(p.station) ||
       !line(p.line, p.station) ||
       !isRecord(p.stats) ||
+      (p.prepaid !== undefined &&
+        (!Number.isInteger(p.prepaid) || !p.line || p.prepaid < 1 || p.prepaid > 12)) ||
       !stringList(p.hand) ||
       p.hand.length > 3 ||
       p.hand.some((id) => !Object.hasOwn(cards, id))
@@ -108,6 +111,7 @@ export function validSave(match: Session, map: BoardMap) {
   )
     return false
   const active = s.players[s.turn].id
+  const candidates = eligibleExits(map, s.settings)
   if (s.phase !== 'end' && humans.includes(active) && active !== viewer) return false
   if (
     !['roll', 'move', 'choice', 'end'].includes(s.phase) ||
@@ -126,8 +130,8 @@ export function validSave(match: Session, map: BoardMap) {
     !stations(s.claimed?.hunter) ||
     !stations(s.claimed?.runner) ||
     !stations(s.ops?.checkpoints) ||
-    !s.initialExits.every((n) => map.exits.includes(n)) ||
-    !s.exits.every((n) => map.exits.includes(n))
+    !s.initialExits.every((n) => candidates.includes(n)) ||
+    !s.exits.every((n) => candidates.includes(n))
   )
     return false
   for (const n of [s.ops.next, s.ops.now])
