@@ -1,8 +1,9 @@
+import { passages } from '../src/maps/passages'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fullMaps } from '../src/maps/full'
 import { plan, destinations } from '../src/game/planner'
-import { bearing, distances } from '../src/game/rail'
+import { bearing, distances, changeFare, baseLine, network, fast } from '../src/game/rail'
 import { createGame } from '../src/game/engine'
 import { deployment } from '../src/game/setup'
 
@@ -45,6 +46,7 @@ for (const map of fullMaps)
     const ends = new Set(map.lines.filter((l) => !l.loop).flatMap((l) => [l.stops[0], l.stops.at(-1)]))
     assert.ok(map.exits.every((s) => ends.has(s)))
     assert.ok(map.exits.length > map.settings.gates)
+    const frequency = new Map<string, number>()
     const choices = new Set<string>(),
       seen = new Set<string>(),
       closed = new Set<string>()
@@ -56,9 +58,11 @@ for (const map of fullMaps)
       assert.equal(a.exits.length, map.settings.gates)
       assert.ok(a.exits.length >= a.hunters.length + a.runners.length)
       assert.ok(new Set(a.exits.map((n) => bearing(map, map.runnerStarts[0], n))).size >= 4)
+      for (const n of a.exits) frequency.set(n, (frequency.get(n) ?? 0) + 1)
       choices.add(a.exits.slice().sort().join('|'))
       for (const n of map.exits) (a.exits.includes(n) ? seen : closed).add(n)
     }
+    assert.ok(Math.max(...frequency.values()) < 340, map.name + ' 的出口不应接近固定')
     assert.ok(choices.size >= 145)
     assert.equal(seen.size, map.exits.length)
     assert.equal(closed.size, map.exits.length)
@@ -97,4 +101,32 @@ test('快速线的中途站也是其他线路终点，不能当作三点直达�
   const m = fullMaps.find((x) => x.name === '青岛')!
   assert.equal(plan(m, '五四广场', null, '青岛北站', 0)?.cost, 3)
   assert.ok(!m.exits.includes('青岛北站'))
+})
+
+test('同站有不同的换乘通道，支线共用通道，附加费只在换入时收', () => {
+  for (const [city, lines] of Object.entries(passages)) {
+    const m = fullMaps.find((m) => m.name === city)!
+    for (const [names, a, b, fee] of lines)
+      for (const n of names.split(' ')) {
+        const ids = network(m)
+          .lines.get(n)!
+          .map((l) => l.id)
+        const from = ids.find((x) => baseLine(x) === a),
+          to = ids.find((x) => baseLine(x) === b)
+        assert.ok(from && to, city + n)
+        assert.equal(changeFare(m, n, from, to), fee + Number(fast(network(m).services.get(to))))
+        assert.equal(changeFare(m, n, to, from), fee + Number(fast(network(m).services.get(from))))
+      }
+  }
+  const m = fullMaps[0]
+  assert.equal(changeFare(m, '徐家汇', '9', '11A'), 1)
+  assert.equal(changeFare(m, '徐家汇', '9', '11B'), 1)
+  assert.equal(changeFare(m, '徐家汇', '1', '11B'), 3)
+  assert.equal(changeFare(m, '徐家汇', '11A', '11B'), 0)
+  assert.equal(changeFare(m, '上海火车站', '3', '4'), 1)
+  assert.equal(changeFare(m, '上海火车站', '3', '1'), 3)
+  assert.equal(changeFare(m, '虹桥2号航站楼', '2', '机场'), 4)
+  assert.equal(changeFare(m, '虹桥2号航站楼', '机场', '2'), 3)
+  assert.equal(changeFare({ ...m, mode: 'express' }, '徐家汇', '9', '11A'), 0)
+  assert.equal(changeFare(m, '徐家汇', '9', '11A', 1), 2)
 })

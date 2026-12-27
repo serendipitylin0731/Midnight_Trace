@@ -22,10 +22,28 @@ function locations(map: BoardMap): Pool {
     hub: g.hubs.has(station),
   })
   const { min, max } = map.deployment ?? { min: 4, max: 10 }
+  // A through airport or regional train can collapse the starting ring to
+  // a few action points. Check every permitted start, never the drawn ones.
+  const quick = new Set<string>()
+  for (const line of map.lines) {
+    if (!line.service) continue
+    for (const name of map.runnerStarts) {
+      const start = line.stops.indexOf(name)
+      if (start < 0) continue
+      for (const [i, n] of line.stops.entries()) {
+        const gap = Math.abs(i - start)
+        if (rideFare(line.service, line.loop ? Math.min(gap, line.stops.length - gap) : gap) <= 3)
+          quick.add(n)
+      }
+    }
+  }
   const hunters = Object.keys(map.stations)
     .filter(
       (s) =>
-        fromAny.every((d) => d.get(s)! >= min - 1) && fromCenter.get(s)! >= min && fromCenter.get(s)! <= max,
+        !quick.has(s) &&
+        fromAny.every((d) => d.get(s)! >= min - 1) &&
+        fromCenter.get(s)! >= min &&
+        fromCenter.get(s)! <= max,
     )
     .map(info)
   const pool = { exits: map.exits.map(info), hunters }
@@ -61,7 +79,38 @@ export function termini(map: BoardMap) {
   return byDistance.filter((n) => gap(n) >= threshold)
 }
 
-function spread(map: BoardMap, stream: Seed, pool: Location[], count: number, forHunters = false) {
+// Rejection sampling keeps a lone endpoint in a sparse sector from being
+// selected every game. Prefer sets spanning four bearings, with few pairs
+// closer than three stops. Bound the work even on a tightly constrained map.
+function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number) {
+  const target = Math.min(4, count, new Set(pool.map((g) => g.sector)).size)
+  let best: Location[] = []
+  let penalty = Infinity
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const options = shuffled(stream, pool).slice(0, count)
+    if (new Set(options.map((g) => g.sector)).size < target) continue
+    let closePairs = 0
+    for (let i = 0; i < count; i++)
+      for (let j = 0; j < i; j++) {
+        if (distance(map, options[i].station, options[j].station) < 3) closePairs++
+      }
+    if (closePairs < penalty) {
+      best = options
+      penalty = closePairs
+    }
+    if (closePairs <= Math.floor(count / 6)) break
+  }
+  if (!best.length) {
+    const retry = shuffled(stream, pool)
+    for (const spot of retry) {
+      if (best.length === target) break
+      if (!best.some((g) => g.sector === spot.sector)) best.push(spot)
+    }
+    best.push(...retry.filter((x) => !best.includes(x)).slice(0, count - best.length))
+  }
+  return best.map((g) => g.station)
+}
+function spreadHunters(map: BoardMap, stream: Seed, pool: Location[], count: number) {
   const remaining = pool.slice()
   const chosen: Location[] = []
   const facing = random(stream, 8)
@@ -75,24 +124,11 @@ function spread(map: BoardMap, stream: Seed, pool: Location[], count: number, fo
         diff = Math.min(diff, sectorDistance(spot.sector, prior.sector))
         separation = Math.min(separation, distance(map, prior.station, spot.station))
       }
-      // Prioritize four bearings, then allow a densely served sector to recur.
-      // A soft preference after that gives even a lone terminus in one
-      // direction games off and avoids a permanently open shortcut.
-      const sectorScore = !chosen.length
-        ? -sectorDistance(spot.sector, facing)
-        : diff < 1
-          ? 0
-          : forHunters
-            ? 4 + diff
-            : chosen.length < 4
-              ? 22 + diff
-              : 1.2 + diff * 0.5
-      const spacing =
-        separation < 3 ? (forHunters ? -12 : -3) : Math.min(7, separation) * (forHunters ? 0.55 : 0.34)
-      const preference = forHunters
-        ? (spot.hub ? 2.8 : 0) - Math.abs(spot.range - (map.deployment!.min + map.deployment!.max) / 2) * 0.35
-        : 0
-      const score = sectorScore + spacing + preference + random(stream, 10000) / (forHunters ? 2600 : 1320)
+      const sectorScore = !chosen.length ? -sectorDistance(spot.sector, facing) : diff < 1 ? 0 : 4 + diff
+      const spacing = separation < 3 ? -12 : Math.min(7, separation) * 0.55
+      const preference =
+        (spot.hub ? 2.8 : 0) - Math.abs(spot.range - (map.deployment!.min + map.deployment!.max) / 2) * 0.35
+      const score = sectorScore + spacing + preference + random(stream, 10000) / 2600
       if (score > best) {
         best = score
         index = i
@@ -113,13 +149,12 @@ export function deployment(map: BoardMap, settings: Settings, seed: number) {
   const pool = locations(map)
   const runners = shuffled(rng, map.runnerStarts).slice(0, settings.runners)
   const count = Math.min(pool.exits.length, Math.max(settings.gates, settings.runners + settings.hunters + 1))
-  const exits = spread(map, rng, pool.exits, count)
-  const hunters = spread(
+  const exits = drawGates(map, { seed: (seed ^ 0x58b45991) >>> 0 }, pool.exits, count)
+  const hunters = spreadHunters(
     map,
     rng,
     pool.hunters.filter((h) => !exits.includes(h.station)),
     settings.hunters,
-    true,
   )
   if (hunters.length !== settings.hunters || exits.length <= settings.hunters + settings.runners - 1)
     throw Error(map.name + ' 缺少分散的出生站或撤离点')
