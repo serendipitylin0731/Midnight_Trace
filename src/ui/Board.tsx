@@ -1,3 +1,5 @@
+import { DispatchButton } from './Dispatch'
+import { TicketCheck } from 'lucide-react'
 import { sites } from '../game/stories'
 import { devices, visibleDevices } from '../game/devices'
 import { useState, useEffect, useRef, useMemo, useLayoutEffect, type PointerEvent as PEvent } from 'react'
@@ -111,6 +113,7 @@ interface BoardProps {
   select: (m: Move | null) => void
   confirm: (m: Move) => void
   openRules: () => void
+  dispatch: () => void
 }
 export function Board({
   goal,
@@ -124,13 +127,14 @@ export function Board({
   select,
   confirm,
   openRules,
+  dispatch,
 }: BoardProps) {
   const map = s.map,
     active = s.players[s.turn]
   const root = useRef<HTMLDivElement>(null)
   const [dim, setDim] = useState({ w: 1000, h: 740 })
   const { w, h } = dim
-  const full = map.id.endsWith('-full')
+  const full = !!map.deployment
   const maxZoom = full ? 10 : 5
   const [fallback, setFallback] = useState(false)
   const [clueFilter, setClueFilter] = useState('')
@@ -146,6 +150,7 @@ export function Board({
   const pointers = useRef(new Map<number, Point>())
   const z = view.z
   const units = useMemo(() => visiblePlayers(s, side), [s, side])
+  const stopsToFind = useMemo(() => [...s.ops.checkpoints, ...s.exits], [s.ops.checkpoints, s.exits])
   const chances = useMemo(() => visibleChances(s, side), [s, side])
   const {
     positions: pos,
@@ -153,7 +158,10 @@ export function Board({
     k,
     interchange,
     numbers,
-  } = useMemo(() => getLayout(map, w, h, units, chances, z, s.exits), [map, w, h, units, chances, z, s.exits])
+  } = useMemo(
+    () => getLayout(map, w, h, units, chances, z, stopsToFind),
+    [map, w, h, units, chances, z, stopsToFind],
+  )
   const paths = useMemo(
     () =>
       map.lines.map((l) => ({
@@ -185,7 +193,8 @@ export function Board({
   const options = moves.filter((m) => m.to === hit)
   const route = chosen ?? options[0]
   const cost =
-    hit && interchange.has(hit) ? Math.max(1, (map.stations[hit][3] ?? 1) + s.settings.transfer) : 0
+    Math.max(1, (map.stations[hit]?.[3] ?? 1) + s.settings.transfer + Number(s.ops.now?.id === 'gates')) -
+    Number(map.mode === 'express')
   const tt = place && place.y > h * 0.55
   function zoom(by: number, cx = 0, cy = 0) {
     setView((old) => {
@@ -202,14 +211,7 @@ export function Board({
       setDim({ w, h })
       let [x, y] = map.stations[focus.station]
       let z = full ? Math.min(4.9, Math.max(2.18, 2260 / w)) : 1
-      if (
-        full &&
-        map.id === 'shanghai-full' &&
-        w >= 740 &&
-        h >= 558 &&
-        s.round === 1 &&
-        focus.id === 'runner1'
-      ) {
+      if (full && map.name === '上海' && w >= 740 && h >= 558 && s.round === 1 && focus.id === 'runner1') {
         x = 581
         y = 390
         z = 1.86
@@ -334,7 +336,7 @@ export function Board({
     }
   }
   const stationNames = Object.keys(map.stations)
-  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : s.exits).slice(0, 40)
+  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : stopsToFind).slice(0, 60)
   const modelScale = Math.min(1.26, k * z) * (full && z < 1.48 ? 0.53 : 1) * (moves.length ? 0.71 : 1)
   const compact = full && z < 1.48
   const showPawnName = (u: Player) => {
@@ -356,7 +358,7 @@ export function Board({
       for (const n of Object.keys(map.stations)) {
         if (
           !units.some((p) => p.station === n) &&
-          !s.exits.includes(n) &&
+          (map.mode === 'relay' || map.mode === 'night' || !s.exits.includes(n)) &&
           evidence.every(
             (c) =>
               n !== c.from &&
@@ -381,11 +383,13 @@ export function Board({
   const installed = installations.find((d) => d.station === hit)
   const type = s.exits.includes(hit)
     ? '撤离点'
-    : chances.includes(hit)
-      ? (feature?.name ?? '机会站')
-      : cost
-        ? '换乘站'
-        : '普通站'
+    : s.ops.checkpoints.includes(hit)
+      ? '验票站'
+      : chances.includes(hit)
+        ? (feature?.name ?? '机会站')
+        : interchange.has(hit)
+          ? '换乘站'
+          : '普通站'
   return (
     <main className={'board' + (canMove ? ' picking' : '')} ref={root} onMouseLeave={() => setHover('')}>
       <svg
@@ -432,6 +436,14 @@ export function Board({
                 opacity=".43"
                 strokeWidth={7.4 * trackK}
               />
+              {s.ops.now?.line === l.id && (
+                <path
+                  className="work-light"
+                  d={l.d}
+                  stroke={s.ops.now.id === 'work' ? '#ffc67a' : '#8cf4ff'}
+                  strokeWidth={12 * trackK}
+                />
+              )}
               <path d={l.d} stroke="#09121f" strokeWidth={8.5 * trackK} />
               <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 7.5 : 5.5) * trackK} />
               <path
@@ -443,7 +455,7 @@ export function Board({
               />
             </g>
           ))}
-          {map.id === 'shanghai-full' &&
+          {map.name === '上海' &&
             (!line || ['3', '4'].includes(line)) &&
             (() => {
               const stations = map.lines.find((l) => l.id === '4')!.stops
@@ -523,6 +535,8 @@ export function Board({
             const pt = pos[n],
               selected = hit === n || chosen?.to === n,
               exit = s.exits.includes(n),
+              stamp = s.ops.checkpoints.includes(n),
+              retiring = s.ops.shift?.closing.includes(n),
               chance = chances.includes(n),
               site = sites[s.sites[n]],
               post = installations.find((d) => d.station === n),
@@ -544,9 +558,11 @@ export function Board({
                   ? teamColor[player.side]
                   : exit
                     ? '#ffdf76'
-                    : large
-                      ? '#e3ecf7'
-                      : '#adbecf'
+                    : stamp
+                      ? '#84deff'
+                      : large
+                        ? '#e3ecf7'
+                        : '#adbecf'
             const opacity = selectedLine && !selectedLine.stops.includes(n) && !player && !reach ? 0.28 : 1
             return (
               <g
@@ -583,7 +599,7 @@ export function Board({
                   )}
                   {selected && <circle r="17" fill="none" stroke="#ffdc5b" strokeWidth="2" />}
                   {reach && <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />}
-                  {!chance && !exit && (
+                  {!chance && !exit && !stamp && (
                     <g>
                       <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
                       <ellipse
@@ -596,6 +612,9 @@ export function Board({
                   )}
                   {exit ? (
                     <g className="exit-mark">
+                      {retiring && (
+                        <circle r="17" stroke="#ff916a" strokeWidth="2" fill="none" strokeDasharray="3 3" />
+                      )}
                       <rect
                         x="-12.5"
                         y="-12.5"
@@ -607,6 +626,16 @@ export function Board({
                         strokeWidth="2"
                       />
                       <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
+                    </g>
+                  ) : stamp ? (
+                    <g className="checkpoint">
+                      <path
+                        d="M-12 -10 H12 V-4 Q6 0 12 4 V10 H-12 V4 Q-6 0 -12 -4 Z"
+                        fill="#74dcff"
+                        strokeWidth="2"
+                        stroke="#112e45"
+                      />
+                      <path d="M-4 0 -1 3 5 -4" fill="none" strokeWidth="2.5" stroke="#0d3241" />
                     </g>
                   ) : chance ? (
                     <g className="chance-mark">
@@ -653,11 +682,16 @@ export function Board({
                     </g>
                   )}
                   {reach && (
-                    <circle r={chance || exit ? 14 : 9} stroke="#ffdf58" strokeWidth="2.7" fill="none" />
+                    <circle
+                      r={chance || exit || stamp ? 14 : 9}
+                      stroke="#ffdf58"
+                      strokeWidth="2.7"
+                      fill="none"
+                    />
                   )}
                   <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
                 </g>
-                {label && (names || exit || reach || player) && (
+                {label && (names || exit || stamp || reach || player) && (
                   <text
                     className="stop-label"
                     x={label.x + label.w / 2}
@@ -825,9 +859,18 @@ export function Board({
           </div>
           <div className="stop-meta">
             {type}
-            {!!cost && ' · 基础换乘 ' + cost + ' 点'}
+            {interchange.has(hit) && ' · 基础换乘 ' + cost + ' 点'}
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
           </div>
+          {s.ops.checkpoints.includes(hit) && (
+            <div className="station-explain stamp-ticket">逃方途经验票，首次领证时赠下家一次免费换乘。</div>
+          )}
+          {s.ops.shift?.closing.includes(hit) && (
+            <div className="station-explain">第 {s.ops.shift.round} 轮开始时关闭</div>
+          )}
+          {s.ops.shift?.opening.includes(hit) && (
+            <div className="station-explain">预计第 {s.ops.shift.round} 轮开放撤离</div>
+          )}
           {feature && (
             <div className="station-explain" style={{ color: feature.color }}>
               {feature.desc}
@@ -929,6 +972,7 @@ export function Board({
         >
           <Search size={17} />
         </button>
+        <DispatchButton s={s} open={dispatch} />
         {search && (
           <div className="hud layer-panel search-stations">
             <input
@@ -941,11 +985,19 @@ export function Board({
                 if (e.key === 'Enter' && results.length) jump(results[0])
               }}
             />
-            <small>{query ? '匹配车站' : '全部撤离点 · ' + s.exits.length + ' 个'}</small>
+            <small>
+              {query
+                ? '匹配车站'
+                : '撤离点 ' +
+                  s.exits.length +
+                  (s.ops.checkpoints.length ? ' · 验票站 ' + s.ops.checkpoints.length : '')}
+            </small>
             {results.map((n) => (
               <button key={n} onClick={() => jump(n)}>
                 {n}
                 <Lines state={s} name={n} />
+                {s.exits.includes(n) && <small className="station-tag">撤离</small>}
+                {s.ops.checkpoints.includes(n) && <small className="station-tag ticket">验票</small>}
               </button>
             ))}
             {!results.length && <p>未找到此站</p>}
@@ -1029,6 +1081,16 @@ export function Board({
             {[...suspects].map((n) => (
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
             ))}
+            {s.ops.checkpoints.map((n) => (
+              <rect
+                key={n}
+                x={map.stations[n][0] - 9}
+                y={map.stations[n][1] - 9}
+                width="18"
+                height="18"
+                fill="#75deff"
+              />
+            ))}
             {s.exits.map((n) => (
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
             ))}
@@ -1101,6 +1163,12 @@ export function Board({
           <ExitIcon />
           撤离点
         </span>
+        {s.ops.checkpoints.length > 0 && (
+          <span className="stamp-ticket">
+            <TicketCheck size={16} />
+            验票站
+          </span>
+        )}
         <span>
           <i className="q-mark">
             <i>?</i>

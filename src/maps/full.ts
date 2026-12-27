@@ -13,6 +13,7 @@ const base: Settings = {
   refresh: 3,
   transfer: 0,
   gates: 12,
+  interval: 2,
 }
 type City = [
   key: string,

@@ -35,7 +35,7 @@ export function getLayout(
   exits = map.exits,
 ) {
   const size = Math.min(1.2, Math.max(0.76, Math.min(w / 960, h / 710)))
-  const full = map.id.endsWith('-full')
+  const full = !!map.deployment
   const k = (size * (full ? Math.min(0.93, 0.52 + z * 0.153) : 1)) / Math.pow(z, full ? 0.87 : 0.76)
   const positions: Record<string, Point> = {}
   const interchange = new Set<string>()

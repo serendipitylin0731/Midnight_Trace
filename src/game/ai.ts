@@ -1,3 +1,4 @@
+import { needsStamp, willEscape } from './operations'
 import { decide } from './engine'
 import { cards } from './cards'
 import { devices } from './devices'
@@ -75,11 +76,13 @@ function network(state: GameState, side: Side): Network {
           ? 2
           : route.service === 'shuttle'
             ? 3
-            : route.service === 'regional'
-              ? 0.79
-              : route.service !== 'maglev' && fast(route.service)
-                ? 0.64
-                : 1
+            : route.service === 'orbit'
+              ? 0.47
+              : route.service === 'regional'
+                ? 0.79
+                : route.service !== 'maglev' && fast(route.service)
+                  ? 0.64
+                  : 1
       const weight = rate + fee + (fee > die ? 2.5 : 0)
       for (const j of [at - 1, at + 1]) {
         const next = route.stops[route.loop ? (j + count) % count : j]
@@ -170,7 +173,7 @@ function inferContact(state: GameState, id: string): Contact | undefined {
     .sort((a, b) => (a?.size ?? 0) - (b?.size ?? 0))
   const candidates = [...(groups[0] ?? [])].filter(
     (station) =>
-      !state.exits.includes(station) &&
+      (state.map.mode === 'relay' || state.map.mode === 'night' || !state.exits.includes(station)) &&
       groups.every((g) => g?.has(station)) &&
       !state.players.some((p) => p.side === 'hunter' && p.station === station),
   )
@@ -224,7 +227,9 @@ function contacts(state: GameState, side: Side): Contact[] {
 function winningMoves(state: GameState, known: Contact[]) {
   const runner = state.players[state.turn].side === 'runner'
   return legalMoves(state).some((m) =>
-    runner ? state.exits.includes(m.to) : known.some((c) => !c.age && c.station === m.to),
+    runner
+      ? willEscape(state, state.players[state.turn], m)
+      : known.some((c) => !c.age && c.station === m.to),
   )
 }
 
@@ -352,8 +357,16 @@ function runnerScore(state: GameState, enemies: Contact[]) {
   const pursuit = network(state, 'hunter')
   const hunters = enemies.map((e) => ({ reach: pursuit(e), weight: 1 / (1 + 0.7 * e.age) }))
   const die = state.settings.hunterDie
+  const actor = state.players[state.turn]
+  const need = needsStamp(state, actor)
+  const options = need
+    ? state.ops.checkpoints.map((n) => {
+        const from = routes({ station: n, line: null })
+        return { n, beyond: from.cost[from.exits(state.exits)[0]] }
+      })
+    : []
   return (m: Move) => {
-    if (state.exits.includes(m.to)) return 1e4
+    if (willEscape(state, actor, m)) return 1e4
     const reach = routes({ station: m.to, line: m.line })
     // Use the base die for one-line capture risk. Cards, passives and
     // unknown bonuses can change the actual odds.
@@ -363,9 +376,18 @@ function runnerScore(state: GameState, enemies: Contact[]) {
       safe *= 1 - h.weight * Math.min(1, p)
     }
     let best = Infinity
+    if (need && !m.path.some((n) => state.ops.checkpoints.includes(n))) {
+      for (const { n, beyond } of options) {
+        const hazard = hunters.some((h) => h.reach.cost[n] <= 1) ? 5 : 0
+        best = Math.min(best, reach.cost[n] + beyond * 0.7 + hazard)
+      }
+      return -best - (1 - safe) * 15 - 4
+    }
     for (const exit of reach.exits(state.exits)) {
-      const distance = reach.cost[exit]
-      if (distance >= best) break
+      if (reach.cost[exit] >= best) break
+      const closing = state.ops.shift
+      const distance =
+        reach.cost[exit] + (closing?.closing.includes(exit) && closing.round - state.round <= 1 ? 4 : 0)
       let hazard = 0
       for (const h of hunters) {
         let risk = 0
@@ -541,6 +563,7 @@ function observe(game: GameState, id: string): GameState {
       partner: p.partner,
       ready: 0,
       previous: null,
+      ticket: false,
       savedPass: 0,
       signal: 0,
       rallied: false,
@@ -566,6 +589,7 @@ function observe(game: GameState, id: string): GameState {
     turn: game.turn,
     phase: game.phase,
     pending: game.pending,
+    ops: game.ops,
     sites: game.sites,
     points: game.points,
     die: game.die,
@@ -668,4 +692,12 @@ export function takeTurn(state: GameState, agent: Agent, override?: (s: GameStat
   if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
   if (next === s) throw Error('自动决策提交的行程无效 ' + p.id)
   return { next, step }
+}
+
+// Statistical batches can drop large, deterministic path indices between
+// boards. This never erases an agent's observations or changes the match.
+export function clearRouteCache(map: BoardMap) {
+  networks.delete(map)
+  probeTables.delete(map)
+  interchanges.delete(map)
 }

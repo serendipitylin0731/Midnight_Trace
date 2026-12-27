@@ -1,9 +1,19 @@
+import type { Operations } from './operations'
 import type { Site, Story } from './stories'
 export type Side = 'runner' | 'hunter'
 export type Outcome = Side | 'draw'
 export type LabelDir = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
 export type Station = [x: number, y: number, label?: LabelDir, transferCost?: number]
-export type Service = 'urban' | 'regional' | 'airport' | 'intercity' | 'maglev' | 'tram' | 'walk' | 'shuttle'
+export type Service =
+  | 'urban'
+  | 'regional'
+  | 'airport'
+  | 'intercity'
+  | 'maglev'
+  | 'tram'
+  | 'walk'
+  | 'shuttle'
+  | 'orbit'
 export interface Line {
   id: string
   title?: string
@@ -12,7 +22,7 @@ export interface Line {
   service?: Service
   loop?: boolean
 }
-export type Mode = 'full' | 'express' | 'night' | 'relay'
+export type Mode = 'full' | 'express' | 'night' | 'relay' | 'orbit'
 export interface Settings {
   runners: number
   hunters: number
@@ -24,6 +34,7 @@ export interface Settings {
   refresh: number
   transfer: number
   gates: number
+  interval?: number
   runnerRoles?: string[]
   hunterRoles?: string[]
   abilities?: Record<string, string> // saved per seat, validated against role
@@ -172,6 +183,7 @@ export interface Player {
   name: string
   role: string
   ability: string
+  ticket: boolean
   ready: number
   partner: string
   previous: PreviousMove | null
@@ -240,6 +252,7 @@ export interface Move {
 }
 export interface GameState {
   map: BoardMap
+  ops: Operations
   settings: Settings
   seed: number
   round: number

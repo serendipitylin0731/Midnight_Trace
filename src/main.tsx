@@ -1,3 +1,5 @@
+import { Dispatch } from './ui/Dispatch'
+import { modes } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
@@ -182,7 +184,7 @@ function App() {
         <button className="city" onClick={() => show('setup')} title="切换地图">
           <MapIcon size={17} />
           {s.map.name}
-          <span>· {s.map.title}</span>
+          <span>· {s.map.mode && s.map.mode !== 'full' ? modes[s.map.mode].name : s.map.title}</span>
           <ChevronDown size={14} />
         </button>
         <div className="timeline">
@@ -250,6 +252,7 @@ function App() {
           select={select}
           confirm={confirm}
           openRules={() => show('guide')}
+          dispatch={() => show('dispatch')}
         />
         <Panel
           key={session.seed + viewer + s.turn}
@@ -282,13 +285,24 @@ function App() {
           watch={watch}
           paused={paused}
           toggle={() => setPaused(!paused)}
-          replay={again}
         />
       </div>
       {notice && !s.winner && (
         <div className="toast" role="status">
           {notice}
         </div>
+      )}
+      {modal === 'dispatch' && (
+        <Dispatch
+          s={s}
+          close={close}
+          routes={() => show('destinations')}
+          choose={(n) => {
+            setGoal(n)
+            select(null)
+            close()
+          }}
+        />
       )}
       {modal === 'destinations' && (
         <Destinations

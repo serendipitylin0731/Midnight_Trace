@@ -1,3 +1,4 @@
+import { needsStamp } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
 import { useState } from 'react'
@@ -44,7 +45,6 @@ interface Props {
   show: (tab: string) => void
   rolling: boolean
   card: (id: CardId) => void
-  replay: () => void
   scan: () => void
   cast: () => void
   watch: boolean
@@ -65,7 +65,6 @@ export function Panel({
   show,
   rolling,
   card,
-  replay,
   scan,
   cast,
   watch,
@@ -144,13 +143,17 @@ export function Panel({
               <Target size={17} />
               <b>目标</b>
               撤离 {result.escaped}/{result.total} ·{' '}
-              {escape ? '救出 ' + result.majority + ' 人获胜' : '阻止多数人撤离'}
+              {escape
+                ? needsStamp(s, p)
+                  ? '先经过验票站'
+                  : (p.ticket ? '已验票 · ' : '') + result.majority + ' 人获胜'
+                : '阻止多数人撤离'}
               <ChevronRight size={15} />
             </button>
           )}
           {end ? (
-            <button className="primary big" onClick={replay}>
-              再来一局
+            <button className="primary big" onClick={() => show('end')}>
+              查看对局结算
             </button>
           ) : human ? (
             isMove ? (

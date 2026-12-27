@@ -1,3 +1,4 @@
+import { startOperations, changeRound, condition, routeBonus, retireGate, needsStamp } from './operations'
 import { chance, award, assignSites } from './chance'
 import { crossDevices, place } from './devices'
 import { receive } from './effects'
@@ -19,6 +20,7 @@ import type { BoardMap, CardId, GameLog, GameState, Move, Player, ProbeClue, Set
 function copyState(s: GameState): GameState {
   return {
     ...s,
+    ops: { ...s.ops },
     mods: { ...s.mods },
     triggers: [...s.triggers],
     afters: [...s.afters],
@@ -62,6 +64,7 @@ export function visiblePlayers(s: GameState, side: Side): Player[] {
         signal: 0,
         savedPass: 0,
         previous: null,
+        ticket: false,
         rallied: false,
         stats: blankStats(),
         shield: false,
@@ -98,7 +101,9 @@ export function probeBand(map: BoardMap, from: string, to: string): string {
 export function probeRadius(s: GameState): number {
   return Math.min(
     7,
-    s.settings.radius + Number(s.players[s.turn].role === 'radar' && s.round % 2 === 0) + (s.mods.radar ?? 0),
+    Math.max(0, s.settings.radius - Number(s.ops.now?.id === 'fog' && s.settings.radius > 1)) +
+      Number(s.players[s.turn].role === 'radar' && s.round % 2 === 0) +
+      (s.mods.radar ?? 0),
   )
 }
 
@@ -141,7 +146,9 @@ export function probe(state: GameState): GameState {
 
 function refreshChances(s: GameState, first: boolean) {
   // Moving a marker away from an occupied station would give away hidden positions.
-  const pool = Object.keys(s.map.stations).filter((n) => !s.initialExits.includes(n))
+  const pool = Object.keys(s.map.stations).filter(
+    (n) => !s.initialExits.includes(n) && !s.exits.includes(n) && !s.ops.checkpoints.includes(n),
+  )
   const deck = shuffled(s, pool)
   const start = first ? s.map.chanceStarts.filter((n) => pool.includes(n)) : []
   const rich = deck.filter((n) => isInterchange(s.map, n)).slice(0, Math.round(s.settings.chances * 0.4))
@@ -167,6 +174,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
   if (
     ![runners, hunters, rounds, runnerDie, hunterDie, refresh].every((n) => Number.isInteger(n) && n >= 1) ||
     ![radius, chances, gates].every((n) => Number.isInteger(n) && n >= 0) ||
+    (settings.interval !== undefined && (!Number.isInteger(settings.interval) || settings.interval < 0)) ||
     runners > map.runnerStarts.length ||
     (map.deployment
       ? hunters <= runners || runners < 2 || hunters > 7 || runners > 4
@@ -202,6 +210,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
         name: count === 1 ? label : label + ' ' + String(i + 1).padStart(2, '0'),
         side,
         role,
+        ticket: false,
         ability: equipped(role, settings.abilities?.[side + (i + 1)]),
         ready: 1,
         partner: '',
@@ -229,6 +238,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
   }
   const s: GameState = {
     map,
+    ops: { now: null, next: null, shift: null, checkpoints: [] },
     settings: { ...settings },
     seed: seed >>> 0,
     round: 1,
@@ -258,6 +268,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
     winner: null,
     reason: '',
   }
+  startOperations(s)
   refreshChances(s, true)
   remember(s)
   log(s, 'system', map.name + ' · 追逃开始，逃跑者先行动')
@@ -295,6 +306,8 @@ export function roll(state: GameState): GameState {
     applyEffect(s, p, bond.effect)
     s.triggers.push(bond.name)
   }
+  const weather = condition(s, p)
+  if (weather) applyEffect(s, p, weather)
   log(
     s,
     'roll',
@@ -382,6 +395,7 @@ function nextTurn(s: GameState) {
     if (s.turn === s.players.length) {
       s.turn = 0
       s.round++
+      changeRound(s)
       s.devices = s.devices.filter((d) => d.through >= s.round)
       if (s.settings.chances > 0 && (s.round - 1) % s.settings.refresh === 0) {
         refreshChances(s, false)
@@ -445,6 +459,7 @@ export function move(state: GameState, choice: Move): GameState {
     scanned: s.probed,
     locked: s.locked,
   }
+  routeBonus(s, p, route, p.stats.changes - changes)
   arrival(s, p, route.cost)
   if (s.devices.length) crossDevices(s, p, route.path.slice(0, index))
   if (index > 1 && s.afters.includes('collect')) {
@@ -488,10 +503,10 @@ export function decide(state: GameState, index: number) {
 
 function complete(s: GameState) {
   const p = s.players[s.turn]
-  if (p.side === 'runner' && s.exits.includes(p.station)) {
+  if (p.side === 'runner' && s.exits.includes(p.station) && !needsStamp(s, p)) {
     p.escaped = true
     p.retiredAt = s.round
-    s.exits = s.exits.filter((n) => n !== p.station)
+    retireGate(s, p.station)
     log(s, 'escape', p.name + ' 从' + p.station + '撤离 · 出口已关闭', 'both', 'runner')
   } else if (detected(s, p)) log(s, 'move', p.name + ' 位于' + p.station, opposite(p.side), p.side)
   remember(s)

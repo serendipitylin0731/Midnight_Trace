@@ -1,0 +1,146 @@
+.dispatch-button {
+  padding: 0 11px;
+  gap: 6px;
+  text-align: left;
+}
+.dispatch-button span {
+  animation: appear 0.22s ease-out;
+}
+.dispatch-button svg:first-child,
+.dispatch h3 svg {
+  color: #77deff;
+}
+.dispatch-button.live {
+  border-color: #3ea9c9;
+  background: #112f40;
+  color: #b6ebff;
+}
+.dispatch-button.live svg:first-child {
+  animation: duty 2.3s ease-in-out infinite;
+}
+@keyframes duty {
+  50% {
+    opacity: 0.48;
+  }
+}
+.dispatch > h3,
+.dispatch section small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+}
+.dispatch section {
+  border: 1px solid #304354;
+  background: #142333;
+  border-radius: 10px;
+  padding: 15px 17px;
+  margin: 11px 0;
+}
+.dispatch section.now {
+  border-color: #397a92;
+  background: linear-gradient(115deg, #153643, #132636);
+}
+.dispatch section.now small,
+.dispatch section.now h4 {
+  color: #8ae2ff;
+}
+.dispatch h4 {
+  font-size: 17px;
+  margin: 7px 0 0;
+}
+.dispatch p {
+  color: #b5c9db;
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+.dispatch section .notice-line {
+  font-size: 12px;
+  color: #959fb6;
+  margin-top: 7px;
+  line-height: 1.7;
+}
+.dispatch .shift {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 9px 0;
+}
+.shift button,
+.ticket-chips button {
+  font-size: 12px;
+  background: #243749;
+  border-radius: 6px;
+  padding: 7px 9px;
+  color: #7bddff;
+}
+.shift button:first-child {
+  color: #ff9b97;
+}
+.ticket-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 9px 0 0;
+}
+.dispatch .secondary {
+  width: 100%;
+  padding: 13px;
+}
+.stamp-ticket {
+  color: #7adeff;
+}
+.checkpoint path {
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hud .stamp-ticket {
+  font-size: 11px;
+}
+.map .work-light {
+  stroke-dasharray: 12 10;
+  animation: mark-line 2.5s linear infinite;
+}
+@keyframes mark-line {
+  to {
+    stroke-dashoffset: -44;
+  }
+}
+.hud .station-tag {
+  display: inline-flex;
+  margin-left: auto;
+  font-size: 11px;
+  padding: 0;
+  color: #ffdf83;
+}
+.hud .station-tag.ticket {
+  color: #70d2f4;
+}
+@media (max-width: 680px) {
+  .dispatch-button {
+    padding: 3px 7px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .dispatch-button svg:last-child {
+    display: none;
+  }
+  .layer-trigger {
+    max-width: 113px;
+  }
+  .layer-trigger svg {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 430px) {
+  .dispatch-button span {
+    display: none;
+  }
+  .dispatch-button {
+    min-width: 30px;
+  }
+  .dispatch-button.live {
+    box-shadow: 0 1px 9px #67deff40;
+  }
+}

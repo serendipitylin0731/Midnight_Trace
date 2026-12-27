@@ -2,7 +2,19 @@ import { Loadout } from './Loadout'
 import { pairing } from '../game/links'
 import { abilities, equipped } from '../game/abilities'
 import { draftLineup } from '../game/lineup'
-import { Shuffle } from 'lucide-react'
+import './setup.css'
+import {
+  Shuffle,
+  Map as MapIcon,
+  UsersRound,
+  CalendarClock,
+  Dices,
+  ArrowLeftRight,
+  TicketCheck,
+  Orbit,
+  MoonStar,
+  Route,
+} from 'lucide-react'
 import { useState } from 'react'
 import {
   ChevronDown,
@@ -15,7 +27,7 @@ import {
 } from 'lucide-react'
 import { Dialog, Face, teamName, teamColor } from './shared'
 import { fresh, save, seats, settingsFor, type Session } from './session'
-import { boards, entry } from '../maps/catalog'
+import { boards, entry, cityBoard, modes, modeIds, type Mode } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
 import { roles } from '../game/roles'
 import { trackPath } from './layout'
@@ -31,6 +43,7 @@ type Values =
   | 'radius'
   | 'gates'
   | 'transfer'
+  | 'interval'
 const knobs: [Values, string, number, number][] = [
   ['runners', '逃跑者', 2, 4],
   ['hunters', '追踪者', 3, 7],
@@ -41,7 +54,8 @@ const knobs: [Values, string, number, number][] = [
   ['radius', '侦测站数', 1, 4],
   ['transfer', '换乘修正', -1, 1],
   ['chances', '机会站数', 0, 70],
-  ['refresh', '刷新间隔', 1, 6],
+  ['refresh', '机会刷新间隔', 1, 6],
+  ['interval', '全城事件间隔', 0, 5],
 ]
 function MiniMap({ map }: { map: BoardMap }) {
   return (
@@ -62,6 +76,17 @@ function MiniMap({ map }: { map: BoardMap }) {
   )
 }
 
+const tabs = [
+  ['地图与赛制', MapIcon],
+  ['阵容与技能', UsersRound],
+  ['对局参数', SlidersHorizontal],
+] as const
+const modeIcons = { full: Route, express: ArrowLeftRight, night: MoonStar, relay: TicketCheck, orbit: Orbit }
+function today() {
+  const d = new Date()
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate()
+}
+
 export function Setup({
   session,
   go,
@@ -72,7 +97,11 @@ export function Setup({
   close: () => void
 }) {
   const [city, setCity] = useState(session.s.map.name)
-  const maps = boards.map((e) => e.board)
+  const [mode, setMode] = useState<Mode>(session.s.map.mode ?? 'full')
+  const [tab, setTab] = useState(0)
+  const [seed, setSeed] = useState('')
+  const ok = seed === '' || (/^\d{1,10}$/.test(seed) && Number(seed) < 4294967296)
+  const maps = boards.filter((e) => e.mode === mode).map((e) => e.board)
   const map = maps.find((m) => m.name === city)!
   const key = entry(map).id
   const [draft, setDraft] = useState<Record<string, Settings>>(() =>
@@ -82,7 +111,7 @@ export function Setup({
     list = seats(settings)
   const [humans, setHumans] = useState(session.humans)
   const [picking, setPicking] = useState('')
-  const [more, setMore] = useState(false)
+  const [touched, setTouched] = useState<string[]>([])
   const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)
   function adjust(next: Settings) {
     if (valid.length === list.length) setHumans(seats(next).map((p) => p.id))
@@ -96,118 +125,200 @@ export function Setup({
     next.gates = Math.min(map.exits.length - 1, Math.max(next.gates, next.hunters + next.runners + 1))
     adjust(next)
     setDraft({ ...draft, [key]: next })
+    if (!touched.includes(key)) setTouched([...touched, key])
     setPicking('')
   }
   function create() {
-    for (const id of Object.keys(draft)) save('settings:' + id, draft[id])
-    go(fresh(map, settings, valid))
+    if (!ok) return
+    for (const id of touched) save('settings:' + id, draft[id])
+    go(fresh(map, settings, valid, seed === '' ? undefined : Number(seed)))
   }
   const seat = list.find((p) => p.id === picking)
   if (seat) return <Loadout seat={seat} settings={settings} close={() => setPicking('')} change={change} />
   return (
     <Dialog title="新对局" close={close} wide>
-      <div className="scroll-inner setup">
-        <div className="row setup-heading">
-          <h3>选择城市</h3>
-          <small>{maps.length} 张全网棋盘</small>
-        </div>
-        <div className="city-options">
-          {maps.map((m) => (
-            <button
-              key={m.id}
-              className={map.id === m.id ? 'on' : ''}
-              onClick={() => {
-                adjust(draft[entry(m).id])
-                setCity(m.name)
-              }}
-            >
-              <MiniMap map={m} />
-              <strong>{m.name}</strong>
-              <small>{m.title}</small>
-              <span>
-                {Object.keys(m.stations).length} 站 · {m.lines.length} 条交路
-              </span>
-            </button>
-          ))}
-        </div>
-        <p className="note">{map.description}</p>
-        <div className="row setup-heading">
-          <h3>玩家与角色</h3>
-          <div className="segments">
-            {(['runner', 'hunter', 'local', 'watch'] as const).map((mode, i) => (
-              <button
-                key={mode}
-                className={
-                  (i < 2 && valid.length === 1 && valid[0].startsWith(mode)) ||
-                  (i === 2 && valid.length === list.length) ||
-                  (i === 3 && valid.length === 0)
-                    ? 'on'
-                    : ''
-                }
-                onClick={() => setHumans(i === 3 ? [] : i === 2 ? list.map((p) => p.id) : [mode + '1'])}
-              >
-                {['我来逃', '我来追', '同屏轮流', '全 AI'][i]}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="row draft-help">
-          <small>点击席位选择角色和主动技能。相邻同队席位联动，末位连首位。</small>
+      <div className="preset-tabs">
+        {tabs.map(([label, Icon], i) => (
           <button
-            className="link-btn"
-            onClick={() => change(draftLineup(settings, Math.floor(Math.random() * 4294967296)))}
+            key={label}
+            className={tab === i ? 'selected' : ''}
+            aria-pressed={tab === i}
+            onClick={() => setTab(i)}
           >
-            <Shuffle size={14} />
-            随机阵容
+            <Icon size={15} />
+            {label}
           </button>
-        </div>
-        {list.map((p) => {
-          const side = list.filter((q) => q.side === p.side)
-          const bond = pairing(p.role, side[(p.index + 1) % side.length].role)!
-          const role = roles[p.role],
-            manual = humans.includes(p.id),
-            open = picking === p.id
-          return (
-            <div className="seat" key={p.id}>
-              <div className="row">
-                <button className="seat-info" onClick={() => setPicking(open ? '' : p.id)}>
-                  <Face id={p.role} />
-                  <span>
-                    <strong style={{ color: teamColor[p.side] }}>{role.name}</strong>
-                    <small>
-                      {teamName[p.side]} {p.index + 1}
-                    </small>
-                  </span>
-                  <span className="seat-skill">
-                    {role.skill} <span>被动</span>　
-                    {abilities[equipped(p.role, settings.abilities?.[p.id])].name} <span>主动</span>
-                    <small>联动 · {bond.name}</small>
-                  </span>
-                  <ChevronDown size={15} />
-                </button>
+        ))}
+      </div>
+      <div className="scroll-inner setup" key={tab}>
+        {tab === 0 && (
+          <>
+            <div className="mode-options">
+              {modeIds.map((id) => {
+                const Icon = modeIcons[id]
+                return (
+                  <button
+                    key={id}
+                    className={id === mode ? 'on' : ''}
+                    aria-pressed={id === mode}
+                    onClick={() => {
+                      adjust(draft[cityBoard(city, id).id])
+                      setMode(id)
+                    }}
+                  >
+                    <Icon size={18} />
+                    {modes[id].name}
+                  </button>
+                )
+              })}
+            </div>
+            <p className="mode-desc">{modes[mode].desc}</p>
+            <div className="row setup-heading">
+              <h3>选择城市</h3>
+              <button
+                className="link-btn"
+                onClick={() => {
+                  const dest =
+                    maps[
+                      (maps.indexOf(map) + 1 + Math.floor(Math.random() * (maps.length - 1))) % maps.length
+                    ]
+                  adjust(draft[dest.id])
+                  setCity(dest.name)
+                }}
+              >
+                <Shuffle size={14} />
+                {maps.length} 城随机
+              </button>
+            </div>
+            <div className="city-options">
+              {maps.map((m) => (
                 <button
-                  className={'seat-mode' + (manual ? ' manual' : '')}
-                  onClick={() => setHumans(manual ? humans.filter((h) => h !== p.id) : [...humans, p.id])}
+                  key={m.id}
+                  aria-pressed={map.id === m.id}
+                  className={map.id === m.id ? 'on' : ''}
+                  onClick={() => {
+                    adjust(draft[entry(m).id])
+                    setCity(m.name)
+                  }}
                 >
-                  {manual ? <UserRound size={15} /> : <Bot size={16} />}
-                  {manual ? '玩家' : 'AI'}
+                  <MiniMap map={m} />
+                  <strong>{m.name}</strong>
+                  <small>{m.title}</small>
+                  <span>
+                    {Object.keys(m.stations).length} 站 · {m.lines.length} 条交路
+                  </span>
                 </button>
+              ))}
+            </div>
+            <p className="note">{map.description}</p>
+            <div className="row setup-snapshot">
+              <div>
+                <strong>
+                  {settings.runners} 对 {settings.hunters}
+                </strong>{' '}
+                · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
+              </div>
+              <button className="link-btn" onClick={() => setTab(2)}>
+                调整参数 <ChevronRight size={14} />
+              </button>
+            </div>
+          </>
+        )}
+        {tab === 1 && (
+          <>
+            <div className="row setup-heading">
+              <h3>
+                {map.name} · {modes[mode].name}
+              </h3>
+              <div className="segments">
+                {(['runner', 'hunter', 'local', 'watch'] as const).map((mode, i) => (
+                  <button
+                    key={mode}
+                    className={
+                      (i < 2 && valid.length === 1 && valid[0].startsWith(mode)) ||
+                      (i === 2 && valid.length === list.length) ||
+                      (i === 3 && valid.length === 0)
+                        ? 'on'
+                        : ''
+                    }
+                    onClick={() => setHumans(i === 3 ? [] : i === 2 ? list.map((p) => p.id) : [mode + '1'])}
+                  >
+                    {['我来逃', '我来追', '同屏轮流', '全 AI'][i]}
+                  </button>
+                ))}
               </div>
             </div>
-          )
-        })}
-        <button className="param-trigger row" aria-expanded={more} onClick={() => setMore(!more)}>
-          <SlidersHorizontal size={16} />
-          地图参数
-          <span>
-            随机出口 · {settings.rounds} 回合 · D{settings.runnerDie} / D{settings.hunterDie}
-          </span>
-          {more ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        </button>
-        {more && (
+            <div className="row draft-help">
+              <small>点头像换角色和主动技能。同队相邻席位联动，首尾相接。</small>
+              <button
+                className="link-btn"
+                onClick={() => change(draftLineup(settings, Math.floor(Math.random() * 4294967296)))}
+              >
+                <Shuffle size={14} />
+                随机阵容
+              </button>
+            </div>
+            {list.map((p) => {
+              const side = list.filter((q) => q.side === p.side)
+              const bond = pairing(p.role, side[(p.index + 1) % side.length].role)!
+              const role = roles[p.role],
+                manual = humans.includes(p.id),
+                open = picking === p.id
+              return (
+                <div className="seat" key={p.id}>
+                  <div className="row">
+                    <button
+                      aria-label={p.id + ' · 配置' + role.name}
+                      className="seat-info"
+                      onClick={() => setPicking(open ? '' : p.id)}
+                    >
+                      <Face id={p.role} />
+                      <span>
+                        <strong style={{ color: teamColor[p.side] }}>{role.name}</strong>
+                        <small>
+                          {teamName[p.side]} {p.index + 1}
+                        </small>
+                      </span>
+                      <span className="seat-skill">
+                        {role.skill} <span>被动</span>　
+                        {abilities[equipped(p.role, settings.abilities?.[p.id])].name} <span>主动</span>
+                        <small>联动 · {bond.name}</small>
+                      </span>
+                      <ChevronDown size={15} />
+                    </button>
+                    <button
+                      className={'seat-mode' + (manual ? ' manual' : '')}
+                      onClick={() => setHumans(manual ? humans.filter((h) => h !== p.id) : [...humans, p.id])}
+                    >
+                      {manual ? <UserRound size={15} /> : <Bot size={16} />}
+                      {manual ? '玩家' : 'AI'}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </>
+        )}
+        {tab === 2 && (
           <div className="params">
+            <div className="row setup-heading">
+              <h3>
+                {map.name} · {modes[mode].name}
+              </h3>
+              <button
+                className="link-btn"
+                onClick={() => {
+                  adjust(map.settings)
+                  if (!touched.includes(key)) setTouched([...touched, key])
+                  setDraft({ ...draft, [key]: map.settings })
+                }}
+              >
+                <RotateCcw size={13} />
+                恢复推荐参数与阵容
+              </button>
+            </div>
             <p className="note">
-              逃方看见所有追方。追方轮流主动探测，近距获得站名，远距获得方向和距离。每局随机抽取出口、出生站和机会站。
+              逃方看见所有追方。追方轮流主动探测，近距获得站名，远距获得方向和距离。出口、出生站和机会站随种子重新抽取。设置按城市和赛制分别保存。
             </p>
             <div className="knobs">
               {knobs.map(([key, name, lo, hi]) => (
@@ -231,34 +342,64 @@ export function Setup({
                             : key === 'hunters' && n <= settings.runners
                         }
                       >
-                        {n}
+                        {key === 'interval' && n === 0 ? '关闭' : n}
                       </option>
                     ))}
                   </select>
                 </label>
               ))}
             </div>
-            <div className="row">
-              <small>按城市分别保存。自定义阵容与数值会影响胜率。</small>
-              <button
-                className="link-btn"
-                onClick={() => {
-                  adjust(map.settings)
-                  setDraft({ ...draft, [key]: map.settings })
-                }}
-              >
-                <RotateCcw size={13} />
-                恢复推荐
+            <p className="note">
+              骰面指均匀掷出 1 到指定点数。出口至少比总人数多 1 个。事件从第 2 轮开始，间隔按轮数计算。
+            </p>
+            <div className="seed-pick">
+              <label>
+                开局种子
+                <input
+                  value={seed}
+                  placeholder="留空随机"
+                  maxLength={10}
+                  inputMode="numeric"
+                  onChange={(e) => setSeed(e.target.value.trim())}
+                  aria-invalid={!ok}
+                />
+              </label>
+              <button className="link-btn" onClick={() => setSeed(String(today()))}>
+                <CalendarClock size={14} />
+                今日同局
+              </button>
+              <button className="link-btn" onClick={() => setSeed('')}>
+                <Dices size={14} />
+                随机
               </button>
             </div>
+            <p className="note" role="status">
+              {ok
+                ? '同一版本、地图、配置和种子可以复现开局。相同的行动会产生相同的结果。'
+                : '请输入 0 到 4294967295 的整数。'}
+            </p>
           </div>
         )}
       </div>
-      <div className="dialog-foot">
-        <small>
-          {valid.length ? valid.length + ' 名玩家' : '观战模式'} · {list.length - valid.length} 名独立 AI
-        </small>
-        <button className="primary" onClick={create}>
+      <div className="dialog-foot setup-foot">
+        <button className="preset-info" onClick={() => setTab(tab === 1 ? 0 : 1)}>
+          <span>
+            <b>
+              {map.name} · {modes[mode].name}
+            </b>
+            <small>
+              {valid.length ? valid.length + ' 名玩家' : '观战'} · {list.length - valid.length} 名独立 AI
+            </small>
+          </span>
+          <ChevronRight size={15} />
+        </button>
+        {tab === 0 && (
+          <button className="secondary select-team" onClick={() => setTab(1)}>
+            <UsersRound size={16} />
+            配置阵容
+          </button>
+        )}
+        <button className="primary" onClick={create} disabled={!ok}>
           开始新对局 <ArrowRight size={17} />
         </button>
       </div>

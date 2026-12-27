@@ -22,7 +22,9 @@ export function travelRules(s: GameState, p: Player): Travel {
   const roll = diceTrait(s, p),
     m = s.mods
   return {
-    modifier: s.settings.transfer,
+    modifier: s.settings.transfer + Number(s.ops.now?.id === 'gates'),
+    slow: s.ops.now?.id === 'work' ? s.ops.now.line : undefined,
+    express: s.ops.now?.id === 'bypass' ? s.ops.now.line : undefined,
     discount: discount + (m.discount ?? 0) + (roll.discount ?? 0),
     passes: (m.pass ?? 0) + (roll.pass ?? 0),
     stride: m.stride,
@@ -54,6 +56,7 @@ type Cursor = {
   leg?: Leg
   direction?: number
   first?: string
+  stamp?: boolean
   depth: number
 }
 function trace(cursor: Cursor, map: BoardMap): Move {
@@ -85,6 +88,7 @@ function explore(
   actor?: Player,
   known: Player[] = [],
   target?: string,
+  checkpoints?: string[],
 ) {
   const graph = network(map),
     finite = Number.isFinite(limit)
@@ -94,7 +98,10 @@ function explore(
   const occupied = new Map(known.filter((u) => u.id !== actor?.id).map((p) => [p.station, p.side]))
   const cheaper = (a: Cursor, b?: Cursor) =>
     !b || a.spent < b.spent || (a.spent === b.spent && a.depth < b.depth)
-  const key = (v: Cursor) => v.at + '|' + v.line + '|' + v.passes + (finite ? '|' + v.first : '')
+  // A longer itinerary through a validator is a legal alternative to a
+  // direct trip with the very same departure and arrival lines.
+  const key = (v: Cursor) =>
+    v.at + '|' + v.line + '|' + v.passes + (finite ? '|' + v.first : '') + (v.stamp ? '|ticket' : '')
   let ceiling = limit
   for (let k = 0; k < queue.length; k++) {
     const u = queue[k]
@@ -133,6 +140,7 @@ function explore(
       const origin = graph.indices.get(line)!.get(u.at)!,
         size = line.stops.length
       for (const direction of [-1, 1]) {
+        let stamp = u.stamp
         for (let steps = 1; steps < size; steps++) {
           const i = origin + steps * direction
           if (!line.loop && (i < 0 || i >= size)) break
@@ -140,6 +148,7 @@ function explore(
           const ride = segmentFare(line, steps, rules)
           const spent = before + ride
           if (spent > ceiling || at === from) break
+          if (checkpoints?.includes(at)) stamp = true
           const there = occupied.get(at)
           const opposing = there !== undefined && there !== actor?.side
           if (opposing && actor?.side === 'runner') break
@@ -154,11 +163,18 @@ function explore(
               depth: u.depth + 1,
               first,
               direction,
+              stamp,
               leg: { line: line.id, from: u.at, to: at, steps, transfer: fee, ride },
             }
             if (!there || opposing) {
               const out = finite
-                ? at + '|' + baseLine(line.id) + '|' + first + (line.loop ? '|' + direction : '')
+                ? at +
+                  '|' +
+                  baseLine(line.id) +
+                  '|' +
+                  first +
+                  (line.loop ? '|' + direction : '') +
+                  (stamp ? '|ticket' : '')
                 : at
               if (
                 cheaper(v, choices.get(out)) ||
@@ -187,7 +203,17 @@ export function legalRoutes(s: GameState, visible: Player[]) {
   if (s.phase !== 'move') return []
   const p = s.players[s.turn]
   const wait: Move = { to: p.station, line: p.line, path: [], legs: [], cost: 0, transfer: 0 }
-  const choices = explore(s.map, p.station, p.line, travelRules(s, p), s.points, p, visible)
+  const choices = explore(
+    s.map,
+    p.station,
+    p.line,
+    travelRules(s, p),
+    s.points,
+    p,
+    visible,
+    undefined,
+    p.side === 'runner' && !p.ticket && s.ops.checkpoints.length ? s.ops.checkpoints : undefined,
+  )
   const options: Move[] = []
   for (const cursor of choices.values()) {
     const move = trace(cursor, s.map)

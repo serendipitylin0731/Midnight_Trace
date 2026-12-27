@@ -38,14 +38,14 @@ export function personalLogs(s: GameState, id: string) {
 }
 export function save(key: string, value: unknown) {
   try {
-    localStorage.setItem('metro:v2:' + key, JSON.stringify(value))
+    localStorage.setItem('metro:2.0:' + key, JSON.stringify(value))
   } catch {
     /* storage may be disabled */
   }
 }
 export function read<T>(key: string, def: T): T {
   try {
-    return JSON.parse(localStorage.getItem('metro:v2:' + key) ?? 'null') ?? def
+    return JSON.parse(localStorage.getItem('metro:2.0:' + key) ?? 'null') ?? def
   } catch {
     return def
   }
@@ -53,7 +53,13 @@ export function read<T>(key: string, def: T): T {
 export function restore(): Session {
   const game = read<Session | null>('current', null)
   const map = boards.find((b) => b.id === game?.board)?.board
-  if (!game?.s?.sites || !map || !game.s.players?.every((p) => p.ability))
+  if (
+    !game?.s?.sites ||
+    !game.s.ops ||
+    !map ||
+    !game.s.players?.every((p) => p.ability) ||
+    !game.s.players.some((p) => p.id === game.viewer)
+  )
     return fresh(boards[0].board, boards[0].board.settings)
   game.s.map = map
   if (game.humans.length > 1 && game.s.phase !== 'end') game.pass = true

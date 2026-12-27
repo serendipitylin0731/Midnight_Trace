@@ -1,9 +1,9 @@
 import { parseArgs } from 'node:util'
-import { createAgents, exitGuardPolicy, takeTurn } from '../src/game/ai'
+import { createAgents, exitGuardPolicy, takeTurn, clearRouteCache } from '../src/game/ai'
 import { draftLineup } from '../src/game/lineup'
 import { createGame } from '../src/game/engine'
 import { score } from '../src/game/score'
-import { fullMaps } from '../src/maps/full'
+import { boards } from '../src/maps/catalog'
 import type { BoardMap, Settings } from '../src/game/types'
 
 const { values: args } = parseArgs({
@@ -15,17 +15,21 @@ const { values: args } = parseArgs({
     settings: { type: 'string', default: '{}' },
     idle: { type: 'string' },
     draft: { type: 'boolean' },
+    rules: { type: 'string', default: 'full' },
     json: { type: 'boolean' },
   },
 })
 const n = Number(args.games),
   seed = Number(args.seed),
   overrides = JSON.parse(args.settings) as Partial<Settings>
-const selected = fullMaps.filter(
-  (m) =>
-    args.map === 'full' ||
-    args.map.split(',').some((v) => [m.name, m.id, m.id.replace('-full', '')].includes(v)),
-)
+const selected = boards
+  .filter(
+    ({ mode, board: m }) =>
+      (args.rules === 'all' || args.rules.split(',').includes(mode)) &&
+      (args.map === 'full' ||
+        args.map.split(',').some((v) => [m.name, m.id, m.id.split('-')[0]].includes(v))),
+  )
+  .map((e) => e.board)
 if (
   !Number.isSafeInteger(n) ||
   n < 1 ||
@@ -111,6 +115,8 @@ function batch(map: BoardMap, strategy: string) {
   const p90 = durations.findIndex((_, r) => durations.slice(0, r + 1).reduce((a, b) => a + b, 0) >= n * 0.9)
   return {
     map: map.name,
+    scenario: map.mode,
+    draft: !!args.draft,
     roster,
     strategy,
     n,
@@ -136,15 +142,18 @@ function batch(map: BoardMap, strategy: string) {
     uses,
   }
 }
-const result = selected.flatMap((m) =>
-  (args.mode === 'all' ? ['base', 'guard', 'central'] : [args.mode]).map((arm) => batch(m, arm)),
-)
+const result = selected.flatMap((m) => {
+  const rows = (args.mode === 'all' ? ['base', 'guard', 'central'] : [args.mode]).map((arm) => batch(m, arm))
+  clearRouteCache(m)
+  return rows
+})
 if (args.json) console.log(JSON.stringify(result))
 else
   console.table(
     result.map(
       ({
         map,
+        scenario,
         strategy,
         n,
         runner,
@@ -161,6 +170,7 @@ else
         cards,
       }) => ({
         城市: map,
+        赛制: scenario,
         策略: strategy,
         局数: n,
         逃方胜率: runner,

@@ -1,6 +1,11 @@
 import type { BoardMap, Line, Service } from './types'
 export const tariffs: Record<Service, { name: string; desc: string; tint: string }> = {
   urban: { name: '地铁', desc: '每站 1 点。', tint: '#b6d0ed' },
+  orbit: {
+    name: '星环专列',
+    desc: '仅限幻想赛制。每连续乘坐 1 至 3 站花费 1 点，4 至 6 站花费 2 点。',
+    tint: '#d58bff',
+  },
   regional: { name: '市域快线', desc: '同一段每第 3 站免费。', tint: '#62dfb6' },
   airport: { name: '机场快线', desc: '同一段每第 2 站免费。换入加 1 点。', tint: '#91ccff' },
   intercity: { name: '通勤城际', desc: '同一段每第 2 站免费。换入加 1 点。', tint: '#ffbd62' },
@@ -101,12 +106,16 @@ export function changeFare(map: BoardMap, station: string, from: string | null, 
   const services = network(map).services
   const service = services.get(to)
   if (connector(service) || connector(services.get(from))) return 0
-  if (service === 'tram') return 1
-  return Math.max(1, (map.stations[station]?.[3] ?? 1) + modifier) + (fast(service) ? 1 : 0)
+  const standard =
+    service === 'tram'
+      ? 1
+      : Math.max(1, (map.stations[station]?.[3] ?? 1) + modifier) + (fast(service) ? 1 : 0)
+  return Math.max(0, standard - Number(map.mode === 'express'))
 }
 export function rideFare(service: Service = 'urban', steps = 1) {
   if (!steps) return 0
   if (service === 'maglev') return 1
+  if (service === 'orbit') return Math.ceil(steps / 3)
   if (fast(service)) return Math.ceil(steps / 2)
   if (service === 'regional') return steps - Math.floor(steps / 3)
   if (service === 'walk') return steps * 2
