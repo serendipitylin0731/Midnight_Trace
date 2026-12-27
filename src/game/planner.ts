@@ -47,6 +47,23 @@ export function segmentFare(line: Line, count: number, rules: Travel) {
   if (line.id === rules.express) return Math.max(1, fare - 1)
   return fare
 }
+// A hunter may have to get off partway through a leg. Fast services charge
+// for a continuous ride, so subtracting the number of missed stops is wrong.
+export function fareThrough(s: GameState, route: Move, stops: number) {
+  if (stops >= route.path.length) return route.cost
+  let spent = 0
+  for (const leg of route.legs) {
+    if (!stops) break
+    spent += leg.transfer
+    if (stops < leg.steps) {
+      const line = s.map.lines.find((l) => l.id === leg.line)!
+      return spent + segmentFare(line, stops, travelRules(s, s.players[s.turn]))
+    }
+    spent += leg.ride
+    stops -= leg.steps
+  }
+  return spent
+}
 type Cursor = {
   at: string
   line: string | null

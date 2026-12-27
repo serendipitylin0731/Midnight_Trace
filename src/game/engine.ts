@@ -11,7 +11,7 @@ import { applyEffect, arrival, log } from './effects'
 import { random, shuffled } from './random'
 import { deployment } from './setup'
 import { score, onBoard } from './score'
-import { legalRoutes, hasChange, matchMove } from './planner'
+import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
 import { sameLine, isInterchange, network, distance, bearing, bearingNames, lineName } from './rail'
 export { isInterchange, sameLine } from './rail'
 export { transferCost } from './planner'
@@ -462,7 +462,7 @@ export function move(state: GameState, choice: Move): GameState {
     locked: s.locked,
   }
   routeBonus(s, p, route, p.stats.changes - changes)
-  arrival(s, p, route.cost)
+  arrival(s, p, fareThrough(state, route, index))
   if (s.devices.length) crossDevices(s, p, route.path.slice(0, index))
   if (index > 1 && s.afters.includes('collect')) {
     const at = route.path

@@ -103,6 +103,7 @@ test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完�
   s.players[0].station = 'C'
   s.players[1].station = 'A'
   s.chances = ['D']
+  s.afters = ['reserve']
   const path = legalMoves(s).find((m) => m.to === 'G')!
   assert.ok(path)
   const after = move(s, path)
@@ -117,6 +118,7 @@ test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完�
   assert.equal(hunter.stats.stops, 2)
   assert.equal(hunter.stats.finds, 0)
   assert.equal(hunter.stats.catches, 1)
+  assert.equal(hunter.bonus, 2, '中途抓人后，时间储罐只扣除实际走过的路段和换乘费')
   assert.equal(after.winner, 'hunter')
 })
 test('三人、四人分别按全部完成度定胜负，单一玩家撤离不算胜', () => {
