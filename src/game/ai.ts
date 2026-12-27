@@ -333,10 +333,14 @@ function runnerScore(state: GameState, enemies: Contact[]) {
   const die = state.settings.hunterDie
   const actor = state.players[state.turn]
   const need = needsStamp(state, actor)
+  // Gates occupied by visible opponents cannot be used now. Score the
+  // remaining endpoints, so the runner can leave a blocked branch.
+  const free = state.exits.filter((n) => !enemies.some((o) => o.station === n))
+  const gates = free.length ? free : state.exits
   const options = need
     ? state.ops.checkpoints.map((n) => {
         const from = routes({ station: n, line: null })
-        return { n, beyond: from.cost[from.exits(state.exits)[0]] }
+        return { n, beyond: from.cost[from.exits(gates)[0]] }
       })
     : []
   return (m: Move) => {
@@ -357,7 +361,7 @@ function runnerScore(state: GameState, enemies: Contact[]) {
       }
       return -best - (1 - safe) * 15 - 4
     }
-    for (const exit of reach.exits(state.exits)) {
+    for (const exit of reach.exits(gates)) {
       if (reach.cost[exit] >= best) break
       const closing = state.ops.shift
       const distance =
@@ -367,7 +371,7 @@ function runnerScore(state: GameState, enemies: Contact[]) {
         let risk = 0
         for (const stop of reach.path[exit]) {
           const gap = h.reach.cost[stop]
-          risk = Math.max(risk, gap === 0 ? 9 : (die + 1 - gap) * 0.9)
+          risk = Math.max(risk, gap === 0 ? (state.exits.includes(stop) ? 23 : 9) : (die + 1 - gap) * 0.9)
         }
         hazard = Math.max(hazard, risk * h.weight)
       }

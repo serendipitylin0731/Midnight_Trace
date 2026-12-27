@@ -55,6 +55,25 @@ test('被截住两侧出口时，AI 用换乘卡进入第三条撤离路径', ()
   assert.equal(move(used, chooseMove(used)).winner, 'runner')
 })
 
+test('被守住的近端比另一端近 11 站时，逃方仍能掉头离开死路', () => {
+  const stops = Array.from({ length: 22 }, (_, i) => 'S' + i)
+  const line: BoardMap = {
+    ...board,
+    stations: Object.fromEntries(stops.map((name, i) => [name, [i, 0]])),
+    lines: [{ id: '1', color: 'red', stops }],
+    exits: ['S0', 'S21'],
+    runnerStarts: ['S5'],
+    hunterStarts: ['S0'],
+    chanceStarts: [],
+    settings: { ...board.settings, hunters: 1, chances: 0, gates: 2, hunterDie: 3, runnerDie: 4, rounds: 10 },
+  }
+  const state = roll(createGame(line, line.settings, 42))
+  state.points = state.die = 2
+  assert.equal(chooseMove(state).to, 'S7')
+  state.players[1].station = 'S21'
+  assert.equal(chooseMove(state).to, 'S3')
+})
+
 test('追踪者优先落站抓人，守点对照组留在已分配出口', () => {
   const game = roll(createGame(board, board.settings, 31))
   game.players[0].revealed = true
