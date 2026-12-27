@@ -1,28 +1,11 @@
 // Exercise the shipping UI. Use SMOKE_URL for a development or preview build.
 // The default run disables network access and opens the standalone HTML file.
 // Playwright's ephemeral context is closed without traces, videos or snapshots.
-import { chromium } from 'playwright'
+import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync } from 'node:fs'
-import { resolve, dirname, relative } from 'node:path'
+import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const fullChrome = chromium.executablePath()
-function cachedChrome() {
-  if (existsSync(fullChrome)) return fullChrome
-  // Playwright may be installed separately from the user's cached Chromium.
-  const root = dirname(dirname(dirname(fullChrome)))
-  if (!existsSync(root)) return
-  const suffix = relative(dirname(dirname(fullChrome)), fullChrome)
-  return readdirSync(root)
-    .filter((name) => /^chromium-\d+$/.test(name))
-    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-    .map((dir) => resolve(root, dir, suffix))
-    .find((file) => existsSync(file))
-}
-const browser = await chromium.launch({
-  executablePath: process.env.CHROMIUM_PATH || cachedChrome(),
-  args: ['--enable-unsafe-swiftshader'],
-})
+const browser = await launchBrowser()
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
 const offline = url.startsWith('file:')
 const errors = []

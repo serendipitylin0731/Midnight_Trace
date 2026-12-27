@@ -10,6 +10,7 @@
     "test": "tsx --test tests/*.test.ts",
     "simulate": "tsx scripts/simulate.ts",
     "offline": "tsc --noEmit && node scripts/offline.mjs",
+    "perf": "tsx scripts/benchmark.mjs",
     "smoke": "node scripts/smoke.mjs",
     "balance": "tsx scripts/balance.ts"
   },
