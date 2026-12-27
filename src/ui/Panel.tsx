@@ -1,0 +1,329 @@
+import { useState } from 'react'
+import {
+  ChevronRight,
+  Radar,
+  MapPin,
+  Dices,
+  ArrowRight,
+  Activity,
+  Layers2,
+  CircleHelp,
+  ArrowUpRight,
+  Target,
+  ArrowLeftRight,
+  Pause,
+  Play,
+  Plus,
+  Zap,
+  Footprints,
+  ShieldCheck,
+  EyeOff,
+  Eye,
+  X,
+  MapPinned,
+} from 'lucide-react'
+import type { Player, GameState, Move, CardId, GameLog } from '../game/types'
+import { lineName } from '../maps/catalog'
+import { cards } from '../game/cards'
+import { roles } from '../game/roles'
+import { visibleClues, probeRadius, canUseCard, visiblePlayers } from '../game/engine'
+import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName, visionName } from './shared'
+
+interface Props {
+  s: GameState
+  player: Player
+  human: boolean
+  moves: Move[]
+  chosen: Move | null
+  entries: GameLog[]
+  confirm: (m: Move) => void
+  select: (m: Move | null) => void
+  throwDie: () => void
+  show: (tab: string) => void
+  rolling: boolean
+  card: (id: CardId) => void
+  replay: () => void
+  scan: () => void
+  watch: boolean
+  paused: boolean
+  toggle: () => void
+}
+
+export function Panel({
+  s,
+  player: p,
+  human,
+  moves,
+  chosen,
+  entries,
+  confirm,
+  select,
+  throwDie,
+  show,
+  rolling,
+  card,
+  replay,
+  scan,
+  watch,
+  paused,
+  toggle,
+}: Props) {
+  const role = roles[p.role],
+    active = s.players[s.turn],
+    escape = p.side === 'runner',
+    end = s.phase === 'end'
+  const [detail, setDetail] = useState<CardId | null>(null)
+  const [all, setAll] = useState(false)
+  const isMove = human && s.phase === 'move'
+  const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
+  const vision = seen ? '位置已公开' : p.hidden ? '隐身中' : '位置隐蔽'
+  const detective = s.settings.vision === 'probe'
+  const clues = visibleClues(s, p.side)
+  const myClues = clues.filter((c) => c.hunterId === p.id)
+  const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
+  const nextPulse =
+    s.settings.pulse > 0 ? (s.settings.pulse - (s.round % s.settings.pulse)) % s.settings.pulse : 0
+  const reasons = !human
+    ? '等待你的回合'
+    : s.phase === 'roll'
+      ? '掷骰后可使用'
+      : s.usedCard
+        ? '本回合已用过道具'
+        : detail === 'transfer'
+          ? '当前没有需要付费的换乘'
+          : detail === 'shield'
+            ? '已有护盾'
+            : detail === 'reroll'
+              ? '已经掷出最高点数'
+              : '暂无可用效果'
+  return (
+    <aside className={'panel ' + p.side}>
+      <section className="identity">
+        <div className="hero-pattern" />
+        <Face id={p.role} className="hero-img" />
+        <div className="hero-content">
+          <span className="turn-caption">
+            <i />
+            {end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待行动'}
+          </span>
+          <div className="role-title">
+            <h1>{role.name}</h1>
+            <span>{teamName[p.side]}</span>
+          </div>
+          <div className="location">
+            <MapPin size={16} />
+            {p.captured ? '已被抓获' : p.station}
+            {!p.captured && <Lines name={p.station} state={s} active={p.line} />}
+          </div>
+        </div>
+      </section>
+      <div className="skill-row">
+        <button onClick={() => show('player:' + p.id)}>
+          <Zap size={15} fill="currentColor" />
+          {role.skill}
+          <CircleHelp size={13} />
+        </button>
+        <button onClick={() => show('guide')}>
+          {p.shield && <ShieldCheck size={14} />}
+          {seen ? <Eye size={15} /> : <EyeOff size={15} />}
+          {p.captured ? '已出局' : vision}
+        </button>
+      </div>
+      <div className="panel-inner">
+        <section className="action">
+          {detective && !escape && isMove ? (
+            <div className="probe-control">
+              {!s.probed ? (
+                <button className="probe" onClick={scan}>
+                  <Radar size={18} />
+                  主动探测 <small>{probeRadius(s)} 站内精确 · 免费</small>
+                </button>
+              ) : (
+                myClues.map((c) => (
+                  <div key={c.runnerId}>
+                    <Radar size={15} />
+                    {roles[s.players.find((o) => o.id === c.runnerId)!.role].name}　
+                    {c.station ? '锁定 · ' + c.station : c.direction + '方 · ' + (c.band ?? '距离未知')}
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <button className="mission" onClick={() => show('destinations')}>
+              <Target size={17} />
+              <b>目标</b>
+              {escape ? '前往任意撤离点' : '抓获或封堵所有逃跑者'}
+              <ChevronRight size={15} />
+            </button>
+          )}
+          {end ? (
+            <button className="primary big" onClick={replay}>
+              再来一局
+            </button>
+          ) : human ? (
+            isMove ? (
+              <div className="picked">
+                <div className="roll-stats row">
+                  <span>
+                    <Dices size={19} />
+                    掷出 {s.die} 点
+                  </span>
+                  <span>
+                    可用 <b>{s.points}</b> 点
+                  </span>
+                </div>
+                {chosen ? (
+                  <>
+                    <button className="primary go" onClick={() => confirm(chosen)}>
+                      {chosen.path.length
+                        ? '前往 ' + chosen.to
+                        : chosen.line === p.line
+                          ? '原地待命'
+                          : '换乘 ' + lineName(chosen.line!)}
+                      <ArrowRight size={18} />
+                    </button>
+                    <button className="small-tip" onClick={() => select(null)}>
+                      {chosen.path.length
+                        ? lineName(chosen.line!) + ' · ' + chosen.path.length + ' 站 · '
+                        : ''}
+                      换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 <X size={13} />
+                    </button>
+                  </>
+                ) : (
+                  <div className="action-options">
+                    <button onClick={() => setAll(true)}>
+                      <MapPinned size={15} />
+                      可选路线 ({moves.length - 1})
+                    </button>
+                    <button onClick={() => select(moves[0])}>原地待命</button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                className={'primary big' + (rolling ? ' rolling' : '')}
+                disabled={rolling}
+                onClick={throwDie}
+              >
+                <Dices strokeWidth={2.35} size={28} />
+                {rolling ? '掷骰中…' : '掷骰子'}
+                <kbd>空格</kbd>
+              </button>
+            )
+          ) : (
+            <div className="ai-turn">
+              <span className="pulse-dot" /> <UnitName player={active} /> {paused ? '已暂停' : '正在行动…'}
+              <button aria-label={paused ? '继续' : '暂停'} onClick={toggle}>
+                {paused ? <Play size={16} /> : <Pause size={16} />}
+              </button>
+            </div>
+          )}
+          {!end && (!isMove || !chosen) && (
+            <div className="action-tip">
+              {isMove
+                ? '在地图上选择高亮站点，或使用道具'
+                : human
+                  ? '掷出 1–' +
+                    dice +
+                    ' 点，沿一条线路移动' +
+                    (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
+                  : p.captured
+                    ? '等待队友完成行动'
+                    : visionName[s.settings.vision] + ' · ' + teamName[active.side] + '行动中'}
+            </div>
+          )}
+        </section>
+        <section className="inventory">
+          <div className="section-head">
+            <Layers2 size={18} />
+            <h3>{watch ? '角色道具' : '我的道具'}</h3>
+            <span className="count">{p.hand.length} / 3</span>
+            <small>{human && s.usedCard ? '本次已使用' : '每次限用 1 张'}</small>
+          </div>
+          <div className="hand">
+            {[0, 1, 2].map((i) => {
+              const id = p.hand[i]
+              return id ? (
+                <button
+                  key={i}
+                  style={{ '--item': items[id][1] } as React.CSSProperties}
+                  className={'item' + (human && canUseCard(s, id) ? ' ready' : '')}
+                  onClick={() => setDetail(id)}
+                >
+                  <ItemArt id={id} />
+                  <strong>{cards[id].name}</strong>
+                </button>
+              ) : (
+                <div className="empty-item" key={i}>
+                  <Plus size={21} />
+                  <span>空卡槽</span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+        <section className="log">
+          <div className="section-head">
+            <Activity size={18} />
+            <h3>对局动态</h3>
+            <button className="link-btn" onClick={() => show('log')}>
+              全部 <ArrowUpRight size={14} />
+            </button>
+          </div>
+          <LogList entries={entries.slice(-9)} state={s} />
+        </section>
+        <button className="vision-bar" onClick={() => show('guide')}>
+          <ArrowLeftRight size={15} />
+          {visionName[s.settings.vision]}
+          {detective ? (
+            <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
+          ) : (
+            s.settings.vision !== 'open' && (
+              <span>{nextPulse ? '距下次定位 ' + nextPulse + ' 回合' : '本回合定位'}</span>
+            )
+          )}
+        </button>
+      </div>
+      {detail && (
+        <Dialog title={cards[detail].name} close={() => setDetail(null)}>
+          <div className="item-detail">
+            <ItemArt id={detail} />
+            <p>{cards[detail].desc}</p>
+            <button
+              className="primary"
+              disabled={!human || !canUseCard(s, detail)}
+              onClick={() => {
+                card(detail)
+                setDetail(null)
+              }}
+            >
+              {human && canUseCard(s, detail) ? '使用道具' : reasons}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {all && (
+        <Dialog title="可选路线" close={() => setAll(false)}>
+          <div className="scroll-inner routes">
+            {moves.map((m, i) => (
+              <button
+                key={i}
+                onClick={() => {
+                  select(m)
+                  setAll(false)
+                }}
+              >
+                <Footprints size={16} />
+                <b>{m.path.length ? m.to : i ? '仅换线' : '原地待命'}</b>
+                <span>
+                  {m.line && lineName(m.line)} {m.transfer > 0 && ' · 含换乘 ' + m.transfer + ' 点'}
+                </span>{' '}
+                {m.cost} 点
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+    </aside>
+  )
+}

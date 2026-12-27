@@ -1,0 +1,1099 @@
+import { useState, useEffect, useRef, useMemo, useLayoutEffect, type PointerEvent as PEvent } from 'react'
+import {
+  Route,
+  Search,
+  Crosshair,
+  Layers,
+  Minus,
+  Plus,
+  Maximize,
+  ChevronDown,
+  X,
+  LogOut,
+  ArrowRight,
+  Eye,
+  UserRound,
+  ScanLine,
+} from 'lucide-react'
+import { probeDirection, probeBand, visibleClues, visiblePlayers, visibleChances } from '../game/engine'
+import { roles } from '../game/roles'
+import type { GameState, Player, Side, Move } from '../game/types'
+import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
+import { getLayout, trackPath, type Point } from './layout'
+import { City } from './City'
+import { plan } from '../game/planner'
+import { Models } from './Models'
+import { lineName } from '../maps/catalog'
+
+type View = { x: number; y: number; z: number }
+const initial: View = { x: 0, y: 0, z: 1 }
+const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
+function clamp(v: View, w: number, h: number) {
+  const dx = (w * (v.z - 1)) / 2,
+    dy = (h * (v.z - 1)) / 2
+  return { ...v, x: bound(v.x, -dx, dx), y: bound(v.y, -dy, dy) }
+}
+
+function Token({
+  p,
+  k,
+  at,
+  active,
+  own,
+}: {
+  p: Player
+  k: number
+  at: Point
+  active: boolean
+  own: boolean
+}) {
+  const color = teamColor[p.side],
+    r = active ? 23 : 18
+  const { url, x, y, width } = portrait(p.role)
+  return (
+    <g
+      pointerEvents="none"
+      className="pin"
+      style={{ color, transform: 'translate(' + at.x + 'px,' + at.y + 'px) scale(' + k + ')' }}
+    >
+      <circle r={active ? 11 : 8} fill="#0c1820" stroke={color} strokeWidth="2" />
+      <circle r="4.5" fill={color} />
+      {active && <circle className="wave" r="13" fill="none" stroke={color} strokeWidth="1.6" />}
+      <g transform={'translate(0 ' + (-r - 11) + ')'}>
+        <path d={'M-8 ' + (r - 3) + ' L0 ' + (r + 8) + ' L8 ' + (r - 3)} fill={color} />
+        <circle r={r + 2} stroke={color} strokeWidth={active ? 3 : 2.3} fill="#07131b" className="pin-glow" />
+        <clipPath id={'clip' + p.id}>
+          <circle r={r} />
+        </clipPath>
+        <g clipPath={'url(#clip' + p.id + ')'}>
+          <image href={url} width={r * 2 * width} height={r * width} x={-r - x * r * 2} y={-r - y * r * 2} />
+        </g>
+        {!active && (
+          <g transform={'translate(' + (r - 3) + ' ' + (r - 4) + ')'}>
+            <circle r="8.6" fill={color} stroke="#0c151e" strokeWidth="1.5" />
+            <text textAnchor="middle" y="3.8" fontSize="11" fontWeight="900" fill="#091520">
+              {p.id.slice(-1)}
+            </text>
+          </g>
+        )}
+        {active && own && (
+          <g transform="translate(19 -17)">
+            <rect
+              x="-10"
+              y="-9"
+              width="20"
+              height="17"
+              rx="5"
+              fill={color}
+              stroke="#071821"
+              strokeWidth="1.5"
+            />
+            <text textAnchor="middle" y="3" fontSize="11" fill="#002018" fontWeight="900">
+              你
+            </text>
+          </g>
+        )}
+      </g>
+    </g>
+  )
+}
+interface BoardProps {
+  goal: string
+  setGoal: (name: string) => void
+  state: GameState
+  side: Side
+  focus: Player
+  human: boolean
+  moves: Move[]
+  chosen: Move | null
+  select: (m: Move | null) => void
+  confirm: (m: Move) => void
+  openRules: () => void
+}
+export function Board({
+  goal,
+  setGoal,
+  state: s,
+  side,
+  focus,
+  human,
+  moves,
+  chosen,
+  select,
+  confirm,
+  openRules,
+}: BoardProps) {
+  const map = s.map,
+    active = s.players[s.turn]
+  const root = useRef<HTMLDivElement>(null)
+  const [dim, setDim] = useState({ w: 1000, h: 740 })
+  const { w, h } = dim
+  const full = map.id.endsWith('-full')
+  const maxZoom = full ? 10 : 5
+  const [fallback, setFallback] = useState(false)
+  const [clueFilter, setClueFilter] = useState('')
+  const [search, setSearch] = useState(false)
+  const [query, setQuery] = useState('')
+  const [view, setView] = useState<View>(initial)
+  const [inspect, setInspect] = useState('')
+  const [hover, setHover] = useState('')
+  const [line, setLine] = useState('')
+  const [menu, setMenu] = useState(false)
+  const [names, setNames] = useState(true)
+  const drag = useRef({ x: 0, y: 0, px: 0, py: 0, moved: false, dist: 0, z: 1 })
+  const pointers = useRef(new Map<number, Point>())
+  const z = view.z
+  const units = useMemo(() => visiblePlayers(s, side), [s, side])
+  const chances = useMemo(() => visibleChances(s, side), [s, side])
+  const {
+    positions: pos,
+    labels,
+    k,
+    interchange,
+    numbers,
+  } = useMemo(() => getLayout(map, w, h, units, chances, z), [map, w, h, units, chances, z])
+  const paths = useMemo(
+    () =>
+      map.lines.map((l) => ({
+        ...l,
+        d: trackPath(
+          l.stops.map((n) => pos[n]),
+          l.loop,
+        ),
+      })),
+    [map, pos],
+  )
+  const viewPos = (p: Point) => ({
+    x: w / 2 + (p.x - w / 2) * z + view.x,
+    y: h / 2 + (p.y - h / 2) * z + view.y,
+  })
+  const screen = useMemo(
+    () => Object.fromEntries(Object.entries(pos).map(([id, pt]) => [id, viewPos(pt)])),
+    [view, pos, w, h],
+  )
+  const selectedLine = map.lines.find((l) => l.id === line)
+  const hit = inspect || hover
+  const tracked = goal !== focus.station ? goal : ''
+  const advice = useMemo(
+    () => (tracked ? plan(map, focus.station, focus.line, tracked, s.settings.transfer) : null),
+    [map, tracked, focus.station, focus.line, s.settings.transfer],
+  )
+  const target = units.find((u) => u.station === hit)
+  const place = pos[hit] && viewPos(pos[hit])
+  const options = moves.filter((m) => m.to === hit)
+  const route = chosen ?? options[0]
+  const cost =
+    hit && interchange.has(hit) ? Math.max(1, (map.stations[hit][3] ?? 1) + s.settings.transfer) : 0
+  const tt = place && place.y > h * 0.55
+  function zoom(by: number, cx = 0, cy = 0) {
+    setView((old) => {
+      const z = bound(old.z * by, 1, maxZoom)
+      return clamp({ z, x: cx + ((old.x - cx) * z) / old.z, y: cy + ((old.y - cy) * z) / old.z }, w, h)
+    })
+  }
+  useLayoutEffect(() => {
+    const el = root.current!
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth,
+        h = el.clientHeight
+      if (!w || !h) return
+      setDim({ w, h })
+      let [x, y] = map.stations[focus.station]
+      let z = full ? Math.min(4.9, Math.max(2.18, 2260 / w)) : 1
+      if (
+        full &&
+        map.id === 'shanghai-full' &&
+        w >= 740 &&
+        h >= 558 &&
+        s.round === 1 &&
+        focus.id === 'runner1'
+      ) {
+        x = 581
+        y = 390
+        z = 1.86
+      }
+      setView(clamp({ x: (0.5 - x / 1000) * w * z, y: (0.5 - y / 740) * h * z, z }, w, h))
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  useEffect(() => {
+    const el = root.current!
+    function wheel(e: WheelEvent) {
+      if ((e.target as Element).closest('.layer-panel')) return
+      e.preventDefault()
+      const box = el.getBoundingClientRect()
+      zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - box.left - w / 2, e.clientY - box.top - h / 2)
+    }
+    el.addEventListener('wheel', wheel, { passive: false })
+    return () => el.removeEventListener('wheel', wheel)
+  }, [w, h])
+  useEffect(() => {
+    setInspect('')
+    setHover('')
+    setLine('')
+    setMenu(false)
+    setSearch(false)
+    if (focus.station === goal || focus.captured) setGoal('')
+    if (human)
+      setView((v) => {
+        if (full && s.phase === 'move' && (v.z < 1.6 || v.z * w < 2050)) {
+          const pt = pos[focus.station],
+            z = Math.max(2.55, 2100 / w)
+          return clamp({ x: (w / 2 - pt.x) * z, y: (h / 2 - pt.y) * z, z }, w, h)
+        }
+        const p = pos[focus.station]
+        if (Math.abs((p.x - w / 2) * v.z + v.x) < w * 0.4 && Math.abs((p.y - h / 2) * v.z + v.y) < h * 0.37)
+          return v
+        return clamp({ x: (w / 2 - p.x) * v.z, y: (h / 2 - p.y) * v.z, z: v.z }, w, h)
+      })
+  }, [s.turn, s.phase, s.usedCard])
+  useEffect(() => {
+    if (chosen) setInspect(chosen.to)
+    else if (inspect && moves.some((m) => m.to === inspect)) setInspect('')
+  }, [chosen])
+  useEffect(() => {
+    function escape(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setSearch(false)
+        setMenu(false)
+        setInspect('')
+      }
+    }
+    window.addEventListener('keydown', escape)
+    return () => window.removeEventListener('keydown', escape)
+  }, [])
+  function jump(name: string) {
+    const p = pos[name],
+      z = Math.max(full ? 3.3 : 1.65, view.z)
+    setView(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
+    setSearch(false)
+    setQuery('')
+    setLine('')
+    pick(name)
+  }
+  function locate() {
+    const p = pos[focus.station],
+      z = full ? Math.max(2.75, 2100 / w) : Math.max(1.55, view.z)
+    setView(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
+  }
+  useEffect(() => {
+    if (goal) {
+      setInspect('')
+      setLine('')
+      locate()
+    }
+  }, [goal])
+  function spread() {
+    const [a, b] = [...pointers.current.values()]
+    return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+  }
+  function down(e: PEvent<SVGSVGElement>) {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    drag.current = {
+      x: e.clientX,
+      y: e.clientY,
+      px: view.x,
+      py: view.y,
+      moved: pointers.current.size > 1,
+      dist: spread(),
+      z,
+    }
+    setMenu(false)
+    setSearch(false)
+  }
+  function pan(e: PEvent<SVGSVGElement>) {
+    if (!pointers.current.has(e.pointerId)) return
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const a = drag.current,
+      dx = e.clientX - a.x,
+      dy = e.clientY - a.y
+    if (Math.hypot(dx, dy) < 4 && !a.moved) return
+    a.moved = true
+    if (pointers.current.size === 2 && a.dist) {
+      const target = (spread() / a.dist) * a.z
+      zoom(target / z)
+    } else if (!a.dist) setView(clamp({ x: a.px + dx, y: a.py + dy, z }, w, h))
+    setHover('')
+  }
+  function pick(name: string) {
+    setHover('')
+    setInspect(name)
+    const opt = moves.find((m) => m.to === name)
+    select(opt ?? null)
+  }
+  function up(e: PEvent<SVGSVGElement>) {
+    pointers.current.delete(e.pointerId)
+    if (!drag.current.moved) {
+      const item = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-stop]')
+      pick(item?.getAttribute('data-stop') || '')
+    }
+  }
+  const stationNames = Object.keys(map.stations)
+  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : map.exits).slice(0, 40)
+  const modelScale = Math.min(1.26, k * z) * (full && z < 1.48 ? 0.53 : 1) * (moves.length ? 0.71 : 1)
+  const compact = full && z < 1.48
+  const showPawnName = (u: Player) => {
+    const { x, y } = screen[u.station]
+    const top = y - (u.id === focus.id ? 82 : 71) * modelScale
+    return !compact && !moves.length && top > 21 && y < h && x > 25 && x < w - 25
+  }
+  const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
+  const clueIDs = [...new Set(visibleClues(s, side).map((c) => c.runnerId))]
+  const currentTarget = clueIDs.includes(clueFilter) ? clueFilter : ''
+  const suspects = useMemo(() => {
+    const clues = visibleClues(s, side)
+    const out = new Set<string>()
+    if (!clues.length) return out
+    for (const id of new Set(clues.map((c) => c.runnerId))) {
+      if (currentTarget && id !== currentTarget) continue
+      const evidence = clues.filter((c) => c.runnerId === id)
+      if (units.some((u) => u.id === id)) continue
+      for (const n of Object.keys(map.stations)) {
+        if (
+          !units.some((p) => p.station === n) &&
+          !map.exits.includes(n) &&
+          evidence.every(
+            (c) =>
+              n !== c.from &&
+              probeDirection(map, c.from, n) === c.direction &&
+              (!c.band || c.band === probeBand(map, c.from, n)),
+          )
+        )
+          out.add(n)
+      }
+    }
+    return out
+  }, [map, s, units, side, currentTarget])
+  const canMove = moves.length > 0
+  const history = s.players.filter(
+    (p) => p.side !== side && !p.captured && s.sightings[p.id] && !units.some((v) => v.id === p.id),
+  )
+  const lit = new Set(moves.map((m) => m.to))
+  const pin = units.find((u) => u.id === active.id)
+  const type = map.exits.includes(hit)
+    ? '撤离点'
+    : chances.includes(hit)
+      ? '机会站'
+      : cost
+        ? '换乘站'
+        : '普通站'
+  return (
+    <main className={'board' + (canMove ? ' picking' : '')} ref={root} onMouseLeave={() => setHover('')}>
+      <svg
+        className="map"
+        width={w}
+        height={h}
+        role="group"
+        aria-label={map.name + '地铁棋盘'}
+        onPointerDown={down}
+        onPointerMove={pan}
+        onPointerUp={up}
+        onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
+      >
+        <g
+          transform={
+            'translate(' +
+            ((w / 2) * (1 - z) + view.x) +
+            ' ' +
+            ((h / 2) * (1 - z) + view.y) +
+            ') scale(' +
+            z +
+            ')'
+          }
+        >
+          <City map={map} w={w} h={h} />
+          {paths.map((l) => (
+            <g
+              key={l.id}
+              fill="none"
+              opacity={line && l.id !== line ? 0.16 : canMove && !line ? 0.57 : 1}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path
+                d={l.d}
+                transform={'translate(0 ' + 5 * trackK + ')'}
+                stroke="#050e18"
+                strokeWidth={9.5 * trackK}
+              />
+              <path
+                d={l.d}
+                transform={'translate(0 ' + 3 * trackK + ')'}
+                stroke={l.color}
+                opacity=".43"
+                strokeWidth={7.4 * trackK}
+              />
+              <path d={l.d} stroke="#09121f" strokeWidth={8.5 * trackK} />
+              <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 7.5 : 5.5) * trackK} />
+              <path
+                d={l.d}
+                transform={'translate(0 ' + -1.45 * trackK + ')'}
+                stroke="#fff"
+                opacity=".36"
+                strokeWidth={1.1 * trackK}
+              />
+            </g>
+          ))}
+          {map.id === 'shanghai-full' &&
+            (!line || ['3', '4'].includes(line)) &&
+            (() => {
+              const stations = map.lines.find((l) => l.id === '4')!.stops
+              const d = trackPath(stations.slice(0, stations.indexOf('宝山路') + 1).map((n) => pos[n]))
+              return (
+                <path
+                  d={d}
+                  fill="none"
+                  stroke="#ffcf48"
+                  strokeWidth={2.4 * trackK}
+                  strokeDasharray={8 * trackK + ' ' + 5 * trackK}
+                  opacity={line === '4' ? 0.18 : 1}
+                />
+              )
+            })()}
+          {advice && (
+            <path
+              d={trackPath(advice.stops.map((n) => pos[n]))}
+              stroke="#ffde5c"
+              className="planned"
+              strokeWidth={3.8 * k}
+              fill="none"
+              strokeDasharray={7 * k + ' ' + 5 * k}
+            />
+          )}
+          {numbers.map((n) => (
+            <g
+              key={n.id}
+              transform={'translate(' + n.x + ' ' + n.y + ') scale(' + k + ')'}
+              opacity={line && line !== n.id ? 0.24 : 1}
+            >
+              <rect
+                x={-Math.max(9, n.id.length * 6)}
+                y="-8"
+                width={Math.max(18, n.id.length * 12)}
+                height="16"
+                rx="4"
+                fill={n.color}
+                stroke="#0c1929"
+                strokeWidth="1.6"
+              />
+              <text
+                y="4"
+                textAnchor="middle"
+                fontFamily="Arial"
+                fontSize="11.5"
+                fontWeight="900"
+                fill="#091421"
+              >
+                {n.id}
+              </text>
+            </g>
+          ))}
+          {canMove &&
+            moves
+              .filter((m) => m.path.length > 0)
+              .map((m, i) => (
+                <path
+                  d={trackPath([focus.station, ...m.path].map((n) => pos[n]))}
+                  stroke={map.lines.find((l) => l.id === m.line)?.color}
+                  key={i}
+                  strokeWidth={5 * k}
+                  fill="none"
+                  opacity=".92"
+                />
+              ))}
+          {route && route.path.length > 0 && (
+            <path
+              d={trackPath([focus.station, ...route.path].map((n) => pos[n]))}
+              stroke="#ffdb50"
+              className="travel"
+              strokeWidth={5.2 * k}
+              fill="none"
+            />
+          )}
+          {stationNames.map((n) => {
+            const pt = pos[n],
+              selected = hit === n || chosen?.to === n,
+              exit = map.exits.includes(n),
+              chance = chances.includes(n),
+              large = interchange.has(n)
+            const player = units.find((p) => p.station === n)
+            const ptScreen = screen[n]
+            if (ptScreen.x < -165 || ptScreen.x > w + 165 || ptScreen.y < -85 || ptScreen.y > h + 85)
+              return null
+            const reach = lit.has(n) && n !== focus.station
+            const label = labels[n]
+            const pretty = n
+              .replace('一大会址·', '')
+              .replace('(原东昌路)', '')
+              .replace('浦东1号2号航站楼', '浦东机场')
+            const style =
+              selected || reach
+                ? '#ffdd5f'
+                : player
+                  ? teamColor[player.side]
+                  : exit
+                    ? '#ffdf76'
+                    : large
+                      ? '#e3ecf7'
+                      : '#adbecf'
+            const opacity = selectedLine && !selectedLine.stops.includes(n) && !player && !reach ? 0.28 : 1
+            return (
+              <g
+                key={n}
+                data-stop={n}
+                className="station"
+                role="button"
+                aria-label={n + (reach ? ' 可达' : '')}
+                tabIndex={reach ? 0 : -1}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.stopPropagation()
+                    pick(n)
+                  }
+                }}
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse' && !pointers.current.size) setHover(n)
+                }}
+                onPointerLeave={() => setHover('')}
+                opacity={opacity}
+              >
+                <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
+                  {tracked === n && (
+                    <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
+                  )}
+                  {suspects.has(n) && (
+                    <circle
+                      r={chance ? 15 : 12}
+                      fill="#28f2c426"
+                      stroke="#28f2c4"
+                      strokeWidth="2"
+                      strokeDasharray="4 3"
+                    />
+                  )}
+                  {selected && <circle r="17" fill="none" stroke="#ffdc5b" strokeWidth="2" />}
+                  {reach && <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />}
+                  {!chance && !exit && (
+                    <g>
+                      <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
+                      <ellipse
+                        rx={large ? 8 : 5}
+                        ry={large ? 6 : 3.5}
+                        cy="3"
+                        fill={large ? '#8ba2bd' : '#6d8197'}
+                      />
+                    </g>
+                  )}
+                  {exit ? (
+                    <g className="exit-mark">
+                      <rect
+                        x="-12.5"
+                        y="-12.5"
+                        width="25"
+                        height="25"
+                        rx="6"
+                        fill="#ffd44d"
+                        stroke="#211d12"
+                        strokeWidth="2"
+                      />
+                      <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
+                    </g>
+                  ) : chance ? (
+                    <g className="chance-mark">
+                      <rect
+                        x="-9.5"
+                        y="-9.5"
+                        width="19"
+                        height="19"
+                        rx="4.5"
+                        transform="rotate(45)"
+                        stroke="#d9b2ff"
+                        strokeWidth="1.5"
+                        fill="#8c4bdd"
+                      />
+                      <text fontWeight="900" fontSize="16" fill="white" textAnchor="middle" y="5.4">
+                        ?
+                      </text>
+                    </g>
+                  ) : (
+                    <>
+                      <ellipse
+                        rx={large ? 8.4 : 5.2}
+                        ry={large ? 6.8 : 4.15}
+                        stroke="#0c1726"
+                        strokeWidth={large ? 1.8 : 1.55}
+                        fill={large ? '#f5f8ff' : '#d7e4f1'}
+                      />
+                      {large && <ellipse rx="3.9" ry="2.85" fill="#182334" />}
+                    </>
+                  )}
+                  {reach && (
+                    <circle r={chance || exit ? 14 : 9} stroke="#ffdf58" strokeWidth="2.7" fill="none" />
+                  )}
+                  <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
+                </g>
+                {label && (names || exit || reach || player) && (
+                  <text
+                    className="stop-label"
+                    x={label.x + label.w / 2}
+                    y={label.y + label.h * 0.5}
+                    dy=".34em"
+                    fill={style}
+                    textAnchor="middle"
+                    fontSize={label.font}
+                    fontWeight={label.bold ? 650 : 500}
+                    strokeWidth={3.4 * k}
+                  >
+                    {pretty}
+                  </text>
+                )}
+              </g>
+            )
+          })}
+          {visibleClues(s, side)
+            .filter((c, i, a) => a.findIndex((v) => v.hunterId === c.hunterId) === i)
+            .map((c) => (
+              <g
+                key={c.round + c.hunterId}
+                pointerEvents="none"
+                transform={'translate(' + pos[c.from].x + ' ' + pos[c.from].y + ') scale(' + k + ')'}
+              >
+                <ellipse
+                  rx="50"
+                  ry="35"
+                  className="scan-circle"
+                  stroke="#3bf6cf"
+                  fill="#3bf6cf22"
+                  strokeWidth="2"
+                />
+              </g>
+            ))}
+          {history.map((p) => {
+            const last = s.sightings[p.id],
+              pt = pos[last.station]
+            return (
+              <g
+                className="last"
+                key={p.id}
+                transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}
+                pointerEvents="none"
+              >
+                <circle
+                  r="14"
+                  fill="#0b1724"
+                  stroke={teamColor[p.side]}
+                  strokeWidth="1.9"
+                  strokeDasharray="3 2"
+                />
+                <UserRound x="-9" y="-10" width="18" height="18" color={teamColor[p.side]} />
+                <text textAnchor="middle" y="-17" fill={teamColor[p.side]} fontSize="11" fontWeight="bold">
+                  R{last.round} 目击
+                </text>
+              </g>
+            )
+          })}
+          {fallback &&
+            units
+              .filter((u) => u.id !== pin?.id)
+              .concat(pin ? [pin] : [])
+              .map((p) => (
+                <Token key={p.id} p={p} at={pos[p.station]} active={active.id === p.id} own={human} k={k} />
+              ))}
+          {!fallback &&
+            units.map((u) => (
+              <g
+                key={u.id}
+                transform={
+                  'translate(' + pos[u.station].x + ' ' + pos[u.station].y + ') scale(' + modelScale / z + ')'
+                }
+                pointerEvents="none"
+              >
+                <ellipse
+                  cy="5"
+                  rx="32"
+                  ry="16"
+                  fill="#030912"
+                  fillOpacity=".8"
+                  stroke={teamColor[u.side]}
+                  strokeWidth="1.7"
+                />
+                <ellipse
+                  cy="1"
+                  rx="34"
+                  ry="18"
+                  fill="none"
+                  stroke={teamColor[u.side]}
+                  strokeWidth="1.5"
+                  className={u.id === focus.id ? 'wave' : ''}
+                />
+              </g>
+            ))}
+          {!canMove &&
+            units.map((u) => (
+              <circle
+                key={u.id}
+                className="pin-hit"
+                data-stop={u.station}
+                cx={pos[u.station].x}
+                cy={pos[u.station].y - 30 * k}
+                r={18 * k}
+                fill="transparent"
+                onPointerEnter={(e) => {
+                  if (e.pointerType === 'mouse') setHover(u.station)
+                }}
+                onPointerLeave={() => setHover('')}
+              />
+            ))}
+        </g>
+      </svg>
+      {!fallback && (
+        <Models
+          map={map}
+          units={units}
+          w={w}
+          h={h}
+          screen={screen}
+          scale={modelScale}
+          active={focus.id}
+          onError={() => setFallback(true)}
+        />
+      )}
+      {!fallback &&
+        units.filter(showPawnName).map((p) => {
+          const pt = screen[p.station]
+          const sideTag = units.some(
+            (v) =>
+              v.id !== p.id &&
+              Math.abs(screen[v.station].x - pt.x) < 64 &&
+              screen[v.station].y < pt.y &&
+              screen[v.station].y > pt.y - 122 * modelScale,
+          )
+          return (
+            <span
+              key={p.id}
+              className={'pawn-name ' + p.side + (p === focus ? ' own' : '') + (sideTag ? ' side-tag' : '')}
+              style={{
+                left: pt.x + (sideTag ? 54 : 0) * modelScale,
+                top: pt.y - (sideTag ? 40 : p === focus ? 82 : 71) * modelScale,
+              }}
+            >
+              {roles[p.role].name}
+              {human && p.id === focus.id ? ' · 你' : ''}
+            </span>
+          )
+        })}
+      {place && inspect && place.x > -6 && place.x < w + 6 && place.y > -6 && place.y < h + 6 && (
+        <div
+          className="station-pop"
+          style={{
+            left: bound(place.x, 110, w - 110),
+            top: bound(place.y + (tt ? -(target ? 100 : 21) : 21), tt ? 159 : 4, tt ? h - 5 : h - 159),
+            transform: 'translate(-50%,' + (tt ? '-100%' : '0') + ')',
+          }}
+        >
+          <div className="row">
+            <strong>{hit}</strong>
+            <Lines state={s} name={hit} />
+            <button className="mini close" aria-label="关闭站点" onClick={() => pick('')}>
+              <X size={15} />
+            </button>
+          </div>
+          <div className="stop-meta">
+            {type}
+            {!!cost && ' · 换乘 ' + cost + ' 点'}
+            {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
+          </div>
+          {canMove && options.length === 0 && (
+            <div className="station-explain">
+              {target?.side !== side && target ? '对手封堵，无法通过' : '本次行动无法到达'}
+            </div>
+          )}
+          {!options.length && hit !== focus.station && !focus.captured && (
+            <button
+              className="station-go"
+              onClick={() => {
+                setGoal(hit === goal ? '' : hit)
+                setInspect('')
+                setHover('')
+                locate()
+              }}
+            >
+              <Route size={14} />
+              {hit === goal ? '取消路线规划' : '规划到此站的路线'}
+              <ArrowRight size={14} />
+            </button>
+          )}
+          {options.map((m, i) => (
+            <button
+              className={'station-go' + (chosen === m ? ' chosen' : '')}
+              key={i}
+              onClick={() => (chosen === m ? confirm(m) : select(m))}
+            >
+              {m.path.length
+                ? '前往 · ' + lineName(m.line!)
+                : m.line === focus.line
+                  ? '原地待命'
+                  : '仅换乘 ' + lineName(m.line!)}{' '}
+              <span>
+                {m.cost} 点 <ArrowRight size={13} />
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {advice && (
+        <div className="trip hud">
+          <div className="row">
+            <b>前往 {tracked}</b>
+            <button className="mini close" title="取消规划" onClick={() => setGoal('')}>
+              <X size={15} />
+            </button>
+          </div>
+          <small>
+            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（忽略道具、技能和封堵）
+          </small>
+          {advice.legs.map((leg, i) => (
+            <button key={i} onClick={() => jump(leg.to)}>
+              <i className="lineNo" style={{ background: map.lines.find((l) => l.id === leg.line)!.color }}>
+                {leg.line}
+              </i>
+              {leg.from}
+              <ArrowRight size={12} />
+              {leg.to}
+              <span>{leg.steps} 站</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="layer-control">
+        <button
+          className={'hud layer-trigger' + (line ? ' highlight' : '')}
+          aria-expanded={menu}
+          onClick={() => {
+            setMenu(!menu)
+            setSearch(false)
+          }}
+        >
+          <Layers size={16} />
+          {line ? lineName(line) : '线路筛选'}
+          <ChevronDown size={14} />
+        </button>
+        <button
+          className="hud find-btn"
+          aria-label="查找车站"
+          title="查找车站"
+          onClick={() => {
+            setSearch(!search)
+            setMenu(false)
+          }}
+        >
+          <Search size={17} />
+        </button>
+        {search && (
+          <div className="hud layer-panel search-stations">
+            <input
+              autoFocus
+              aria-label="输入站名"
+              placeholder="输入站名"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && results.length) jump(results[0])
+              }}
+            />
+            <small>{query ? '匹配车站' : '全部撤离点 · ' + map.exits.length + ' 个'}</small>
+            {results.map((n) => (
+              <button key={n} onClick={() => jump(n)}>
+                {n}
+                <Lines state={s} name={n} />
+              </button>
+            ))}
+            {!results.length && <p>未找到此站</p>}
+          </div>
+        )}
+        {menu && (
+          <div className="layer-panel hud">
+            <button
+              className={!line ? 'on' : ''}
+              onClick={() => {
+                setLine('')
+                setMenu(false)
+              }}
+            >
+              全部线路
+            </button>
+            {paths.map((l) => (
+              <button
+                key={l.id}
+                className={line === l.id ? 'on' : ''}
+                onClick={() => {
+                  setLine(line === l.id ? '' : l.id)
+                  setMenu(false)
+                  if (full) setView(initial)
+                }}
+              >
+                <i style={{ background: l.color }} />
+                {lineName(l.id)}
+                <span>{l.stops.length} 站</span>
+              </button>
+            ))}
+            <button className="toggle-names" onClick={() => setNames(!names)}>
+              <Eye size={14} />
+              {names ? '隐藏' : '显示'}站名
+            </button>
+          </div>
+        )}
+      </div>
+      {full && z > 1.04 && (
+        <div className="mini-overview hud">
+          <svg
+            viewBox="0 0 1000 740"
+            aria-label="点击总览定位"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect()
+              setView(
+                clamp(
+                  {
+                    x: (0.5 - (e.clientX - rect.left) / rect.width) * w * z,
+                    y: (0.5 - (e.clientY - rect.top) / rect.height) * h * z,
+                    z,
+                  },
+                  w,
+                  h,
+                ),
+              )
+              setInspect('')
+            }}
+          >
+            {paths.map((l) => (
+              <path
+                key={l.id}
+                fill="none"
+                strokeWidth="8"
+                stroke={l.color}
+                opacity=".58"
+                d={trackPath(
+                  l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })),
+                  l.loop,
+                )}
+              />
+            ))}
+            {advice && (
+              <path
+                d={trackPath(advice.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })))}
+                fill="none"
+                stroke="#ffeb89"
+                strokeWidth="13"
+              />
+            )}
+            {[...suspects].map((n) => (
+              <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
+            ))}
+            {map.exits.map((n) => (
+              <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
+            ))}
+            <rect
+              x={500 - ((w / 2 + view.x) * 1000) / w / z}
+              y={370 - ((h / 2 + view.y) * 740) / h / z}
+              width={1000 / z}
+              height={740 / z}
+              fill="#d8edf511"
+              stroke="#dbe9f5"
+              strokeWidth="7"
+              rx="10"
+            />
+            {units.map((u) => (
+              <circle
+                key={u.id}
+                cx={map.stations[u.station][0]}
+                cy={map.stations[u.station][1]}
+                r="22"
+                fill={teamColor[u.side]}
+                stroke="#051528"
+                strokeWidth="6"
+              />
+            ))}
+          </svg>
+          <button
+            onClick={() => {
+              pick('')
+              setView(initial)
+            }}
+          >
+            {map.lines.length} 条交路 · {stationNames.length} 站<Maximize size={12} />
+          </button>
+        </div>
+      )}
+      <div className="map-tools">
+        <button className="hud" title="定位我的角色" aria-label="定位我的角色" onClick={locate}>
+          <Crosshair size={18} />
+        </button>
+        <div className="hud tool-stack">
+          <button title="放大" aria-label="放大" disabled={z >= maxZoom} onClick={() => zoom(1.28)}>
+            <Plus size={19} />
+          </button>
+          <button title="缩小" aria-label="缩小" disabled={z === 1} onClick={() => zoom(1 / 1.28)}>
+            <Minus size={19} />
+          </button>
+          <button
+            title="恢复全图"
+            aria-label="恢复全图"
+            onClick={() => {
+              pick('')
+              setView(initial)
+            }}
+          >
+            <Maximize size={16} />
+          </button>
+        </div>
+      </div>
+      <button className="legend hud" onClick={openRules} title="查看地图规则">
+        <span>
+          <i className="unit-key runner" />
+          {teamName.runner}
+        </span>
+        <span>
+          <i className="unit-key hunter" />
+          {teamName.hunter}
+        </span>
+        <b />
+        <span>
+          <ExitIcon />
+          撤离点
+        </span>
+        <span>
+          <i className="q-mark">
+            <i>?</i>
+          </i>
+          机会站
+        </span>
+        <span>
+          <i className="transfer-key" />
+          换乘站
+        </span>
+      </button>
+      {clueIDs.length > 0 && (
+        <div className="history hud candidates">
+          <span>
+            <ScanLine size={14} />
+            {suspects.size ? '候选 ' + suspects.size + ' 站' : '已锁定'}
+          </span>
+          {clueIDs.length > 1 &&
+            ['', ...clueIDs].map((id) => (
+              <button key={id} className={currentTarget === id ? 'on' : ''} onClick={() => setClueFilter(id)}>
+                {id ? roles[s.players.find((p) => p.id === id)!.role].name : '全部'}
+              </button>
+            ))}
+        </div>
+      )}
+      {!clueIDs.length && history.length > 0 && (
+        <div className="history hud">
+          <ScanLine size={15} />
+          {history.map((p) => roles[p.role].name + ' 上次目击 · ' + s.sightings[p.id].station).join(' / ')}
+        </div>
+      )}
+    </main>
+  )
+}

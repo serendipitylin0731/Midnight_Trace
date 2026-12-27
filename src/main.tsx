@@ -1,0 +1,382 @@
+import { asset } from './ui/assets'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  ChevronDown,
+  CircleHelp,
+  Volume2,
+  VolumeX,
+  Plus,
+  ChevronRight,
+  Map as MapIcon,
+  Trophy,
+  Flag,
+  ArrowRight,
+  CornerUpLeft,
+  LockKeyhole,
+} from 'lucide-react'
+import { probe, canProbe, legalMoves, move, roll, useCard, visiblePlayers } from './game/engine'
+import { createAgents } from './game/ai'
+import { roles } from './game/roles'
+import type { GameState, CardId, Move } from './game/types'
+import { entry, modes } from './maps/catalog'
+import { Board } from './ui/Board'
+import { Destinations } from './ui/Destinations'
+import { Panel } from './ui/Panel'
+import { Guide } from './ui/Guide'
+import { Setup } from './ui/Setup'
+import { Dialog, Face, UnitName, LogList, pad, teamName } from './ui/shared'
+import { type Session, fresh, save, read, restore, personalLogs } from './ui/session'
+import { sound } from './ui/sfx'
+import './style.css'
+
+function App() {
+  const [session, setSession] = useState(restore)
+  const { s, humans, viewer, pass } = session
+  const [modal, show] = useState(s.phase === 'end' ? 'end' : '')
+  const [enabled, setEnabled] = useState(() => read('audio', true))
+  const [paused, setPaused] = useState(false)
+  const [rolling, setRolling] = useState(false)
+  const [chosen, select] = useState<Move | null>(null)
+  const [goal, setGoal] = useState('')
+  const [notice, tell] = useState('')
+  const player = s.players.find((p) => p.id === viewer)!
+  const active = s.players[s.turn]
+  const watch = humans.length === 0,
+    human = !s.winner && humans.includes(active.id)
+  const moves = useMemo(() => (human ? legalMoves(s) : []), [human, s])
+  const agents = useMemo(() => createAgents(s), [session.seed, s.map, s.settings])
+  const entries = personalLogs(s, viewer)
+  const info = s.players.find((p) => modal === 'player:' + p.id)
+  const visible = visiblePlayers(s, player.side)
+  const timer = useRef<number>(0)
+  const close = () => show('')
+  function start(next: Session) {
+    setGoal('')
+    setSession(next)
+    select(null)
+    close()
+    setPaused(false)
+    setRolling(false)
+    tell('')
+    sound('go', enabled)
+  }
+  function again() {
+    start(fresh(s.map, s.settings, humans))
+  }
+  function transition(next: GameState) {
+    const actor = next.players[next.turn]
+    const id = humans.includes(actor.id) && !next.winner ? actor.id : viewer
+    const handover = id !== viewer && humans.length > 1
+    const event = next.logs
+      .slice(s.logs.length)
+      .find((l) => l.type === 'chance' && l.audience === player.side && active.id === viewer)
+    if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
+    if (handover) tell('')
+    else if (event) tell(event.text.replace(player.name, roles[player.role].name))
+    setSession({ ...session, s: next, viewer: id, pass: handover })
+    select(null)
+    sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
+    if (next.winner) show('end')
+  }
+  function play(id: CardId) {
+    if (human) {
+      setSession({ ...session, s: useCard(s, id) })
+      sound('card', enabled)
+      select(null)
+    }
+  }
+  function throwDie() {
+    if (!human || s.phase !== 'roll' || rolling) return
+    setRolling(true)
+    sound('roll', enabled)
+  }
+  function confirm(m: Move) {
+    if (human && !pass) transition(move(s, m))
+  }
+  useEffect(() => {
+    save('current', { ...session, s: { ...session.s, map: undefined } })
+  }, [session])
+  useEffect(() => {
+    if (!rolling) return
+    const id = window.setTimeout(() => {
+      setSession((g) => ({ ...g, s: roll(g.s) }))
+      setRolling(false)
+    }, 360)
+    return () => clearTimeout(id)
+  }, [rolling])
+  useEffect(() => {
+    if (!notice) return
+    const id = window.setTimeout(() => tell(''), 2450)
+    return () => clearTimeout(id)
+  }, [notice])
+  useEffect(() => {
+    if (human || s.winner || paused || modal || pass) return
+    const bot = agents[active.id]
+    timer.current = window.setTimeout(
+      () => {
+        let now = roll(s)
+        if (canProbe(now)) now = probe(now)
+        const item = bot.chooseCard(now)
+        if (item) now = useCard(now, item)
+        transition(move(now, bot.chooseMove(now)))
+      },
+      watch ? 1120 : 780,
+    )
+    return () => clearTimeout(timer.current)
+  }, [s, pass, modal, human, paused, agents, enabled, watch])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (pass || e.repeat) return
+      if (e.key === 'Escape') {
+        if (modal) close()
+        else if (document.querySelector('.veil'))
+          document.querySelector<HTMLButtonElement>('.dialog-head .icon-btn')?.click()
+        else select(null)
+        return
+      }
+      if (
+        modal ||
+        document.querySelector('.veil') ||
+        !human ||
+        (e.target instanceof Element && e.target.closest('button,input,select,textarea'))
+      )
+        return
+      if (e.code === 'Space' && s.phase === 'roll') {
+        e.preventDefault()
+        throwDie()
+      }
+      if (e.code === 'Enter' && chosen) {
+        e.preventDefault()
+        confirm(chosen)
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+  if (pass)
+    return (
+      <div className="handover">
+        <LockKeyhole size={24} />
+        <h3>第 {s.round} 回合 · 请交给下一位玩家</h3>
+        <Face id={player.role} />
+        <h1>
+          <UnitName player={player} />
+        </h1>
+        <p>{player.name}　·　准备好后，独自查看自己的手牌和地图。</p>
+        <button className="primary" onClick={() => setSession({ ...session, pass: false })}>
+          进入我的回合 <ArrowRight size={17} />
+        </button>
+      </div>
+    )
+  return (
+    <div className="game">
+      <header>
+        <div className="brand">
+          <img src={asset('mark.svg')} alt="" />
+          <div>
+            地铁追逃<small>METRO CHASE</small>
+          </div>
+        </div>
+        <span className="divider" />
+        <button className="city" onClick={() => show('setup')} title="切换地图">
+          <MapIcon size={17} />
+          {s.map.name}
+          <span>· {entry(s.map).mode === 'standard' ? s.map.title : modes[entry(s.map).mode].name}</span>
+          <ChevronDown size={14} />
+        </button>
+        <div className="timeline">
+          <button className="round" onClick={() => show('roster')}>
+            回合 <strong>{pad(s.round)}</strong>
+            <span>/ {pad(s.settings.rounds)}</span>
+            <ChevronDown size={13} />
+          </button>
+          <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
+            {s.players.map((p, i) => (
+              <div className="row" key={p.id}>
+                {i > 0 && <ChevronRight size={14} />}
+                <button
+                  aria-label={roles[p.role].name + ' 角色信息'}
+                  title={
+                    p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
+                  }
+                  className={
+                    'portrait ' + p.side + (active.id === p.id ? ' current' : '') + (p.captured ? ' out' : '')
+                  }
+                  onClick={() => show('player:' + p.id)}
+                >
+                  <Face id={p.role} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+        <nav>
+          <button
+            className="icon-btn sound-btn"
+            aria-label={enabled ? '关闭音效' : '打开音效'}
+            onClick={() => {
+              setEnabled(!enabled)
+              save('audio', !enabled)
+              sound('select', !enabled)
+            }}
+          >
+            {enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
+          <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
+            <CircleHelp size={18} />
+            <span>玩法指南</span>
+          </button>
+          <button className="new-btn" onClick={() => show('setup')}>
+            <Plus size={17} />
+            新对局
+          </button>
+        </nav>
+      </header>
+      <div className="workspace">
+        <Board
+          goal={goal}
+          setGoal={setGoal}
+          key={session.seed + viewer}
+          state={s}
+          side={player.side}
+          focus={player}
+          human={human}
+          moves={moves}
+          chosen={chosen}
+          select={select}
+          confirm={confirm}
+          openRules={() => show('guide')}
+        />
+        <Panel
+          key={session.seed + viewer + s.turn}
+          s={s}
+          player={player}
+          human={human}
+          entries={entries}
+          moves={moves}
+          chosen={chosen}
+          select={select}
+          confirm={confirm}
+          throwDie={throwDie}
+          rolling={rolling}
+          show={show}
+          card={play}
+          scan={() => {
+            if (human && canProbe(s)) {
+              setSession({ ...session, s: probe(s) })
+              select(null)
+              sound('card', enabled)
+            }
+          }}
+          watch={watch}
+          paused={paused}
+          toggle={() => setPaused(!paused)}
+          replay={again}
+        />
+      </div>
+      {notice && !s.winner && (
+        <div className="toast" role="status">
+          {notice}
+        </div>
+      )}
+      {modal === 'destinations' && (
+        <Destinations
+          state={s}
+          p={player}
+          close={close}
+          choose={(n) => {
+            setGoal(n)
+            select(null)
+            close()
+          }}
+        />
+      )}
+      {modal === 'setup' && <Setup session={session} go={start} close={close} />}
+      {modal === 'guide' && <Guide state={s} close={close} />}
+      {modal === 'log' && (
+        <Dialog title="对局动态" close={close}>
+          <div className="scroll-inner">
+            <LogList entries={entries} state={s} />
+          </div>
+        </Dialog>
+      )}
+      {modal === 'roster' && (
+        <Dialog title="行动顺序" close={close}>
+          <div className="scroll-inner roster">
+            {s.players.map((p) => (
+              <button key={p.id} onClick={() => show('player:' + p.id)}>
+                <Face id={p.role} />
+                <UnitName player={p} />
+                <span>
+                  {p.name} · {humans.includes(p.id) ? '玩家' : 'AI'}
+                </span>
+                {p.captured ? '已出局' : p === active ? '行动中' : ''}
+                <ChevronRight size={16} />
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
+      {info && (
+        <Dialog title={info.name + ' · ' + (humans.includes(info.id) ? '本地玩家' : '独立 AI')} close={close}>
+          <div className="profile">
+            <Face id={info.role} />
+            <div>
+              <h2>
+                <UnitName player={info} />
+              </h2>
+              <p>
+                {info.captured
+                  ? '已被抓获'
+                  : visible.some((p) => p.id === info.id)
+                    ? info.station + (info.line ? ' · ' + info.line + ' 号线' : ' · 尚未选线')
+                    : s.sightings[info.id]
+                      ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
+                      : '位置未知'}
+              </p>
+            </div>
+          </div>
+          <div className="profile-text">
+            <b>{roles[info.role].skill} · 被动</b>
+            <p>{roles[info.role].desc}</p>
+            {watch && (
+              <button
+                className="primary"
+                onClick={() => {
+                  setGoal('')
+                  setSession({ ...session, viewer: info.id })
+                  close()
+                }}
+              >
+                切换观战视角
+              </button>
+            )}
+          </div>
+        </Dialog>
+      )}
+      {modal === 'end' && s.winner && (
+        <Dialog title="对局结算" close={close}>
+          <div className="result">
+            {s.winner === player.side ? <Trophy size={46} /> : <Flag size={46} />}
+            <h1 className={s.winner}>{teamName[s.winner]}获胜</h1>
+            <p>{s.reason}</p>
+            <small>
+              {s.map.name} · 第 {s.round} / {s.settings.rounds} 回合
+            </small>
+            <div className="row">
+              <button className="secondary" onClick={() => show('setup')}>
+                调整阵容
+              </button>
+              <button className="primary" onClick={again}>
+                <CornerUpLeft size={16} />
+                再来一局
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
