@@ -1,33 +1,104 @@
-// No videos, screenshots, browser profiles or per-turn results are retained.
+// Exercise the shipping UI. Use SMOKE_URL for a development or preview build.
+// The default run disables network access and opens the standalone HTML file.
+// Playwright's ephemeral context is closed without traces, videos or snapshots.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { existsSync, readdirSync } from 'node:fs'
+import { resolve, dirname, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
-const url = pathToFileURL(resolve('地铁追逃.html')).href
-try {
-  const context = await browser.newContext({ offline: true, viewport: { width: 1366, height: 768 } })
-  const page = await context.newPage()
-  const errors = []
+const fullChrome = chromium.executablePath()
+function cachedChrome() {
+  if (existsSync(fullChrome)) return fullChrome
+  // Playwright may be installed separately from the user's cached Chromium.
+  const root = dirname(dirname(dirname(fullChrome)))
+  if (!existsSync(root)) return
+  const suffix = relative(dirname(dirname(fullChrome)), fullChrome)
+  return readdirSync(root)
+    .filter((name) => /^chromium-\d+$/.test(name))
+    .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+    .map((dir) => resolve(root, dir, suffix))
+    .find((file) => existsSync(file))
+}
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || cachedChrome(),
+  args: ['--enable-unsafe-swiftshader'],
+})
+const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
+const offline = url.startsWith('file:')
+const errors = []
+const sizes = [
+  { width: 1366, height: 768 },
+  { width: 390, height: 844 },
+  { width: 320, height: 600 },
+]
+const key = 'metro:2.0:current'
+const observe = (page) => {
   page.on('pageerror', (e) => errors.push(e.message))
-  page.setDefaultTimeout(9000)
+  page.on('request', (r) => {
+    if (offline && /^https?:/.test(r.url())) errors.push('Unexpected external resource ' + r.url())
+  })
+  page.setDefaultTimeout(12000)
+}
+try {
+  const context = await browser.newContext({ offline, viewport: sizes[0], reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  observe(page)
   const get = (s) => page.locator(s)
-  const click = async (s) => get(s).first().click()
-  const name = async (value) => page.getByText(value, { exact: true }).first().click()
-  const status = () => page.evaluate(() => JSON.parse(localStorage.getItem('metro:current')))
-  await page.goto(url)
-  await get('.role-title').waitFor()
-  assert.equal((await status()).s.settings.vision, 'probe')
-  assert.equal(await get('header .portrait').count(), 6)
-  assert.ok(
-    await get('.mini-overview')
-      .textContent()
-      .then((t) => t.includes('418')),
-  )
+  const click = async (s, i = 0) => get(s).nth(i).click()
+  const name = (value) => page.getByText(value, { exact: true }).first().click()
+  const status = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
+  const load = async () => {
+    await page.goto(url)
+    await get('.role-title').waitFor()
+  }
+  const escape = () => page.keyboard.press('Escape')
+  const tab = (i) => click('.preset-tabs button', i)
+  const open = async () => {
+    await click('.new-btn')
+    await get('.setup-foot').waitFor()
+  }
+  const start = async () => {
+    await click('.setup-foot .primary')
+    await get('.setup-foot').waitFor({ state: 'detached' })
+  }
+  const ready = async () => {
+    await click('.big')
+    await get('.roll-stats').waitFor()
+  }
+  const pause = async () => {
+    await click('.ai-turn [aria-label="暂停"]')
+    await get('.ai-turn [aria-label="继续"]').waitFor()
+  }
+  const fits = async (s) => {
+    const box = await get(s).first().boundingBox()
+    const { width, height } = page.viewportSize()
+    assert.ok(
+      box && box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= height + 1,
+      s + ' is off screen: ' + JSON.stringify(box),
+    )
+    assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
+  }
+  await load()
+  const initial = await status()
+  assert.equal(initial.board, 'shanghai-full')
+  assert.equal(initial.s.players.length, 8)
+  assert.equal(initial.s.map, undefined)
+  assert.equal(initial.s.settings.vision, undefined)
+  assert.equal(await get('header .portrait').count(), 8)
+  assert.ok(await get('.pawn-name.own').count())
+  assert.ok((await get('.mini-overview').textContent()).includes('465'))
   assert.ok(await get('header img').evaluate((i) => i.naturalWidth > 0))
-  assert.equal(await get('canvas.figures').count(), 1)
+  await get('canvas.figures').waitFor()
+  if (offline) {
+    assert.ok(await page.evaluate(() => Object.values(window.metroImages).some((v) => v.startsWith('blob:'))))
+    assert.ok(
+      await get('.portrait')
+        .first()
+        .evaluate((n) => n.style.cssText.length < 400),
+    )
+  }
   await click('.mission')
-  await get('.destinations button').first().click()
+  await click('.destinations button')
   await get('.trip').waitFor()
   await click('.trip .mini')
   await click('.find-btn')
@@ -37,8 +108,23 @@ try {
   await get('.trip').waitFor()
   assert.ok((await get('.trip').textContent()).includes('滴水湖'))
   await click('.trip .mini')
-  await click('.big')
-  await get('.roll-stats').waitFor()
+  await click('.guide-btn')
+  for (const [index, selector, n] of [
+    [2, '.book-role', 50],
+    [3, '.book-record', 30],
+    [4, '.book-item', 52],
+    [5, '.book-record', 68],
+  ]) {
+    await click('.guide-tabs button', index)
+    const found = await get(selector).count()
+    assert.ok(found === n, 'Guide tab ' + index + ' has ' + found + ' entries')
+  }
+  await click('.guide-tabs button', 2)
+  await get('.book-search input').fill('纸鸢')
+  assert.equal(await get('.book-role').count(), 1)
+  await escape()
+  console.log('棋盘、模型、线网规划及图鉴通过')
+  await ready()
   const dice = (await status()).s.die
   await page.reload()
   await get('.roll-stats').waitFor()
@@ -46,71 +132,156 @@ try {
   await click('.hand .item:nth-child(2)')
   await name('使用道具')
   assert.equal((await status()).s.usedCard, 'cloak')
-  // Pick the reachable station on the map, then verify the action survives a reload.
-  await click('[data-stop="南京东路"]>g')
-  await get('.station-go.chosen').waitFor()
+  const reachable = get('.station[aria-label$=" 可达"]')
+  const target = await reachable.first().getAttribute('data-stop')
+  await reachable.first().press('Enter')
+  await get('.station-go.chosen').first().waitFor()
   await click('.station-go.chosen')
-  await click('.ai-turn button')
-  assert.equal((await status()).s.players[0].station, '南京东路')
-  await click('.new-btn')
+  await pause()
+  assert.equal((await status()).s.players[0].station, target)
+  console.log('读档、使用道具和选择可达站通过')
+  await open()
+  assert.equal(await get('.mode-options button').count(), 5)
+  assert.equal(await get('.city-options button').count(), 16)
+  await tab(1)
   await name('同屏轮流')
-  await name('开始新对局')
-  for (let i = 0; i < 6; i++) {
+  await tab(2)
+  await get('.seed-pick input').fill('35421')
+  await start()
+  for (let i = 0; i < 8; i++) {
+    await get('.handover').waitFor()
+    assert.equal(await get('.map,.hand,canvas.figures').count(), 0)
     await name('进入我的回合')
-    await click('.big')
-    await get('.roll-stats').waitFor()
-    if (i >= 2) {
+    if (i === 3) assert.equal(await get('.pin-hit').count(), 5)
+    await ready()
+    if (i === 1) {
+      await page.reload()
+      await get('.handover').waitFor()
+      assert.equal(await get('.map').count(), 0)
+      await name('进入我的回合')
+    }
+    if (i >= 3) {
       assert.equal((await status()).s.probed, false)
+      if (i === 3) assert.equal(await get('.pawn-name.runner').count(), 0)
       await click('.probe')
       await get('.probe-control>div').first().waitFor()
-      assert.equal((await status()).s.clues.length, (i - 1) * 2)
+      assert.equal((await status()).s.clues.length, (i - 2) * 3)
       assert.equal(await get('button.probe').count(), 0)
     }
     await name('原地待命')
-    await click('.go')
-    await get('.handover').waitFor()
-    assert.equal(await get('.map').count(), 0)
+    await click('.picked .go')
   }
+  await get('.handover').waitFor()
   assert.equal((await status()).s.round, 2)
+  assert.equal(
+    (await status()).s.players.reduce((t, p) => t + p.stats.probes, 0),
+    5,
+  )
   await name('进入我的回合')
-  await click('.new-btn')
-  await name('标准追逃')
+  console.log('八席交接、刷新遮屏、追方视野及五次独立探测通过')
+  await open()
+  await tab(1)
   await name('我来逃')
   await click('.seat-info')
-  await click('.pick-roles button:nth-child(3)')
-  await click('.param-trigger')
+  assert.equal(await get('.cast-grid button').count(), 25)
+  await get('.cast-grid button').filter({ hasText: '锦鲤' }).first().click()
+  await click('.showcase-expand')
+  await get('.showcase.enlarged canvas').waitFor()
+  await click('.showcase-controls button')
+  await click('.showcase-controls button', 1)
+  await click('.showcase-expand')
+  assert.equal(await get('.ability-options button').count(), 4)
+  await click('.ability-options button', 3)
+  await click('.dialog-foot .primary')
+  await tab(2)
   await get('select[aria-label="逃方骰面"]').selectOption('5')
-  await name('开始新对局')
-  assert.equal((await status()).s.players[0].role, 'lucky')
-  assert.equal((await status()).s.settings.runnerDie, 5)
-  await page.setViewportSize({ width: 390, height: 844 })
-  await click('.new-btn')
-  await name('全网大棋盘')
-  await get('.city-options button').nth(1).click()
+  await get('.seed-pick input').fill('4294967296')
+  assert.equal(await get('.setup-foot .primary').isDisabled(), true)
+  await get('.seed-pick input').fill('1429321')
+  await start()
+  const equip = await status()
+  assert.equal(equip.seed, 1429321)
+  assert.equal(equip.s.players[0].role, 'lucky')
+  assert.equal(equip.s.players[0].ability, 'assist')
+  assert.equal(equip.s.settings.runnerDie, 5)
+  await page.reload()
+  await get('.role-title').waitFor()
+  assert.equal((await status()).s.players[0].ability, 'assist')
+  console.log('角色装配、3D 预览、技能和自定义参数通过')
+  for (const size of sizes.slice(1)) {
+    await page.setViewportSize(size)
+    await fits('.new-btn')
+    await open()
+    await fits('.setup-foot .primary')
+    await tab(1)
+    await click('.seat-info')
+    await click('.cast-grid button', 3)
+    await fits('.ability-options button')
+    await click('.dialog-foot .link-btn')
+    await escape()
+  }
+  await page.setViewportSize(sizes[1])
+  await open()
+  await tab(0)
+  await click('.mode-options button', 4)
+  await click('.city-options button', 1)
+  await tab(1)
   await name('全 AI')
-  await name('开始新对局')
-  await click('.ai-turn button')
+  await tab(2)
+  await get('.seed-pick input').fill('8023')
+  await start()
+  await pause()
+  const watch = await status()
+  assert.equal(watch.board, 'guangzhou-orbit')
+  assert.deepEqual(watch.humans, [])
+  assert.equal(watch.seed, 8023)
+  await click('.speed-control')
+  await click('.speed-control')
   await click('button.round')
   await get('.roster button').last().click()
   await name('切换观战视角')
   assert.ok((await status()).viewer.startsWith('hunter'))
-  assert.equal((await status()).s.settings.runnerDie, 4)
-  assert.equal(await page.evaluate(() => document.body.scrollWidth), 390)
-  // Advance the spectator clock with short presentation delays. The browser
-  // still runs every agent, visibility change and transition.
-  await page.evaluate(() => {
-    const original = window.setTimeout.bind(window)
-    window.setTimeout = (fn, delay, ...args) => original(fn, delay === 1120 ? 15 : delay, ...args)
-  })
-  await click('.ai-turn button')
-  await get('.result').waitFor({ timeout: 90000 })
-  assert.ok((await status()).s.winner)
-  await click('.result .primary')
-  assert.equal((await status()).s.round, 1)
+  await click('.ai-turn [aria-label="继续"]')
+  await click('.guide-btn')
+  const frozen = await status()
+  await page.waitForTimeout(650)
+  assert.deepEqual(await status(), frozen)
+  await escape()
+  await get('.outcome').waitFor({ timeout: 100000 })
+  const final = await status()
+  assert.ok(final.s.winner)
+  assert.equal(final.s.phase, 'end')
+  assert.equal(await page.evaluate(() => localStorage.getItem('metro:2.0:passport')), null)
+  await click('.outcome-sort .segments button', 1)
+  await click('.report-foot .secondary')
+  await pause()
+  assert.deepEqual((await status()).s.initialExits, final.s.initialExits)
   assert.equal((await status()).s.winner, null)
-  assert.deepEqual(errors, [])
-  console.log('离线启动、模型、站点规划、读档、出牌、地图点选、六席交接、四次探测、独立配置、手机观战通过')
   await context.close()
+  console.log('手机布局、AI 观战、弹窗暂停、赛后统计和同种重开通过')
+  const fallback = await browser.newPage({ offline, viewport: sizes[1] })
+  observe(fallback)
+  await fallback.addInitScript((k) => {
+    localStorage.setItem(k, JSON.stringify({ board: 'shanghai-full', s: { players: {} } }))
+    localStorage.setItem('metro:2.0:passport', '{}')
+    const get = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
+      return type.startsWith('webgl') ? null : get.call(this, type, ...options)
+    }
+  }, key)
+  await fallback.goto(url)
+  await fallback.locator('.role-title').waitFor()
+  await fallback.locator('.pin image').first().waitFor()
+  assert.equal(await fallback.locator('.pin image').count(), 8)
+  assert.equal(await fallback.locator('canvas.figures').count(), 0)
+  await fallback.locator('.big').click()
+  await fallback.locator('.roll-stats').waitFor()
+  await fallback.close()
+  assert.deepEqual(errors, [])
+  console.log('损坏存档和 WebGL 降级通过')
+} catch (error) {
+  if (errors.length) console.error(errors.slice(0, 4))
+  throw error
 } finally {
   await browser.close()
 }
