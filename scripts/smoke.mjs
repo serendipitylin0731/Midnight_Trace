@@ -32,6 +32,34 @@ const sizes = [
   { width: 320, height: 600 },
 ]
 const key = 'metro:2.0:current'
+async function checkHeader(page) {
+  const original = page.viewportSize()
+  for (const width of [320, 391, 681, 744, 861, 941, 981, 1051, 1191, 1291, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 800 })
+    // Measure real CSS with the smallest through largest turn order.
+    const failures = await page.locator('header').evaluate((original) => {
+      const top = original.cloneNode(true)
+      top.style.visibility = 'hidden'
+      const order = top.querySelector('.order')
+      const [a, b] = order.children
+      const issues = []
+      document.body.append(top)
+      for (let i = 5; i <= 11; i++) {
+        order.replaceChildren(...Array.from({ length: i }, (_, k) => (k ? b : a).cloneNode(true)))
+        order.classList.toggle('many', i > 5)
+        const parts = ['.brand', '.city', '.timeline', 'nav'].map((q) =>
+          top.querySelector(q).getBoundingClientRect(),
+        )
+        if (parts.some((rect, k) => rect.right > innerWidth - 2 || (k && rect.left < parts[k - 1].right + 2)))
+          issues.push(i)
+      }
+      top.remove()
+      return issues
+    })
+    assert.deepEqual(failures, [], 'Top navigation overlap at width ' + width)
+  }
+  await page.setViewportSize(original)
+}
 async function checkCamera(page) {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 3 })
@@ -162,6 +190,7 @@ try {
         .evaluate((n) => n.style.cssText.length < 400),
     )
   }
+  await checkHeader(page)
   await checkCamera(page)
   await click('[aria-label="城市护照"]')
   await click('.book-switch button', 2)
@@ -233,6 +262,10 @@ try {
   await reachable.first().press('Enter')
   await get('.station-go.chosen').first().waitFor()
   await click('.station-go.chosen')
+  // A random first move may land on a story or a market. Finish that
+  // decision before looking for the next seat's pause control.
+  await get('.story-choice, .ai-turn').first().waitFor()
+  if ((await status()).s.pending) await click('.story-choice')
   await pause()
   assert.equal((await status()).s.players[0].station, target)
   console.log('读档、使用道具和选择可达站通过')
