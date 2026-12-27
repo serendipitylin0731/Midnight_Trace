@@ -77,7 +77,7 @@ const cities: City[] = [
     '山城叠影',
     '沿环线组织包抄，提防从两江之间绕去璧铜线或江跳线的对手。',
     '较场口 小什字 大剧院 临江门 七星岗 两路口 上新街 朝天门',
-    [9, 13],
+    [10, 14],
     { chances: 36, runnerDie: 4, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 11 },
   ],
   [
@@ -113,7 +113,7 @@ const cities: City[] = [
     '长安绕城',
     '8 号环线连接多条放射线。西户铁路和机场线可从两翼撤离。',
     '钟楼 北大街 广济街 五路口 永宁门 大差市 洒金桥 安定门',
-    [8, 12],
+    [9, 13],
     { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 1, transfer: 0, gates: 11 },
   ],
   [
@@ -122,7 +122,7 @@ const cities: City[] = [
     '湘江竞渡',
     '线路紧凑，长沙火车南站可以换磁浮，长株潭城际贯穿南北。',
     '五一广场 芙蓉广场 黄兴广场 湘江中路 文昌阁 迎宾路口 东塘 袁家岭',
-    [7, 11],
+    [8, 12],
     { chances: 22, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 4, transfer: 0, gates: 10 },
   ],
   [
@@ -159,7 +159,7 @@ const cities: City[] = [
     '沿 1 号线穿过海底隧道，或搭乘 8 号线赶往胶东机场。农业大学站可以换乘城阳电车。',
     '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
     [8, 12],
-    { chances: 26, runnerDie: 5, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 9 },
+    { chances: 26, runnerDie: 6, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 8 },
   ],
   [
     'ningbo',
@@ -171,6 +171,13 @@ const cities: City[] = [
     { chances: 26, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 3, transfer: 0, gates: 11 },
   ],
 ]
+// The commuter line makes two Changsha termini reachable too early.
+// In Qingdao, Sichuan Road drew almost half the escapes. These stations
+// remain playable, but do not host gates in the standard draw.
+const shortRuns: Record<string, string[]> = {
+  changsha: ['长沙西', '暮云'],
+  qingdao: ['四川路(轮渡)'],
+}
 export const fullMaps: BoardMap[] = cities.map(
   ([key, name, title, description, center, [min, max], knobs]) => {
     const id = key + '-full'
@@ -188,7 +195,7 @@ export const fullMaps: BoardMap[] = cities.map(
       exits: [],
       deployment: { min, max, buffer: ['shenzhen', 'changsha'].includes(key) ? 5 : 4 },
     }
-    map.exits = termini(map)
+    map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
     return map
   },

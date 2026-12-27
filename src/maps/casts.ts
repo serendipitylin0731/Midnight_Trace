@@ -31,7 +31,7 @@ const kits: Record<string, NonNullable<Settings['abilities']>> = {
   hangzhou: { runner2: 'rush', runner3: 'assist' },
   xian: { runner1: 'assist', runner3: 'pace' },
   suzhou: { hunter2: 'tower' },
-  qingdao: { runner2: 'luck' },
+  qingdao: { runner2: 'luck', runner3: 'pace' },
   ningbo: { runner1: 'assist', runner3: 'pace' },
 }
 export function localCast(city: string): Pick<Settings, 'runnerRoles' | 'hunterRoles' | 'abilities'> {

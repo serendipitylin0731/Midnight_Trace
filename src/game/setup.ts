@@ -91,6 +91,9 @@ function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number)
   for (let attempt = 0; attempt < 16; attempt++) {
     const options = shuffled(stream, pool).slice(0, count)
     if (new Set(options.map((g) => g.sector)).size < target) continue
+    // In a dense draw, rejecting close pairs would make isolated ends
+    // virtually permanent. Keep angular coverage and let all pairs compete.
+    if (count * 4 > pool.length * 3) return options.map((g) => g.station)
     let closePairs = 0
     for (let i = 0; i < count; i++)
       for (let j = 0; j < i; j++) {
