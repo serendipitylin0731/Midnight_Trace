@@ -2,8 +2,9 @@ import { createAgents, exitGuardPolicy, takeTurn, clearRouteCache } from '../src
 import { draftLineup } from '../src/game/lineup'
 import { createGame } from '../src/game/engine'
 import { roles } from '../src/game/roles'
+import { evidence } from '../src/game/evidence'
 import { score } from '../src/game/score'
-import type { BoardMap, Settings } from '../src/game/types'
+import type { BoardMap, Settings, GameState } from '../src/game/types'
 export function ci(w: number, n: number) {
   const p = w / n,
     z = 1.96
@@ -49,6 +50,32 @@ export function batch(map: BoardMap, args: Series) {
   const pairs: Record<string, { n: number; wins: number }> = {}
   const plays: Record<string, number> = {},
     stories: Record<string, number> = {}
+  const events: Record<string, number> = {},
+    incidents: Record<string, number> = {}
+  const sensors = Array.from({ length: settings.hunters }, () => ({
+    turns: 0,
+    reports: 0,
+    known: 0,
+    unique: 0,
+    veiled: 0,
+    inferredVeiled: 0,
+  }))
+  // Audit after a decision is committed. The policy cannot see the comparison
+  // with the referee's true locations, even when the check fails.
+  function audit(s: GameState) {
+    const seat = sensors[s.turn - settings.runners]
+    seat.turns++
+    const clues = evidence(s, 'hunter')
+    for (const { id, exact, candidates } of clues) {
+      const target = s.players.find((q) => q.id === id)!
+      if (!candidates.includes(target.station)) throw Error(map.id + ' 探测排除真实站点')
+      seat.reports++
+      seat.known += Number(!!exact)
+      seat.unique += Number(candidates.length === 1)
+      seat.veiled += Number(target.hidden)
+      seat.inferredVeiled += Number(target.hidden && candidates.length === 1)
+    }
+  }
   const durations = Array<number>(settings.rounds + 1).fill(0)
   const gates: Record<string, number> = {},
     uses: Record<string, number> = {}
@@ -58,6 +85,11 @@ export function batch(map: BoardMap, args: Series) {
     const bots = createAgents(s)
     const post = strategy === 'base' ? null : exitGuardPolicy(s, strategy === 'central')
     for (const e of s.exits) gates[e] = (gates[e] ?? 0) + 1
+    const inspect = (s: GameState) => {
+      const decision = bots[s.players[s.turn].id].chooseMove(s)
+      audit(s)
+      return decision
+    }
     let turns = 0
     while (!s.winner) {
       if (++turns > s.players.length * settings.rounds) throw Error('行动数超出回合上限')
@@ -65,7 +97,7 @@ export function batch(map: BoardMap, args: Series) {
       const { step, next, played, story } = takeTurn(
         s,
         bots[p.id],
-        post && p.side === 'hunter' ? post : undefined,
+        p.side === 'hunter' ? (post ?? (args.draft && map.mode === 'full' ? inspect : undefined)) : undefined,
         p.id === args.idle,
       )
       if (played) plays[played] = (plays[played] ?? 0) + 1
@@ -73,8 +105,13 @@ export function batch(map: BoardMap, args: Series) {
       const stopsTravelled = next.players[s.turn].stats.stops - p.stats.stops
       if (step.legs.length > 1 && stopsTravelled > step.legs[0].steps) transfers++
       if (stopsTravelled) journeys++
+      if (next.round !== s.round && next.ops.now) {
+        const id = next.ops.now.id
+        incidents[id] = (incidents[id] ?? 0) + 1
+      }
       s = next
     }
+    for (const row of s.logs) if (row.eventId) events[row.eventId] = (events[row.eventId] ?? 0) + 1
     actions += turns
     for (const p of s.players) {
       const tally = (roster[p.role] ??= { n: 0, wins: 0, escaped: 0, used: 0, catches: 0 })
@@ -130,6 +167,9 @@ export function batch(map: BoardMap, args: Series) {
     id: map.id,
     plays,
     stories,
+    events,
+    incidents,
+    sensors,
     scenario: map.mode,
     draft: !!args.draft,
     roster,

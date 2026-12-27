@@ -21,5 +21,10 @@ test('public simulation counters agree with the matches and survive cache evicti
   assert.equal(sum(Object.values(a.pairs).map((r) => r.n)), seats)
   assert.equal(+(sum(Object.values(a.plays)) / args.n).toFixed(2), a.cards)
   assert.ok(a.lossByTwo >= a.firstLoss && a.escapeByTwo >= a.firstEscape)
+  assert.equal(+(sum(a.sensors.map((z) => z.turns)) / args.n).toFixed(2), a.probes)
+  for (const z of a.sensors) {
+    assert.ok(z.reports >= z.turns && z.unique >= z.known && z.veiled >= z.inferredVeiled)
+  }
+  assert.ok(Object.keys(a.events).length && Object.keys(a.incidents).length)
   assert.equal(ci(500, 1000), '46.9–53.1')
 })

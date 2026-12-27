@@ -91,7 +91,7 @@ export function chance(s: GameState, p: Player) {
     s.phase = 'choice'
   } else {
     const event = events[random(s, events.length)]
-    log(s, 'chance', p.name + ' · ' + event.name + '，' + event.desc, p.side, p.side)
+    log(s, 'chance', p.name + ' · ' + event.name + '，' + event.desc, p.side, p.side).eventId = event.id
     award(s, p, event.effect, event.name)
   }
 }

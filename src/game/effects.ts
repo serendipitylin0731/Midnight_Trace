@@ -12,7 +12,9 @@ export function log(
   audience: Side | 'both' = 'both',
   side?: Side,
 ) {
-  s.logs.push({ round: s.round, text, audience, type, ...(side ? { side } : {}) })
+  const entry: GameLog = { round: s.round, text, audience, type, ...(side ? { side } : {}) }
+  s.logs.push(entry)
+  return entry
 }
 export function absorb(s: GameState, p: Player, name: string) {
   if (!p.shield) return false

@@ -4,7 +4,8 @@ import { links, linkNames } from '../src/game/links'
 import { roles, organizations } from '../src/game/roles'
 import { abilities } from '../src/game/abilities'
 import { cards } from '../src/game/cards'
-import { stories } from '../src/game/stories'
+import { incidents } from '../src/game/operations'
+import { events, stories } from '../src/game/stories'
 import { ci, type batch } from './sample'
 type Observation = ReturnType<typeof batch>
 type Group = 'roster' | 'techniques' | 'pairs'
@@ -135,6 +136,26 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
     full((r) => [r.map, r.avgMoves, r.changes, r.probes, r.locks, r.skills, r.cards, r.finds]),
   )
   line(
+    '## 探测后能知道什么',
+    '全网随机阵容。每次探测后对每名仍在场的逃方做一次检查。已知指近距离锁定或其他效果已公开位置。唯一候选还包括队友线索交叉后只能在一站的情况。隐身列只统计处于隐身状态的目标。每条检查都验证候选中有真实位置，未将检查结果交给决策代理。',
+    '首席与末席面对的在场人数可能不同。隐身时机由角色选择，各列的差距无法单独证明隐身的因果效果。',
+  )
+  table(
+    ['城市', '核对次数', '首席唯一', '末席已知', '末席唯一', '末席隐身唯一'],
+    full((r) => {
+      const first = r.sensors[0],
+        last = r.sensors.at(-1)!
+      return [
+        r.map,
+        count(r.sensors.reduce((n, z) => n + z.reports, 0)),
+        rate(first.unique, first.reports),
+        rate(last.known, last.reports),
+        rate(last.unique, last.reports),
+        rate(last.inferredVeiled, last.veiled),
+      ]
+    }),
+  )
+  line(
     '## 赛制交叉验证',
     '每格依次为推荐阵容和随机阵容的逃方胜率，特殊赛制每种阵容每城 ' +
       count(special) +
@@ -209,6 +230,12 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
       ['技能', activated, Object.keys(abilities).length],
       ['道具', used, Object.keys(cards).length],
       ['抉择', chosen, stories.length],
+      ['偶遇', events.filter((e) => draft.some((r) => r.events[e.id])).length, events.length],
+      [
+        '全城',
+        Object.keys(incidents).filter((k) => draft.some((r) => r.incidents[k])).length,
+        Object.keys(incidents).length,
+      ],
     ],
   )
   line(

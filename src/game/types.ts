@@ -228,6 +228,7 @@ export interface ProbeClue {
   station: string | null
 }
 export interface GameLog {
+  eventId?: string
   round: number
   text: string
   audience: Side | 'both'
