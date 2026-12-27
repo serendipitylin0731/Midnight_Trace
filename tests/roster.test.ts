@@ -1,3 +1,5 @@
+import { packages } from '../src/game/supplies'
+import { cards } from '../src/game/cards'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { abilities, canCast, equipped, skillChoices } from '../src/game/abilities'
@@ -88,6 +90,7 @@ test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发�
             isInterchange(map, n) === (skill.when === 'hub') && !raw.players.some((q) => q.station === n),
         )!
         p.station = station
+        raw.round = 2
         const rolled = roll(raw)
         rolled.die = 1
         rolled.points = 1
@@ -113,12 +116,14 @@ test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发�
 })
 test('技能与道具分开计数，到期恢复。重掷不重复消耗、送牌或触发联动', () => {
   const raw = state('swallow', 'pace')
+  assert.ok(!canCast(roll(raw)))
+  raw.round = 2
   const t = roll(raw),
     heir = t.players[1]
   const hand = heir.hand.slice()
   const u = castSkill(t)
   assert.equal(u.points, t.points + 1)
-  assert.equal(u.players[0].ready, 4)
+  assert.equal(u.players[0].ready, 5)
   u.die = 1
   u.players[0].hand = ['reroll']
   assert.equal(canUseCard(u, 'reroll'), true)
@@ -126,12 +131,13 @@ test('技能与道具分开计数，到期恢复。重掷不重复消耗、送�
   assert.ok(card.cast && card.usedCard === 'reroll')
   assert.deepEqual(card.players[1].hand, hand)
   let next = wait(card)
-  while (next.round < 2) next = wait(next)
+  while (next.round < 3) next = wait(next)
   assert.ok(!canCast(roll(next)))
-  assert.ok(canCast(roll({ ...next, round: 4 })))
+  assert.ok(canCast(roll({ ...next, round: 5 })))
 })
 test('强化探测必须在探测前使用，满级也不会看穿隐身。对方看不到私有状态', () => {
   const s = state('radar')
+  s.round = 2
   const hunter = s.players[s.turn],
     runner = s.players[0]
   hunter.station = '人民广场'
@@ -161,4 +167,25 @@ test('一次性被动只结算一次，部分撤离触发援助，三线枢纽�
   m.players[m.turn].station = '人民广场'
   assert.equal(lineCount(m, m.players[m.turn]), 3)
   assert.ok(roll(m).triggers.includes('并网'))
+})
+
+test('十组织各有六种对本阵营合法的补给，满手牌折算，下次补给不与手牌重复', () => {
+  for (const id of Object.keys(roles)) {
+    const pool = packages[roles[id].org]
+    assert.equal(new Set(pool).size, 6)
+    assert.ok(pool.every((t) => cards[t].side === 'both' || cards[t].side === roles[id].side))
+  }
+  const s = state('ink')
+  s.round = 7
+  const e = s.players[0]
+  e.partner = 'bridge'
+  e.hand = ['wild', 'switchback']
+  const after = roll(s).players[0]
+  assert.equal(after.hand.length, 3)
+  assert.equal(new Set(after.hand).size, 3)
+  assert.ok(packages.chart.includes(after.hand[2]))
+  e.hand.push('mask')
+  const full = roll(s).players[0]
+  assert.equal(full.bonus, 1)
+  assert.deepEqual(full.hand, e.hand)
 })

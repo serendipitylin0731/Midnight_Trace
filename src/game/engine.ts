@@ -1,3 +1,4 @@
+import { restock } from './supplies'
 import { startOperations, changeRound, condition, routeBonus, retireGate, needsStamp } from './operations'
 import { chance, award, assignSites } from './chance'
 import { crossDevices, place } from './devices'
@@ -212,7 +213,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
         role,
         ticket: false,
         ability: equipped(role, settings.abilities?.[side + (i + 1)]),
-        ready: 1,
+        ready: 2,
         partner: '',
         savedPass: 0,
         signal: 0,
@@ -308,6 +309,7 @@ export function roll(state: GameState): GameState {
   }
   const weather = condition(s, p)
   if (weather) applyEffect(s, p, weather)
+  restock(s, p)
   log(
     s,
     'roll',

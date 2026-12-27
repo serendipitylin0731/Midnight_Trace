@@ -417,3 +417,26 @@
   font-size: 13px;
   margin: 20px auto 2px;
 }
+.stock-preview {
+  margin: 12px 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #a3b7c9;
+}
+.stock-preview summary {
+  color: #bdd5eb;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.stock-preview p {
+  font-size: 12px !important;
+  color: #a5bbcc;
+}
+.stock-preview div {
+  padding: 6px 0;
+  border-top: 1px solid #263b52;
+}
+.stock-preview div b {
+  display: inline;
+  margin-right: 5px;
+}

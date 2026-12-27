@@ -1,0 +1,264 @@
+.book-intro,
+.book-pair,
+.book-steps,
+.book-steps > span,
+.book-filter,
+.book-search,
+.book-record b,
+.book-total,
+.book-role > summary,
+.fare-block > summary,
+.book-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.book-intro {
+  background: linear-gradient(112deg, #17353d, #192a41 80%, #262d42);
+  border: 1px solid #31435a;
+  border-radius: 11px;
+  padding: 17px;
+  gap: 13px;
+}
+.book-intro > div:first-child {
+  flex: 1;
+}
+.book-intro h3 {
+  margin: 4px 0;
+  font-size: 21px;
+}
+.book-intro h3 span {
+  font-size: 12px;
+  color: #a6b8cc;
+}
+.dialog .book-intro p,
+.book-record p,
+.book-role p,
+.book-item p {
+  font-size: 13px;
+  line-height: 1.58;
+  margin: 4px 0;
+}
+.book-intro small {
+  color: #80d7ed;
+  letter-spacing: 0.5px;
+}
+.book-stat {
+  display: grid;
+  text-align: center;
+  color: #99acc6;
+  font-size: 11px;
+}
+.book-stat b {
+  font: 800 25px system-ui;
+  color: #ffda69;
+}
+.book-pair {
+  margin-top: 10px;
+  align-items: stretch;
+}
+.book-pair article {
+  padding: 13px 16px;
+  background: color-mix(in srgb, var(--team) 6%, #101c28);
+  border-radius: 8px;
+  flex: 1;
+}
+.book-pair h4 {
+  margin: 0;
+  color: var(--team);
+}
+.book-pair p,
+.dialog .guide ol,
+.guide > p {
+  font-size: 13px;
+  line-height: 1.8;
+}
+.guide strong {
+  color: #deecf9;
+}
+.book-steps {
+  justify-content: space-between;
+  color: #607e9d;
+  gap: 4px;
+  margin: 14px 0;
+}
+.book-steps span {
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 7px;
+  background: #243549;
+  padding: 10px 14px;
+  color: #d8e8f9;
+}
+.book-steps span svg {
+  color: #ffcf5c;
+}
+.book-filter {
+  padding: 14px 24px 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.book-search,
+.book-filter select {
+  background: #0c1520;
+  border: 1px solid #2e4154;
+  border-radius: 7px;
+  padding: 0 9px;
+  color: #a9bfd2;
+  height: 38px;
+}
+.book-filter select {
+  font-size: 12px;
+  max-width: 136px;
+}
+.book-search {
+  flex: 1;
+  min-width: 125px;
+}
+.book-search input {
+  background: transparent;
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  min-width: 0;
+  flex: 1;
+  outline: none;
+  padding: 0;
+}
+.book-search:focus-within {
+  border-color: #ffdf8a;
+}
+.book-total {
+  color: #ebf1fa;
+  font-size: 14px;
+  justify-content: space-between;
+  border-bottom: 1px solid #2d3a4d;
+  padding: 0 0 12px;
+}
+.book-total b {
+  flex-shrink: 0;
+}
+.book-record,
+.book-role,
+.book-item,
+.fare-block {
+  border-bottom: 1px solid #283744;
+  padding: 11px 0;
+  font-size: 14px;
+}
+.book-record b,
+.book-role b,
+.book-item b {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  margin-right: 10px;
+}
+.guide summary {
+  cursor: pointer;
+  list-style: none;
+  gap: 10px;
+  font-size: 13px;
+  color: #c0cfde;
+}
+.book-role > summary > div {
+  flex: 1;
+}
+.book-role .face {
+  width: 52px;
+  border-radius: 12px;
+}
+.book-role[open] {
+  background: #182536;
+  padding: 11px;
+  border-radius: 9px;
+}
+.book-role[open] > summary > svg,
+.fare-block[open] > summary > svg {
+  transform: rotate(180deg);
+}
+.book-role > div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 7px 0;
+}
+.book-role .stock-preview {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.book-role > div > div {
+  padding: 10px;
+  background: #101c2a;
+  border-radius: 6px;
+}
+.fare-block > summary > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.fare-block > summary > b {
+  flex-shrink: 0;
+}
+.book-item .card-art {
+  width: 64px;
+  flex-shrink: 0;
+}
+.book-item .card-art > svg {
+  max-width: 100%;
+}
+@media (max-width: 560px) {
+  .book-filter {
+    padding: 10px 13px 0;
+    gap: 6px;
+  }
+  .book-filter .segments {
+    flex: 1;
+  }
+  .book-filter button {
+    flex: 1;
+  }
+  .book-filter > .book-search {
+    flex-basis: 100%;
+    height: 34px;
+  }
+  .book-total {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .book-role > div {
+    grid-template-columns: 1fr;
+  }
+  .book-intro {
+    padding: 12px;
+  }
+  .book-intro h3 {
+    font-size: 15px;
+  }
+  .book-intro .book-stat {
+    display: none;
+  }
+  .book-pair {
+    display: grid;
+    gap: 5px;
+  }
+  .book-pair article {
+    padding: 10px;
+  }
+  .book-steps span {
+    padding: 7px 5px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  .book-steps svg {
+    width: 12px;
+  }
+  .book-role > summary {
+    gap: 8px;
+  }
+  .book-role .face {
+    width: 37px;
+  }
+  .guide .book-role summary small {
+    font-size: 11px;
+  }
+}

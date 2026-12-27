@@ -1,129 +1,411 @@
-import { tariffs } from '../game/rail'
-import { useState } from 'react'
-import { Dialog, Face, ItemArt, teamName, teamColor, ExitIcon } from './shared'
-import { cards, events } from '../game/cards'
-import { roles } from '../game/roles'
+import { useMemo, useState, type ReactNode } from 'react'
+import {
+  ArrowRight,
+  ChevronDown,
+  Dices,
+  Search,
+  Link2,
+  MoveRight,
+  RadioTower,
+  TicketCheck,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { tariffs, lineName } from '../game/rail'
+import { modes } from '../maps/catalog'
+import { sites, events, stories } from '../game/stories'
+import { incidents } from '../game/operations'
+import { cards } from '../game/cards'
+import { abilities, skillChoices } from '../game/abilities'
+import { links, linkNames, linkDetail } from '../game/links'
+import { roles, organizations, teams } from '../game/roles'
 import type { GameState, CardId } from '../game/types'
+import { Dialog, Face, ItemArt, teamName, teamColor, ExitIcon } from './shared'
+import { Stock } from './Loadout'
+import './guide.css'
 
-export function Guide({ state: s, close }: { state: GameState; close: () => void }) {
-  const [tab, setTab] = useState(0)
+function Intro({ s }: { s: GameState }) {
+  const v = s.settings
+  const mode = modes[s.map.mode ?? 'full']
+  return (
+    <>
+      <div className="book-intro">
+        <div>
+          <small>
+            {s.map.name}　/　{mode.name}
+          </small>
+          <h3>
+            {v.runners} 位逃跑者 <span>对阵</span> {v.hunters} 位追踪者
+          </h3>
+          <p>{mode.desc}</p>
+        </div>
+        <div className="book-stat">
+          <b>{s.initialExits.length}</b>撤离点
+        </div>
+        <div className="book-stat">
+          <b>{v.rounds}</b>轮上限
+        </div>
+      </div>
+      <div className="book-pair">
+        <article className="runner">
+          <h4>逃跑者 · 从中心出发</h4>
+          <p>
+            你能看见所有追方。停在黄色出口 <ExitIcon /> 即撤离，已用出口永久关闭。
+            {s.map.mode === 'relay' && '必须先验票。'}全队至少撤出{' '}
+            <strong>{Math.floor(v.runners / 2) + 1} 人</strong>就能赢。
+          </p>
+        </article>
+        <article className="hunter">
+          <h4>追踪者 · 在外围集结</h4>
+          <p>掷骰后每人可免费探测一次。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。</p>
+        </article>
+      </div>
+      <p>全体逃方离场或末轮结束后结算。平分人数时为平局。全员撤离、全员抓获、超时封锁都有不同评价。</p>
+      <h3>一轮怎么走</h3>
+      <div className="book-steps">
+        <span>
+          <Dices size={17} />
+          掷骰
+        </span>
+        <ArrowRight size={13} />
+        <span>
+          <Sparkles size={17} />
+          技能与卡
+        </span>
+        <ArrowRight size={13} />
+        <span>
+          <RadioTower size={17} />
+          追方探测
+        </span>
+        <ArrowRight size={13} />
+        <span>
+          <MoveRight size={17} />
+          确认行程
+        </span>
+      </div>
+      <ol>
+        <li>
+          逃方依次行动，随后轮到追方。逃方掷 1–{v.runnerDie}，追方掷 1–{v.hunterDie}
+          。被动和联动自动生效，最终行动点为 1–12。
+        </li>
+        <li>
+          每人每次可发动一项主动技能、打一张道具。技能开局第 2
+          轮就绪，充能可提前。强化探测要在扫描前用，其余效果可根据线索决定。
+        </li>
+        <li>
+          点击高亮车站看走法，再确认移动。首次选线免费，途中可多次付费换乘。可经过队友，不能同站停留。逃方无法穿过追方。
+        </li>
+        <li>
+          可以只换线、少走几步或留在原站。剩余点数通常作废。要去远处，点「目标」或搜索车站，再规划路线。
+        </li>
+      </ol>
+      <p>空格掷骰，回车确认，Esc 返回。浏览器会在本机保存当前进度。同屏轮流时，交接画面出现后再交换设备。</p>
+    </>
+  )
+}
+function Atlas({ s }: { s: GameState }) {
   const v = s.settings
   return (
-    <Dialog title="玩法指南" close={close}>
-      <div className="tabs">
-        {['快速上手', '视野与地图', '角色技能', '卡牌与事件'].map((name, i) => (
-          <button key={i} className={tab === i ? 'on' : ''} onClick={() => setTab(i)}>
+    <>
+      <h3>只有追方需要探测</h3>
+      <p>
+        每位追踪者掷骰后可主动探测一次。{v.radius}{' '}
+        站内精确锁定站名，远处显示八方位和最短站数区间（1–4、5–8、9–12、13 站以上）。信号增益最多精确到 7
+        站，隐身只留方向。
+      </p>
+      <p>
+        探测不花费行动点。队友共享线索，直至目标完成下次行动或离场。青色虚线圈标记符合线索的站。虚影显示曾经确认的位置和轮次。手牌与事件选项仅本人可见。
+      </p>
+      <h3>轨道与换乘</h3>
+      <p>
+        滚轮或双指缩放，拖动平移。点站名可看费用。白色圆环表示换乘，交叉线只有共站才能换。换乘费依据通道长度分档，先加地图修正（
+        {v.transfer}），基础费用至少 1 点。同号 A/B 支线免费切换。特殊规则和优惠会继续修改费用。
+      </p>
+      <p>
+        {s.map.mode === 'express' && '换乘狂潮会再减 1 点。'}例如先乘普通地铁 2 站，换线花 1 点，再坐 2 站，共
+        5 点。若使用换乘卡，首次付费换线免费，只需 4 点。
+      </p>
+      {Object.entries(tariffs).map(([key, t]) => {
+        const lines = s.map.lines.filter((l) => (l.service ?? 'urban') === key)
+        if (!lines.length) return null
+        return (
+          <details key={key} className="fare-block">
+            <summary>
+              <b style={{ color: t.tint }}>{t.name}</b>　{t.desc}
+              <ChevronDown size={15} />
+            </summary>
+            <p>{lines.map((l) => lineName(l.id, s.map)).join('、')}</p>
+          </details>
+        )
+      })}
+      <h3>机会站与装置</h3>
+      <p>
+        {' '}
+        本局配置 {v.chances} 处机会站，每 {v.refresh}{' '}
+        轮刷新。停靠才领取，每队各领一次，站点类型公开，结果保密。友方装置可见，对方装置隐藏。装置从放置这一轮起生效
+        3 轮，同队在同站后放的会覆盖先放的。
+      </p>
+      {Object.values(sites).map((site) => (
+        <p key={site.name}>
+          <b style={{ color: site.color }}>
+            {site.symbol}　{site.name}　
+          </b>
+          {site.desc}
+        </p>
+      ))}
+      <p>
+        手牌上限 3 张，额外补给一般转为下次行动点
+        +1。下家指下一位在场队友，只剩自己时给自己。护盾挡一次负面事件或干扰，无法抵消抓捕。
+      </p>
+      {s.ops.checkpoints.length > 0 && (
+        <p className="stamp-ticket">
+          <TicketCheck size={15} /> 蓝票是验票站，逃方经过即可领证，进度保密。
+        </p>
+      )}
+      <h3>当前线网</h3>
+      <p>
+        {s.map.name} · {Object.keys(s.map.stations).length} 站，{s.map.lines.length} 条交路。
+        {s.map.description} 站点位置、方向和费用按棋盘抽象，实际出行请以运营方公告为准。
+      </p>
+      <p>本轮开放的撤离点有{s.exits.join('、')}。</p>
+    </>
+  )
+}
+type Page = { key: string; group: string; tags: string[]; text: string; body: ReactNode }
+const sorted = ['角色', '联动', '道具', '事件']
+function pages(tab: number) {
+  const rows: Page[] = []
+  if (tab === 2) {
+    for (const [id, r] of Object.entries(roles)) {
+      const org = organizations[r.org]
+      const skills = skillChoices(id).map((a) => abilities[a])
+      rows.push({
+        key: id,
+        group: teamName[r.side],
+        tags: [org.name],
+        text: [r.name, org.name, r.desc, r.skill, ...skills.flatMap((a) => [a.name, a.desc])].join(' '),
+        body: (
+          <details className="book-role">
+            <summary>
+              <Face id={id} />
+              <div>
+                <b style={{ color: teamColor[r.side] }}>{r.name}</b>　<small>{org.name}</small>
+                <p>
+                  <strong>{r.skill}</strong>　{r.desc}
+                </p>
+              </div>
+              <ChevronDown size={16} />
+            </summary>
+            <div>
+              {skills.map((a, i) => (
+                <div key={a.id}>
+                  <b>{a.name}</b>{' '}
+                  <small>
+                    {['专属', '组织', '通用', '通用'][i]} · 冷却 {a.cooldown} 轮
+                  </small>
+                  <p>{a.desc}</p>
+                </div>
+              ))}
+              <Stock role={id} />
+            </div>
+          </details>
+        ),
+      })
+    }
+  }
+  if (tab === 3)
+    for (const link of links) {
+      const names = linkNames(link),
+        desc = linkDetail(link)
+      const side = teams.runner.includes(link.orgs[0]) ? 'runner' : 'hunter'
+      rows.push({
+        key: link.name,
+        group: teamName[side],
+        tags: link.orgs.map((o) => organizations[o].name),
+        text: link.name + names + desc,
+        body: (
+          <article className="book-record">
+            <b style={{ color: teamColor[side] }}>
+              <Link2 size={15} />
+              {link.name}
+            </b>
+            <small>{names}</small>
+            <p>{desc}</p>
+          </article>
+        ),
+      })
+    }
+  if (tab === 4)
+    for (const [id, c] of Object.entries(cards)) {
+      const side = c.side === 'both' ? '通用' : teamName[c.side]
+      rows.push({
+        key: id,
+        group: side,
+        tags: [c.family],
+        text: c.family + c.name + c.desc,
+        body: (
+          <article className="book-item">
+            <ItemArt id={id as CardId} />
+            <div>
+              <b>{c.name}</b>
+              <small>
+                {side} · {c.family}
+              </small>
+              <p>{c.desc}</p>
+            </div>
+          </article>
+        ),
+      })
+    }
+  if (tab === 5) {
+    for (const [id, [name, desc]] of Object.entries(incidents))
+      rows.push({
+        key: 'weather' + id,
+        group: '全城',
+        tags: [],
+        text: name + desc,
+        body: (
+          <article className="book-record">
+            <b style={{ color: '#78d8ff' }}>{name}</b>
+            <small>全城 · 持续一轮</small>
+            <p>{desc}</p>
+          </article>
+        ),
+      })
+    for (const e of events)
+      rows.push({
+        key: 'site' + e.id,
+        group: '偶遇',
+        tags: [],
+        text: e.name + e.desc,
+        body: (
+          <article className="book-record">
+            <b style={{ color: e.bad ? '#ff8a90' : '#46edc3' }}>{e.name}</b>
+            <small>{e.bad ? '护盾可抵消' : '偶遇站'}</small>
+            <p>{e.desc}</p>
+          </article>
+        ),
+      })
+    for (const e of stories)
+      rows.push({
+        key: 'story' + e.id,
+        group: '岔路',
+        tags: [],
+        text: e.name + e.scene + e.options.map((o) => o.label + o.desc).join(' '),
+        body: (
+          <article className="book-record">
+            <b style={{ color: '#ffc675' }}>{e.name}</b>
+            <small>岔路站 · 二选一</small>
+            <p>{e.scene}</p>
+            {e.options.map((o) => (
+              <p key={o.label}>
+                <strong>{o.label}</strong>　{o.desc}
+              </p>
+            ))}
+          </article>
+        ),
+      })
+  }
+  return rows
+}
+function Library({ tab }: { tab: number }) {
+  const rows = useMemo(() => pages(tab), [tab])
+  const [group, filter] = useState('')
+  const [tag, setTag] = useState('')
+  const [query, search] = useState('')
+  const grouped = rows.filter((item) => !group || item.group === group)
+  const tags = [...new Set(grouped.flatMap((r) => r.tags))]
+  const result = grouped.filter(
+    (item) => (!tag || item.tags.includes(tag)) && item.text.includes(query.trim()),
+  )
+  return (
+    <>
+      <div className="book-filter">
+        <div className="segments">
+          {['', ...new Set(rows.map((r) => r.group))].map((g) => (
+            <button
+              key={g}
+              aria-pressed={group === g}
+              className={group === g ? 'on' : ''}
+              onClick={() => {
+                filter(g)
+                setTag('')
+              }}
+            >
+              {g || '全部'}
+            </button>
+          ))}
+        </div>
+        {!!tags.length && (
+          <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="按分类筛选">
+            <option value="">{tab === 4 ? '全部种类' : '全部组织'}</option>
+            {tags.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        )}
+        <div className="book-search">
+          <Search size={15} />
+          <input
+            aria-label="搜索图鉴"
+            placeholder="搜索名称或效果"
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+          {query && (
+            <button aria-label="清除搜索" onClick={() => search('')}>
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="scroll-inner guide" key={group + tag + query}>
+        <div className="book-total">
+          <b>
+            {sorted[tab - 2]}　{result.length} / {rows.length}
+          </b>
+          <small>
+            {
+              [
+                '点角色展开四种可选主动与组织补给。',
+                '按同队相邻席位配对，末席配首席，离场后联动保留。',
+                '每次行动限一张，可和主动技能同回合使用。',
+                '全城事件有预告，偶遇随机发生，岔路由你决定。',
+              ][tab - 2]
+            }
+          </small>
+        </div>
+        {!result.length && <p>没有符合条件的内容。试试「换乘」或「护盾」。</p>}
+        {result.map((row) => (
+          <div key={row.key}>{row.body}</div>
+        ))}
+      </div>
+    </>
+  )
+}
+export function Guide({ state: s, close }: { state: GameState; close: () => void }) {
+  const [tab, setTab] = useState(0)
+  return (
+    <Dialog title="玩法指南" close={close} wide>
+      <div className="tabs guide-tabs">
+        {['入门', '地图', ...sorted].map((name, i) => (
+          <button
+            key={name}
+            className={i === tab ? 'on' : ''}
+            aria-pressed={i === tab}
+            onClick={() => setTab(i)}
+          >
             {name}
           </button>
         ))}
       </div>
-      <div className="scroll-inner guide" key={tab}>
-        {tab === 0 && (
-          <>
-            <h3>
-              {s.map.name} · {s.map.title}
-            </h3>
-            <p>
-              {v.runners} 名逃跑者对抗 {v.hunters} 名追踪者，每个角色独立行动。当前采用轮流探测 ，最多{' '}
-              {v.rounds} 回合。
-            </p>
-            <h4 className="runner">逃跑者</h4>
-            <p>
-              每局抽出 {s.initialExits.length} 个 <ExitIcon />{' '}
-              黄色出口。到达出口的逃跑者离场，该出口关闭。其他队员仍要继续突围。救出至少{' '}
-              {Math.floor(v.runners / 2) + 1} 人获胜，全员撤离为完胜。
-            </p>
-            <h4 className="hunter">追踪者</h4>
-            <p>
-              经过或到达逃跑者所在站就会停下并抓获对方。当逃方全部撤离、被捕或时间耗尽，撤离不足半数时追方赢。尚未撤离的人计为滞留。刚好一半是平局。
-            </p>
-            <h3>每轮如何行动</h3>
-            <ol>
-              <li>
-                逃方先行，每人掷一次骰。逃方 1–{v.runnerDie} 点，追方 1–{v.hunterDie}{' '}
-                点，技能和事件会修正点数。
-              </li>
-              <li>
-                每名追踪者掷骰后可先免费探测一次。每人每次能用一张道具。点击高亮站点预览路线，再确认移动。普通地铁每站
-                1 点。
-              </li>
-              <li>
-                第一次选线免费。在出发站或途中经过的换乘站均可换线，点数够就能多次换乘。可以只换线、少走几站或停留，剩余点数不保留。
-              </li>
-              <li>可经过队友，不能同站停留。逃方不能穿过追方。可在“可选路线”查看换乘和总花费。</li>
-            </ol>
-            <p>空格键掷骰，回车确认目的地。对局自动保存在当前浏览器中。</p>
-          </>
-        )}
-        {tab === 1 && (
-          <>
-            <h3>本局采用轮流探测</h3>
-            <p>同阵营共享位置情报，各有自己的手牌。虚线人物是最后一次目击的地点，旁边标注目击轮次。</p>
-            <h4>轮流探测</h4>
-            <p>
-              逃跑者能看见所有追踪者。追方没有被动视野，也没有周期定位。每位追踪者在自己的回合掷骰后可免费探测一次，不消耗行动点或出牌机会。
-            </p>
-            <p>
-              相距 {v.radius}{' '}
-              站内能锁定站名，超过这个范围会得到八方位和距离区间。隐身只留下方位。队友共享线索，直至目标再次移动或被抓。地图上的青色虚线圈表示符合线索的候选站。
-            </p>
-            <h3>行程计费</h3>
-            {Object.values(tariffs).map((t) => (
-              <p key={t.name}>
-                <strong style={{ color: t.tint }}>{t.name}</strong>　{t.desc}
-              </p>
-            ))}
-            <h3>看懂棋盘</h3>
-            <p>
-              点击站点查看线路和费用。实心小圆点是普通站，白色圆环是换乘站。滚轮或双指缩放，拖动平移。线路交叉处只有共同站点可以换乘。
-            </p>
-            <p>
-              本图共有 {Object.keys(s.map.stations).length} 站、{s.map.lines.length} 条线。 同号 A/B
-              交路的共线段免换乘费。使用左上角查找车站，放大可见更多站名。 换乘费按通道长短分为 1 至 3
-              点并加上本图修正（{v.transfer}）。实际出行请参考运营方线路图。
-            </p>
-            <p>撤离点包括{s.exits.join('、')}。</p>
-          </>
-        )}
-        {tab === 2 &&
-          Object.entries(roles).map(([id, r]) => (
-            <div key={id} className="guide-role">
-              <Face id={id} />
-              <div>
-                <strong style={{ color: teamColor[r.side] }}>
-                  {r.name} · {r.skill}
-                </strong>
-                <small>{teamName[r.side]} / 被动</small>
-                <p>{r.desc}</p>
-              </div>
-            </div>
-          ))}
-        {tab === 3 && (
-          <>
-            <p>
-              场上有 {v.chances} 个紫色机会站，每 {v.refresh}{' '}
-              轮刷新。落站才触发，每次刷新每队各领一次。站点公开，结果保密，领完只在本方地图消失。
-            </p>
-            <p>有空位时 60% 获得一张新卡，否则触发随机事件。卡槽满时一定触发事件。</p>
-            {Object.entries(cards).map(([id, c]) => (
-              <div key={id} className="guide-role">
-                <ItemArt id={id as CardId} />
-                <div>
-                  <strong>{c.name}</strong>
-                  <small>{c.side === 'both' ? '通用' : teamName[c.side]}</small>
-                  <p>{c.desc}</p>
-                </div>
-              </div>
-            ))}
-            <h3>即时事件</h3>
-            {events.map((e) => (
-              <p key={e.id}>
-                <b className={e.bad ? 'hunter' : 'runner'}>{e.name}</b>　{e.desc}
-              </p>
-            ))}
-          </>
-        )}
-      </div>
+      {tab >= 2 ? (
+        <Library tab={tab} key={tab} />
+      ) : (
+        <div className="scroll-inner guide" key={tab}>
+          {tab === 0 ? <Intro s={s} /> : <Atlas s={s} />}
+        </div>
+      )}
     </Dialog>
   )
 }

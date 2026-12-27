@@ -315,6 +315,7 @@ export function skillBlock(s: GameState) {
     a = abilities[p.ability]
   if (!a) return '未装配技能'
   if (s.cast) return '本次已发动技能'
+  if (s.round === 1 && p.ready === 2) return '第 2 轮就绪，充能可提前'
   if (p.ready > s.round) return '还需 ' + (p.ready - s.round) + ' 轮'
   if (s.phase !== 'move') return '先掷骰，再发动'
   return unmet(s, a.when) || unavailable(s, a.effect)

@@ -1,3 +1,5 @@
+import { packages } from '../game/supplies'
+import { cards } from '../game/cards'
 import { useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, Dices, Link2, Shuffle, Sparkles, Zap } from 'lucide-react'
 import { roles, organizations, roleIds, teams } from '../game/roles'
@@ -9,6 +11,21 @@ import { Dialog, Face, teamColor, teamName } from './shared'
 import './loadout.css'
 
 type Seat = ReturnType<typeof seats>[number]
+export function Stock({ role }: { role: string }) {
+  const org = roles[role].org
+  return (
+    <details className="stock-preview">
+      <summary>组织补给 · 第 3、7、11… 轮</summary>
+      <p>掷骰后随机补一张未持有的道具，手牌满则下次行动点 +1。</p>
+      {packages[org].map((id) => (
+        <div key={id}>
+          <b style={{ color: organizations[org].color }}>{cards[id].name}</b> {cards[id].desc}
+        </div>
+      ))}
+    </details>
+  )
+}
+
 export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'partner'> }) {
   const hero = roles[p.role],
     org = organizations[hero.org],
@@ -36,6 +53,7 @@ export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'p
           </p>
         </>
       )}
+      <Stock role={p.role} />
     </div>
   )
 }
@@ -179,6 +197,7 @@ export function Loadout({
               上家 {roles[last].name} 获得「{back.name}」
             </span>
           </div>
+          <Stock role={role} />
         </section>
       </div>
       <div className="dialog-foot">
@@ -222,7 +241,9 @@ export function SkillBar({
   const label = active
     ? '已发动'
     : cooldown
-      ? '冷却 ' + cooldown + ' 轮'
+      ? s.round === 1 && p.ready === 2
+        ? '第 2 轮就绪'
+        : '冷却 ' + cooldown + ' 轮'
       : !now
         ? '技能详情'
         : blocked

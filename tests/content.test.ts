@@ -160,7 +160,7 @@ test('车站事件总数与效果，24 种分支任选且不可重复结算，�
   trial.players[0].shield = true
   award(trial, trial.players[0], { bad: true, alert: true, lock: 2 }, '延误')
   assert.equal(trial.players[0].revealed, false)
-  assert.equal(trial.players[0].ready, 1)
+  assert.equal(trial.players[0].ready, 2)
   assert.equal(trial.players[0].shield, false)
 })
 test('交换窗口展示互异且阵营合法的牌，满手牌时只换最后一张，也能折现', () => {

@@ -82,7 +82,7 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (p.shield && r % 4 === 0) return { points: 1 }
       break
     case 'comet':
-      if (r === 1 || (r % 4 === 0 && last && last.stops >= 3)) return { points: 1 }
+      if ((r === 1 && d <= 2) || (r % 4 === 0 && last && last.stops >= 3)) return { points: 1 }
       break
     case 'skater':
       if (last && last.stops <= 1) return { points: 1 }
@@ -91,10 +91,12 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (!odd && !isInterchange(s.map, p.station)) return { stride: 3 }
       break
     case 'ink':
+      if (r === 2 && p.hand.length < 2) return { points: 1 }
       if (odd && p.hand.length < 2) return { discount: 1 }
       break
     case 'bridge':
-      if (lineCount(s, p) >= 3) return { discount: 1 }
+      if (lineCount(s, p) >= 3) return { discount: 1, points: Number(!odd) }
+      if (!odd && last?.changed) return { points: 1 }
       break
     case 'ferry':
       if (r % 3 === 2) return { pass: 1, connector: true }
@@ -115,20 +117,20 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       break
     case 'swallow':
       if (r === 1) return { gift: { card: 'transfer' } }
-      if (r % 4 === 0) return { card: 'transfer' }
+      if (r % 4 === 0) return { card: 'transfer', points: 1 }
       break
     case 'lamp':
       if (!p.rallied && s.players.some((q) => p.side === q.side && !onBoard(q)))
         return { shield: true, points: 2 }
       break
     case 'clock':
-      if (r % 3 === 0) return { charge: 1 }
+      if (r % 3 === 0) return { charge: 1, points: 1 }
       break
     case 'moon':
       if (!odd) return r % 4 ? { cloak: true } : { discount: 1 }
       break
     case 'rime':
-      if (last && last.stops <= 1) return { cloak: true }
+      if (last && last.stops <= 1) return { cloak: true, points: 1 }
       break
     case 'crane':
       if (d === 1) return { charge: 1, cloak: true }
@@ -156,7 +158,7 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (last && !last.changed && last.stops >= 3) return { pass: 1 }
       break
     case 'sleeper':
-      if (r % 3 === 0) return { stride: 2 }
+      if (r % 3 === 0) return { stride: 3 }
       break
     case 'judge':
       if (!odd && s.players.some((q) => q.captured)) return { points: 1 }
