@@ -42,7 +42,7 @@ const cities: City[] = [
     '11 号环线围住珠江两岸，琶洲可以切入东环或琶莲城际。',
     '珠江新城 大剧院 烈士陵园 杨箕 体育西路 五羊邨 东山口 广州塔',
     [7, 11],
-    { runnerDie: 3, hunterDie: 3, hunters: 4, radius: 3, transfer: 0, gates: 10 },
+    { runnerDie: 3, hunterDie: 3, hunters: 4, radius: 4, transfer: 0, gates: 10 },
   ],
   [
     'beijing',
@@ -59,8 +59,8 @@ const cities: City[] = [
     '深湾疾行',
     '从福田沿 2 / 8 号贯通线贴海疾行，或借机场快线西进。',
     '市民中心 岗厦 会展中心 华强北 科学馆 福田 购物公园 少年宫',
-    [7, 11],
-    { runnerDie: 3, hunterDie: 3, hunters: 4, radius: 1, transfer: 0, gates: 16 },
+    [7, 18],
+    { runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
   ],
   [
     'chengdu',
@@ -77,7 +77,7 @@ const cities: City[] = [
     '山城叠影',
     '沿环线组织包抄，提防从两江之间绕去璧铜线或江跳线的对手。',
     '较场口 小什字 大剧院 临江门 七星岗 两路口 上新街 朝天门',
-    [8, 12],
+    [9, 13],
     { chances: 36, runnerDie: 4, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 11 },
   ],
   [
@@ -87,7 +87,7 @@ const cities: City[] = [
     '19 号线穿过铁路枢纽。3、6 号线在共线路段可改选支线。',
     '龙翔桥 凤起路 定安路 武林广场 万安桥 城站 中河北路 建国北路',
     [8, 13],
-    { chances: 34, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 13 },
+    { chances: 34, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
   ],
   [
     'wuhan',
@@ -122,8 +122,8 @@ const cities: City[] = [
     '湘江竞渡',
     '线路紧凑，长沙火车南站可以换磁浮，长株潭城际贯穿南北。',
     '五一广场 芙蓉广场 黄兴广场 湘江中路 文昌阁 迎宾路口 东塘 袁家岭',
-    [7, 10],
-    { chances: 22, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 3, transfer: 0, gates: 9 },
+    [7, 11],
+    { chances: 22, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 4, transfer: 0, gates: 10 },
   ],
   [
     'zhengzhou',
@@ -131,8 +131,8 @@ const cities: City[] = [
     '中原枢纽',
     '5 号环线和东站多次改变追击方向。城郊线与郑机城际连接机场。',
     '二七广场 郑州火车站 紫荆山 燕庄 医学院 西大街 人民公园 黄河路',
-    [7, 12],
-    { chances: 30, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 1, transfer: 0, gates: 14 },
+    [7, 13],
+    { chances: 30, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 1, transfer: 0, gates: 13 },
   ],
   [
     'suzhou',
@@ -140,8 +140,8 @@ const cities: City[] = [
     '姑苏水巷',
     '8 号线在城北横穿各路。11 号线东至花桥，西侧有两条有轨电车。',
     '乐桥 临顿路 三元坊 察院场 相门 养育巷 南门 北寺塔',
-    [8, 11],
-    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 12 },
+    [8, 12],
+    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 11 },
   ],
   [
     'tianjin',
@@ -158,7 +158,7 @@ const cities: City[] = [
     '跨海跃迁',
     '沿 1 号线穿过海底隧道，或搭乘 8 号线赶往胶东机场。农业大学站可以换乘城阳电车。',
     '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
-    [8, 14],
+    [8, 12],
     { chances: 26, runnerDie: 5, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 9 },
   ],
   [
@@ -186,7 +186,7 @@ export const fullMaps: BoardMap[] = cities.map(
       hunterStarts: [],
       chanceStarts: [],
       exits: [],
-      deployment: { min, max, buffer: key === 'shenzhen' ? 5 : 4 },
+      deployment: { min, max, buffer: ['shenzhen', 'changsha'].includes(key) ? 5 : 4 },
     }
     map.exits = termini(map)
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)

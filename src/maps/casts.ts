@@ -24,12 +24,11 @@ const rosters: Record<string, [string, string]> = {
 // Default skills are public and editable in the lobby. Unlisted seats
 // keep their personal technique. These choices never change mid-match.
 const kits: Record<string, NonNullable<Settings['abilities']>> = {
-  guangzhou: { runner2: 'chart', runner3: 'care' },
+  guangzhou: { runner2: 'chart' },
   shenzhen: { runner1: 'rush' },
   chengdu: { runner2: 'assist', hunter2: 'wall' },
   chongqing: { runner2: 'pace', runner3: 'care', hunter2: 'assist' },
-  hangzhou: { runner2: 'rush', runner3: 'luck' },
-  wuhan: { runner2: 'pace' },
+  hangzhou: { runner2: 'rush', runner3: 'assist' },
   xian: { runner1: 'assist', runner3: 'pace' },
   suzhou: { hunter2: 'tower' },
   qingdao: { runner2: 'luck' },
