@@ -1,0 +1,64 @@
+import test from 'node:test'
+import { strict as assert } from 'node:assert'
+import { actionFacts, acknowledge } from '../src/ui/actionFacts'
+import { cityBoard } from '../src/maps/catalog'
+import { createGame, roll, castSkill, useCard, probe, probeRadius } from '../src/game/engine'
+import { travelRules } from '../src/game/planner'
+
+const m = cityBoard('shanghai', 'full')
+
+test('当前行动明细只属于操作者，队友与追方不能查牌或收取私密提示', () => {
+  const fresh = createGame(m, m.settings, 678)
+  assert.equal(actionFacts(fresh, 'runner1'), null)
+  const s = roll(fresh)
+  const next = useCard(s, 'cloak')
+  assert.notEqual(s, next)
+  assert.equal(actionFacts(next, 'runner1')?.card, 'cloak')
+  assert.equal(acknowledge(s, next, 'runner1')?.card, 'cloak')
+  assert.match(acknowledge(s, next, 'runner1')!.text, /隐身/)
+  for (const p of s.players.slice(1)) {
+    assert.equal(actionFacts(next, p.id), null)
+    assert.equal(acknowledge(s, next, p.id), null)
+  }
+  assert.ok(actionFacts(next, 'runner1')?.after.some((v) => v.includes('隐身')))
+  assert.equal(acknowledge(next, next, 'runner1'), null)
+})
+
+test('换乘次数、下次加减速、主动技能与计费裁判一致', () => {
+  const g = createGame(m, m.settings, 678)
+  g.round = 2
+  g.players[0].savedPass = 1
+  const s = roll(g)
+  const next = castSkill(s)
+  assert.equal(next.cast, true)
+  next.players[0].bonus = -1
+  const facts = actionFacts(next, 'runner1')!
+  const rules = travelRules(next, next.players[0])
+  assert.equal(facts.points, next.points)
+  assert.equal(facts.die, next.die)
+  assert.ok(facts.skill)
+  assert.ok(facts.travel.some((v) => v.includes('免 ' + rules.passes + ' 次')))
+  assert.ok(facts.status.some((v) => v.includes('下次行动点 −1')))
+  assert.match(acknowledge(s, next, 'runner1')!.text, /折光步/)
+  const capped = roll(createGame(m, m.settings, 88))
+  capped.players[0].hand = ['boost']
+  capped.points = 11
+  const boosted = useCard(capped, 'boost')
+  assert.match(acknowledge(capped, boosted, 'runner1')!.text, /11 → 12/)
+})
+
+test('探测通知以实际返回结果为准，隐身者的车站和距离不会进入提示', () => {
+  const g = createGame(m, m.settings, 1109)
+  g.turn = g.settings.runners
+  for (const p of g.players) if (p.side === 'runner') p.hidden = true
+  const s = roll(g)
+  const p = s.players[s.turn]
+  const next = probe(s)
+  assert.equal(acknowledge(s, next, p.id)?.text, '已共享 3 条方位线索')
+  assert.equal(acknowledge(s, next, 'runner3'), null)
+  const details = actionFacts(next, p.id)!
+  assert.ok(details.status.some((v) => v.includes('半径 ' + probeRadius(next))))
+  for (const runner of g.players.slice(0, g.settings.runners)) {
+    assert.ok(!JSON.stringify(details).includes(runner.station))
+  }
+})

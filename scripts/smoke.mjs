@@ -334,6 +334,11 @@ try {
   await click('.hand .item:nth-child(2)')
   await name('使用道具')
   assert.equal((await status()).s.usedCard, 'cloak')
+  await get('.announcement.card [data-tile="30"]').waitFor()
+  await click('.roll-stats')
+  await get('.turn-breakdown .ticket-fact [data-tile="30"]').waitFor()
+  assert.match(await get('.turn-breakdown').textContent(), /到站后进入隐身/)
+  await name('继续选路')
   const reachable = get('.station[aria-label$=" 可达"]')
   const target = await reachable.first().getAttribute('data-stop')
   await reachable.first().press('Enter')
@@ -550,6 +555,20 @@ try {
   await archive.locator('.setup-foot').waitFor()
   await archive.keyboard.press('Escape')
   const played = await toss()
+  assert.ok(
+    await archive.locator('.roll-stats').evaluate((row) => {
+      const number = row.querySelector('b')
+      const value = number.textContent
+      number.textContent = '12'
+      const fits = row.scrollWidth <= row.clientWidth + 1 && row.clientHeight < 35
+      number.textContent = value
+      return fits
+    }),
+  )
+  await act('.roll-stats')
+  await archive.locator('.turn-breakdown').waitFor()
+  assert.ok(await archive.locator('.turn-breakdown').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
+  await archive.keyboard.press('Escape')
   await act('.new-btn')
   await act('.city-options button', 1)
   await begin()

@@ -1,8 +1,9 @@
-import type { GameState, Player } from '../game/types'
+import type { CardId, GameState, Player } from '../game/types'
 import { roles } from '../game/roles'
 
 export type Alert = {
-  kind: 'capture' | 'escape' | 'chance' | 'probe' | 'incident'
+  kind: 'capture' | 'escape' | 'chance' | 'probe' | 'incident' | 'card' | 'skill'
+  card?: CardId
   text: string
 }
 // Never animate private routes or the inventory of another seat. A public

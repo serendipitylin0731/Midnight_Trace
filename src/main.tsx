@@ -1,3 +1,4 @@
+import { acknowledge } from './ui/actionFacts'
 import { recordTrip } from './ui/review'
 import { Announcement, DieThrow } from './ui/Feedback'
 import { highlight, type Alert } from './ui/alerts'
@@ -164,12 +165,13 @@ function App() {
       show(action && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'finishing' : 'end')
     } else if (next.pending) show('event')
   }
-  function play(id: CardId) {
-    if (human) {
-      setSession({ ...session, s: useCard(s, id) })
-      sound('card', enabled)
-      select(null)
-    }
+  function activate(next: GameState) {
+    if (!human || pass || next === s) return
+    setSession({ ...session, s: next })
+    spot(false)
+    tell(acknowledge(s, next, viewer))
+    sound('card', enabled)
+    select(null)
   }
   function throwDie() {
     if (!human || s.phase !== 'roll' || rolling) return
@@ -181,6 +183,9 @@ function App() {
   function scan() {
     if (!human || pass || !canProbe(s)) return
     const next = probe(s)
+    spot(false)
+    tell(acknowledge(s, next, viewer))
+    sound('scan', enabled)
     setSession({ ...session, s: next })
     // A lock can shorten a previously valid itinerary. Preserve an explicit
     // waypoint only if the scanned board still offers exactly that trip.
@@ -402,14 +407,8 @@ function App() {
           throwDie={throwDie}
           rolling={rolling}
           show={show}
-          card={play}
-          cast={() => {
-            if (human) {
-              setSession({ ...session, s: castSkill(s) })
-              select(null)
-              sound('card', enabled)
-            }
-          }}
+          card={(id) => activate(useCard(s, id))}
+          cast={() => activate(castSkill(s))}
           scan={scan}
           watch={watch}
           paused={paused}
@@ -547,6 +546,7 @@ function App() {
                   onClick={() => {
                     setGoal('')
                     playClip(null)
+                    tell(null)
                     setSession({ ...session, viewer: info.id })
                     close()
                   }}

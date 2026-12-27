@@ -1,14 +1,21 @@
-import { ScanLine, Gift, Radio, LogOut, Crosshair } from 'lucide-react'
+import { ItemArt } from './Illustrations'
+import { Sparkles, ScanLine, Gift, Radio, LogOut, Crosshair } from 'lucide-react'
 import type { Alert } from './alerts'
 import './feedback.css'
 
 export function Announcement({ info }: { info: Alert }) {
-  const Icon = { probe: ScanLine, chance: Gift, capture: Crosshair, escape: LogOut, incident: Radio }[
-    info.kind
-  ]
+  const Icon = {
+    probe: ScanLine,
+    chance: Gift,
+    capture: Crosshair,
+    escape: LogOut,
+    incident: Radio,
+    skill: Sparkles,
+    card: Gift,
+  }[info.kind]
   return (
     <div className={'announcement ' + info.kind} role="status">
-      <Icon size={18} strokeWidth={2.4} />
+      {info.card ? <ItemArt id={info.card} /> : <Icon size={18} strokeWidth={2.4} />}
       <span>{info.text}</span>
     </div>
   )

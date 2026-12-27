@@ -1,6 +1,6 @@
 // Short generated UI cues. Audio is unlocked only by a user gesture.
 let context: AudioContext | null = null
-export function sound(kind: 'select' | 'roll' | 'go' | 'card' | 'end', enabled: boolean) {
+export function sound(kind: 'select' | 'roll' | 'go' | 'card' | 'scan' | 'end', enabled: boolean) {
   if (!enabled || !window.AudioContext) return
   try {
     context ??= new AudioContext()
@@ -11,6 +11,7 @@ export function sound(kind: 'select' | 'roll' | 'go' | 'card' | 'end', enabled: 
       roll: [290, 440, 340, 390, 490],
       go: [390, 590],
       card: [680, 940],
+      scan: [930, 740, 1360],
       end: [460, 550, 690],
     }[kind]
     values.forEach((freq, i) => {

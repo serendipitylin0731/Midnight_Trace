@@ -803,6 +803,7 @@ nav {
   width: 100%;
 }
 .roll-stats {
+  width: 100%;
   justify-content: space-between;
   color: #b9c9db;
   font-size: 14px;

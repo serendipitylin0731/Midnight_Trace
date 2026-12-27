@@ -1,3 +1,4 @@
+import { TurnDetails } from './TurnDetails'
 import { Departures, noteForMove } from './Departures'
 import { needsStamp } from '../game/operations'
 import { SkillBar } from './Loadout'
@@ -81,6 +82,7 @@ export function Panel({
     end = s.phase === 'end'
   const [detail, setDetail] = useState<CardId | null>(null)
   const [all, setAll] = useState(false)
+  const [bill, showBill] = useState(false)
   const isMove = human && s.phase === 'move'
   const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
   const vision = seen ? '位置已公开' : p.hidden ? '隐身中' : '位置隐蔽'
@@ -167,15 +169,24 @@ export function Panel({
           ) : human ? (
             isMove ? (
               <div className="picked">
-                <div className="roll-stats row">
+                <button
+                  className="roll-stats row"
+                  onClick={() => showBill(true)}
+                  aria-label={'骰面 ' + s.die + ' 点，可用 ' + s.points + ' 点，查看行动明细'}
+                  title="查看行动点、换乘与状态"
+                >
                   <span>
                     <Dices size={19} />
-                    掷出 {s.die} 点
+                    <i>骰面</i>
+                    {s.die} 点
                   </span>
                   <span>
                     可用 <b>{s.points}</b> 点
                   </span>
-                </div>
+                  <span className="bill-link">
+                    明细 <ChevronRight size={14} />
+                  </span>
+                </button>
                 {chosen ? (
                   <>
                     {chosen.via && (
@@ -331,6 +342,7 @@ export function Panel({
           <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
         </button>
       </div>
+      {bill && isMove && <TurnDetails s={s} id={p.id} close={() => showBill(false)} />}
       {detail && (
         <Dialog title={cards[detail].name} close={() => setDetail(null)}>
           <div className="item-detail">

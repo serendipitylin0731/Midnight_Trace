@@ -210,3 +210,29 @@
     animation: none;
   }
 }
+
+.announcement.card .card-art {
+  width: 33px;
+  height: 33px;
+  flex: none;
+  margin: -4px 0;
+}
+.announcement.skill {
+  --tint: #d1aaff;
+}
+.announcement.card {
+  --tint: #88c9ff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .announcement.card .painted-icon {
+    animation: gear-play 0.32s cubic-bezier(0.25, 0.72, 0.36, 1.35) both;
+  }
+}
+@keyframes gear-play {
+  from {
+    transform: translate(-8px, 4px) rotate(-18deg) scale(0.64);
+  }
+  to {
+    transform: translate(0, 0) rotate(0) scale(1);
+  }
+}
