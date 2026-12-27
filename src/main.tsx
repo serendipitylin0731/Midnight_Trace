@@ -1,3 +1,4 @@
+import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { emptyPassport, stamp } from './ui/passport'
 import { Intel } from './ui/Departures'
@@ -408,6 +409,7 @@ function App() {
                           : '位置未知'}
                 </p>
               </div>
+              <Showcase role={info.role} />
             </div>
             <div className="profile-text">
               <CharacterTraits p={info} />

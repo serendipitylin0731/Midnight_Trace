@@ -1,0 +1,163 @@
+.equip-hero,
+.profile:has(.showcase) {
+  position: relative;
+  isolation: isolate;
+}
+.showcase {
+  position: relative;
+  background: radial-gradient(
+    ellipse at 50% 62%,
+    color-mix(in srgb, currentColor 15%, transparent),
+    transparent 69%
+  );
+  margin-left: auto;
+  flex: 0 0 103px;
+  height: 107px;
+  font-size: 12px;
+  overflow: hidden;
+}
+.showcase canvas {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+.showcase canvas:active {
+  cursor: grabbing;
+}
+.showcase-floor {
+  position: absolute;
+  left: 20%;
+  width: 60%;
+  height: 18%;
+  bottom: 2%;
+  border: 1px solid currentColor;
+  border-radius: 100%;
+  background: #0b1624;
+  box-shadow:
+    0 4px 0 #09121e,
+    0 5px 0 color-mix(in srgb, currentColor 28%, transparent),
+    0 0 18px color-mix(in srgb, currentColor 18%, transparent);
+}
+.showcase-floor::before,
+.showcase-floor::after {
+  content: '';
+  position: absolute;
+  inset: 16% 10%;
+  border: 1px dashed currentColor;
+  border-radius: inherit;
+  opacity: 0.55;
+}
+.showcase-floor::after {
+  inset: 28% 26%;
+  background: currentColor;
+  opacity: 0.19;
+}
+.showcase button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 6px;
+  background: #0e1b2ce8;
+  border: 1px solid #435778;
+  font-size: 12px;
+  color: #cfe6ff;
+  height: 30px;
+  padding: 0 8px;
+}
+.showcase button:hover {
+  border-color: currentColor;
+  color: white;
+}
+.showcase .showcase-expand {
+  position: absolute;
+  right: 3px;
+  top: 4px;
+  width: 24px;
+  padding: 0;
+  height: 24px;
+}
+.equip-hero:has(.showcase.enlarged),
+.profile:has(.showcase.enlarged) {
+  height: 258px;
+  min-height: 258px;
+}
+.showcase.enlarged {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  border-radius: inherit;
+  background-color: #0c1929;
+  background-image:
+    radial-gradient(ellipse at 50% 55%, color-mix(in srgb, currentColor 15%, transparent), transparent 68%),
+    repeating-linear-gradient(130deg, transparent 0 15px, #c8e1ff05 15px 16px);
+}
+.showcase.enlarged b {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  font-size: 17px;
+}
+.showcase.enlarged .showcase-floor {
+  width: min(56%, 182px);
+  height: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 3%;
+}
+.showcase.enlarged .showcase-expand {
+  width: 34px;
+  height: 32px;
+  right: 9px;
+  top: 9px;
+}
+.showcase-controls {
+  position: absolute;
+  bottom: 12px;
+  right: 9px;
+  display: grid;
+  gap: 5px;
+}
+.equip-hero:has(.showcase) .face {
+  flex-shrink: 0;
+}
+.equip-hero:has(.showcase) {
+  gap: 9px;
+}
+.equip-hero:has(.showcase) .face + div {
+  min-width: 0;
+}
+.equip-hero:has(.showcase) .face + div span {
+  display: block;
+  line-height: 1.5;
+}
+@media (max-width: 880px) {
+  .equip-hero:has(.showcase) .face {
+    width: 92px;
+    height: 100%;
+  }
+  .showcase {
+    flex-basis: 90px;
+  }
+}
+@media (max-width: 445px) {
+  .equip-hero:has(.showcase) .face {
+    width: 86px;
+    height: 86px;
+  }
+  .equip-hero:has(.showcase) .face + div span {
+    display: none;
+  }
+  .showcase {
+    flex-basis: 82px;
+  }
+  .profile:has(.showcase) .face {
+    width: 62px;
+    height: 62px;
+  }
+}

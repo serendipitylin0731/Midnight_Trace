@@ -1,3 +1,4 @@
+import { createRenderer, lightStage, releaseModel } from './stage'
 import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { createFigure } from './figures'
@@ -60,22 +61,21 @@ export function Models(props: ModelProps) {
   const paint = useRef<() => void>(() => {})
   useLayoutEffect(() => {
     const el = canvas.current!
-    if (!el.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })) {
+    const gl = createRenderer(el)
+    if (!gl) {
       props.onError()
       return
     }
-    const renderer = new THREE.WebGLRenderer({ canvas: el, alpha: true, antialias: true })
+    const renderer = gl
+    const lost = () => props.onError()
+    el.addEventListener('webglcontextlost', lost)
     renderer.setPixelRatio(Math.min(2.25, Math.max(1.5, window.devicePixelRatio)))
     const scene = new THREE.Scene(),
       camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 30000)
     const pitch = 0.59
     camera.position.set(0, 12000 * Math.sin(pitch), 12000 * Math.cos(pitch))
     camera.lookAt(0, 0, 0)
-    const main = new THREE.DirectionalLight(0xfffaf2, 2.12),
-      rim = new THREE.DirectionalLight(0x92d8ff, 2.5)
-    main.position.set(-4, 7, 4)
-    rim.position.set(2, 5, -6)
-    scene.add(new THREE.HemisphereLight(0xffffff, 0xa4b4dd, 1.7), main, rim)
+    lightStage(scene)
     const pawns = new Map<string, ReturnType<typeof makePawn>>()
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let W = 0,
@@ -154,12 +154,8 @@ export function Models(props: ModelProps) {
     raf = requestAnimationFrame(frame)
     return () => {
       cancelAnimationFrame(raf)
-      scene.traverse((m) => {
-        if (m instanceof THREE.Mesh) {
-          m.geometry.dispose()
-          for (const material of [m.material].flat()) material.dispose()
-        }
-      })
+      el.removeEventListener('webglcontextlost', lost)
+      releaseModel(scene)
       renderer.dispose()
       renderer.forceContextLoss()
     }

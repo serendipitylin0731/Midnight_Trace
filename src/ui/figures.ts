@@ -1,3 +1,4 @@
+import { wardrobe, newHead, insignia, tool } from './wardrobe'
 import * as THREE from 'three'
 import { roles } from '../game/roles'
 
@@ -16,8 +17,10 @@ const tau = Math.PI * 2
 const colors = new Map<number, THREE.Color>()
 const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
 
+material.userData.shared = true
+
 // Each rigid part is a single indexed mesh. Inverted outlines share its draw call.
-class Part {
+export class Part {
   positions: number[] = []
   colors: number[] = []
   faces: number[] = []
@@ -606,11 +609,12 @@ function hair(p: Part, role: string, tint: number) {
 
 function head(role: string, tint: number) {
   const p = new Part(),
-    skin = role === 'guide' ? 0xa3624a : role === 'radar' ? 0xcb8565 : 0xffc6a1
+    outfit = wardrobe(role),
+    skin = outfit?.skin ?? (role === 'guide' ? 0xa3624a : role === 'radar' ? 0xcb8565 : 0xffc6a1)
   const runner = roles[role].side === 'runner',
     masked = role === 'swift' || role === 'medic'
   const visorHat = role === 'guard' || role === 'hound'
-  if (role !== 'guard') {
+  if (!['guard', 'fox', 'bastion', 'infra', 'falcon'].includes(role)) {
     p.oval(skin, [0, -2, 3], [21, 20.5, 19], [0, 0, 0], 0.8)
     for (const d of both) {
       p.oval(skin, [d * 20, -4, 4], [3.8, 5, 4])
@@ -649,7 +653,7 @@ function head(role: string, tint: number) {
           [d * 14, -11, 18, 1.1],
         ])
       }
-    } else if (role === 'lucky') {
+    } else if (['lucky', 'mint', 'amber', 'lamp', 'nova', 'crane', 'lark'].includes(role)) {
       p.oval(0x5d1b32, [0, -12, 19.8], [4.7, 3.7, 1.3])
       p.oval(0xff6170, [0, -13.4, 20.9], [2.5, 1.35, 0.6])
     } else
@@ -659,7 +663,9 @@ function head(role: string, tint: number) {
         [4, -11.5, 20, 0.42],
       ])
   }
-  if (visorHat) {
+  if (outfit) {
+    newHead(p, role, tint)
+  } else if (visorHat) {
     helmet(p, role === 'guard', tint)
     visor(p, tint, role === 'guard')
   } else {
@@ -707,7 +713,7 @@ function head(role: string, tint: number) {
 
 function body(role: string, tint: number, trim: number) {
   const p = new Part(),
-    coat = role === 'medic' ? white : role === 'guard' ? steel : black
+    coat = wardrobe(role)?.coat ?? (role === 'medic' ? white : role === 'guard' ? steel : black)
   p.box(black, [0, 10, -10], [26, 23, 10], [0, 0, 0], 1.1)
   p.box(trim, [0, 12, -15], [22, 15, 4])
   p.stroke(
@@ -746,6 +752,7 @@ function body(role: string, tint: number, trim: number) {
   p.box(tint, [0, 11, 12], [2, 14, 2])
   p.oval(trim, [0, 23, 0], [19, 7, 15], [0, 0, 0], 0.8)
   p.oval(tint, [0, 24, 1], [19.5, 5, 15])
+  if (wardrobe(role)) insignia(p, role, tint, trim)
   if (role === 'swift' || role === 'ace' || role === 'scout') {
     p.stroke(
       tint,
@@ -805,7 +812,7 @@ function body(role: string, tint: number, trim: number) {
 
 function arm(role: string, d: number, tint: number, trim: number) {
   const p = new Part(),
-    pad = role === 'guard' ? 9 : 7
+    pad = roles[role].org === 'wall' ? 9 : 7
   p.stroke(
     black,
     [
@@ -817,13 +824,19 @@ function arm(role: string, d: number, tint: number, trim: number) {
     1,
   )
   p.oval(tint, [d * 1.4, -2, 0], [pad, pad + 1, pad], [0, 0, d * 0.12], 1)
-  p.oval(role === 'medic' ? white : steel, [d * 2, 0, -1], [pad, pad * 0.78, pad], [0, 0, d * 0.12])
+  p.oval(
+    wardrobe(role)?.coat ?? (role === 'medic' ? white : steel),
+    [d * 2, 0, -1],
+    [pad, pad * 0.78, pad],
+    [0, 0, d * 0.12],
+  )
   if (role === 'guard') p.box(tint, [d * 3, 0, 0], [17, 8, 17], [0, 0, d * -0.3], 1)
   if (role === 'radar') p.box(white, [d * 3, 3, 2], [11, 3, 12], [0, 0, d * -0.3])
   p.oval(trim, [d * 4, -12, 4], [6.4, 5, 5.7])
   p.oval(tint, [d * 4, -14, 5], [6, 3, 6], [-0.53, 0, 0])
   p.oval(black, [d * 3, -18, 9], [6, 6, 6], [0, 0, 0], 0.95)
   p.oval(steel, [0, -17, 12], [3.5, 3.5, 3])
+  if (d === 1 && wardrobe(role)) tool(p, role, tint, trim)
   return p.mesh()
 }
 
@@ -856,7 +869,7 @@ export function createFigure(role: string): {
   if (!roles[role]) role = 'swift'
   const runner = roles[role].side === 'runner',
     tint = runner ? 0x11ffd0 : 0xff284b,
-    trim = runner ? 0x008e83 : 0xb20a35
+    trim = wardrobe(role)?.trim ?? (runner ? 0x008e83 : 0xb20a35)
   const model = new THREE.Group(),
     rig = new THREE.Group()
   model.add(rig)

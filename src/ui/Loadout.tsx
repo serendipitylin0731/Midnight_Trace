@@ -1,3 +1,4 @@
+import { Showcase } from './Showcase'
 import { packages } from '../game/supplies'
 import { cards } from '../game/cards'
 import { useState } from 'react'
@@ -155,6 +156,7 @@ export function Loadout({
               <h2>{hero.name}</h2>
               <span>{org.motto}</span>
             </div>
+            <Showcase role={role} />
           </div>
           <p className="trait-preview">
             <b style={{ color: teamColor[side] }}>{hero.skill} · 被动</b>　{hero.desc}
