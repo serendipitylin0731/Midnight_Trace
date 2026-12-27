@@ -30,7 +30,10 @@ import {
 } from 'lucide-react'
 import { matchMove } from './game/planner'
 import { probe, canProbe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
-import { createAgents, takeTurn } from './game/ai'
+import { clearRouteCache, createAgents, takeTurn } from './game/ai'
+import { network } from './game/rail'
+import { clearLayout } from './ui/layout'
+import { clearSearchIndex } from './ui/lineIndex'
 import { roles } from './game/roles'
 import type { GameState, CardId, Move } from './game/types'
 import { lineName } from './maps/catalog'
@@ -107,6 +110,14 @@ function App() {
   }
   function start(next: Session, taking?: Recent) {
     storeRecent(park(recent, session, taking))
+    // Board objects live in the catalogue for the entire page lifetime.
+    // A suspended match needs its state, not the searches of every AI turn.
+    clearRouteCache(s.map)
+    if (s.map !== next.s.map) {
+      network(s.map).distances.clear()
+      clearLayout(s.map)
+      clearSearchIndex(s.map)
+    }
     bump((r) => r + 1)
     playClip(null)
     setGoal('')

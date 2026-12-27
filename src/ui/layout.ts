@@ -67,6 +67,9 @@ class TileIndex<T> {
 }
 type Segment = [Point, Point]
 const cache = new WeakMap<BoardMap, ReturnType<typeof geometry>>()
+export function clearLayout(map: BoardMap) {
+  cache.delete(map)
+}
 function geometry(map: BoardMap, w: number, h: number) {
   const positions: Record<string, Point> = {}
   const stops = Object.keys(map.stations)

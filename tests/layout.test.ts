@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fullMaps } from '../src/maps/full'
 import { createGame, visiblePlayers } from '../src/game/engine'
-import { getLayout, trackPath } from '../src/ui/layout'
+import { clearLayout, getLayout, trackPath } from '../src/ui/layout'
+import { clearSearchIndex, findStops } from '../src/ui/lineIndex'
 import { network } from '../src/game/rail'
 
 test('布局只缓存固定的地理位置，站名随缩放和可见角色更新', () => {
@@ -12,6 +13,14 @@ test('布局只缓存固定的地理位置，站名随缩放和可见角色更�
     const a = getLayout(map, 1040, 740, units, s.chances, 1, s.exits)
     const b = getLayout(map, 1040, 740, units, s.chances, 3.2, s.exits)
     assert.equal(a.positions, b.positions)
+    const sample = units[0].station
+    const search = findStops(map, sample)
+    clearLayout(map)
+    clearSearchIndex(map)
+    const resumed = getLayout(map, 1040, 740, units, s.chances, 3.2, s.exits)
+    assert.notEqual(resumed.positions, b.positions)
+    assert.deepEqual(resumed.positions, b.positions)
+    assert.deepEqual(findStops(map, sample), search)
     assert.equal(a.interchange, network(map).hubs)
     assert.ok(Object.keys(b.labels).length > Object.keys(a.labels).length)
     assert.equal(Object.keys(b.positions).length, Object.keys(map.stations).length)

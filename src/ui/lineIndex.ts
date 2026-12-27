@@ -14,6 +14,9 @@ function stationKeys(n: string) {
   return [...new Set([normalize(n), normalize(stationCaption(n)), normalize(n).replace(/航站楼/g, '')])]
 }
 const register = new WeakMap<BoardMap, ReturnType<typeof index>>()
+export function clearSearchIndex(map: BoardMap) {
+  register.delete(map)
+}
 function index(m: BoardMap) {
   const station = new Map(Object.keys(m.stations).map((n) => [n, stationKeys(n)]))
   const routes = m.lines.map((l) => {
