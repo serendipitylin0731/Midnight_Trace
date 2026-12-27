@@ -7,15 +7,21 @@ import { destinations } from '../game/planner'
 import { Dialog, ExitIcon } from './shared'
 import { lineName } from '../maps/catalog'
 import { visiblePlayers } from '../game/engine'
+import { PersonalCommission } from './Commissions'
+import type { Footage } from './review'
 
 export function Destinations({
   state: s,
   p,
+  tickets: collected,
+  history,
   close,
   choose,
 }: {
   state: GameState
   p: Player
+  tickets?: string[]
+  history?: Footage
   close: () => void
   choose: (name: string) => void
 }) {
@@ -26,6 +32,9 @@ export function Destinations({
   return (
     <Dialog title="撤离路线" close={close}>
       <div className="scroll-inner">
+        {collected && (
+          <PersonalCommission s={s} p={p} history={history} tickets={collected} choose={choose} />
+        )}
         {!!s.ops.checkpoints.length && (
           <>
             <div className="segments">

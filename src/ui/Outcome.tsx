@@ -1,4 +1,6 @@
 import { Review } from './Review'
+import { Commissions, EarnedTickets } from './Commissions'
+import { contracts } from './contracts'
 import { Clapperboard } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -97,6 +99,7 @@ export function Result({
             城市护照 <ChevronsRight size={14} />
           </button>
         </div>
+        {humans.length > 0 && <EarnedTickets tickets={passport.newTickets} />}
         {humans.length > 0 && passport.latest.length > 0 && (
           <div className="unlocks">
             {passport.latest.map((name) => (
@@ -207,7 +210,15 @@ const icons = [
   Award,
   Trophy,
 ]
-export function PassportBook({ record, close }: { record: Passport; close: () => void }) {
+export function PassportBook({
+  record,
+  close,
+  play,
+}: {
+  record: Passport
+  close: () => void
+  play: (id: string) => void
+}) {
   const [tab, setTab] = useState(0)
   return (
     <Dialog title="城市护照" close={close} wide>
@@ -238,8 +249,11 @@ export function PassportBook({ record, close }: { record: Passport; close: () =>
           <button className={!tab ? 'on' : ''} onClick={() => setTab(0)}>
             城市印章
           </button>
-          <button className={tab ? 'on' : ''} onClick={() => setTab(1)}>
+          <button className={tab === 1 ? 'on' : ''} onClick={() => setTab(1)}>
             荣誉 {record.badges.length} / {badges.length}
+          </button>
+          <button className={tab === 2 ? 'on' : ''} onClick={() => setTab(2)}>
+            委托 {record.tickets.length} / {contracts.length}
           </button>
         </div>
         {tab === 0 ? (
@@ -279,6 +293,8 @@ export function PassportBook({ record, close }: { record: Passport; close: () =>
             </div>
             <small>印章下方依次是全网、换乘、末班、接力、星环。逃 / 追亮起表示对应阵营曾获胜。</small>
           </>
+        ) : tab === 2 ? (
+          <Commissions collected={record.tickets} play={play} />
         ) : (
           <div className="honors">
             {badges.map((b, i) => {

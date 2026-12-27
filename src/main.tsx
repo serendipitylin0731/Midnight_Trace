@@ -6,6 +6,7 @@ import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { emptyPassport, stamp, checkedPassport } from './ui/passport'
+import { contracts } from './ui/contracts'
 import { Intel } from './ui/Departures'
 import { Dispatch } from './ui/Dispatch'
 import { modes } from './maps/catalog'
@@ -106,17 +107,18 @@ function App() {
     if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
     if (handover) tell(null)
     else if (event) tell(event)
+    const history = recordTrip(session.history, s, next, step)
     setSession({
       ...session,
       s: next,
       viewer: id,
       pass: handover,
-      history: recordTrip(session.history, s, next, step),
+      history,
     })
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
     if (next.winner) {
-      const result = stamp(record, { ...session, s: next })
+      const result = stamp(record, { ...session, s: next, history })
       if (result !== record) {
         setRecord(result)
         save('passport', result)
@@ -397,6 +399,8 @@ function App() {
         <Destinations
           state={s}
           p={player}
+          history={session.history}
+          tickets={watch ? undefined : record.tickets}
           close={close}
           choose={(n) => {
             setGoal(n)
@@ -405,7 +409,15 @@ function App() {
           }}
         />
       )}
-      {modal === 'setup' && <Setup session={session} go={start} close={close} />}
+      {(modal === 'setup' || modal.startsWith('contract:')) && (
+        <Setup
+          session={session}
+          go={start}
+          close={close}
+          tickets={record.tickets}
+          request={contracts.find((c) => modal === 'contract:' + c.id)}
+        />
+      )}
       {modal === 'guide' && <Guide state={s} close={close} />}
       {modal === 'log' && (
         <Dialog title="对局动态" close={close}>
@@ -483,7 +495,13 @@ function App() {
           </div>
         </Dialog>
       )}
-      {modal === 'passport' && <PassportBook record={record} close={() => show(s.winner ? 'end' : '')} />}
+      {modal === 'passport' && (
+        <PassportBook
+          record={record}
+          play={(id) => show('contract:' + id)}
+          close={() => show(s.winner ? 'end' : '')}
+        />
+      )}
       {modal === 'end' && s.winner && (
         <Result
           session={session}

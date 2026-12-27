@@ -2,6 +2,7 @@ import { score } from '../game/score'
 import { roles } from '../game/roles'
 import type { Session } from './session'
 import type { Player } from '../game/types'
+import { contracts, localContract, progress } from './contracts'
 
 export type Passport = {
   played: number
@@ -11,6 +12,8 @@ export type Passport = {
   wins: string[]
   badges: string[]
   latest: string[]
+  tickets: string[]
+  newTickets: string[]
 }
 export const emptyPassport = (): Passport => ({
   played: 0,
@@ -20,6 +23,8 @@ export const emptyPassport = (): Passport => ({
   wins: [],
   badges: [],
   latest: [],
+  tickets: [],
+  newTickets: [],
 })
 export type Badge = {
   name: string
@@ -106,6 +111,10 @@ export function stamp(record: Passport, match: Session) {
   const { s, humans, board } = match
   if (!s.winner || !humans.length) return record
   const people = s.players.filter((p) => humans.includes(p.id))
+  const earned = people.flatMap((p) => {
+    const c = localContract(s.map, p.side)
+    return c && !record.tickets.includes(c.id) && progress(c, s, p, match.history).completed ? [c.id] : []
+  })
   const r: Passport = {
     played: record.played + 1,
     miles: record.miles + people.reduce((n, p) => n + p.stats.stops, 0),
@@ -114,6 +123,8 @@ export function stamp(record: Passport, match: Session) {
     wins: merge(record.wins, ...people.filter((p) => p.side === s.winner).map((p) => board + ':' + p.side)),
     badges: record.badges,
     latest: [],
+    newTickets: merge([], ...earned),
+    tickets: merge(record.tickets, ...earned),
   }
   r.latest = badges
     .filter((b) => !record.badges.includes(b.name) && b.test(match, people, r))
@@ -131,5 +142,10 @@ export function checkedPassport(saved: Passport): Passport {
     )
   )
     return emptyPassport()
-  return { ...saved, roles: saved.roles.filter((id) => Object.hasOwn(roles, id)) }
+  // Older passports do not have ticket fields. Keep existing stamps intact.
+  const tickets = contracts
+    .filter((c) => Array.isArray(saved.tickets) && saved.tickets.includes(c.id))
+    .map((c) => c.id)
+  const newTickets = tickets.filter((id) => Array.isArray(saved.newTickets) && saved.newTickets.includes(id))
+  return { ...saved, roles: saved.roles.filter((id) => Object.hasOwn(roles, id)), tickets, newTickets }
 }

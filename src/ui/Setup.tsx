@@ -35,6 +35,8 @@ import { roles } from '../game/roles'
 import { trackPath } from './layout'
 
 import { knobs } from './saves'
+import { PreviewCommission } from './Commissions'
+import type { Contract } from './contracts'
 
 function MiniMap({ map }: { map: BoardMap }) {
   return (
@@ -70,13 +72,18 @@ export function Setup({
   session,
   go,
   close,
+  request,
+  tickets,
 }: {
   session: Session
   go: (game: Session) => void
   close: () => void
+  request?: Contract
+  tickets: string[]
 }) {
-  const [city, setCity] = useState(session.s.map.name)
-  const [mode, setMode] = useState<Mode>(session.s.map.mode ?? 'full')
+  const initial = request ? cityBoard(request.city, request.mode ?? 'full') : session.s.map
+  const [city, setCity] = useState(initial.name)
+  const [mode, setMode] = useState<Mode>(initial.mode ?? 'full')
   const [tab, setTab] = useState(0)
   const [seed, setSeed] = useState('')
   const ok = seed === '' || (/^\d{1,10}$/.test(seed) && Number(seed) < 4294967296)
@@ -88,7 +95,7 @@ export function Setup({
   )
   const settings = draft[key],
     list = seats(settings)
-  const [humans, setHumans] = useState(session.humans)
+  const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [picking, setPicking] = useState('')
   const [arranging, arrange] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
@@ -143,6 +150,7 @@ export function Setup({
         ))}
       </div>
       <div className="scroll-inner setup" key={tab}>
+        {request && <PreviewCommission map={map} tickets={tickets} humans={valid} request={request} />}
         {tab === 0 && (
           <>
             <div className="mode-options">
@@ -214,6 +222,7 @@ export function Setup({
                 调整参数 <ChevronRight size={14} />
               </button>
             </div>
+            {!request && <PreviewCommission map={map} tickets={tickets} humans={valid} />}
           </>
         )}
         {tab === 1 && (
