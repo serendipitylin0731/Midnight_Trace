@@ -1,15 +1,21 @@
-import type { BoardMap, Settings } from './types'
+import type { BoardMap, Settings, DeploymentZone } from './types'
 import { bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
 
 type Seed = { seed: number }
 type Location = { station: string; sector: number; range: number; hub: boolean }
 type Pool = { exits: Location[]; hunters: Location[] }
-const pools = new WeakMap<BoardMap, Pool>()
+const pools = new WeakMap<BoardMap, Map<DeploymentZone, Pool>>()
 const sectorDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 8 - Math.abs(a - b))
 
-function locations(map: BoardMap): Pool {
-  const prior = pools.get(map)
+export function deploymentZone(map: BoardMap, settings: Pick<Settings, 'runners' | 'hunters'>) {
+  const size = settings.runners + 'v' + settings.hunters
+  return (map.mode === 'full' ? map.teamZones?.[size] : undefined) ?? map.deployment
+}
+function locations(map: BoardMap, area: DeploymentZone): Pool {
+  const byZone = pools.get(map) ?? new Map<DeploymentZone, Pool>()
+  pools.set(map, byZone)
+  const prior = byZone.get(area)
   if (prior) return prior
   const center = map.runnerStarts[0],
     g = network(map)
@@ -21,7 +27,7 @@ function locations(map: BoardMap): Pool {
     range: fromCenter.get(station) ?? Infinity,
     hub: g.hubs.has(station),
   })
-  const { min, max } = map.deployment ?? { min: 4, max: 10 }
+  const { min, max } = area
   // Test both direct runs and one free transfer. Marks are computed from
   // all permitted starts before any are drawn, so deployment leaks no spawn.
   const quick = new Set<string>()
@@ -38,7 +44,7 @@ function locations(map: BoardMap): Pool {
       }
     }
   }
-  for (const start of map.runnerStarts) zone(start, map.deployment?.buffer ?? 4, true)
+  for (const start of map.runnerStarts) zone(start, area.buffer ?? 4, true)
   const hunters = Object.keys(map.stations)
     .filter(
       (s) =>
@@ -49,7 +55,7 @@ function locations(map: BoardMap): Pool {
     )
     .map(info)
   const pool = { exits: map.exits.map(info), hunters }
-  pools.set(map, pool)
+  byZone.set(area, pool)
   return pool
 }
 
@@ -144,14 +150,15 @@ function spreadHunters(map: BoardMap, stream: Seed, pool: Location[], count: num
   return chosen.map((p) => p.station)
 }
 export function deployment(map: BoardMap, settings: Settings, seed: number) {
-  if (!map.deployment)
+  const area = deploymentZone(map, settings)
+  if (!area)
     return {
       runners: map.runnerStarts.slice(0, settings.runners),
       hunters: map.hunterStarts.slice(0, settings.hunters),
       exits: map.exits.slice(),
     }
   const rng = { seed: (seed ^ 0x4c09fac3) >>> 0 }
-  const pool = locations(map)
+  const pool = locations(map, area)
   const runners = shuffled(rng, map.runnerStarts).slice(0, settings.runners)
   const count = Math.min(pool.exits.length, Math.max(settings.gates, settings.runners + settings.hunters + 1))
   const exits = drawGates(map, { seed: (seed ^ 0x58b45991) >>> 0 }, pool.exits, count)

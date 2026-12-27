@@ -195,6 +195,9 @@ export const fullMaps: BoardMap[] = cities.map(
       exits: [],
       deployment: { min, max, buffer: ['shenzhen', 'changsha'].includes(key) ? 5 : 4 },
     }
+    // A narrow approach to the bay makes a six-hunter inner ring too
+    // strong. Expand their deployment, keeping the map and fares intact.
+    if (key === 'qingdao') map.teamZones = { '4v6': { min: 17, max: 23, buffer: 5 } }
     map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
     return map

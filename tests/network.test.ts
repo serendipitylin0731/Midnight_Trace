@@ -1,4 +1,4 @@
-import { boards } from '../src/maps/catalog'
+import { boards, cityBoard } from '../src/maps/catalog'
 import { passages } from '../src/maps/passages'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -6,7 +6,30 @@ import { fullMaps } from '../src/maps/full'
 import { plan, destinations } from '../src/game/planner'
 import { bearing, distances, changeFare, baseLine, network, fast } from '../src/game/rail'
 import { createGame } from '../src/game/engine'
-import { deployment } from '../src/game/setup'
+import { deployment, deploymentZone } from '../src/game/setup'
+
+test('青岛大队与标准局使用各自的集结区，来回切换不污染出生站', () => {
+  const map = cityBoard('qingdao', 'full')
+  const main = map.settings
+  const large = { ...main, runners: 4, hunters: 6, gates: 11 }
+  assert.equal(deploymentZone(map, main), map.deployment)
+  assert.deepEqual(deploymentZone(map, large), { min: 17, max: 23, buffer: 5 })
+  const range = distances(map, map.runnerStarts[0])
+  for (let seed = 0; seed < 120; seed++) {
+    const first = deployment(map, large, seed)
+    const second = deployment(map, main, seed)
+    assert.deepEqual(first, deployment(map, large, seed))
+    assert.equal(first.hunters.length, 6)
+    assert.ok(
+      first.hunters.every((n) => range.get(n)! >= 17 && range.get(n)! <= 23 && !first.exits.includes(n)),
+    )
+    assert.ok(second.hunters.every((n) => range.get(n)! >= 8 && range.get(n)! <= 12))
+    assert.deepEqual(first.runners.slice(0, 3), second.runners)
+  }
+  for (const { board, mode } of boards) {
+    if (board !== map || mode !== 'full') assert.equal(deploymentZone(board, large), board.deployment)
+  }
+})
 
 test('地图按系统划分，上海与苏州均到花桥但不会跨网', () => {
   assert.equal(fullMaps.length, 16)

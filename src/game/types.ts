@@ -39,6 +39,11 @@ export interface Settings {
   hunterRoles?: string[]
   abilities?: Record<string, string> // saved per seat, validated against role
 }
+export interface DeploymentZone {
+  min: number
+  max: number
+  buffer?: number
+}
 export interface BoardMap {
   id: string
   name: string
@@ -54,7 +59,8 @@ export interface BoardMap {
   settings: Settings
   mode?: Mode
   // Hand-made test boards can specify their own fixed start positions.
-  deployment?: { min: number; max: number; buffer?: number }
+  deployment?: DeploymentZone
+  teamZones?: Partial<Record<string, DeploymentZone>>
 }
 export type CardId =
   | 'boost'
