@@ -1,0 +1,174 @@
+import { AudioLines, Bell, Headphones, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { read, save } from './session'
+import { Dialog } from './shared'
+import { asset } from './assets'
+import './mixer.css'
+
+type TrackState = 'idle' | 'loading' | 'playing' | 'blocked' | 'error'
+function storedVolume() {
+  const n = read<number>('musicVolume', 32)
+  return Number.isInteger(n) && n >= 0 && n <= 100 ? n : 32
+}
+
+// Streaming keeps memory usage modest on mobile. No request, blob conversion,
+// decoder or play attempt until a player opts in and interacts with the game.
+export function useTheme(away: boolean) {
+  const [music, setMusic] = useState(() => read<boolean>('music', false) === true)
+  const [volume, adjust] = useState(storedVolume)
+  const [status, report] = useState<TrackState>('idle')
+  const player = useRef<HTMLAudioElement | null>(null)
+  const level = useRef(volume)
+  const sequence = useRef(0)
+  useEffect(() => {
+    if (!music || away) {
+      player.current?.pause()
+      report('idle')
+      return
+    }
+    const token = ++sequence.current
+    function start() {
+      if (document.hidden) return
+      const song = player.current ?? new Audio()
+      if (!player.current) {
+        player.current = song
+        song.loop = true
+        song.src = asset('night-line.mp3')
+      }
+      song.volume = level.current / 100
+      report('loading')
+      void song
+        .play()
+        .then(() => {
+          if (sequence.current === token) report('playing')
+        })
+        .catch((e) => {
+          if (sequence.current !== token) return
+          if (e?.name === 'NotAllowedError') {
+            report('blocked')
+            listen()
+          } else report('error')
+        })
+    }
+    function leave() {
+      document.removeEventListener('pointerdown', gesture)
+      document.removeEventListener('keydown', gesture)
+    }
+    function gesture() {
+      leave()
+      if (sequence.current === token) start()
+    }
+    function listen() {
+      document.addEventListener('pointerdown', gesture)
+      document.addEventListener('keydown', gesture)
+    }
+    if (player.current || navigator.userActivation?.hasBeenActive) start()
+    else {
+      report('blocked')
+      listen()
+    }
+    return () => {
+      sequence.current++
+      leave()
+      player.current?.pause()
+    }
+  }, [music, away])
+  useEffect(
+    () => () => {
+      player.current?.removeAttribute('src')
+      player.current?.load()
+    },
+    [],
+  )
+  function toggle() {
+    setMusic(!music)
+    save('music', !music)
+  }
+  function setVolume(v: number) {
+    level.current = v
+    if (player.current) player.current.volume = v / 100
+    adjust(v)
+    save('musicVolume', v)
+  }
+  return { music, status, toggle, volume, setVolume }
+}
+
+export function Mixer({
+  close,
+  effects,
+  theme,
+  toggleEffects,
+}: {
+  close: () => void
+  effects: boolean
+  theme: ReturnType<typeof useTheme>
+  toggleEffects: () => void
+}) {
+  const { music, status, toggle, volume, setVolume } = theme
+  const playing = status === 'playing'
+  const label = {
+    idle: '已暂停',
+    playing: '循环播放中',
+    loading: '正在加载',
+    blocked: '点击页面开始播放',
+    error: '当前设备无法播放',
+  }[status]
+  return (
+    <Dialog title="声音设置" close={close}>
+      <section className="scroll-inner mixer">
+        <div className={'record-sleeve' + (playing ? ' spinning' : '')}>
+          <div className="record-art" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
+            <b>
+              <AudioLines size={19} />
+            </b>
+          </div>
+          <div>
+            <small>
+              <Headphones size={12} /> 原创配乐　01 / 01
+            </small>
+            <h3>夜行列车</h3>
+            <span role="status">{label}　·　01:30</span>
+          </div>
+          <button className="song-toggle" aria-label={music ? '暂停配乐' : '播放配乐'} onClick={toggle}>
+            {music ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" />}
+          </button>
+        </div>
+        <div className="music-volume">
+          {volume > 0 ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          <label htmlFor="bgm">配乐音量</label>
+          <input
+            id="bgm"
+            aria-label="配乐音量"
+            type="range"
+            min="0"
+            max="100"
+            value={volume}
+            onChange={(e) => setVolume(Number(e.target.value))}
+          />
+          <output htmlFor="bgm">{volume}%</output>
+        </div>
+        <div className="fx-setting">
+          <Bell size={17} />
+          <div>
+            <b>对局音效</b>
+            <small>掷骰、出牌、移动与结算</small>
+          </div>
+          <button
+            className="fx-toggle"
+            role="switch"
+            aria-label="对局音效"
+            aria-checked={effects}
+            onClick={toggleEffects}
+          >
+            <i />
+          </button>
+        </div>
+        <small>切到后台时暂停配乐。声音偏好保存在本机。</small>
+      </section>
+    </Dialog>
+  )
+}

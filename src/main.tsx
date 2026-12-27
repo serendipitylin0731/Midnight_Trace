@@ -42,6 +42,7 @@ import { Setup } from './ui/Setup'
 import { Dialog, Face, UnitName, LogList, pad, teamName } from './ui/shared'
 import { type Session, fresh, save, read, restore, personalLogs } from './ui/session'
 import { sound } from './ui/sfx'
+import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
 
 function App() {
@@ -58,6 +59,7 @@ function App() {
   const [revision, bump] = useState(0)
   const [clip, playClip] = useState<Clip | null>(null)
   const [away, hide] = useState(document.hidden)
+  const theme = useTheme(away)
   const overlay = useDialogOpen()
   useEffect(() => {
     const changed = () => hide(document.hidden)
@@ -295,14 +297,11 @@ function App() {
         <nav>
           <button
             className="icon-btn sound-btn"
-            aria-label={enabled ? '关闭音效' : '打开音效'}
-            onClick={() => {
-              setEnabled(!enabled)
-              save('audio', !enabled)
-              sound('select', !enabled)
-            }}
+            aria-label="声音设置"
+            title="配乐与音效"
+            onClick={() => show('sound')}
           >
-            {enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
+            {enabled || (theme.music && theme.volume > 0) ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
           <button
             className="icon-btn book-btn"
@@ -430,6 +429,18 @@ function App() {
         />
       )}
       {modal === 'guide' && <Guide state={s} close={close} />}
+      {modal === 'sound' && (
+        <Mixer
+          close={close}
+          effects={enabled}
+          theme={theme}
+          toggleEffects={() => {
+            setEnabled(!enabled)
+            save('audio', !enabled)
+            sound('select', !enabled)
+          }}
+        />
+      )}
       {modal === 'log' && (
         <Dialog title="对局动态" close={close}>
           <div className="scroll-inner">
