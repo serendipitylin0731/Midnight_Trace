@@ -2323,3 +2323,16 @@ h3 {
     opacity: 0.24;
   }
 }
+
+.passage-fares {
+  line-height: 1.8;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.passage-fares summary {
+  cursor: pointer;
+  color: #9cd8fa;
+}
+.passage-fares b {
+  color: #ffcd76;
+}

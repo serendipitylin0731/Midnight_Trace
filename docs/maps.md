@@ -42,3 +42,10 @@
 ## 维护
 
 游戏直接使用版本库内的 `src/maps/networks.json`。更新站序时可运行 `python3 scripts/networks.py --download`，把公开站序快照临时放在 `tmp/net`。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试和全城平衡模拟。
+
+## 站内换乘
+
+通道按短、中、长分为 1、2、3 点。基础档位由枢纽规模、站外换乘及长通道资料确定，部分枢纽细化到具体线路对。费用是游戏估算，没有实测所有站台的步行距离。方向不同的站台按同一档简化。快线换入附加费、当局赛制和技能减免另算。比如广州嘉禾望岗 2 号与 3B 是短通道，换入机场交路另付 1 点，反向不用。
+
+- 上海参考了[市交通委的换乘说明](https://jtw.sh.gov.cn/zsk/20210707/e9b74f0f9aff4e70819586a5f0cefe11.html)、[徐家汇](https://zh.wikipedia.org/wiki/徐家汇站)、[东方体育中心](https://zh.wikipedia.org/wiki/东方体育中心站)、[3 与 4 号线共线段](https://zh.wikipedia.org/wiki/上海轨道交通4号线)、[虹口足球场实测](https://img1.xinmin.cn/xmwb/2025-07-16/70716.pdf#page=1)、[长清路](https://zh.wikipedia.org/wiki/长清路站)、[虹桥 2 号航站楼](https://www.metromap.me/zh/station/02-03)及[虹桥火车站](https://zh.wikipedia.org/wiki/虹桥火车站站)。
+- 其他城市参考了[北京国家图书馆](https://ipr.pku.edu.cn/docs/2022-01/20220101154431209629.pdf#page=16)、[广州嘉禾望岗](https://static.nfnews.com/content/202609/21/c12840091.html)与[深圳车公庙](https://gzw.sz.gov.cn/hdjl/mxq/content/post_4712436.html)的站台布局。

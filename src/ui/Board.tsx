@@ -1,3 +1,4 @@
+import { Passages } from './Passages'
 import { needsStamp, willEscape } from '../game/operations'
 import { evidence as collectEvidence } from '../game/evidence'
 import { DispatchButton } from './Dispatch'
@@ -201,9 +202,7 @@ export function Board({
   const place = pos[hit] && viewPos(pos[hit])
   const options = moves.filter((m) => m.to === hit)
   const route = chosen ?? options[0]
-  const cost =
-    Math.max(1, (map.stations[hit]?.[3] ?? 1) + s.settings.transfer + Number(s.ops.now?.id === 'gates')) -
-    Number(map.mode === 'express')
+  const modifier = s.settings.transfer + Number(s.ops.now?.id === 'gates')
   const tt = place && place.y > h * 0.55
   function zoom(by: number, cx = 0, cy = 0) {
     setView((old) => {
@@ -850,8 +849,8 @@ export function Board({
           </div>
           <div className="stop-meta">
             {type}
-            {interchange.has(hit) && ' · 基础换乘 ' + cost + ' 点'}
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
+            {interchange.has(hit) && <Passages map={map} station={hit} modifier={modifier} />}
           </div>
           {s.ops.checkpoints.includes(hit) && (
             <div className="station-explain stamp-ticket">逃方途经验票，首次领证时赠下家一次免费换乘。</div>

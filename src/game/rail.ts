@@ -1,3 +1,4 @@
+import { passageCost } from '../maps/passages'
 import type { BoardMap, Line, Service } from './types'
 export const tariffs: Record<Service, { name: string; desc: string; tint: string }> = {
   urban: { name: '地铁', desc: '每站 1 点。', tint: '#b6d0ed' },
@@ -106,10 +107,8 @@ export function changeFare(map: BoardMap, station: string, from: string | null, 
   const services = network(map).services
   const service = services.get(to)
   if (connector(service) || connector(services.get(from))) return 0
-  const standard =
-    service === 'tram'
-      ? 1
-      : Math.max(1, (map.stations[station]?.[3] ?? 1) + modifier) + (fast(service) ? 1 : 0)
+  const cost = passageCost(map.name, station, baseLine(from), baseLine(to)) ?? map.stations[station]?.[3] ?? 1
+  const standard = service === 'tram' ? 1 : Math.max(1, cost + modifier) + (fast(service) ? 1 : 0)
   return Math.max(0, standard - Number(map.mode === 'express'))
 }
 export function rideFare(service: Service = 'urban', steps = 1) {
