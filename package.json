@@ -20,7 +20,8 @@
     "sizes": "tsx scripts/balance.ts --sizes",
     "stress": "node scripts/stress.mjs",
     "tactics": "tsx scripts/tactics.ts",
-    "openings": "tsx scripts/draws.ts"
+    "openings": "tsx scripts/draws.ts",
+    "skills": "tsx scripts/skills.ts"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",
