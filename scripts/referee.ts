@@ -42,7 +42,7 @@ if (!Number.isSafeInteger(count) || count < 1 || count > 10 || !Number.isSafeInt
 const games = Array.from({ length: count }, (_, i) => {
   const seed = (base + Math.imul(i + 1, 1234349)) >>> 0
   const s = roll(createGame(map, map.settings, seed))
-  return { s, moves: 0, choices: 0, changes: 0 }
+  return { s, seed, moves: 0, choices: 0, changes: 0, orbit: { runner: 0, hunter: 0 } }
 })
 const seats = games[0].s.players
 const tokens = new Map<string, string>(seats.map((p) => [randomUUID(), p.id]))
@@ -51,8 +51,10 @@ const next = () => Math.min(...games.map((g) => (g.s.winner ? Infinity : serial(
 const now = () => seats[next() % seats.length]
 const turn = () => Math.floor(next() / seats.length) + 1
 const summary = () =>
-  games.map(({ s, moves, choices, changes }, i) => ({
+  games.map(({ s, seed, moves, choices, changes, orbit }, i) => ({
     game: i + 1,
+    seed,
+    orbit,
     round: s.round,
     result: s.reason,
     moves,
@@ -199,6 +201,9 @@ function observe(s: GameState) {
     prior.length ? '曾见 ' + prior.join(' ') : '',
     intel ? '探测 ' + intel : '',
     '出口 ' + s.exits.join('/') + (s.ops.shift ? ' 改道 ' + JSON.stringify(s.ops.shift) : ''),
+    s.map.mode === 'orbit'
+      ? '星环(双向，每3站1点) ' + s.map.lines.find((l) => l.service === 'orbit')!.stops.join('↔')
+      : '',
     (needsStamp(s, p) ? '验票' : '出口') + '基础费用 ' + chip,
     s.ops.now ? '全城 ' + bulletin(s, s.ops.now).desc : '',
     '被动 ' + me.desc + ' 联动 ' + bond.name + ' ' + linkDetail(bond) + ' ' + s.triggers.join('+'),
@@ -257,8 +262,16 @@ const server = createServer(async (req, res) => {
         const p = s.players[s.turn]
         g.s = move(s, step)
         g.moves++
-        if (step.legs.length > 1 && g.s.players[s.turn].stats.stops - p.stats.stops > step.legs[0].steps)
-          g.changes++
+        let reached = g.s.players[s.turn].stats.stops - p.stats.stops
+        if (step.legs.length > 1 && reached > step.legs[0].steps) g.changes++
+        for (const leg of step.legs) {
+          if (reached <= 0) break
+          if (leg.line === '星环') {
+            g.orbit[p.side]++
+            break
+          }
+          reached -= leg.steps
+        }
       } else if (canUseCard(s, a as CardId)) g.s = useCard(s, a as CardId)
       if (g.s === s) res.write('Invalid ' + num + ' ' + a + '\n')
       if (g.s.phase === 'roll') g.s = roll(g.s)
@@ -280,6 +293,6 @@ const server = createServer(async (req, res) => {
   res.end()
 })
 server.listen(Number(process.env.REFEREE_PORT ?? 47362), '127.0.0.1', () => {
-  console.log('BOARD', map.name, key, 'games', count)
+  console.log('BOARD', map.name, key, 'games', count, 'base', base)
   for (const [token, id] of tokens) console.log(id, roles[seats.find((p) => p.id === id)!.role].name, token)
 })
