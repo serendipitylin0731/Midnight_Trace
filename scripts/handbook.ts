@@ -6,6 +6,7 @@ import { links, linkNames, linkDetail } from '../src/game/links'
 import { incidents } from '../src/game/operations'
 import { organizations, roles, teams, roleIds } from '../src/game/roles'
 import { sites, stories, events } from '../src/game/stories'
+import { packages } from '../src/game/supplies'
 import { cityBoard, modes } from '../src/maps/catalog'
 import { contracts } from '../src/ui/contracts'
 
@@ -44,6 +45,8 @@ const out = [
     .slice(2)
     .map((id) => '- ' + detail(id)),
   '',
+  '第 3、7、11 轮起，每隔 4 轮，轮到自己行动时从所属组织的 6 张补给中抽 1 张。排除手上已有的牌。补给池公开，抽到的牌只对自己可见。',
+  '',
   '![五十名角色的立体模型](characters.png)',
 ]
 function table(header: string[], rows: string[][]) {
@@ -55,7 +58,16 @@ for (const side of ['runner', 'hunter'] as const) {
   out.push('', '## ' + names[side] + '角色')
   for (const org of teams[side]) {
     const team = organizations[org]
-    out.push('', '### ' + team.name, '', team.motto, '', '组织技能　' + detail(org))
+    out.push(
+      '',
+      '### ' + team.name,
+      '',
+      team.motto,
+      '',
+      '组织技能　' + detail(org),
+      '',
+      '组织补给　' + packages[org].map((id) => cards[id].name).join('、'),
+    )
     table(
       ['角色', '被动', '个人主动'],
       roleIds(side)
