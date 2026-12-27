@@ -471,7 +471,7 @@ test('隐身只留下方向，夜猫第 2 轮不用牌时自动隐身。雷达�
   }
 })
 
-test('探测对多个逃跑者独立结算，移除被捕者线索，未使用的探测不会顺延', () => {
+test('多目标探测独立结算，移除被捕者线索，直接提交行程也会生成本席的线索', () => {
   const initial = start({ radius: 3, runners: 2, hunters: 2 })
   const first = probe(roll(play(play(initial))))
   assert.deepEqual(
@@ -489,9 +489,13 @@ test('探测对多个逃跑者独立结算，移除被捕者线索，未使用�
     ['runner2', 'runner2'],
   )
   assert.equal(probe(second), second)
-  const skipped = play(roll(play(play(initial))))
-  assert.deepEqual(skipped.clues, [])
-  const once = probe(roll(skipped))
-  assert.equal(once.clues.length, 2)
+  const automatic = play(roll(play(play(initial))))
+  assert.deepEqual(automatic.clues, first.clues)
+  assert.equal(automatic.probed, false)
+  const once = probe(roll(automatic))
+  assert.deepEqual(
+    once.clues.map((c) => c.hunterId),
+    ['hunter1', 'hunter1', 'hunter2', 'hunter2'],
+  )
   assert.equal(probe(once), once)
 })

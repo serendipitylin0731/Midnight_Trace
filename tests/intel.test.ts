@@ -7,6 +7,25 @@ import { createAgents } from '../src/game/ai'
 import { roles } from '../src/game/roles'
 import { fullMaps } from '../src/maps/full'
 
+test('direct hunter turns cannot skip or double a probe, including when holding a station', () => {
+  const map = cityBoard('上海', 'full')
+  let g = createGame(map, map.settings, 8160)
+  g.turn = g.settings.runners
+  for (let i = 0; i < map.settings.hunters; i++) {
+    const s = roll(g)
+    const seat = s.turn
+    const first = legalMoves(s)[0]
+    const explicit = probe(s)
+    assert.equal(probe(explicit), explicit)
+    g = move(s, first)
+    assert.deepEqual(g, move(explicit, first))
+    assert.equal(g.players[seat].stats.probes, 1)
+    assert.equal(g.players[seat].previous?.scanned, true)
+    assert.equal(s.players[seat].stats.probes, 0)
+  }
+  assert.equal(g.round, 2)
+})
+
 test('各城推荐阵容覆盖五十名角色，扩充席位也不会有重复角色', () => {
   const played = new Set<string>()
   for (const m of fullMaps) {

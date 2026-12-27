@@ -421,7 +421,9 @@ function nextTurn(s: GameState) {
 export function move(state: GameState, choice: Move): GameState {
   const route = legalMoves(state, choice.via).find((m) => matchMove(m, choice))
   if (!route) return state
-  const s = copyState(state),
+  // The UI pauses for the sweep before confirming an itinerary. A direct
+  // caller submitting a whole turn must also sweep once at the origin.
+  const s = canProbe(state) ? probe(state) : copyState(state),
     p = s.players[s.turn]
   const changes = p.stats.changes
   if (p.side === 'runner') s.clues = s.clues.filter((c) => c.runnerId !== p.id)
