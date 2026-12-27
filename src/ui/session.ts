@@ -43,8 +43,9 @@ export function personalLogs(s: GameState, id: string) {
 export function save(key: string, value: unknown) {
   try {
     localStorage.setItem('metro:2.0:' + key, JSON.stringify(value))
+    return true
   } catch {
-    /* storage may be disabled */
+    return false
   }
 }
 export function read<T>(key: string, def: T): T {
@@ -54,14 +55,29 @@ export function read<T>(key: string, def: T): T {
     return def
   }
 }
+export function packSession(game: Session) {
+  return { ...game, s: { ...game.s, map: undefined } }
+}
+// Reattach the installed board instead of trusting a second copy from storage.
+// An incomplete replay is optional, even when a playable save is valid.
+export function resumeSession(value: unknown): Session | null {
+  try {
+    const game = value as Session | null
+    const map = boards.find((b) => b.id === game?.board)?.board
+    if (!game || !map || !validSave(game, map)) return null
+    const resumed: Session = {
+      ...game,
+      s: { ...game.s, map },
+      pass: game.humans.length > 1 && game.s.phase !== 'end',
+    }
+    if (!usableFootage(game.history, resumed.s)) delete resumed.history
+    return resumed
+  } catch {
+    return null
+  }
+}
 export function restore(): Session {
-  const game = read<Session | null>('current', null)
-  const map = boards.find((b) => b.id === game?.board)?.board
-  if (!game || !map || !validSave(game, map)) return fresh(boards[0].board, boards[0].board.settings)
-  game.s.map = map
-  if (!usableFootage(game.history, game.s)) delete game.history
-  game.pass = game.humans.length > 1 && game.s.phase !== 'end'
-  return game
+  return resumeSession(read('current', null)) ?? fresh(boards[0].board, boards[0].board.settings)
 }
 export function settingsFor(map: BoardMap) {
   const value = read<Settings>('settings:' + entry(map).id, map.settings)

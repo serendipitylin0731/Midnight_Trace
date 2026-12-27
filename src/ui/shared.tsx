@@ -196,11 +196,13 @@ export function ExitIcon({ size = 16 }: { size?: number }) {
 }
 export function Dialog({
   title,
+  actions,
   children,
   close,
   wide = false,
 }: {
   title: string
+  actions?: ReactNode
   children: ReactNode
   close: () => void
   wide?: boolean
@@ -259,6 +261,7 @@ export function Dialog({
       >
         <div className="dialog-head">
           <h2>{title}</h2>
+          {actions}
           <button aria-label="关闭" className="icon-btn" onClick={close}>
             <X size={20} />
           </button>

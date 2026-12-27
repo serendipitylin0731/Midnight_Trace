@@ -5,6 +5,7 @@ import { pairing } from '../game/links'
 import { abilities, equipped } from '../game/abilities'
 import { draftLineup } from '../game/lineup'
 import { sizePresets } from '../teamSizes'
+import { Archive, type ArchiveControls } from './Archive'
 import { deploymentZone } from '../game/setup'
 import './setup.css'
 import {
@@ -16,6 +17,7 @@ import {
   ArrowLeftRight,
   TicketCheck,
   Orbit,
+  History,
   MoonStar,
   Route,
 } from 'lucide-react'
@@ -64,12 +66,14 @@ function today() {
 
 export function Setup({
   session,
+  history,
   go,
   close,
   request,
   tickets,
 }: {
   session: Session
+  history: ArchiveControls
   go: (game: Session) => void
   close: () => void
   request?: Contract
@@ -93,6 +97,7 @@ export function Setup({
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [picking, setPicking] = useState('')
   const [arranging, arrange] = useState(false)
+  const [browsing, browse] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
   const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)
   function adjust(next: Settings) {
@@ -116,6 +121,7 @@ export function Setup({
     go(fresh(map, settings, valid, seed === '' ? undefined : Number(seed)))
   }
   const seat = list.find((p) => p.id === picking)
+  if (browsing) return <Archive {...history} close={() => browse(false)} />
   if (arranging)
     return (
       <Formation
@@ -130,7 +136,17 @@ export function Setup({
     )
   if (seat) return <Loadout seat={seat} settings={settings} close={() => setPicking('')} change={change} />
   return (
-    <Dialog title="新对局" close={close} wide>
+    <Dialog
+      title="新对局"
+      close={close}
+      wide
+      actions={
+        <button className={'archive-open' + (history.saved ? '' : ' warning')} onClick={() => browse(true)}>
+          <History size={15} />
+          本机存档{history.recent.length > 0 && <b>{history.recent.length}</b>}
+        </button>
+      }
+    >
       <div className="preset-tabs">
         {tabs.map(([label, Icon], i) => (
           <button

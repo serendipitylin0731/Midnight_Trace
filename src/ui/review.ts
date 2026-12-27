@@ -1,7 +1,7 @@
 import type { GameState, Move } from '../game/types'
 
-// One small itinerary per completed action, stored with the current browser
-// session only. Simulator workers and AI observations never import this module.
+// One small itinerary per completed action, kept in the local game
+// save. Simulator workers and AI observations never import this module.
 export interface Footage {
   origins: string[]
   steps: TravelStep[]

@@ -40,13 +40,26 @@ import { Panel } from './ui/Panel'
 import { Guide } from './ui/Guide'
 import { Setup } from './ui/Setup'
 import { Dialog, Face, UnitName, LogList, pad, teamName } from './ui/shared'
-import { type Session, fresh, save, read, restore, personalLogs } from './ui/session'
+import {
+  type Session,
+  fresh,
+  save,
+  read,
+  restore,
+  personalLogs,
+  packSession,
+  resumeSession,
+} from './ui/session'
+import { park, readRecent, saveRecent, type Recent } from './ui/recent'
 import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
 
 function App() {
   const [session, setSession] = useState(restore)
+  const [recent, setRecent] = useState(readRecent)
+  const [recentSaved, setRecentSaved] = useState(true)
+  const [currentSaved, setCurrentSaved] = useState(true)
   const { s, humans, viewer, pass } = session
   const [modal, show] = useState(s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
   const [record, setRecord] = useState(() => checkedPassport(read('passport', emptyPassport())))
@@ -82,13 +95,24 @@ function App() {
   const visible = visiblePlayers(s, player.side)
   const timer = useRef<number>(0)
   const close = () => show('')
-  function start(next: Session) {
+  function storeRecent(entries: Recent[]) {
+    if (entries === recent) return
+    setRecent(entries)
+    setRecentSaved(saveRecent(entries))
+  }
+  function continueRecent(entry: Recent) {
+    if (!recent.includes(entry) || entry.match.s.winner) return
+    const next = resumeSession(entry.match)
+    if (next) start(next, entry)
+  }
+  function start(next: Session, taking?: Recent) {
+    storeRecent(park(recent, session, taking))
     bump((r) => r + 1)
     playClip(null)
     setGoal('')
     setSession(next)
     select(null)
-    close()
+    show(next.s.pending ? 'event' : '')
     setPaused(false)
     setRolling(false)
     tell(null)
@@ -162,7 +186,7 @@ function App() {
     transition(move(s, m), m)
   }
   useEffect(() => {
-    save('current', { ...session, s: { ...session.s, map: undefined } })
+    setCurrentSaved(save('current', packSession(session)))
   }, [session])
   useEffect(() => {
     if (modal !== 'finishing') return
@@ -422,6 +446,12 @@ function App() {
       {(modal === 'setup' || modal.startsWith('contract:')) && (
         <Setup
           session={session}
+          history={{
+            recent,
+            saved: recentSaved && currentSaved,
+            remove: (entry) => storeRecent(recent.filter((t) => t !== entry)),
+            resume: continueRecent,
+          }}
           go={start}
           close={close}
           tickets={record.tickets}
