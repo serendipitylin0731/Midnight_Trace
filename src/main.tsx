@@ -1,3 +1,5 @@
+import { Encounter } from './ui/Encounter'
+import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
 import { asset } from './ui/assets'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -34,7 +36,7 @@ import './style.css'
 function App() {
   const [session, setSession] = useState(restore)
   const { s, humans, viewer, pass } = session
-  const [modal, show] = useState(s.phase === 'end' ? 'end' : '')
+  const [modal, show] = useState(s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
   const [enabled, setEnabled] = useState(() => read('audio', true))
   const [paused, setPaused] = useState(false)
   const [rolling, setRolling] = useState(false)
@@ -79,6 +81,7 @@ function App() {
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
     if (next.winner) show('end')
+    else if (next.pending) show('event')
   }
   function play(id: CardId) {
     if (human) {
@@ -324,6 +327,16 @@ function App() {
             ))}
           </div>
         </Dialog>
+      )}
+      {human && modal === 'event' && s.pending && (
+        <Encounter
+          s={s}
+          close={close}
+          onChoose={(i) => {
+            close()
+            transition(decide(s, i))
+          }}
+        />
       )}
       {info && (
         <Dialog title={info.name + ' · ' + (humans.includes(info.id) ? '本地玩家' : '独立 AI')} close={close}>

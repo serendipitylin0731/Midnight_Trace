@@ -1,8 +1,11 @@
-import { cards, events } from './cards'
-import { abilities, equipped, canCast } from './abilities'
+import { chance, award, assignSites } from './chance'
+import { crossDevices, place } from './devices'
+import { receive } from './effects'
+import { cards } from './cards'
+import { abilities, equipped, canCast, unavailable, unmet } from './abilities'
 import { pairing, linkActive } from './links'
 import { passive, diceTrait, dieSize } from './passives'
-import { applyEffect, absorb, arrival, log } from './effects'
+import { applyEffect, arrival, log } from './effects'
 import { random, shuffled } from './random'
 import { deployment } from './setup'
 import { score, onBoard } from './score'
@@ -144,6 +147,7 @@ function refreshChances(s: GameState, first: boolean) {
   const rich = deck.filter((n) => isInterchange(s.map, n)).slice(0, Math.round(s.settings.chances * 0.4))
   const mix = s.map.deployment ? [...rich, ...deck] : deck
   s.chances = [...new Set([...start, ...mix])].slice(0, s.settings.chances)
+  assignSites(s)
   s.claimed = { runner: [], hunter: [] }
 }
 
@@ -245,6 +249,9 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
     exits: board.exits,
     initialExits: board.exits.slice(),
     chances: [],
+    devices: [],
+    sites: {},
+    pending: null,
     claimed: { runner: [], hunter: [] },
     logs: [],
     sightings: {},
@@ -298,20 +305,27 @@ export function roll(state: GameState): GameState {
   return s
 }
 
+export function cardBlock(s: GameState, id: CardId) {
+  const p = s.players[s.turn],
+    c = cards[id]
+  if (s.phase !== 'move') return '掷骰后可使用'
+  if (s.usedCard) return '本次已用过道具'
+  if (!c || !p.hand.includes(id) || (c.side !== 'both' && c.side !== p.side)) return '未持有这张道具'
+  const effect = c.effect
+  const reason = unmet(s, c.when) || unavailable(s, effect)
+  if (reason) return reason
+  if (id === 'transfer' && !hasChange(s)) return '没有需要付费的换乘'
+  if (id === 'reroll' && s.die >= dieSize(s)) return '骰面已达最大'
+  if (id === 'shield' && p.shield) return '已有护盾'
+  if (id === 'mirror' && s.die * 2 >= dieSize(s) + 1) return '翻面不能提高点数'
+  if (id === 'bottom' && s.die >= Math.min(3, dieSize(s))) return '已经达到保底值'
+  if (effect.charge && !effect.gift && p.ready <= s.round && (!effect.clean || !s.lost))
+    return '没有可缩短的冷却或减速'
+  if (id === 'collector' && !s.chances.some((n) => !s.claimed[p.side].includes(n))) return '本轮已无机会站'
+  return ''
+}
 export function canUseCard(s: GameState, id: CardId): boolean {
-  const p = s.players[s.turn]
-  if (s.phase !== 'move' || s.usedCard || !p.hand.includes(id)) return false
-  if (cards[id].side !== 'both' && cards[id].side !== p.side) return false
-  switch (id) {
-    case 'transfer':
-      return hasChange(s)
-    case 'reroll':
-      return s.die < dieSize(s)
-    case 'shield':
-      return !p.shield
-    default:
-      return true
-  }
+  return !cardBlock(s, id)
 }
 
 export function castSkill(state: GameState): GameState {
@@ -336,63 +350,14 @@ export function useCard(state: GameState, id: CardId): GameState {
   s.usedCard = id
   p.stats.cards++
   log(s, 'card', p.name + ' 使用了' + cards[id].name, p.side, p.side)
-  applyEffect(s, p, cards[id].effect)
+  const e = cards[id].effect
+  if (e.device) place(s, p, e.device)
+  applyEffect(s, p, e)
   return s
 }
 
 export function legalMoves(s: GameState): Move[] {
   return legalRoutes(s, visiblePlayers(s, s.players[s.turn].side))
-}
-
-function chance(s: GameState, p: Player) {
-  s.claimed[p.side].push(p.station)
-  p.stats.finds++
-  if (p.hand.length < 3 && random(s, 10) < 6) {
-    const pool = (Object.keys(cards) as CardId[]).filter(
-      (id) => (cards[id].side === 'both' || cards[id].side === p.side) && !p.hand.includes(id),
-    )
-    const id = pool[random(s, pool.length)]
-    p.hand.push(id)
-    log(s, 'chance', p.name + ' 获得' + cards[id].name, p.side, p.side)
-    return
-  }
-  const event = events[random(s, events.length)]
-  if (event.bad && absorb(s, p, event.name)) return
-  let effect: string = event.desc
-  switch (event.id) {
-    case 'express':
-      p.bonus += 2
-      break
-    case 'green':
-      p.bonus++
-      break
-    case 'crowd':
-      p.bonus--
-      break
-    case 'delay':
-      p.bonus -= 2
-      break
-    case 'vest':
-      if (p.shield) {
-        p.bonus++
-        effect = '下次行动点 +1'
-      } else {
-        p.shield = true
-        effect = '获得一次护盾'
-      }
-      break
-    case 'alert':
-      if (isPublic(s, p) || p.revealed) {
-        p.bonus--
-        effect = '下次行动点 −1'
-      } else {
-        p.hidden = false
-        p.revealed = true
-        effect = '暴露至下次移动'
-      }
-      break
-  }
-  log(s, 'chance', p.name + ' · ' + event.name + '，' + effect, p.side, p.side)
 }
 
 function finish(s: GameState) {
@@ -417,6 +382,7 @@ function nextTurn(s: GameState) {
     if (s.turn === s.players.length) {
       s.turn = 0
       s.round++
+      s.devices = s.devices.filter((d) => d.through >= s.round)
       if (s.settings.chances > 0 && (s.round - 1) % s.settings.refresh === 0) {
         refreshChances(s, false)
         log(s, 'system', '机会站已刷新')
@@ -480,6 +446,18 @@ export function move(state: GameState, choice: Move): GameState {
     locked: s.locked,
   }
   arrival(s, p, route.cost)
+  if (s.devices.length) crossDevices(s, p, route.path.slice(0, index))
+  if (index > 1 && s.afters.includes('collect')) {
+    const at = route.path
+      .slice(0, index - 1)
+      .find((n) => s.chances.includes(n) && !s.claimed[p.side].includes(n))
+    if (at) {
+      s.claimed[p.side].push(at)
+      p.stats.finds++
+      receive(s, p, { draw: 1 })
+      log(s, 'chance', p.name + ' 从' + at + '随车取货', p.side, p.side)
+    }
+  }
   if (index) {
     log(s, 'move', p.name + ' 乘' + used.join(' → ') + ' 到达' + p.station, p.side, p.side)
     if (p.previous.found) chance(s, p)
@@ -492,6 +470,24 @@ export function move(state: GameState, choice: Move): GameState {
       p.side,
     )
   } else log(s, 'move', p.name + ' 留在' + p.station, p.side, p.side)
+  if (s.phase === 'choice') return s
+  return complete(s)
+}
+
+export function decide(state: GameState, index: number) {
+  const story = state.pending
+  if (state.phase !== 'choice' || !story || !Number.isInteger(index) || !story.options[index]) return state
+  const s = copyState(state),
+    p = s.players[s.turn],
+    option = story.options[index]
+  s.pending = null
+  log(s, 'chance', p.name + ' · ' + story.name + ' · ' + option.label, p.side, p.side)
+  award(s, p, option.effect, story.name)
+  return complete(s)
+}
+
+function complete(s: GameState) {
+  const p = s.players[s.turn]
   if (p.side === 'runner' && s.exits.includes(p.station)) {
     p.escaped = true
     p.retiredAt = s.round

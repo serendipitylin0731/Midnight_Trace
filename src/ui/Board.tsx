@@ -1,3 +1,5 @@
+import { sites } from '../game/stories'
+import { devices, visibleDevices } from '../game/devices'
 import { useState, useEffect, useRef, useMemo, useLayoutEffect, type PointerEvent as PEvent } from 'react'
 import {
   Route,
@@ -374,10 +376,13 @@ export function Board({
   )
   const lit = new Set(moves.map((m) => m.to))
   const pin = units.find((u) => u.id === active.id)
+  const installations = visibleDevices(s, side)
+  const feature = chances.includes(hit) ? sites[s.sites[hit]] : undefined
+  const installed = installations.find((d) => d.station === hit)
   const type = s.exits.includes(hit)
     ? '撤离点'
     : chances.includes(hit)
-      ? '机会站'
+      ? (feature?.name ?? '机会站')
       : cost
         ? '换乘站'
         : '普通站'
@@ -519,6 +524,8 @@ export function Board({
               selected = hit === n || chosen?.to === n,
               exit = s.exits.includes(n),
               chance = chances.includes(n),
+              site = sites[s.sites[n]],
+              post = installations.find((d) => d.station === n),
               large = interchange.has(n)
             const player = units.find((p) => p.station === n)
             const ptScreen = screen[n]
@@ -610,12 +617,12 @@ export function Board({
                         height="19"
                         rx="4.5"
                         transform="rotate(45)"
-                        stroke="#d9b2ff"
+                        stroke={site?.color ?? '#d9b2ff'}
                         strokeWidth="1.5"
-                        fill="#8c4bdd"
+                        fill={site?.color ?? '#8c4bdd'}
                       />
-                      <text fontWeight="900" fontSize="16" fill="white" textAnchor="middle" y="5.4">
-                        ?
+                      <text fontWeight="900" fontSize="16" fill="#0c1627" textAnchor="middle" y="5.4">
+                        {site?.symbol ?? '?'}
                       </text>
                     </g>
                   ) : (
@@ -629,6 +636,21 @@ export function Board({
                       />
                       {large && <ellipse rx="3.9" ry="2.85" fill="#182334" />}
                     </>
+                  )}
+                  {post && (
+                    <g>
+                      <circle
+                        r="16"
+                        fill="none"
+                        stroke={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
+                        strokeWidth="2"
+                        strokeDasharray="3 3"
+                      />
+                      <path
+                        d="M 9 -7 L 14 -19 L 19 -7 Z"
+                        fill={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
+                      />
+                    </g>
                   )}
                   {reach && (
                     <circle r={chance || exit ? 14 : 9} stroke="#ffdf58" strokeWidth="2.7" fill="none" />
@@ -806,6 +828,17 @@ export function Board({
             {!!cost && ' · 基础换乘 ' + cost + ' 点'}
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
           </div>
+          {feature && (
+            <div className="station-explain" style={{ color: feature.color }}>
+              {feature.desc}
+            </div>
+          )}
+          {installed && (
+            <div className="station-explain">
+              {devices[installed.kind].name} · 至第 {installed.through} 轮<br />
+              {devices[installed.kind].desc}
+            </div>
+          )}
           {canMove && options.length === 0 && (
             <div className="station-explain">
               {target?.side !== side && target ? '对手封堵，无法通过' : '本次行动无法到达'}

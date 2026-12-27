@@ -251,7 +251,7 @@ test('护盾抵消一次干扰，重掷取高并重新计算行动点，冲刺�
   assert.equal(play(useCard(one, 'shield')).players[0].shield, true)
 })
 
-test('不同阵营独立领取，固定周期重置机会站，满手牌必抽事件，六种事件均能触发', () => {
+test('不同阵营独立领取，固定周期重置机会站，满手牌必抽事件，全部即时事件均能触发', () => {
   const game = start({ chances: 1 })
   const s = play(game, 'B')
   assert.deepEqual(visibleChances(s, 'runner'), [])
@@ -266,7 +266,7 @@ test('不同阵营独立领取，固定周期重置机会站，满手牌必抽�
   assert.ok(refreshed.chances.every((station) => !map.exits.includes(station)))
   const seen = new Set<string>()
   let drawn = false
-  for (let seed = 1; seed <= 120; seed++) {
+  for (let seed = 1; seed <= 512; seed++) {
     const turn = start({ chances: 1 }, seed)
     if (play(turn, 'B').players[0].hand.length === 3) drawn = true
     turn.players[0].hand.push('jam')

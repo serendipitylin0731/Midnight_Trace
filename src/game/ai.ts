@@ -1,3 +1,7 @@
+import { decide } from './engine'
+import { cards } from './cards'
+import { devices } from './devices'
+import type { Reward } from './stories'
 import { abilities, canCast } from './abilities'
 import { roles } from './roles'
 import { roll, probe, canProbe, castSkill, move } from './engine'
@@ -230,12 +234,27 @@ function planCard(state: GameState, prefer: Preference): CardId | null {
   const actor = state.players[state.turn]
   const available = actor.hand.filter((card) => canUseCard(state, card))
   if (!available.length) return null
+  if (actor.side === 'hunter' && !state.probed) return available.find((id) => cards[id].effect.radar) ?? null
   const enemies = contacts(state, actor.side)
   if (winningMoves(state, enemies)) return null
   const runner = actor.side === 'runner'
   const sides = runner ? state.settings.runnerDie : state.settings.hunterDie
   for (const card of ['transfer', 'boost', 'sprint'] as const) {
     if (available.includes(card) && winningMoves(useCard(state, card), enemies)) return card
+  }
+  for (const id of available) {
+    const e = cards[id].effect
+    if (
+      !e.rollChance &&
+      e.dice !== 'best' &&
+      !e.draw &&
+      (e.points || e.pass || e.discount || e.stride || e.dice) &&
+      id !== 'transfer' &&
+      id !== 'boost' &&
+      id !== 'sprint' &&
+      winningMoves(useCard(state, id), enemies)
+    )
+      return id
   }
   if (available.includes('cloak')) {
     const pursuit = network(state, 'hunter')
@@ -259,7 +278,73 @@ function planCard(state: GameState, prefer: Preference): CardId | null {
     enemies.some((e) => !e.age && network(state, 'hunter')(e).cost[actor.station] <= state.settings.hunterDie)
   )
     return 'cloak'
-  return null
+  let best: CardId | null = null
+  let rating = 0
+  for (const id of available) {
+    if (id === 'transfer' || id === 'reroll' || id === 'cloak') continue
+    const e = cards[id].effect
+    if (e.direct && actor.line && planMove(state, prefer).legs.length > 1) continue
+    if (e.device && !isInterchange(state.map, actor.station) && actor.hand.length < 3) continue
+    if (
+      id === 'collector' &&
+      !legalMoves(state).some((m) => m.path.slice(0, -1).some((n) => state.chances.includes(n)))
+    )
+      continue
+    const value =
+      (e.points ?? 0) * 1.3 +
+      (e.stride ? state.points * 0.6 : 0) +
+      (e.dice ? 1 : 0) +
+      (e.bonus ?? 0) * 0.55 +
+      (e.delay ?? 0) * 0.57 +
+      (e.pass || e.discount ? 1.15 : 0) +
+      (e.gift || e.team ? 1.1 : 0) +
+      (e.cloak ? 1.2 : 0) +
+      (e.charge ?? 0) * 0.6 +
+      0.25
+    if (value > rating) {
+      rating = value
+      best = id
+    }
+  }
+  return best
+}
+
+function planEvent(state: GameState) {
+  const p = state.players[state.turn]
+  if (!state.pending) throw Error('没有待处理的事件')
+  const decision = (r: Reward): number => {
+    if (r.risk)
+      return (
+        0.5 * (decision(r.risk[0]) + decision(r.risk[1])) + (roles[p.role].style === 'supply' ? 0.25 : -0.17)
+      )
+    const value =
+      (r.bonus ?? 0) +
+      (r.cover ? (p.side === 'runner' ? 1.4 : 0.75) : 0) -
+      (r.alert ? 1 : 0) +
+      (r.delay ?? 0) * 0.7 +
+      (r.shield && !p.shield ? 0.45 : 0) +
+      (r.savePass ?? 0) * 0.76 +
+      (r.draw ?? 0) * 0.94 +
+      Math.min(r.charge ?? 0, Math.max(0, p.ready - state.round - 1)) * 0.67 -
+      (r.lock ?? 0) * 0.52 +
+      (r.clean && p.bonus < 0 ? 0.85 : 0)
+    const card = r.card
+      ? 1.05 + (cards[r.card].effect.points ?? 0) * 0.44 + (cards[r.card].effect.cloak ? 0.43 : 0)
+      : 0
+    const give =
+      (r.gift ? decision(r.gift) : 0) +
+      (r.team
+        ? decision(r.team) * Math.min(3, state.players.filter((q) => q.side === p.side && onBoard(q)).length)
+        : 0)
+    return (
+      value +
+      card +
+      give * (roles[p.role].style === 'support' ? 0.95 : 0.62) -
+      (r.discard && p.hand.length ? 0.46 : 0)
+    )
+  }
+  const values = state.pending.options.map((o) => decision(o.effect))
+  return values.indexOf(Math.max(...values))
 }
 
 function runnerScore(state: GameState, enemies: Contact[]) {
@@ -346,7 +431,11 @@ function planMove(state: GameState, prefer: Preference): Move {
   let top = choices[0],
     best = -Infinity
   for (const m of choices) {
-    const value = score(m) + prefer(m, chances) + (m.path.length ? (chances.includes(m.to) ? 0.75 : 0.1) : 0)
+    const device = state.devices.some((d) => devices[d.kind].good && m.path.includes(d.station)) ? 0.68 : 0
+    const site = state.sites[m.to]
+    const reward = site === 'event' ? 0.24 : site === 'market' || site === 'choice' ? 1.07 : 0.75
+    const value =
+      score(m) + device + prefer(m, chances) + (m.path.length ? (chances.includes(m.to) ? reward : 0.1) : 0)
     if (value > best) {
       top = m
       best = value
@@ -388,6 +477,7 @@ function planSkill(state: GameState, prefer: Preference) {
 }
 
 export interface Agent {
+  chooseEvent(state: GameState): number
   chooseSkill(state: GameState): boolean
   chooseMove(state: GameState): Move
   chooseCard(state: GameState): CardId | null
@@ -475,6 +565,8 @@ function observe(game: GameState, id: string): GameState {
     round: game.round,
     turn: game.turn,
     phase: game.phase,
+    pending: game.pending,
+    sites: game.sites,
     points: game.points,
     die: game.die,
     usedCard: game.usedCard,
@@ -489,6 +581,7 @@ function observe(game: GameState, id: string): GameState {
     sightings,
     exits: game.exits,
     initialExits: game.initialExits,
+    devices: game.devices.filter((d) => d.side === actor.side),
     chances: visibleChances(game, actor.side),
     claimed: { runner: [], hunter: [] },
     seed: 0,
@@ -501,6 +594,7 @@ function observe(game: GameState, id: string): GameState {
 function createAgent(map: BoardMap, id: string, role: string): Agent {
   const prefer = preference(map, role)
   return {
+    chooseEvent: (game) => planEvent(observe(game, id)),
     chooseSkill: (game) => planSkill(observe(game, id), prefer),
     chooseCard: (game) => planCard(observe(game, id), prefer),
     chooseMove: (game) => planMove(observe(game, id), prefer),
@@ -559,12 +653,19 @@ export function takeTurn(state: GameState, agent: Agent, override?: (s: GameStat
   const p = s.players[s.turn]
   const early = !!abilities[p.ability].effect.radar
   if (!idle && early && agent.chooseSkill(s)) s = castSkill(s)
-  if (!idle && canProbe(s)) s = probe(s)
+  if (!idle && canProbe(s)) {
+    if (s.players[s.turn].hand.some((c) => cards[c].effect.radar)) {
+      const pre = agent.chooseCard(s)
+      if (pre) s = useCard(s, pre)
+    }
+    s = probe(s)
+  }
   if (!idle && !early && agent.chooseSkill(s)) s = castSkill(s)
   const card = idle ? null : agent.chooseCard(s)
   if (card) s = useCard(s, card)
   const step = idle ? legalMoves(s)[0] : override ? override(s) : agent.chooseMove(s)
-  const next = move(s, step)
+  let next = move(s, step)
+  if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
   if (next === s) throw Error('自动决策提交的行程无效 ' + p.id)
   return { next, step }
 }

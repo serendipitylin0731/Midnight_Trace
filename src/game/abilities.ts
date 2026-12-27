@@ -3,7 +3,17 @@ import { isInterchange } from './rail'
 import { dieSize, nearAlly, byGate } from './passives'
 import type { Effect, GameState } from './types'
 
-export type Condition = 'low' | 'hub' | 'normal' | 'locked' | 'alone' | 'nearGate' | 'smallHand' | 'bigHand'
+export type Condition =
+  | 'tracked'
+  | 'miss'
+  | 'low'
+  | 'hub'
+  | 'normal'
+  | 'locked'
+  | 'alone'
+  | 'nearGate'
+  | 'smallHand'
+  | 'bigHand'
 export interface Ability {
   id: string
   name: string
@@ -256,6 +266,12 @@ export function equipped(role: string, saved?: string) {
 export function unmet(s: GameState, when?: Condition): string {
   const p = s.players[s.turn]
   switch (when) {
+    case 'tracked':
+      if (!p.revealed) return '需要自己已暴露'
+      break
+    case 'miss':
+      if (!s.probed || s.locked) return '需要本次探测未锁定任何目标'
+      break
     case 'low':
       if (s.die > 2) return '需要骰面不超过 2'
       break

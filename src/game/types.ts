@@ -1,3 +1,4 @@
+import type { Site, Story } from './stories'
 export type Side = 'runner' | 'hunter'
 export type Outcome = Side | 'draw'
 export type LabelDir = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
@@ -44,8 +45,70 @@ export interface BoardMap {
   // Hand-made test boards can specify their own fixed start positions.
   deployment?: { min: number; max: number }
 }
-export type CardId = 'boost' | 'cloak' | 'transfer' | 'reroll' | 'jam' | 'shield' | 'sprint'
+export type CardId =
+  | 'boost'
+  | 'transfer'
+  | 'reroll'
+  | 'jam'
+  | 'shield'
+  | 'viaduct'
+  | 'wild'
+  | 'express'
+  | 'escalator'
+  | 'mirror'
+  | 'bottom'
+  | 'depot'
+  | 'parcel'
+  | 'bus'
+  | 'bubble'
+  | 'spark'
+  | 'blackout'
+  | 'friction'
+  | 'rebel'
+  | 'wallet'
+  | 'search'
+  | 'anchor'
+  | 'relay'
+  | 'switchback'
+  | 'maps'
+  | 'tune'
+  | 'shelter'
+  | 'snare'
+  | 'coil'
+  | 'collector'
+  | 'cloak'
+  | 'sprint'
+  | 'shroud'
+  | 'counter'
+  | 'erase'
+  | 'tailwind'
+  | 'allclear'
+  | 'mask'
+  | 'drift'
+  | 'escapeHatch'
+  | 'hush'
+  | 'scope'
+  | 'flash'
+  | 'pounce'
+  | 'net'
+  | 'loud'
+  | 'turbo'
+  | 'seize'
+  | 'briefing'
+  | 'locker'
+  | 'trace'
+  | 'siren'
+export type DeviceId = 'store' | 'snare' | 'coil' | 'mist' | 'tape'
+export interface Device {
+  kind: DeviceId
+  side: Side
+  station: string
+  through: number
+}
+export type CardFamily = '装置' | '骰运' | '隐匿' | '探测' | '支援' | '干扰' | '机动' | '补给' | '换线'
 export interface Card {
+  family: CardFamily
+  when?: 'hub' | 'tracked' | 'locked' | 'nearGate' | 'miss'
   effect: Effect
   name: string
   desc: string
@@ -71,9 +134,20 @@ export interface Modifiers {
   radar?: number
   cloak?: boolean
   expose?: boolean
-  after?: 'junction' | 'straight' | 'loot' | 'reserve' | 'distance' | 'refund' | 'cool' | 'relay' | 'grace'
+  after?:
+    | 'junction'
+    | 'straight'
+    | 'loot'
+    | 'reserve'
+    | 'distance'
+    | 'refund'
+    | 'cool'
+    | 'relay'
+    | 'grace'
+    | 'collect'
 }
 export interface Effect extends Modifiers, Parcel {
+  device?: DeviceId
   points?: number
   dice?: 'best' | 'flip' | 'max' | 'two' | 'three'
   gift?: Parcel
@@ -171,7 +245,9 @@ export interface GameState {
   round: number
   players: Player[]
   turn: number
-  phase: 'roll' | 'move' | 'end'
+  phase: 'roll' | 'move' | 'choice' | 'end'
+  pending: Story | null
+  sites: Record<string, Site>
   die: number
   points: number
   usedCard: CardId | null
@@ -183,6 +259,7 @@ export interface GameState {
   locked: boolean
   probed: boolean
   clues: ProbeClue[]
+  devices: Device[]
   chances: string[]
   exits: string[]
   initialExits: string[]

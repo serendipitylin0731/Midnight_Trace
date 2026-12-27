@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { chooseCard, chooseMove, createAgents, exitGuardPolicy } from '../src/game/ai'
 import {
   canProbe,
+  decide,
   canUseCard,
   createGame,
   legalMoves,
@@ -150,7 +151,7 @@ function play(start: GameState) {
     const plan = agent.chooseMove(state)
     const after = move(state, plan)
     assert.notEqual(after, state, 'AI 必须提交一条可结算的路线')
-    state = after
+    state = after.pending ? decide(after, agent.chooseEvent(after)) : after
   }
   assert.ok(state.winner)
   return state

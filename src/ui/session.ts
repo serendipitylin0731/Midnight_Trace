@@ -53,7 +53,7 @@ export function read<T>(key: string, def: T): T {
 export function restore(): Session {
   const game = read<Session | null>('current', null)
   const map = boards.find((b) => b.id === game?.board)?.board
-  if (!game?.s?.mods || !map || !game.s.players?.every((p) => p.ability))
+  if (!game?.s?.sites || !map || !game.s.players?.every((p) => p.ability))
     return fresh(boards[0].board, boards[0].board.settings)
   game.s.map = map
   if (game.humans.length > 1 && game.s.phase !== 'end') game.pass = true

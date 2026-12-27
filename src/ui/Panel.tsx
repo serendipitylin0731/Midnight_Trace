@@ -28,7 +28,7 @@ import type { Player, GameState, Move, CardId, GameLog } from '../game/types'
 import { lineName } from '../maps/catalog'
 import { cards } from '../game/cards'
 import { roles } from '../game/roles'
-import { visibleClues, probeRadius, canUseCard, visiblePlayers } from '../game/engine'
+import { cardBlock, visibleClues, probeRadius, canUseCard, visiblePlayers } from '../game/engine'
 import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
@@ -85,19 +85,7 @@ export function Panel({
   const clues = visibleClues(s, p.side)
   const myClues = clues.filter((c) => c.hunterId === p.id)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
-  const reasons = !human
-    ? '等待你的回合'
-    : s.phase === 'roll'
-      ? '掷骰后可使用'
-      : s.usedCard
-        ? '本回合已用过道具'
-        : detail === 'transfer'
-          ? '当前没有需要付费的换乘'
-          : detail === 'shield'
-            ? '已有护盾'
-            : detail === 'reroll'
-              ? '已经掷出最高点数'
-              : '暂无可用效果'
+  const reasons = human && detail ? cardBlock(s, detail) : '等待你的回合'
   return (
     <aside className={'panel ' + p.side}>
       <section className="identity">
@@ -133,7 +121,7 @@ export function Panel({
       </div>
       <div className="panel-inner">
         <section className="action">
-          {!end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
+          {!s.pending && !end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
           {!escape && isMove ? (
             <div className="probe-control">
               {!s.probed ? (
@@ -220,6 +208,11 @@ export function Panel({
                   </div>
                 )}
               </div>
+            ) : s.pending ? (
+              <button className="primary big" onClick={() => show('event')}>
+                处理{s.pending.name}
+                <ChevronRight size={18} />
+              </button>
             ) : (
               <button
                 className={'primary big' + (rolling ? ' rolling' : '')}
@@ -239,7 +232,7 @@ export function Panel({
               </button>
             </div>
           )}
-          {!end && (!isMove || !chosen) && (
+          {!s.pending && !end && (!isMove || !chosen) && (
             <div className="action-tip">
               {isMove
                 ? '在地图上选择高亮站点，或使用道具'

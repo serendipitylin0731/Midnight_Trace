@@ -24,7 +24,7 @@ export function travelRules(s: GameState, p: Player): Travel {
   return {
     modifier: s.settings.transfer,
     discount: discount + (m.discount ?? 0) + (roll.discount ?? 0),
-    passes: (m.pass ?? 0) + (roll.pass ?? 0) + Number(s.usedCard === 'transfer'),
+    passes: (m.pass ?? 0) + (roll.pass ?? 0),
     stride: m.stride,
     direct: m.direct,
     connector: m.connector,
@@ -224,19 +224,21 @@ export function hasChange(s: GameState) {
   if (s.mods.direct) return false
   const p = s.players[s.turn]
   if ((network(s.map).lines.get(p.station) ?? []).some((l) => transferCost(s, p, l.id) > 0)) return true
+  const rules = travelRules(s, p)
   // Transfers on later legs are also eligible for the pass.
   return legalRoutes(
-    { ...s, usedCard: 'transfer' },
+    { ...s, mods: { ...s.mods, pass: (s.mods.pass ?? 0) + 1 } },
     s.players.filter(
       (x) => (x.side === p.side || x.side === 'hunter' || x.revealed) && !x.captured && !x.escaped,
     ),
-  ).some(
-    (m) =>
-      m.legs.length > 1 &&
-      m.legs.some(
-        (leg, j) => j && changeFare(s.map, leg.from, m.legs[j - 1].line, leg.line, s.settings.transfer) > 0,
-      ),
-  )
+  ).some((m) => {
+    let free = rules.passes ?? 0
+    return m.legs.some((leg, i) => {
+      const prev = i ? m.legs[i - 1].line : p.line
+      const raw = changeFare(s.map, leg.from, prev, leg.line, rules.modifier)
+      return raw > (rules.discount ?? 0) && free-- <= 0
+    })
+  })
 }
 export function matchMove(a: Move, b: Move) {
   return (
