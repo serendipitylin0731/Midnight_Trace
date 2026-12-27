@@ -1,5 +1,7 @@
 import { pursuit } from '../game/threat'
 import { Traffic } from './Traffic'
+import { LineDirectory } from './LineDirectory'
+import { findStops, stationCaption } from './lineIndex'
 import { read, save } from './session'
 import { TrainFront, CloudSun } from 'lucide-react'
 import type { Clip } from './motion'
@@ -27,6 +29,7 @@ import {
   Eye,
   UserRound,
   ScanLine,
+  ListTree,
 } from 'lucide-react'
 import { visibleClues, visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
@@ -38,7 +41,7 @@ import { plan, matchMove } from '../game/planner'
 import { Models } from './Models'
 import { lineName } from '../maps/catalog'
 
-import { useCamera, initial, bound, clamp, scaled, windowRect, margin } from './camera'
+import { useCamera, frameStops, initial, bound, clamp, scaled, windowRect, margin } from './camera'
 
 function Token({
   p,
@@ -155,6 +158,7 @@ export function Board({
   const [hover, setHover] = useState('')
   const [line, setLine] = useState('')
   const [menu, setMenu] = useState(false)
+  const [directory, setDirectory] = useState(false)
   const [names, setNames] = useState(() => read('labels', true))
   const [trains, setTrains] = useState(() => read('trains', true))
   const [weather, setWeather] = useState(() => read<boolean>('weather', true) !== false)
@@ -174,8 +178,8 @@ export function Board({
     interchange,
     numbers,
   } = useMemo(
-    () => getLayout(map, w, h, units, chances, z, stopsToFind),
-    [map, w, h, occupiedKey, chanceKey, z, stopKey],
+    () => getLayout(map, w, h, units, chances, z, stopsToFind, line),
+    [map, w, h, occupiedKey, chanceKey, z, stopKey, line],
   )
   const paths = useMemo(
     () =>
@@ -253,7 +257,7 @@ export function Board({
   useEffect(() => {
     const el = root.current!
     function wheel(e: WheelEvent) {
-      if ((e.target as Element).closest('.layer-panel,.station-pop,.trip')) return
+      if ((e.target as Element).closest('.layer-panel,.station-pop,.trip,.veil')) return
       e.preventDefault()
       const box = el.getBoundingClientRect()
       preview(
@@ -307,6 +311,21 @@ export function Board({
     window.addEventListener('keydown', escape)
     return () => window.removeEventListener('keydown', escape)
   }, [])
+  function displayLine(id: string) {
+    const selected = map.lines.find((l) => l.id === id)
+    setMenu(false)
+    setInspect('')
+    setLine(id)
+    if (selected && full)
+      setView(
+        frameStops(
+          selected.stops.map((n) => pos[n]),
+          w,
+          h,
+          maxZoom,
+        ),
+      )
+  }
   function jump(name: string) {
     const p = pos[name],
       z = Math.max(full ? 3.3 : 1.65, view.z)
@@ -397,7 +416,7 @@ export function Board({
     }
   }
   const stationNames = Object.keys(map.stations)
-  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : stopsToFind).slice(0, 60)
+  const results = (query.trim() ? findStops(map, query) : stopsToFind).slice(0, 60)
   const modelScale = Math.min(1.26, k * z) * (full && z < 1.48 ? 0.53 : 1) * (moves.length ? 0.71 : 1)
   const compact = full && z < 1.48
   const showPawnName = (u: Player) => {
@@ -639,10 +658,7 @@ export function Board({
                   (!exit ||
                     (needsStamp(s, focus) && !moves.some((m) => m.to === n && willEscape(s, focus, m))))
                 const label = labels[n]
-                const pretty = n
-                  .replace('一大会址·', '')
-                  .replace('(原东昌路)', '')
-                  .replace('浦东1号2号航站楼', '浦东机场')
+                const pretty = stationCaption(n)
                 const style =
                   selected || reach
                     ? '#ffdd5f'
@@ -802,21 +818,22 @@ export function Board({
                       )}
                       <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
                     </g>
-                    {label && (names || exit || stamp || reach || player) && (
-                      <text
-                        className="stop-label"
-                        x={label.x + label.w / 2}
-                        y={label.y + label.h * 0.5}
-                        dy=".34em"
-                        fill={style}
-                        textAnchor="middle"
-                        fontSize={label.font}
-                        fontWeight={label.bold ? 650 : 500}
-                        strokeWidth={3.4 * k}
-                      >
-                        {pretty}
-                      </text>
-                    )}
+                    {label &&
+                      (names || exit || stamp || reach || player || selectedLine?.stops.includes(n)) && (
+                        <text
+                          className="stop-label"
+                          x={label.x + label.w / 2}
+                          y={label.y + label.h * 0.5}
+                          dy=".34em"
+                          fill={style}
+                          textAnchor="middle"
+                          fontSize={label.font}
+                          fontWeight={label.bold ? 650 : 500}
+                          strokeWidth={3.4 * k}
+                        >
+                          {pretty}
+                        </text>
+                      )}
                   </g>
                 )
               })}
@@ -1217,6 +1234,16 @@ export function Board({
               </button>
             </div>
             <button
+              className="directory-trigger"
+              onClick={() => {
+                setMenu(false)
+                setDirectory(true)
+              }}
+            >
+              <ListTree size={15} />
+              全网站序<span>{map.lines.length} 条</span>
+            </button>
+            <button
               className={!line ? 'on' : ''}
               onClick={() => {
                 setLine('')
@@ -1230,9 +1257,7 @@ export function Board({
                 key={l.id}
                 className={line === l.id ? 'on' : ''}
                 onClick={() => {
-                  setLine(line === l.id ? '' : l.id)
-                  setMenu(false)
-                  if (full) setView(initial)
+                  displayLine(line === l.id ? '' : l.id)
                 }}
               >
                 <i style={{ background: l.color }} />
@@ -1404,6 +1429,26 @@ export function Board({
           <ScanLine size={15} />
           {history.map((p) => roles[p.role].name + ' 上次目击 · ' + s.sightings[p.id].station).join(' / ')}
         </div>
+      )}
+      {directory && (
+        <LineDirectory
+          map={map}
+          origin={focus.station}
+          initial={line || focus.line || undefined}
+          modifier={s.settings.transfer}
+          available={Object.fromEntries(chances.map((n) => [n, s.sites[n]]))}
+          exits={s.exits}
+          stamps={s.ops.checkpoints}
+          close={() => setDirectory(false)}
+          jump={(n) => {
+            setDirectory(false)
+            jump(n)
+          }}
+          highlight={(l) => {
+            setDirectory(false)
+            displayLine(l.id)
+          }}
+        />
       )}
       {children}
     </main>

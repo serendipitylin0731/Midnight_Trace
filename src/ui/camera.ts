@@ -92,3 +92,19 @@ export function useCamera(w: number, h: number) {
   useLayoutEffect(() => () => window.clearTimeout(timer.current), [])
   return { view, setView, surface, current, mini, preview, finish }
 }
+
+export function frameStops(points: { x: number; y: number }[], w: number, h: number, maxZoom: number) {
+  if (!points.length || !w || !h) return initial
+  const xs = points.map((p) => p.x),
+    ys = points.map((p) => p.y)
+  const west = Math.min(...xs),
+    east = Math.max(...xs),
+    north = Math.min(...ys),
+    south = Math.max(...ys)
+  const z = bound(
+    Math.min((w * 0.78) / Math.max(1, east - west), (h * 0.72) / Math.max(1, south - north)),
+    1,
+    maxZoom,
+  )
+  return clamp({ z, x: ((w - west - east) * z) / 2, y: ((h - north - south) * z) / 2 }, w, h)
+}

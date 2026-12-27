@@ -102,6 +102,7 @@ export function getLayout(
   chances: string[],
   z: number,
   exits = map.exits,
+  activeLine = '',
 ) {
   const size = Math.min(1.2, Math.max(0.76, Math.min(w / 960, h / 710)))
   const full = !!map.deployment
@@ -117,6 +118,7 @@ export function getLayout(
   const blocks = new TileIndex<Rect>()
   const insert = (r: Rect) => blocks.add(r, r)
   const occupied = new Set(units.map((p) => p.station))
+  const selected = new Set(activeLine ? map.lines.find((l) => l.id === activeLine)?.stops : [])
   const specials = new Set(exits),
     loot = new Set(chances)
   const grouped: string[][] = Array.from({ length: 6 }, () => [])
@@ -131,7 +133,8 @@ export function getLayout(
           : interchange.has(name)
             ? 2
             : 1
-    grouped[rank].push(name)
+    if (selected.has(name) && rank < 4) grouped[3].unshift(name)
+    else grouped[rank].push(name)
     const r = (rank >= 3 ? 12 : rank === 2 ? 8 : 5) * k
     insert({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
     if (rank === 5) insert({ x: p.x - 34 * k, y: p.y - 97 * k, w: 68 * k, h: 116 * k })
@@ -174,10 +177,11 @@ export function getLayout(
     if (
       (rank === 1 && w * z < (full ? 2240 : 820)) ||
       (rank === 2 && w * z < (full ? 1550 : 525)) ||
-      (rank === 3 && full && w * z < 1200)
+      (rank === 3 && full && !activeLine && w * z < 1200)
     )
       continue
     for (const name of grouped[rank]) {
+      if (rank === 3 && full && w * z < 1200 && !selected.has(name)) continue
       const font = (rank === 5 ? 13.4 : rank === 4 ? 13 : rank === 2 ? 12.1 : 11.5) * k
       const tw = font * name.length + 3 * k,
         th = font + 3 * k
