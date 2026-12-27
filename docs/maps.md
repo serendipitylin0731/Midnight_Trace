@@ -1,46 +1,37 @@
-# 城市棋盘
+# 线路收录与棋盘边界
 
-## 全网大棋盘
+每座城市各有一张完整线路棋盘。所有玩法共用本站序。保留属于本城地铁系统的整条线路，跨过行政区界后仍可乘到终点。独立运营的相邻城市地铁不并入，跨城高铁干线不进入棋盘。市郊铁路、通勤城际、有轨电车和磁浮则作为补充交通。通勤城际主要选取本城内的区段。
 
-城市数据以高德地铁站序及站点图坐标快照为基础。游戏将坐标重新投影，用自制的城市建筑、线路、标记和角色呈现。各图逐站相连，交路按支线及区段分别计数。
+比如上海地铁 11 号线完整连到花桥，在此不能跳到苏州 11 号线。苏州棋盘则可以从花桥前往唯亭。广州 7 号线保留至美的大道，未接入佛山 2、3 号线。杭州没有从姑娘桥接入整条绍兴地铁，也没有引入独立运营的海宁网络。
 
-| 城市 | 站点 | 交路 | 换乘和支线 |
+|地铁站序快照|棋盘站点|交路及连接|补充与特征|
 |---|---:|---:|---|
-| [上海](https://amap-pc-ssr.amap.com/ssr/subway/shanghai-3100) | 418 | 24 | 1 至 18 号线、浦江、磁浮、市域机场。5、10、11 号线各有两条交路 |
-| [广州](https://amap-pc-ssr.amap.com/ssr/subway/guangzhou-4401) | 333 | 23 | 包含广佛线、佛山 2 号线、APM。3 号线有两条交路，12 号线两段各自独立 |
-| [北京](https://amap-pc-ssr.amap.com/ssr/subway/beijing-1100) | 428 | 28 | 包含首都机场线、大兴机场线及市郊线路。2、10 号线为环线 |
+|[上海](https://amap-pc-ssr.amap.com/ssr/subway/shanghai-3100)|465|28|1 至 18 号线、浦江、磁浮、市域机场、金山铁路、松江电车与会展中心步行连接|
+|[广州](https://amap-pc-ssr.amap.com/ssr/subway/guangzhou-4401)|374|32|广佛、APM、广州东环、琶莲、广惠、穗深、广清的广州段及海珠、黄埔电车|
+|[北京](https://amap-pc-ssr.amap.com/ssr/subway/beijing-1100)|464|37|首都和大兴两条机场线、四条市郊铁路及支线、亦庄电车。朱辛庄至延庆标为公交接驳|
+|[深圳](https://amap-pc-ssr.amap.com/ssr/subway/shenzhen-4403)|381|20|2 / 8 贯通、11 号线、穗深深圳段、坪山云巴与龙华电车|
+|[成都](https://amap-pc-ssr.amap.com/ssr/subway/chengdu-5101)|426|25|双机场、资阳线、成灌、成彭、成蒲、离堆支线和蓉 2 电车|
+|[重庆](https://amap-pc-ssr.amap.com/ssr/subway/chongqing-5000)|289|17|单轨、环线、空港支线、璧铜、江跳和铁路枢纽东环|
+|[杭州](https://amap-pc-ssr.amap.com/ssr/subway/hangzhou-3301)|259|14|3、6 号线分交路，16 号线和 19 号线机场快线|
+|[武汉](https://amap-pc-ssr.amap.com/ssr/subway/wuhan-4201)|362|23|12 号环线、阳逻线、汉孝、武咸、武石市内段、光谷和车都电车|
+|[南京](https://amap-pc-ssr.amap.com/ssr/subway/nanjing-3201)|282|17|机场、宁马、宁和、宁句、宁溧、宁天、宁高及河西、麒麟电车|
+|[西安](https://amap-pc-ssr.amap.com/ssr/subway/xian-6101)|248|13|8 号环线、14 号线机场段和西户铁路|
+|[长沙](https://amap-pc-ssr.amap.com/ssr/subway/changsha-4301)|160|8|磁浮快线、3 号线西环段和长株潭城际长沙段|
+|[郑州](https://amap-pc-ssr.amap.com/ssr/subway/zhengzhou-4101)|237|16|城郊、郑许、郑机、郑开和郑焦郑州段|
+|[苏州](https://amap-pc-ssr.amap.com/ssr/subway/suzhou-3205)|258|12|1 至 8 号线、苏州 11 号线和两条有轨电车及支线|
 
-同号 A、B 交路在公共路段互通。分岔处选一次方向，不能在同次行动中折返回另一支。上海 3、4 号线共线段仍是两条不同的线路，地图用黄、紫相间的轨道表示。站点同名且共用同一个节点才可换乘。两个航站楼之间的机场联络和磁浮服务也是棋盘的可选路线。
+2026 年 12 月整理。共 4,205 个棋盘站点、262 条交路及连接。交路数按实际可选路径计，含支线、贯通交路和单列的站外接驳。地铁底图采用高德城市线路的站序数据，额外通勤线按下列资料补充。每座城市在本地做坐标投影、间距调整和换乘节点合并，没有加载在线底图。线路颜色、不同站台之间的换乘费、车速、站外连接均有游戏化处理。番禺与广州南站、花都与广州北站等相邻换乘节点以地铁站名显示。棋盘静态收录，不跟踪新线分期开通、施工停运、列车单行限制、预留站或具体班表。仅供游戏使用。
 
-换乘按短、中、长三个等级模拟。以 1 点为基准，多线枢纽和部分长通道站提高到 2 或 3 点。调度和地图设置可以再改变费用。通道长度没有逐站实测。网络快照中的车站均作为棋盘节点，未跟踪施工、临时封站、列车方向及运营时刻。出行时以运营部门公布的信息为准。
+## 补充线路资料
 
-右下角小地图显示全网、队伍视野内的棋子和黄色撤离点。点击它快速跳转，按四角按钮查看整张图。放大后显示更多站名。点击右侧目标可以按预计耗点查看所有撤离路线。规划只使用公开的线路、站数和换乘费。
+- 上海　[机场联络线先开段](https://www.shanghai.gov.cn/nw31406/20261013/cbaf7d81fa8e45258e4f2ebef3c77a80.html) · [金山铁路](https://www.shanghai.gov.cn/nw17239/20260313/cc9fe6e3e47a47aca3a55b29cd0fb089.html) · [莘庄](https://www.shanghai.gov.cn/nw4411/20250105/e7e7af64896845e1af9f6bcd1453e7b2.html) · [松江 1](https://www.lucabus.com/shanghai/line/松江有轨电车1号线/) · [松江 2](https://www.lucabus.com/shanghai/line/松江有轨电车2号线/)
+- 北京　[市郊铁路四线](https://jtw.beijing.gov.cn/sjtl/202111/t20211118_2540164.html) · [通密线](https://hsc.beijing.gov.cn/hsc/ywdt8/zxdt72/e1d91a4ce7c2454ebbdd/index.shtml) · [延庆接驳](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/tzxx/202510/t20251021_4234624.html) · [亦庄电车](https://www.modiauto.com.cn/cx/ditie_10041.html)
+- 广州与深圳　[广东城际路网](https://gzw.gz.gov.cn/qy/qydt/content/post_10911971.html) · [穗深广州段](https://jtj.gz.gov.cn/gkmlpt/content/10/10947/post_10947514.html) · [穗深深圳段](https://m.thepaper.cn/newsDetail_forward_5248303) · [广清南段](https://www.huadu.gov.cn/zwfw/bmts/content/mpost_10669612.html) · [广州东环和琶莲](https://www.hp.gov.cn/xwzx/zwzt/hpqygadwqjszl/wqzx/content/post_10456408.html) · [广惠](https://zh.wikipedia.org/wiki/%E5%B9%BF%E6%83%A0%E5%9F%8E%E9%99%85%E9%93%81%E8%B7%AF) · [海珠和黄埔](https://www.gz.gov.cn/attachment/7/7816/7816105/10265862.pdf#page=49) · [黄埔 2 号线北段](https://www.hp.gov.cn/xwzx/zwyw/content/post_10322477.html) · [龙华](https://zh.wikipedia.org/wiki/%E6%B7%B1%E5%9C%B3%E6%9C%89%E8%BD%A8%E7%94%B5%E8%BD%A6)
+- 成都与重庆　[成灌](https://cd.bendibao.com/news/20191012/105394.shtm) · [成蒲](https://www.sohu.com/a/228623815_188535) · [蓉 2 支线](https://www.icauto.com.cn/chuxing/dt_1170.html) · [蓉 2 主线](https://www.modiauto.com.cn/cx/ditie_10596.html) · [重庆枢纽东环](https://jtj.cq.gov.cn/sy_240/bmdt/202505/t20250516_14628318.html)
+- 武汉与长沙　[武汉环线](https://www.hubei.gov.cn/hbfb/rdgz/202610/t20261030_6043652.shtml) · [武咸](https://zh.wikipedia.org/wiki/%E6%AD%A6%E5%92%B8%E5%9F%8E%E9%99%85%E9%93%81%E8%B7%AF) · [汉孝](https://m.wuhan.com/life/21944.html) · [武石](https://www.hb-railway.cn/businessArea/railwayOperation/202409/t20240902_131671.shtml) · [光谷](https://www.wuhan.com/life/34936.html) · [车都](https://news.sina.cn/2017-07-26/detail-ifyinryq6276437.d.html) · [长株潭](https://cs.bendibao.com/traffic/20261210/139620.shtm)
+- 南京、郑州与西安　[河西](https://zh.wikipedia.org/wiki/%E5%8D%97%E4%BA%AC%E6%9C%89%E8%BD%A8%E7%94%B5%E8%BD%A6) · [麒麟](https://sjw.nanjing.gov.cn/gdzsj/xydt/jddt/201710/t20171031_530814.html) · [郑开](https://www.youtube.com/watch?v=RgUVWvgAxOI) · [郑焦](https://zz.bendibao.com/traffic/201555/47933.shtm) · [郑机](https://wap.zzwb.cn/news/344458.html) · [西户](https://bkso.baidu.com/item/%E8%A5%BF%E6%88%B7%E9%93%81%E8%B7%AF/62052338?fromModule=lemma_inlink)
+- 苏州　[有轨电车 1](https://www.sndtd.cn/show/662) · [有轨电车 2](https://www.sndtd.cn/show/663)
 
-## 精简棋盘
+## 维护
 
-### 上海 · 浦江迷踪
-
-118 站，8 条线，11 个出口。保留市中心人民广场的 1、2、8 号线选择和 4 号环线。适合先熟悉骰子、换乘与视野规则。换乘狂潮与末班改道也使用精简棋盘。
-
-
-棋盘以真实车站为节点，按线路站序选取一部分站。相邻节点之间记一步，可能跨过数个实际车站。线路相交时，只有画出共同站点才能换乘。换乘费用用 1、2、3 点模拟短、中、长通道，是游戏数值，未经实地测距。出口代表本局允许撤离的地图边界。图形、坐标和过江位置专为对局绘制，出行请查运营方信息。
-
-### 北京 · 双环围猎
-
-共 100 站、10 条线、10 个出口。两名逃跑者分别从北海北和和平门出发。北海北可沿 6 号线直接向东西突围，和平门要先沿内环寻找换乘站。首批追踪者位于北土城、双井、角门西、呼家楼和慈寿寺。
-
-- 2 号线和 10 号线首尾相连。内环能改变出城的方向，外环能绕过市中心堵截。
-- 环球度假区既是 1 号线也是 7 号线的终点。堵住东面一条走廊时，另一条仍可抵达。
-- 1 号线、4 号线均保留贯通运营的部分站点。西单、西直门和国贸的换乘需多留点数。
-
-站名和站序参照[高德北京地铁逐线站点表](https://maps.amap.com/ssr/subway/beijing-1100)，实际运营请查看[北京地铁](https://bjsubway.com/)和[京港地铁](https://www.mtr.bj.cn/)。
-
-### 广州 · 珠江暗渡
-
-共 95 站、9 条线、9 个出口。从晓港向西可在昌岗换乘 2 号线，向东能在客村接 3 号线。广州东站和如意坊分别扼守东北、西侧的换乘通道。
-
-- 3 号线取机场北至海傍方向。广州东站与体育西路之间，1 号线经体育中心，3 号线经林和西。
-- 11 号线环行，西侧经芳村，东侧经琶洲，两边均可跨江。
-- 黄村、燕山和广州南站虽在某些线路端点，但没有撤离标志。可从广州南站换乘 7 号线向西撤往美的大道。
-
-站名和站序参照[高德广州地铁逐线站点表](https://amap-pc-ssr.amap.com/ssr/subway/guangzhou-4401)，实际运营请查看[广州地铁乘客服务](https://cs.gzmtr.com/ckfw/)。
+游戏直接使用版本库内的 `src/maps/networks.json`。更新站序时可运行 `python3 scripts/networks.py --download`，把公开站序快照临时放在 `tmp/net`。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试和全城平衡模拟。
