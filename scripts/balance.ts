@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
-import { writeFile } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, readdir, rename, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { availableParallelism } from 'node:os'
 import { parseArgs, promisify } from 'node:util'
 import { boards } from '../src/maps/catalog'
@@ -16,6 +17,7 @@ const { values } = parseArgs({
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
     seed: { type: 'string', default: '3560128' },
     report: { type: 'string' },
+    resume: { type: 'boolean' },
     json: { type: 'boolean' },
   },
 })
@@ -58,28 +60,75 @@ const tasks = boards.flatMap(({ board, mode }, i) => {
   })
 })
 const rows: Array<ReturnType<typeof batch>> = []
+// Optional bounded recovery for long studies. Disallow mixing snapshots from
+// different rules, seeds or study sizes. Changing only parallelism is safe.
+async function signature() {
+  const hash = createHash('sha256').update(JSON.stringify([process.version, tasks]))
+  const files = ['scripts/balance.ts', 'scripts/sample.ts', 'scripts/simulate.ts']
+  for (const folder of ['src/game', 'src/maps']) {
+    for (const name of (await readdir(folder)).sort()) {
+      if (/\.(ts|json)$/.test(name)) files.push(folder + '/' + name)
+    }
+  }
+  for (const file of files) hash.update(file).update(await readFile(file))
+  return 'tmp/balance-' + hash.digest('hex').slice(0, 24)
+}
+const cache = values.resume ? await signature() : ''
+if (cache) await mkdir(cache, { recursive: true })
+async function readGroup(index: number) {
+  if (!cache) return
+  try {
+    const r = JSON.parse(await readFile(cache + '/' + index + '.json', 'utf8'))
+    const args = tasks[index]
+    if (
+      r.id === args[1] &&
+      r.n === Number(args[5]) &&
+      r.seed === Number(args[7]) &&
+      r.strategy === args[9] &&
+      r.draft === args.includes('--draft')
+    )
+      return r
+  } catch (error) {
+    if (!(error instanceof SyntaxError) && (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+  }
+}
 const exec = promisify(execFile)
 let cursor = 0,
   finished = 0
+async function runGroup(index: number) {
+  const previous = await readGroup(index)
+  if (previous) return previous
+  const { stdout } = await exec(process.execPath, [
+    '--max-old-space-size=768',
+    '--import',
+    'tsx',
+    'scripts/simulate.ts',
+    ...tasks[index],
+  ])
+  const result = JSON.parse(stdout)
+  if (result.length !== 1) throw Error('需要恰好一个赛制的模拟结果')
+  if (cache) {
+    const file = cache + '/' + index + '.json'
+    await writeFile(file + '.part', JSON.stringify(result[0]))
+    await rename(file + '.part', file)
+  }
+  return result[0]
+}
 async function worker() {
   while (cursor < tasks.length) {
     const index = cursor++
-    const { stdout } = await exec(process.execPath, [
-      '--max-old-space-size=768',
-      '--import',
-      'tsx',
-      'scripts/simulate.ts',
-      ...tasks[index],
-    ])
-    const result = JSON.parse(stdout)
-    if (result.length !== 1) throw Error('需要恰好一个赛制的模拟结果')
-    rows[index] = result[0]
+    rows[index] = await runGroup(index)
     if (++finished % 16 === 0) console.error('完成 ' + finished + ' / ' + tasks.length + ' 组')
   }
 }
 await Promise.all(Array.from({ length: jobs }, () => worker()))
+if (cache && cache !== (await signature())) throw Error('测试期间规则有变化，请使用同一版本重新运行')
 const summary = report(rows, { games, special, guard, seed })
 if (values.report) await writeFile(values.report, summary)
 if (values.json) console.log(JSON.stringify(rows))
 else if (!values.report) console.log(summary)
 else console.log('汇总保存至 ' + values.report)
+if (cache) {
+  await Promise.all(tasks.map((_, index) => unlink(cache + '/' + index + '.json')))
+  await rmdir(cache)
+}
