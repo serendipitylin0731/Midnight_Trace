@@ -44,7 +44,7 @@
 
 ## 平衡与测试
 
-[扩展前的普通局](docs/baseline.md) · [设计与参照](docs/design.md) · [参数对照](docs/experiments.md) · [子智能体逐席实战](docs/playtest.md) · [标准队伍](docs/balance.md) · [小队与大队](docs/sizes.md) · [验证与局限](docs/validation.md)
+[扩展前的普通局](docs/baseline.md) · [设计与参照](docs/design.md) · [参数对照](docs/experiments.md) · [子智能体逐席实战](docs/playtest.md) · [出口抽签](docs/draws.md) · [标准队伍](docs/balance.md) · [小队与大队](docs/sizes.md) · [混合守点](docs/tactics.md) · [验证与局限](docs/validation.md)
 
 逐席实战由不同的语言模型子智能体操作各自席位。大样本复测和离线游戏使用本地程序策略，各席只能按自身允许知道的情报决策。两类结果分开统计。自选强阵、真人配合和手动改参可能带来不同结果。浏览器本地保存完整裁判状态，适合同屏依规则游玩。清除浏览器数据或限制本地存储可能导致进度丢失。
 
