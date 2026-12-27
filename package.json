@@ -16,7 +16,8 @@
     "handbook": "tsx scripts/handbook.ts",
     "lines": "tsx scripts/linebook.ts",
     "formats": "tsx scripts/formats.ts",
-    "check:docs": "npm run handbook -- --check && npm run lines -- --check && npm run formats -- --check"
+    "check:docs": "npm run handbook -- --check && npm run lines -- --check && npm run formats -- --check",
+    "sizes": "tsx scripts/balance.ts --sizes"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",

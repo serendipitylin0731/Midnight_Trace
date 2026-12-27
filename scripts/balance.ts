@@ -4,6 +4,8 @@ import { mkdir, readFile, readdir, rename, rmdir, unlink, writeFile } from 'node
 import { availableParallelism } from 'node:os'
 import { parseArgs, promisify } from 'node:util'
 import { boards } from '../src/maps/catalog'
+import { sizeReport } from './sizeReport'
+import { teamSetup } from '../src/teamSizes'
 import { report } from './report'
 import type { batch } from './sample'
 
@@ -14,6 +16,7 @@ const { values } = parseArgs({
     games: { type: 'string', default: '4000' },
     special: { type: 'string', default: '2000' },
     guard: { type: 'string', default: '1000' },
+    sizes: { type: 'boolean' },
     'all-guards': { type: 'boolean' },
     jobs: { type: 'string', default: String(Math.min(6, availableParallelism())) },
     seed: { type: 'string', default: '3560128' },
@@ -38,35 +41,47 @@ if (
   throw Error('需要正整数局数、1 到 12 个进程，以及 32 位无符号种子')
 const tasks = boards.flatMap(({ board, mode }, i) => {
   const base = mode === 'full'
+  if (values.sizes && !base) return []
+  const groups = values.sizes ? ([2, 4] as const) : ([null] as const)
   const scenarios =
     base || values['all-guards'] ? ['preset', 'draft', 'guard', 'central'] : ['preset', 'draft']
-  return scenarios.map((set, k) => {
-    const n = k < 2 ? (base ? games : special) : guard
-    // Independent series for each table cell. Keep seed mapping stable
-    // if only the job count or the number of games per cell is changed.
-    const offset = (seed + Math.imul(i * 4 + k, 0x45d9f3b)) >>> 0
-    return [
-      '--map',
-      board.id,
-      '--rules',
-      mode,
-      '--games',
-      String(n),
-      '--seed',
-      String(offset),
-      '--mode',
-      k < 2 ? 'base' : set,
-      ...(k === 0 ? [] : ['--draft']),
-      '--json',
-    ]
-  })
+  return groups.flatMap((runners) =>
+    scenarios.map((set, k) => {
+      const n = k < 2 ? (base ? games : special) : guard
+      // Independent series for each table cell. Keep seed mapping stable
+      // if only the job count or the number of games per cell is changed.
+      const series =
+        runners === null
+          ? i
+          : boards.length +
+            2 * boards.slice(0, i).filter((b) => b.mode === 'full').length +
+            Number(runners === 4)
+      const offset = (seed + Math.imul(series * 4 + k, 0x45d9f3b)) >>> 0
+      return [
+        '--map',
+        board.id,
+        '--rules',
+        mode,
+        '--games',
+        String(n),
+        '--seed',
+        String(offset),
+        '--mode',
+        k < 2 ? 'base' : set,
+        ...(runners ? ['--settings', JSON.stringify(teamSetup(board, runners))] : []),
+        ...(k === 0 ? [] : ['--draft']),
+        '--json',
+      ]
+    }),
+  )
 })
 const rows: Array<ReturnType<typeof batch>> = []
 // Optional bounded recovery for long studies. Disallow mixing snapshots from
 // different rules, seeds or study sizes. Changing only parallelism is safe.
 async function signature() {
   const hash = createHash('sha256').update(JSON.stringify([process.version, tasks]))
-  const files = ['scripts/balance.ts', 'scripts/sample.ts', 'scripts/simulate.ts']
+  const files = ['scripts/balance.ts', 'scripts/sample.ts', 'scripts/simulate.ts', 'scripts/trips.ts']
+  if (values.sizes) files.push('src/teamSizes.ts')
   for (const folder of ['src/game', 'src/maps']) {
     for (const name of (await readdir(folder)).sort()) {
       if (/\.(ts|json)$/.test(name)) files.push(folder + '/' + name)
@@ -125,7 +140,9 @@ async function worker() {
 }
 await Promise.all(Array.from({ length: jobs }, () => worker()))
 if (cache && cache !== (await signature())) throw Error('测试期间规则有变化，请使用同一版本重新运行')
-const summary = report(rows, { games, special, guard, seed })
+const summary = values.sizes
+  ? sizeReport(rows, { games, guard, seed })
+  : report(rows, { games, special, guard, seed })
 if (values.report) await writeFile(values.report, summary)
 if (values.json) console.log(JSON.stringify(rows))
 else if (!values.report) console.log(summary)

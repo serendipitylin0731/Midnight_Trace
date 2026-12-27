@@ -322,6 +322,19 @@ try {
   await tab(1)
   await name('同屏轮流')
   await tab(2)
+  const size = (i) => click('.team-presets button', i)
+  assert.equal(await get('.team-presets button').count(), 3)
+  for (const [i, runners, hunters] of [
+    [0, 2, 3],
+    [2, 4, 6],
+    [1, 3, 5],
+  ]) {
+    await size(i)
+    assert.equal(await get('select[aria-label="逃跑者"]').inputValue(), String(runners))
+    assert.equal(await get('select[aria-label="追踪者"]').inputValue(), String(hunters))
+    assert.match(await get('.setup-foot').innerText(), new RegExp(runners + hunters + ' 名玩家'))
+    assert.equal((await get('.win-threshold').textContent()).includes('平局'), runners % 2 === 0)
+  }
   await get('.seed-pick input').fill('35421')
   await start()
   for (let i = 0; i < 8; i++) {
@@ -379,7 +392,10 @@ try {
   await click('.ability-options button', 3)
   await click('.dialog-foot .primary')
   await tab(2)
+  await size(2)
+  await size(1)
   await get('select[aria-label="逃方骰面"]').selectOption('5')
+  assert.equal(await get('.team-presets [aria-pressed=true]').count(), 0)
   await get('.seed-pick input').fill('4294967296')
   assert.equal(await get('.setup-foot .primary').isDisabled(), true)
   await get('.seed-pick input').fill('1429321')

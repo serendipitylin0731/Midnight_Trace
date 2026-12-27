@@ -4,6 +4,8 @@ import { Loadout } from './Loadout'
 import { pairing } from '../game/links'
 import { abilities, equipped } from '../game/abilities'
 import { draftLineup } from '../game/lineup'
+import { sizePresets } from '../teamSizes'
+import { deploymentZone } from '../game/setup'
 import './setup.css'
 import {
   Shuffle,
@@ -18,20 +20,12 @@ import {
   Route,
 } from 'lucide-react'
 import { useState } from 'react'
-import {
-  ChevronDown,
-  ChevronRight,
-  Bot,
-  UserRound,
-  SlidersHorizontal,
-  RotateCcw,
-  ArrowRight,
-} from 'lucide-react'
+import { ChevronRight, Bot, UserRound, SlidersHorizontal, RotateCcw, ArrowRight } from 'lucide-react'
 import { Dialog, Face, teamName, teamColor } from './shared'
 import { fresh, save, seats, settingsFor, type Session } from './session'
 import { boards, entry, cityBoard, modes, modeIds, type Mode } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
-import { roles } from '../game/roles'
+import { roles, organizations } from '../game/roles'
 import { trackPath } from './layout'
 
 import { knobs } from './saves'
@@ -95,6 +89,7 @@ export function Setup({
   )
   const settings = draft[key],
     list = seats(settings)
+  const zone = deploymentZone(map, settings)
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [picking, setPicking] = useState('')
   const [arranging, arrange] = useState(false)
@@ -204,8 +199,8 @@ export function Setup({
                   <MiniMap map={m} />
                   <strong>{m.name}</strong>
                   <small>{m.title}</small>
-                  <span>
-                    {Object.keys(m.stations).length} 站 · {m.lines.length} 条交路
+                  <span className="city-counts">
+                    {Object.keys(m.stations).length} 站 · {m.lines.length} <i>条</i>交路
                   </span>
                 </button>
               ))}
@@ -267,6 +262,8 @@ export function Setup({
               const side = list.filter((q) => q.side === p.side)
               const bond = pairing(p.role, side[(p.index + 1) % side.length].role)!
               const role = roles[p.role],
+                org = organizations[role.org],
+                skill = abilities[equipped(p.role, settings.abilities?.[p.id])],
                 manual = humans.includes(p.id),
                 open = picking === p.id
               return (
@@ -274,25 +271,45 @@ export function Setup({
                   <div className="row">
                     <button
                       aria-label={p.id + ' · 配置' + role.name}
+                      aria-description={
+                        org.name + ' · 被动 ' + role.skill + ' · 主动 ' + skill.name + ' · 联动 ' + bond.name
+                      }
                       className="seat-info"
                       onClick={() => setPicking(open ? '' : p.id)}
                     >
                       <Face id={p.role} />
-                      <span>
+                      <span className="seat-character">
                         <strong style={{ color: teamColor[p.side] }}>{role.name}</strong>
-                        <small>
+                        <small className="seat-index">
                           {teamName[p.side]} {p.index + 1}
+                        </small>
+                        <small className="seat-compact-org" style={{ color: org.color }}>
+                          {org.name}
                         </small>
                       </span>
                       <span className="seat-skill">
-                        {role.skill} <span>被动</span>　
-                        {abilities[equipped(p.role, settings.abilities?.[p.id])].name} <span>主动</span>
-                        <small>联动 · {bond.name}</small>
+                        <span>
+                          <i>被动</i>
+                          {role.skill}
+                        </span>
+                        <span>
+                          <i>主动</i>
+                          {skill.name}
+                        </span>
                       </span>
-                      <ChevronDown size={15} />
+                      <span className="seat-bond">
+                        <span style={{ color: org.color }}>{org.name}</span>
+                        <small>
+                          <Link2 aria-hidden="true" size={13} />
+                          {bond.name}
+                        </small>
+                      </span>
+                      <ChevronRight className="seat-arrow" size={15} />
                     </button>
                     <button
                       className={'seat-mode' + (manual ? ' manual' : '')}
+                      aria-pressed={manual}
+                      aria-label={role.name + ' · ' + (manual ? '切换为 AI' : '切换为玩家')}
                       onClick={() => setHumans(manual ? humans.filter((h) => h !== p.id) : [...humans, p.id])}
                     >
                       {manual ? <UserRound size={15} /> : <Bot size={16} />}
@@ -322,8 +339,33 @@ export function Setup({
                 恢复推荐参数与阵容
               </button>
             </div>
-            <p className="note">
-              逃方看见所有追方。追方轮流主动探测，近距获得站名，远距获得方向和距离。出口、出生站和机会站随种子重新抽取。设置按城市和赛制分别保存。
+            {mode === 'full' && (
+              <>
+                <div className="team-presets" role="group" aria-label="对局规模">
+                  {sizePresets(map, settings).map(({ name, patch, active }) => (
+                    <button key={name} aria-pressed={active} onClick={() => change(patch)}>
+                      {name}
+                      <strong>
+                        {patch.runners} 对 {patch.hunters}
+                      </strong>
+                    </button>
+                  ))}
+                </div>
+                <p className="note">
+                  切换规模会调整人数、骰面、探测与出口。推荐阵容随规模更新，保留自选角色和技能。
+                </p>
+              </>
+            )}
+            <p className="note win-threshold" aria-live="polite">
+              逃方 {settings.runners} 人中，至少 {Math.floor(settings.runners / 2) + 1} 人撤离获胜。
+              {settings.runners % 2 === 0 && <>恰好 {settings.runners / 2} 人撤离则平局。</>}
+              {zone && (
+                <>
+                  <br />
+                  {zone !== map.deployment && '海湾通道狭窄，大队扩大集结区。'}追方在距{map.runnerStarts[0]}{' '}
+                  {zone.min}–{zone.max} 站的区域出发。
+                </>
+              )}
             </p>
             <div className="knobs">
               {knobs.map(([key, name, lo, hi]) => (
@@ -355,7 +397,9 @@ export function Setup({
               ))}
             </div>
             <p className="note">
-              骰面指均匀掷出 1 到指定点数。出口至少比总人数多 1 个。事件从第 2 轮开始，间隔按轮数计算。
+              骰面从 1
+              到上限等概率掷出。每名追方每轮探测一次，侦测范围内可定位未隐身的逃方。出口至少比总人数多 1
+              个。全城事件从第 2 轮开始，间隔设为 0 可关闭。
             </p>
             <div className="seed-pick">
               <label>
@@ -380,7 +424,7 @@ export function Setup({
             </div>
             <p className="note" role="status">
               {ok
-                ? '同一版本、地图、配置和种子可以复现开局。相同的行动会产生相同的结果。'
+                ? '配置按城市和赛制分别保存。相同版本、棋盘、配置和种子可复现开局。'
                 : '请输入 0 到 4294967295 的整数。'}
             </p>
           </div>

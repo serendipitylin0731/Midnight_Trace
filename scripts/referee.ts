@@ -4,6 +4,8 @@ import { pursuit } from '../src/game/threat'
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { boards } from '../src/maps/catalog'
+import { teamSetup } from '../src/teamSizes'
+import { rode } from './trips'
 import {
   createGame,
   roll,
@@ -39,9 +41,13 @@ const count = Number(process.argv[3] ?? 3),
   base = Number(process.argv[4] ?? Date.now())
 if (!Number.isSafeInteger(count) || count < 1 || count > 10 || !Number.isSafeInteger(base))
   throw Error('请指定 1–10 局和整数种子')
+const runners = Number(process.argv[5] ?? map.settings.runners)
+if (runners !== 2 && runners !== 3 && runners !== 4) throw Error('请选择 2、3 或 4 位逃跑者')
+const settings =
+  runners === map.settings.runners ? map.settings : { ...map.settings, ...teamSetup(map, runners) }
 const games = Array.from({ length: count }, (_, i) => {
   const seed = (base + Math.imul(i + 1, 1234349)) >>> 0
-  const s = roll(createGame(map, map.settings, seed))
+  const s = roll(createGame(map, settings, seed))
   return { s, seed, moves: 0, choices: 0, changes: 0, orbit: { runner: 0, hunter: 0 } }
 })
 const seats = games[0].s.players
@@ -262,16 +268,9 @@ const server = createServer(async (req, res) => {
         const p = s.players[s.turn]
         g.s = move(s, step)
         g.moves++
-        let reached = g.s.players[s.turn].stats.stops - p.stats.stops
+        const reached = g.s.players[s.turn].stats.stops - p.stats.stops
         if (step.legs.length > 1 && reached > step.legs[0].steps) g.changes++
-        for (const leg of step.legs) {
-          if (reached <= 0) break
-          if (leg.line === '星环') {
-            g.orbit[p.side]++
-            break
-          }
-          reached -= leg.steps
-        }
+        if (rode(step.legs, reached, '星环')) g.orbit[p.side]++
       } else if (canUseCard(s, a as CardId)) g.s = useCard(s, a as CardId)
       if (g.s === s) res.write('Invalid ' + num + ' ' + a + '\n')
       if (g.s.phase === 'roll') g.s = roll(g.s)
