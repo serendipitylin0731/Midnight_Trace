@@ -1,3 +1,4 @@
+import { assignPosts, feeTable, sentries } from '../scripts/sentries'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { chooseCard, chooseMove, createAgents, exitGuardPolicy } from '../src/game/ai'
@@ -205,4 +206,25 @@ test('追踪者从探测结果推断方向，无法直接读取隐藏目标', ()
   assert.equal(hunter.chooseMove(probe(east)).to, 'D')
   const sameClues = { ...east, probed: true, clues: west.clues }
   assert.equal(hunter.chooseMove(sameClues).to, 'B')
+})
+
+test('守近路的分工不依赖逃方出生站、手牌和随机状态', () => {
+  const s = createGame(board, board.settings, 801)
+  const table = feeTable(board, s.settings.transfer)
+  const assigned = assignPosts(s, table, 2)
+  assert.equal(assigned.size, 2)
+  assert.equal(new Set(assigned.values()).size, 2)
+  const hidden = structuredClone(s)
+  hidden.seed = 123456
+  hidden.players[0].station = 'F'
+  hidden.players[0].hand = []
+  assert.deepEqual(assignPosts(hidden, table, 2), assigned)
+  assert.equal(sentries(s, table, 0, createAgents(s)).size, 0)
+  const pair = sentries(s, table, 2, createAgents(s))
+  const player = s.players.find((p) => p.id === 'hunter1')!
+  const turn = roll({ ...s, turn: s.players.indexOf(player) })
+  const renamed = { ...turn, players: turn.players.map((p, i) => (i === 0 ? hidden.players[0] : p)) }
+  const decide = pair.get(player.id)!
+  assert.deepEqual(decide(turn), decide(renamed))
+  assert.ok(legalMoves(turn).some((m) => m.to === decide(turn).to))
 })

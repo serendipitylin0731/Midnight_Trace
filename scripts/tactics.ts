@@ -1,0 +1,175 @@
+import { execFile } from 'node:child_process'
+import { parseArgs, promisify } from 'node:util'
+import { writeFile } from 'node:fs/promises'
+import { createGame } from '../src/game/engine'
+import { createAgents, clearRouteCache, takeTurn } from '../src/game/ai'
+import { draftLineup } from '../src/game/lineup'
+import { cityBoard } from '../src/maps/catalog'
+import { fullMaps } from '../src/maps/full'
+import { teamSetup } from '../src/teamSizes'
+import { feeTable, sentries } from './sentries'
+
+const { values } = parseArgs({
+  options: {
+    map: { type: 'string', default: 'all' },
+    size: { type: 'string', default: '2,3,4' },
+    games: { type: 'string', default: '1000' },
+    jobs: { type: 'string', default: '1' },
+    seed: { type: 'string', default: '69726103' },
+    report: { type: 'string' },
+    json: { type: 'boolean' },
+  },
+})
+const n = Number(values.games),
+  jobs = Number(values.jobs),
+  seed = Number(values.seed)
+const cities = fullMaps
+  .map((m) => m.id.split('-')[0])
+  .filter((id) => values.map === 'all' || values.map.split(',').includes(id))
+const sizes = values.size.split(',').map(Number)
+if (
+  !Number.isSafeInteger(jobs) ||
+  jobs < 1 ||
+  jobs > 16 ||
+  !Number.isSafeInteger(n) ||
+  n < 2 ||
+  !Number.isSafeInteger(seed) ||
+  !cities.length ||
+  !sizes.every((v) => [2, 3, 4].includes(v))
+)
+  throw Error('请选择城市、至少两局、整数种子与人数 2、3、4')
+const num = (v: number) => (100 * v).toFixed(1)
+const fmt = (v: number) => (v > 0 ? '+' : '') + num(v)
+function play(city: string) {
+  const rows = []
+  const m = cityBoard(city, 'full')
+  const table = feeTable(m, m.settings.transfer)
+  for (const size of sizes) {
+    if (size !== 2 && size !== 3 && size !== 4) throw Error('无效规模')
+    const settings = { ...m.settings, ...teamSetup(m, size) }
+    const crews = [0, 1, 2].map((posts) => ({ posts, won: 0, tied: 0, net: 0, sq: 0 }))
+    for (let i = 0; i < n; i++) {
+      const turnSeed = (seed + Math.imul(0x9e3779b1, i)) >>> 0
+      const draft = draftLineup(settings, turnSeed)
+      const opening = createGame(m, draft, turnSeed)
+      let base = 0
+      for (const arm of crews) {
+        let s = opening
+        const bots = createAgents(s)
+        const overrides = sentries(s, table, arm.posts, bots)
+        while (!s.winner) {
+          const p = s.players[s.turn]
+          s = takeTurn(s, bots[p.id], overrides.get(p.id)).next
+        }
+        if (s.winner === 'runner') arm.won++
+        if (s.winner === 'draw') arm.tied++
+        const score = s.winner === 'runner' ? 1 : s.winner === 'draw' ? 0.5 : 0
+        if (arm.posts === 0) base = score
+        arm.net += score - base
+        arm.sq += (score - base) ** 2
+      }
+    }
+    const arms = crews.map((row) => {
+      const mean = row.net / n
+      const margin = 1.96 * Math.sqrt(Math.max(0, (row.sq / n - mean * mean) / (n - 1)))
+      return { ...row, score: (row.won + row.tied / 2) / n, mean, margin }
+    })
+    const args = { city: m.name, size, hunters: settings.hunters, n, seed, arms }
+    rows.push(args)
+    if (!values.json) console.log(m.name, size, arms.map((r) => num(r.score)).join(' / '))
+  }
+  clearRouteCache(m)
+  return rows
+}
+const grouped: ReturnType<typeof play>[] = []
+let cursor = 0
+async function processCities() {
+  while (cursor < cities.length) {
+    const index = cursor++
+    const city = cities[index]
+    if (jobs === 1 || cities.length === 1) grouped[index] = play(city)
+    else {
+      const { stdout } = await promisify(execFile)(process.execPath, [
+        '--import',
+        'tsx',
+        'scripts/tactics.ts',
+        '--map',
+        city,
+        '--size',
+        values.size,
+        '--games',
+        String(n),
+        '--seed',
+        String(seed),
+        '--json',
+      ])
+      grouped[index] = JSON.parse(stdout)
+      if (!values.json) console.log(city, 'done')
+    }
+  }
+}
+await Promise.all(Array.from({ length: Math.min(jobs, cities.length) }, processCities))
+const rows = grouped.flat()
+if (values.report) {
+  const output = [
+    '# 混合守点对照',
+    '',
+    '追方能否用少数人守住最好走的出口，让其他人继续搜索？全网追逃另作三组配对试验。仅使用公开的中央候选区、追方位置、实际开局出口与基础乘车费用。',
+    '',
+    '1. 基准组全员正常追捕。',
+    '2. 一人守点组把各个开放出口按中心候选区到达所需的最低行动点排序，派最容易到达第一处的追方驻守。',
+    '3. 两人守点组再从剩下的追方里派一人去第二处。两人各守一个出口。',
+    '',
+    '守点者每次照常独立探测、选技能和出牌。能在本次行动抓到已经显形的逃方时优先抓人，出口被消耗后恢复正常追捕。其余成员继续按本席信息搜索。没有指定人员去堵一个可同时封住多线的公共换乘站。这组试验无法涵盖所有中途封锁与协同策略。',
+    '',
+    '每行每组 ' +
+      n.toLocaleString('en-US') +
+      ' 局，共 ' +
+      (rows.length * 3 * n).toLocaleString('en-US') +
+      ' 局。三组的相同局次使用相同种子、同一随机阵容和初始局面，之后各自行进。数值为逃方得分率，胜计 1，平计 0.5，负计 0。差值按每个种子的配对结果计算，单位为百分点。负数表示守点让追方得分上升。括号内是以配对差样本方差计算的单组 95% 正态近似区间，没有校正多重比较。',
+    '',
+    '|城市|队伍|正常|一人守|差值|两人守|差值|',
+    '|---|---|---:|---:|---|---:|---|',
+    ...rows.map(({ city, size, hunters, arms }) => {
+      const delta = (i: number) =>
+        fmt(arms[i].mean) +
+        '（' +
+        fmt(arms[i].mean - arms[i].margin) +
+        ' 至 ' +
+        fmt(arms[i].mean + arms[i].margin) +
+        '）'
+      return (
+        '|' +
+        [
+          city,
+          size + ' 对 ' + hunters,
+          num(arms[0].score) + '%',
+          num(arms[1].score) + '%',
+          delta(1),
+          num(arms[2].score) + '%',
+          delta(2),
+        ].join('|') +
+        '|'
+      )
+    }),
+    '',
+    '## 复现',
+    '',
+    '```sh',
+    'npm run tactics -- --map ' +
+      values.map +
+      ' --size ' +
+      values.size +
+      ' --games ' +
+      n +
+      ' --seed ' +
+      seed +
+      ' --jobs ' +
+      jobs +
+      ' --report docs/tactics.md',
+    '```',
+    '',
+  ]
+  await writeFile(values.report, output.join('\n'))
+}
+if (values.json) console.log(JSON.stringify(rows))
