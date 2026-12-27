@@ -154,7 +154,7 @@ export function Board({
   const [clueFilter, setClueFilter] = useState('')
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
-  const { view, setView, surface, current, mini, preview, finish } = useCamera(w, h)
+  const { view, setView, fly, surface, current, mini, preview, finish } = useCamera(w, h)
   const [inspect, setInspect] = useState('')
   const [hover, setHover] = useState('')
   const [line, setLine] = useState('')
@@ -224,7 +224,7 @@ export function Board({
   const modifier = s.settings.transfer + Number(s.ops.now?.id === 'gates')
   const tt = place && place.y > h * 0.55
   function zoom(by: number) {
-    setView((old) => scaled(old, by, 0, 0, w, h, maxZoom))
+    fly((old) => scaled(old, by, 0, 0, w, h, maxZoom))
   }
   useLayoutEffect(() => {
     const el = root.current!
@@ -288,7 +288,7 @@ export function Board({
     setSearch(false)
     if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
     if (human)
-      setView((v) => {
+      fly((v) => {
         if (full && s.phase === 'move' && (v.z < 1.6 || v.z * w < 2050)) {
           const pt = pos[focus.station],
             z = Math.min(maxZoom, Math.max(2.55, 2100 / w))
@@ -321,7 +321,7 @@ export function Board({
     setInspect('')
     setLine(id)
     if (selected && full)
-      setView(
+      fly(
         frameStops(
           selected.stops.map((n) => pos[n]),
           w,
@@ -333,7 +333,7 @@ export function Board({
   function jump(name: string) {
     const p = pos[name],
       z = Math.max(full ? 3.3 : 1.65, view.z)
-    setView(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
+    fly(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
     setSearch(false)
     setQuery('')
     setLine('')
@@ -342,7 +342,7 @@ export function Board({
   function locate() {
     const p = pos[focus.station],
       z = full ? Math.min(maxZoom, Math.max(2.75, 2100 / w)) : Math.max(1.55, view.z)
-    setView(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
+    fly(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
   }
   useEffect(() => {
     if (goal) {
@@ -1293,7 +1293,7 @@ export function Board({
             aria-label="点击总览定位"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect()
-              setView(
+              fly(
                 clamp(
                   {
                     x: (0.5 - (e.clientX - rect.left) / rect.width) * w * z,
@@ -1367,7 +1367,7 @@ export function Board({
           <button
             onClick={() => {
               pick('')
-              setView(initial)
+              fly(initial)
             }}
           >
             {map.lines.length} 条交路 · {stationNames.length} 站<Maximize size={12} />
@@ -1390,7 +1390,7 @@ export function Board({
             aria-label="恢复全图"
             onClick={() => {
               pick('')
-              setView(initial)
+              fly(initial)
             }}
           >
             <Maximize size={16} />

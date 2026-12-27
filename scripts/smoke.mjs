@@ -106,6 +106,26 @@ async function checkCamera(page) {
   await page.keyboard.press('Escape')
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await cdp.detach()
+  const tapZoom = (name) =>
+    page.getByRole('button', { name, exact: true }).evaluate(async (button) => {
+      button.click()
+      // Wait for React to commit the new projection but inspect the actual
+      // animation in the browser before the next frame is painted.
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      const layer = document.querySelector('.camera-layer')
+      const actions = layer.getAnimations()
+      await Promise.all(actions.map((a) => a.finished))
+      return actions.length
+    })
+  const preference = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  assert.equal(await tapZoom('放大'), 0)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  assert.equal(await tapZoom('缩小'), 1)
+  await page.emulateMedia({ reducedMotion: preference ? 'reduce' : 'no-preference' })
+  const restored = await metrics()
+  assert.ok(Math.abs(restored.z - target.z) < 0.001)
+  assert.ok(Math.abs(restored.x0 - target.x0) < 1 && Math.abs(restored.y0 - target.y0) < 1)
 }
 
 const observe = (page) => {
