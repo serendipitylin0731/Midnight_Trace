@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util'
 import { createAgents, exitGuardPolicy, takeTurn, clearRouteCache } from '../src/game/ai'
 import { draftLineup } from '../src/game/lineup'
 import { createGame } from '../src/game/engine'
+import { roles } from '../src/game/roles'
 import { score } from '../src/game/score'
 import { boards } from '../src/maps/catalog'
 import type { BoardMap, Settings } from '../src/game/types'
@@ -60,9 +61,16 @@ function batch(map: BoardMap, strategy: string) {
     items = 0,
     skills = 0,
     locks = 0,
-    actions = 0
+    actions = 0,
+    activeRounds = 0,
+    firstLoss = 0,
+    firstEscape = 0,
+    journeys = 0,
+    finds = 0
   const roster: Record<string, { n: number; wins: number; escaped: number; used: number; catches: number }> =
     {}
+  const techniques: Record<string, { n: number; wins: number; uses: number }> = {}
+  const pairs: Record<string, { n: number; wins: number }> = {}
   const durations = Array<number>(settings.rounds + 1).fill(0)
   const gates: Record<string, number> = {},
     uses: Record<string, number> = {}
@@ -82,12 +90,32 @@ function batch(map: BoardMap, strategy: string) {
         post && p.side === 'hunter' ? post : undefined,
         p.id === args.idle,
       )
-      if (step.legs.length > 1) transfers++
+      const stopsTravelled = next.players[s.turn].stats.stops - p.stats.stops
+      if (step.legs.length > 1 && stopsTravelled > step.legs[0].steps) transfers++
+      if (stopsTravelled) journeys++
       s = next
     }
     actions += turns
     for (const p of s.players) {
       const tally = (roster[p.role] ??= { n: 0, wins: 0, escaped: 0, used: 0, catches: 0 })
+      const ability = (techniques[p.ability] ??= { n: 0, wins: 0, uses: 0 })
+      ability.n++
+      ability.wins += Number(s.winner === p.side)
+      ability.uses += p.stats.skills
+      if (p.partner) {
+        const key = [roles[p.role].org, roles[p.partner].org].sort().join('+')
+        const pair = (pairs[key] ??= { n: 0, wins: 0 })
+        pair.n++
+        pair.wins += Number(s.winner === p.side)
+      }
+      if (p.side === 'runner') {
+        activeRounds += p.retiredAt || s.round
+        if (p.retiredAt === 1) {
+          firstLoss += Number(p.captured)
+          firstEscape += Number(p.escaped)
+        }
+      }
+      finds += p.stats.finds
       tally.n++
       tally.wins += Number(s.winner === p.side)
       tally.escaped += Number(p.escaped)
@@ -118,6 +146,10 @@ function batch(map: BoardMap, strategy: string) {
     scenario: map.mode,
     draft: !!args.draft,
     roster,
+    pairs,
+    techniques,
+    wins,
+    draws,
     strategy,
     n,
     seed,
@@ -132,6 +164,11 @@ function batch(map: BoardMap, strategy: string) {
     timeout: pct(timeouts),
     escape: pct(escaped / settings.runners),
     avgMoves: avg(actions),
+    journeys: avg(journeys),
+    activeRounds: avg(activeRounds / settings.runners),
+    firstLoss: pct(firstLoss / settings.runners),
+    firstEscape: pct(firstEscape / settings.runners),
+    finds: avg(finds),
     changes: avg(transfers),
     cards: avg(items),
     skills: avg(skills),
