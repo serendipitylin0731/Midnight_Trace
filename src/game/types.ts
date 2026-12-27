@@ -54,7 +54,7 @@ export interface BoardMap {
   settings: Settings
   mode?: Mode
   // Hand-made test boards can specify their own fixed start positions.
-  deployment?: { min: number; max: number }
+  deployment?: { min: number; max: number; buffer?: number }
 }
 export type CardId =
   | 'boost'

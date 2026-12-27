@@ -130,3 +130,12 @@ test('同站有不同的换乘通道，支线共用通道，附加费只在换�
   assert.equal(changeFare({ ...m, mode: 'express' }, '徐家汇', '9', '11A'), 0)
   assert.equal(changeFare(m, '徐家汇', '9', '11A', 1), 2)
 })
+
+test('深圳部署避开由福田乘快线再免费换乘即可触达的外围站', () => {
+  const m = fullMaps.find((b) => b.name === '深圳')!
+  for (let i = 0; i < 500; i++) {
+    const h = deployment(m, m.settings, i).hunters
+    for (const n of ['机场', '福永', '机场北', '福海西', '宝安中心', '前湾', '南油'])
+      assert.ok(!h.includes(n), n)
+  }
+})

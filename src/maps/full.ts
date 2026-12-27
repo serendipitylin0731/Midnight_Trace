@@ -86,8 +86,8 @@ const cities: City[] = [
     '湖山穿梭',
     '19 号线穿过铁路枢纽。3、6 号线在共线路段可改选支线。',
     '龙翔桥 凤起路 定安路 武林广场 万安桥 城站 中河北路 建国北路',
-    [8, 12],
-    { chances: 34, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
+    [8, 13],
+    { chances: 34, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 13 },
   ],
   [
     'wuhan',
@@ -105,7 +105,7 @@ const cities: City[] = [
     '机场、宁溧、宁高在城南分流。也可借宁马线突围。',
     '新街口 大行宫 珠江路 上海路 张府园 夫子庙 浮桥 常府街',
     [7, 11],
-    { chances: 36, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 1, transfer: 0, gates: 13 },
+    { chances: 36, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 1, transfer: 0, gates: 15 },
   ],
   [
     'xian',
@@ -131,8 +131,8 @@ const cities: City[] = [
     '中原枢纽',
     '5 号环线和东站多次改变追击方向。城郊线与郑机城际连接机场。',
     '二七广场 郑州火车站 紫荆山 燕庄 医学院 西大街 人民公园 黄河路',
-    [7, 11],
-    { chances: 30, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 1, transfer: 0, gates: 13 },
+    [7, 12],
+    { chances: 30, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 1, transfer: 0, gates: 14 },
   ],
   [
     'suzhou',
@@ -141,7 +141,7 @@ const cities: City[] = [
     '8 号线在城北横穿各路。11 号线东至花桥，西侧有两条有轨电车。',
     '乐桥 临顿路 三元坊 察院场 相门 养育巷 南门 北寺塔',
     [8, 11],
-    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 10 },
+    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 12 },
   ],
   [
     'tianjin',
@@ -149,8 +149,8 @@ const cities: City[] = [
     '海河追风',
     '4 号线分段运营。津滨轻轨通往东海路，经地面接驳可抵达 Z4 线北段。',
     '和平路 天津站 鼓楼 营口道 东南角 金街 津湾广场 西康路',
-    [6, 10],
-    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 3, transfer: 0, gates: 10 },
+    [6, 11],
+    { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 3, transfer: 0, gates: 11 },
   ],
   [
     'qingdao',
@@ -159,7 +159,7 @@ const cities: City[] = [
     '沿 1 号线穿过海底隧道，或搭乘 8 号线赶往胶东机场。农业大学站可以换乘城阳电车。',
     '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
     [8, 14],
-    { chances: 26, runnerDie: 5, hunterDie: 3, hunters: 4, radius: 1, transfer: 0, gates: 8 },
+    { chances: 26, runnerDie: 5, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 9 },
   ],
   [
     'ningbo',
@@ -186,7 +186,7 @@ export const fullMaps: BoardMap[] = cities.map(
       hunterStarts: [],
       chanceStarts: [],
       exits: [],
-      deployment: { min, max },
+      deployment: { min, max, buffer: key === 'shenzhen' ? 5 : 4 },
     }
     map.exits = termini(map)
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)

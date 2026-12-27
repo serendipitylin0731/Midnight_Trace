@@ -22,21 +22,23 @@ function locations(map: BoardMap): Pool {
     hub: g.hubs.has(station),
   })
   const { min, max } = map.deployment ?? { min: 4, max: 10 }
-  // A through airport or regional train can collapse the starting ring to
-  // a few action points. Check every permitted start, never the drawn ones.
+  // Test both direct runs and one free transfer. Marks are computed from
+  // all permitted starts before any are drawn, so deployment leaks no spawn.
   const quick = new Set<string>()
-  for (const line of map.lines) {
-    if (!line.service) continue
-    for (const name of map.runnerStarts) {
-      const start = line.stops.indexOf(name)
-      if (start < 0) continue
+  function zone(from: string, points: number, canSwitch: boolean) {
+    for (const line of g.lines.get(from) ?? []) {
+      const start = g.indices.get(line)!.get(from)!
       for (const [i, n] of line.stops.entries()) {
         const gap = Math.abs(i - start)
-        if (rideFare(line.service, line.loop ? Math.min(gap, line.stops.length - gap) : gap) <= 3)
-          quick.add(n)
+        if (!gap) continue
+        const cost = rideFare(line.service, line.loop ? Math.min(gap, line.stops.length - gap) : gap)
+        if (cost > points) continue
+        quick.add(n)
+        if (canSwitch && cost < points && g.hubs.has(n)) zone(n, points - cost, false)
       }
     }
   }
+  for (const start of map.runnerStarts) zone(start, map.deployment?.buffer ?? 4, true)
   const hunters = Object.keys(map.stations)
     .filter(
       (s) =>
