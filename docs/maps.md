@@ -19,10 +19,17 @@
 |[长沙](https://amap-pc-ssr.amap.com/ssr/subway/changsha-4301)|160|8|磁浮快线、3 号线西环段和长株潭城际长沙段|
 |[郑州](https://amap-pc-ssr.amap.com/ssr/subway/zhengzhou-4101)|237|16|城郊、郑许、郑机、郑开和郑焦郑州段|
 |[苏州](https://amap-pc-ssr.amap.com/ssr/subway/suzhou-3205)|258|12|1 至 8 号线、苏州 11 号线和两条有轨电车及支线|
+|[天津](https://amap-pc-ssr.amap.com/ssr/subway/tianjin-1200)|253|15|4 号线分段、津静线、津滨轻轨、Z4 线北段与滨海接驳|
+|[青岛](https://amap-pc-ssr.amap.com/ssr/subway/qingdao-3702)|194|9|8 号线机场段、蓝谷与西海岸快线、城阳有轨电车|
+|[宁波](https://amap-pc-ssr.amap.com/ssr/subway/ningbo-3302)|188|11|市域 10、12 号线，宁波至余姚城际|
 
-2026 年 12 月整理。共 4,205 个棋盘站点、262 条交路及连接。交路数按实际可选路径计，含支线、贯通交路和单列的站外接驳。地铁底图采用高德城市线路的站序数据，额外通勤线按下列资料补充。每座城市在本地做坐标投影、间距调整和换乘节点合并，没有加载在线底图。线路颜色、不同站台之间的换乘费、车速、站外连接均有游戏化处理。番禺与广州南站、花都与广州北站等相邻换乘节点以地铁站名显示。棋盘静态收录，不跟踪新线分期开通、施工停运、列车单行限制、预留站或具体班表。仅供游戏使用。
+2026 年 12 月整理。共 4,840 个棋盘站点、297 条交路及连接。交路数按实际可选路径计，含支线、贯通交路和单列的站外接驳。地铁底图采用高德城市线路的站序数据，额外通勤线按下列资料补充。每座城市在本地做坐标投影、间距调整和换乘节点合并，没有加载在线底图。线路颜色、不同站台之间的换乘费、车速、站外连接均有游戏化处理。番禺与广州南站、花都与广州北站等相邻换乘节点以地铁站名显示。棋盘静态收录，不跟踪新线分期开通、施工停运、列车单行限制、预留站或具体班表。仅供游戏使用。
 
 ## 补充线路资料
+
+- 天津　[Z4 北段](https://www.tj.gov.cn/sy/tjxw/202601/t20260115_7223517.html) · [北塘站地面交通](https://tj.bendibao.com/traffic/2026114/164658.shtm) · [东海路出发的滨海公交](https://m.icauto.com.cn/chuxing/bl_68922.html)。东海路与北塘之间折算为一次游戏接驳，不能视作实际直达车次。
+- 青岛　[8 号线全线](https://www.qingdao.gov.cn/zwgk/zdgk/zdlyzt/zdly/gzgqxx/qyyy/202610/t20261013_10752263.shtml) · [电车及农业大学换乘](https://m.dzplus.dzng.com/share/general/0/NEWS3722923BYZFICDQXYEBF) · [城阳电车站序](https://www.gzhphb.com/cx/bl_76826.html) · [东段](https://m.icauto.com.cn/chuxing/bl_76827.html)
+- 宁波　[10 号线](https://zjnews.zjol.com.cn/zjnews/202612/t20261226_32112518.shtml?v=1.0) · [12 号线](https://news.cnnb.com.cn/system/2026/09/23/030817912.shtml) · [宁波至余姚](https://www.yynews.com.cn/yy/202607/t20260712_7551104.shtml)。仅保留市内运行的宁波至余姚段。
 
 - 上海　[机场联络线先开段](https://www.shanghai.gov.cn/nw31406/20261013/cbaf7d81fa8e45258e4f2ebef3c77a80.html) · [金山铁路](https://www.shanghai.gov.cn/nw17239/20260313/cc9fe6e3e47a47aca3a55b29cd0fb089.html) · [莘庄](https://www.shanghai.gov.cn/nw4411/20250105/e7e7af64896845e1af9f6bcd1453e7b2.html) · [松江 1](https://www.lucabus.com/shanghai/line/松江有轨电车1号线/) · [松江 2](https://www.lucabus.com/shanghai/line/松江有轨电车2号线/)
 - 北京　[市郊铁路四线](https://jtw.beijing.gov.cn/sjtl/202111/t20211118_2540164.html) · [通密线](https://hsc.beijing.gov.cn/hsc/ywdt8/zxdt72/e1d91a4ce7c2454ebbdd/index.shtml) · [延庆接驳](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/tzxx/202510/t20251021_4234624.html) · [亦庄电车](https://www.modiauto.com.cn/cx/ditie_10041.html)

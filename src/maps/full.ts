@@ -141,6 +141,33 @@ const cities: City[] = [
     [5, 9],
     { chances: 30, gates: 10, runnerDie: 4, hunterDie: 3, hunters: 5 },
   ],
+  [
+    'tianjin',
+    '天津',
+    '海河追风',
+    '4 号线分段运营。津滨轻轨通往东海路，经地面接驳可抵达 Z4 线北段。',
+    '和平路 天津站 鼓楼 营口道 东南角 金街 津湾广场 西康路',
+    [5, 9],
+    { chances: 30, gates: 9, hunters: 4, radius: 3 },
+  ],
+  [
+    'qingdao',
+    '青岛',
+    '跨海跃迁',
+    '沿 1 号线穿过海底隧道，或搭乘 8 号线赶往胶东机场。农业大学站可以换乘城阳电车。',
+    '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
+    [4, 8],
+    { chances: 26, gates: 8, hunters: 4, runnerDie: 6, hunterDie: 3, radius: 1 },
+  ],
+  [
+    'ningbo',
+    '宁波',
+    '三江疾渡',
+    '从鼓楼穿向两岸，或经孔浦、小洋江换乘 10、12 号市域线。宁波火车站还有通往余姚的城际列车。',
+    '鼓楼 城隍庙 东门口(天一广场) 西门口 江厦桥东 外滩大桥 正大路 大卿桥',
+    [4, 8],
+    { chances: 26, gates: 10, hunters: 5, runnerDie: 4, hunterDie: 3, radius: 3 },
+  ],
 ]
 export const fullMaps: BoardMap[] = cities.map(
   ([key, name, title, description, center, [min, max], knobs]) => {

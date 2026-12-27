@@ -31,9 +31,15 @@ CITIES = dict(
     changsha=4301,
     zhengzhou=4101,
     suzhou=3205,
+    tianjin=1200,
+    qingdao=3702,
+    ningbo=3302,
 )
 # Stable short identifiers follow the corresponding lines in each snapshot.
 IDS = {
+    "tianjin": "1 2 3 Z4 4A 4B 5 6 7 8 9 10 11 津静",
+    "qingdao": "1 2 3 4 6 8 11 13",
+    "ningbo": "1 2 3 4 5 6 7 8 10 12",
     "shanghai": "1 2 3 4 5A 5B 6 7 8 9 10A 10B 11A 11B 12 13 14 15 16 17 18 磁浮 浦江 机场",
     "guangzhou": "1 佛2 2 3A 3B 4 5 6 7 8 9 10 11 12A 12B 13 14 14支 18 21 22 APM 广佛",
     "beijing": "S1 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 22 昌平 大兴 房山 首机 西郊 燕房 亦庄",
@@ -51,6 +57,9 @@ IDS = {
 # Services are gameplay classes. Ordinary metro trains which happen to call
 # at an airport retain their urban fare unless explicitly listed here.
 CLASSES = {
+    "tianjin": {"9":"regional", "Z4":"regional", "津静":"regional"},
+    "qingdao": {"8":"airport","11":"regional","13":"regional"},
+    "ningbo": {"10":"regional","12":"regional"},
     "shanghai": {"机场": "airport", "磁浮": "maglev", "16": "regional", "17": "regional"},
     "guangzhou": {"18": "regional", "22": "regional", "21": "regional", "14": "regional", "3B": "airport"},
     "beijing": {"大兴": "airport", "首机": "airport", "22": "regional", "西郊": "tram"},
@@ -644,6 +653,32 @@ def suzhou():
     return b
 
 
+def tianjin():
+    b = Board("tianjin").urban("tianjin")
+    # Isolated northern section of Z4. Model the surface connection as
+    # a single shuttle leg, not a direct metro transfer or a through train.
+    b.regional("滨接", "滨海地面接驳 · 游戏折算", "东海路 北塘", service="shuttle", color="#b4c4da")
+    return b
+
+
+def qingdao():
+    b = Board("qingdao").urban("qingdao", (35, 124, 960, 695))
+    x, y = b.points["农业大学"]
+    b.regional(
+        "城T",
+        "城阳有轨电车",
+        "城阳批发市场 民生公园 明阳路 农业大学 长城路 春城路 国城路 靖城路 白云山公园 贤城路 前旺疃 青特小镇",
+        start=(x - 95, y + 58), end=(x + 248, 28), service="tram", color="#7ceaa6", bend=-18,
+    )
+    return b
+
+
+def ningbo():
+    b = Board("ningbo").urban("ningbo", (89, 47, 952, 689))
+    b.regional("甬余", "宁波至余姚城际", "宁波火车站 余姚站", end=(24, 69), service="intercity")
+    return b
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--download", action="store_true")
@@ -670,6 +705,9 @@ if __name__ == "__main__":
         changsha,
         zhengzhou,
         suzhou,
+        tianjin,
+        qingdao,
+        ningbo,
     ]
     results = {make.__name__ + "-full": make().export() for make in maps}
     (ROOT / "src/maps/networks.json").write_text(

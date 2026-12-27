@@ -7,9 +7,9 @@ import { createGame } from '../src/game/engine'
 import { deployment } from '../src/game/setup'
 
 test('地图按系统划分，上海与苏州均到花桥但不会跨网', () => {
-  assert.equal(fullMaps.length, 13)
+  assert.equal(fullMaps.length, 16)
   const [sh, gz, bj, sz] = fullMaps
-  const su = fullMaps.at(-1)!
+  const su = fullMaps.find((m) => m.name === '苏州')!
   assert.equal(Object.keys(sh.stations).length, 465)
   assert.equal(sh.lines.find((l) => l.id === '11B')!.stops.at(-1), '花桥')
   assert.equal(su.lines.find((l) => l.id === '11')!.stops.at(-1), '花桥')
@@ -74,3 +74,27 @@ for (const map of fullMaps)
       )
     }
   })
+
+test('城市补充交通按本地网络算，地面接驳与真实线路分开标注', () => {
+  const [tj, qd, nb] = fullMaps.slice(-3)
+  assert.ok(tj.lines.some((l) => l.id === 'Z4' && l.stops.includes('北塘')))
+  assert.equal(plan(tj, '东海路', '9', '北塘', 0)?.cost, 3)
+  assert.equal(qd.lines.find((l) => l.service === 'tram')?.stops.length, 12)
+  assert.ok(qd.lines.find((l) => l.id === '8')?.stops.includes('胶东机场'))
+  assert.deepEqual(nb.lines.find((l) => l.id === '甬余')?.stops, ['宁波火车站', '余姚站'])
+  assert.equal(nb.stations['杭州南站'], undefined)
+  assert.equal(
+    fullMaps.reduce((n, m) => n + Object.keys(m.stations).length, 0),
+    4840,
+  )
+  assert.equal(
+    fullMaps.reduce((n, m) => n + m.lines.length, 0),
+    297,
+  )
+})
+
+test('快速线的中途站也是其他线路终点，不能当作三点直达的开局出口', () => {
+  const m = fullMaps.find((x) => x.name === '青岛')!
+  assert.equal(plan(m, '五四广场', null, '青岛北站', 0)?.cost, 3)
+  assert.ok(!m.exits.includes('青岛北站'))
+})

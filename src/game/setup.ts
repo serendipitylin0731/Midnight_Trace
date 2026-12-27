@@ -1,5 +1,5 @@
 import type { BoardMap, Settings } from './types'
-import { bearing, distance, distances, network } from './rail'
+import { bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
 
 type Seed = { seed: number }
@@ -45,7 +45,18 @@ export function termini(map: BoardMap) {
   ]
   const ranges = map.runnerStarts.map((n) => distances(map, n))
   const gap = (s: string) => Math.min(...ranges.map((d) => d.get(s) ?? 0))
-  const byDistance = all.filter((n) => gap(n) >= 5).sort((a, b) => gap(b) - gap(a))
+  // A fast service can make a visually distant terminus an opening escape.
+  const short = new Set<string>()
+  for (const line of map.lines) {
+    if (line.loop) continue
+    for (const origin of map.runnerStarts) {
+      const i = line.stops.indexOf(origin)
+      if (i < 0) continue
+      for (let j = 0; j < line.stops.length; j++)
+        if (rideFare(line.service, Math.abs(i - j)) < 5) short.add(line.stops[j])
+    }
+  }
+  const byDistance = all.filter((n) => gap(n) >= 6 && !short.has(n)).sort((a, b) => gap(b) - gap(a))
   const threshold = Math.min(9, gap(byDistance[15] ?? byDistance.at(-1)!))
   return byDistance.filter((n) => gap(n) >= threshold)
 }
