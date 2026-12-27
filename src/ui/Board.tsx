@@ -1,3 +1,4 @@
+import { pursuit } from '../game/threat'
 import { Traffic } from './Traffic'
 import { read, save } from './session'
 import { TrainFront } from 'lucide-react'
@@ -405,6 +406,8 @@ export function Board({
     intelligence.flatMap((r) => (r.exact || (currentTarget && r.id !== currentTarget) ? [] : r.candidates)),
   )
   const canMove = moves.length > 0
+  const pressure = side === 'runner' ? pursuit(s) : null
+  const near = pressure?.get(hit)
   const history = s.players.filter(
     (p) =>
       p.side !== side && !p.captured && !p.escaped && s.sightings[p.id] && !units.some((v) => v.id === p.id),
@@ -615,6 +618,10 @@ export function Board({
             if (ptScreen.x < -165 || ptScreen.x > w + 165 || ptScreen.y < -85 || ptScreen.y > h + 85)
               return null
             const reach = lit.has(n) && n !== focus.station
+            const danger =
+              reach &&
+              pressure?.get(n)?.close &&
+              (!exit || (needsStamp(s, focus) && !moves.some((m) => m.to === n && willEscape(s, focus, m))))
             const label = labels[n]
             const pretty = n
               .replace('一大会址·', '')
@@ -654,6 +661,16 @@ export function Board({
                 opacity={opacity}
               >
                 <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
+                  {danger && (
+                    <circle
+                      className="risk-zone"
+                      r={19}
+                      fill="none"
+                      stroke="#ff546e"
+                      strokeWidth={3}
+                      strokeDasharray="5 3"
+                    />
+                  )}
                   {tracked === n && (
                     <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
                   )}
@@ -949,6 +966,11 @@ export function Board({
           )}
           {s.ops.shift?.opening.includes(hit) && (
             <div className="station-explain">预计第 {s.ops.shift.round} 轮开放撤离</div>
+          )}
+          {near && near.cost > 0 && (
+            <div className={'station-explain' + (near.close ? ' danger-notice' : '')}>
+              {near.name}从当前线路出发，基础 {near.cost} 点可达。未计技能、道具与事件。
+            </div>
           )}
           {feature && (
             <div className="station-explain" style={{ color: feature.color }}>

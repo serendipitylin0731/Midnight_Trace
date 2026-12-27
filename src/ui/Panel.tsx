@@ -181,7 +181,9 @@ export function Panel({
                     {!!noteForMove(s, p, chosen).length && (
                       <div className="move-tags">
                         {noteForMove(s, p, chosen).map((tag) => (
-                          <span key={tag}>{tag}</span>
+                          <span className={tag.startsWith('预警') ? 'danger-notice' : ''} key={tag}>
+                            {tag}
+                          </span>
                         ))}
                       </div>
                     )}
@@ -264,7 +266,9 @@ export function Panel({
           {!s.pending && !end && (!isMove || !chosen) && (
             <div className="action-tip">
               {isMove
-                ? '在地图上选择高亮站点，或使用道具'
+                ? escape
+                  ? '点选亮站，红色虚圈为追方基础可达范围'
+                  : '在地图上选择高亮站点，或使用道具'
                 : human
                   ? '掷出 1–' +
                     dice +

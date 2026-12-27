@@ -1,3 +1,4 @@
+import { pursuit } from '../src/game/threat'
 // Private, loopback-only referee for live, turn-by-turn independent playtests.
 // No match recordings or tokens are written to disk.
 import { createServer } from 'node:http'
@@ -133,7 +134,14 @@ function observe(s: GameState) {
         needsStamp(s, p) && !tags.includes('验票') ? target : s.exits,
         s.settings.transfer,
       )[0]
-      tags.push('追距' + danger, closest.to + '余' + (closest.trip?.cost ?? 0))
+      const approach = pursuit(s).get(m.to)
+      tags.push(
+        '追距' + danger + '站',
+        approach
+          ? (approach.close ? '预警' : '') + approach.name + '最少' + approach.cost + '点'
+          : '追方需超过' + (s.settings.hunterDie + 3) + '点',
+        closest.to + '余' + (closest.trip?.cost ?? 0),
+      )
     } else {
       for (const r of pool) {
         if (!r.candidates.length) continue
@@ -183,6 +191,11 @@ function observe(s: GameState) {
       (p.revealed ? '暴露 ' : '') +
       (p.ticket ? '已验票 ' : ''),
     '可见 ' + known,
+    runner
+      ? '追方基础骰1–' +
+        s.settings.hunterDie +
+        '点。预警按当前线路、快线和换乘费用估计，不含技能、道具、事件。追方同一回合可以轮流探测并共享线索。'
+      : '',
     prior.length ? '曾见 ' + prior.join(' ') : '',
     intel ? '探测 ' + intel : '',
     '出口 ' + s.exits.join('/') + (s.ops.shift ? ' 改道 ' + JSON.stringify(s.ops.shift) : ''),

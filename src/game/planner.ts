@@ -293,3 +293,19 @@ export function matchMove(a: Move, b: Move) {
     a.legs.every((l, i) => l.line === b.legs[i].line && l.to === b.legs[i].to)
   )
 }
+
+// Public timetable estimates use only station, line and board-wide fares.
+// No private cards, search results or random state participate in the estimate.
+export function publicFares(
+  map: BoardMap,
+  from: string,
+  current: string | null,
+  modifier: number,
+  limit: number,
+) {
+  const prices = new Map<string, number>([[from, 0]])
+  for (const v of explore(map, from, current, { modifier }, limit).values()) {
+    if (v.spent < (prices.get(v.at) ?? Infinity)) prices.set(v.at, v.spent)
+  }
+  return prices
+}

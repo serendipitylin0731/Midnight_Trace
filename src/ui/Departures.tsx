@@ -1,3 +1,4 @@
+import { warningText } from '../game/threat'
 import { useState } from 'react'
 import { ArrowRight, ChevronRight, Footprints, MapPinned, ScanLine, Search, Timer } from 'lucide-react'
 import { visibleChances, visiblePlayers, canProbe } from '../game/engine'
@@ -15,7 +16,11 @@ export function noteForMove(s: GameState, p: Player, m: Move) {
   if (p.side === 'runner') {
     if (needsStamp(s, p) && m.path.some((n) => s.ops.checkpoints.includes(n))) tags.push('验票')
     if (willEscape(s, p, m)) tags.push('撤离')
-    else if (s.exits.includes(m.to)) tags.push('尚未验票')
+    else {
+      if (s.exits.includes(m.to)) tags.push('尚未验票')
+      const warning = warningText(s, m.to)
+      if (warning) tags.push(warning)
+    }
   } else {
     const contact = visiblePlayers(s, 'hunter').find((q) => q.side === 'runner' && m.path.includes(q.station))
     if (contact) tags.push('拦截' + roles[contact.role].name)
@@ -81,6 +86,11 @@ export function Departures({
           <MapPinned size={15} />
           {p.station} 出发 · {rows.length} 种走法 <b>可用 {s.points} 点</b>
         </div>
+        {p.side === 'runner' && (
+          <p className="rail-tip">
+            预警表示至少一名追方按基础骰面能抵达。费用包含换乘和快线，不含技能、道具、事件。
+          </p>
+        )}
         {canProbe(s) && (
           <p className="rail-tip">可在确认移动前免费探测一次。增强探测的能力请在扫描前发动。</p>
         )}
@@ -92,7 +102,9 @@ export function Departures({
             <span>
               <b>{m.path.length ? m.to : i ? '仅换乘 ' + lineName(m.line!, s.map) : '原地待命'}</b>
               {tags.map((tag) => (
-                <em key={tag}>{tag}</em>
+                <em className={tag.startsWith('预警') ? 'danger-notice' : ''} key={tag}>
+                  {tag}
+                </em>
               ))}
               <small>
                 {m.legs.map((l, k) => (

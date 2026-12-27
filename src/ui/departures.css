@@ -172,3 +172,11 @@
   align-items: center;
   gap: 5px;
 }
+.departure-list em.danger-notice,
+.station-explain.danger-notice,
+.move-tags span.danger-notice {
+  color: #ff92a2;
+}
+.move-tags span.danger-notice {
+  background: #402233;
+}

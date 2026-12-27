@@ -1,3 +1,4 @@
+import { pursuit } from '../src/game/threat'
 import { tripForView } from '../src/ui/motion'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -147,4 +148,23 @@ test('即使逃方行动前后都暴露，追方看不到中间路线', () => {
   assert.ok(after.players[0].revealed)
   assert.equal(tripForView(s, after, step, 'hunter'), null)
   assert.deepEqual(tripForView(s, after, step, 'runner')!.stops, ['A', 'B', 'C'])
+})
+
+test('追击预警按公开的抵达线路与实际票价计算，不读手牌或私有增益', () => {
+  const m = createGame(map, { ...map.settings, hunterDie: 3 }, 443)
+  const h = m.players[1]
+  h.station = 'B'
+  h.line = '1'
+  const a = pursuit(m)
+  assert.equal(a.get('C')?.cost, 3)
+  assert.equal(a.get('C')?.close, true)
+  assert.equal(a.get('D')?.cost, 4)
+  assert.equal(a.get('D')?.close, false)
+  assert.deepEqual(
+    pursuit({ ...m, players: [m.players[0], { ...h, bonus: 5, savedPass: 2, hand: ['boost'] }] }),
+    a,
+  )
+  const aboard = pursuit({ ...m, players: [m.players[0], { ...h, station: 'D', line: '快' }] })
+  assert.equal(aboard.get('G')?.cost, 2)
+  assert.equal(aboard.get('H')?.cost, 2)
 })
