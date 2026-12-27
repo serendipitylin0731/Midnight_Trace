@@ -189,3 +189,24 @@ test('十组织各有六种对本阵营合法的补给，满手牌折算，下�
   assert.equal(full.bonus, 1)
   assert.deepEqual(full.hand, e.hand)
 })
+
+test('自动获得的换乘优惠可放弃，主动打出换乘卡后不能再改走直行技能', () => {
+  const game = state('skater')
+  game.round = 2
+  const staged = roll(game)
+  staged.mods = { pass: 1 }
+  staged.points = 6
+  assert.ok(canCast(staged))
+  const direct = castSkill(staged)
+  assert.equal(direct.mods.pass, 0)
+  assert.ok(direct.mods.direct)
+  assert.ok(legalMoves(direct).every((m) => m.transfer === 0 && m.legs.length <= 1))
+  const cardUser = staged.players[staged.turn]
+  cardUser.station = '人民广场'
+  cardUser.line = '1'
+  cardUser.hand = ['transfer']
+  staged.mods = {}
+  const paid = useCard(staged, 'transfer')
+  assert.equal(paid.usedCard, 'transfer')
+  assert.equal(canCast(paid), false)
+})

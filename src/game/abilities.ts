@@ -1,4 +1,5 @@
 import { roles } from './roles'
+import { cards } from './cards'
 import { isInterchange } from './rail'
 import { dieSize, nearAlly, byGate } from './passives'
 import type { Effect, GameState } from './types'
@@ -227,7 +228,13 @@ const specs: Spec[] = [
     4,
     { shield: true, charge: 1, gift: { shield: true, charge: 1 } },
   ],
-  ['veil', '谢幕', '到站后隐身，下一名对手下次行动点 −1。', 3, { cloak: true, delay: 1 }],
+  [
+    'veil',
+    '谢幕',
+    '骰面至少为 2，到站后隐身，下一名对手下次行动点 −1。',
+    3,
+    { cloak: true, delay: 1, dice: 'two' },
+  ],
   [
     'chase',
     '轻装',
@@ -307,7 +314,11 @@ export function unavailable(s: GameState, e: Effect) {
   if (e.payment === 'shield' && !p.shield) return '需要先获得护盾'
   if (e.dice === 'max' && s.die >= dieSize(s)) return '骰面已达最大'
   if ((e.cloak && s.mods.expose) || (e.expose && s.mods.cloak)) return '隐身和暴露不能同时生效'
-  if ((e.direct && s.mods.pass) || (e.pass && s.mods.direct)) return '直行与换乘效果冲突'
+  // A free pass received automatically is optional. It must not disable a
+  // character's straight-line skill. Preserve explicit card/skill commitments.
+  const committed =
+    (s.cast && abilities[p.ability]?.effect.pass) || (s.usedCard && cards[s.usedCard].effect.pass)
+  if ((e.direct && committed) || (e.pass && s.mods.direct)) return '直行与换乘效果冲突'
   return ''
 }
 export function skillBlock(s: GameState) {

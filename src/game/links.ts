@@ -13,12 +13,12 @@ type Pair = [name: string, desc: string, first: number, every: number, effect: E
 // Entries follow the upper triangle of each team's five organizations.
 // The assigned partner is fixed at setup, even if that person later retires.
 const runner: Pair[] = [
-  ['双人接力', '行动点 +1', 2, 4, { points: 1 }],
+  ['双人接力', '首次付费换乘免费。若不换线走满 3 站，下次行动点 +1', 2, 4, { pass: 1, after: 'straight' }],
   ['绿波通行', '首次付费换乘免费', 2, 3, { pass: 1 }],
   ['公路电台', '获得加速卡', 3, 6, { card: 'boost' }],
   ['巡回救援', '获得护盾并清除减速', 2, 3, { shield: true, clean: true }],
   ['追风匿迹', '本次移动后隐身', 1, 4, { cloak: true }],
-  ['一图两用', '每次换乘少付 1 点', 1, 3, { discount: 1 }],
+  ['一图两用', '行动点 +1，每次换乘少付 1 点', 2, 4, { discount: 1, points: 1 }],
   ['幸运车票', '获得换乘卡', 2, 4, { card: 'transfer' }],
   ['折返暖站', '下一名队友获得一次免费换乘', 1, 3, { gift: { savePass: 1 } }],
   ['暗门', '站外连接每站 1 点，换乘少付 1 点', 2, 4, { connector: true, discount: 1 }],
@@ -27,10 +27,10 @@ const runner: Pair[] = [
   ['深夜节目', '获得一张隐身卡', 1, 5, { card: 'cloak' }],
   ['灯火相传', '让下家下次行动点 +1', 1, 5, { gift: { bonus: 1 } }],
   ['灯下黑', '获得护盾并在移动后隐身', 3, 5, { shield: true, cloak: true }],
-  ['双重身份', '主动技能提前 1 轮就绪', 3, 3, { charge: 1 }],
+  ['双重身份', '行动点 +1，主动技能提前 1 轮就绪', 2, 4, { charge: 1, points: 1 }],
 ]
 const hunter: Pair[] = [
-  ['交叉追击', '行动点 +1', 3, 5, { points: 1 }],
+  ['交叉追击', '行动点 +1', 4, 6, { points: 1 }],
   ['直达调令', '每次换乘少付 1 点', 2, 4, { discount: 1 }],
   ['联合取证', '获得一张重掷卡', 2, 5, { card: 'reroll' }],
   ['破阵', '给下家一次免费换乘和护盾', 2, 5, { gift: { savePass: 1, shield: true } }],
@@ -44,7 +44,13 @@ const hunter: Pair[] = [
   ['声纹比对', '下一名队友探测半径 +2', 1, 3, { gift: { signal: 2 } }],
   ['铜墙铁壁', '清除减速并补充护盾', 1, 3, { shield: true, clean: true }],
   ['防区雷达', '获得护盾并使探测半径 +1', 2, 3, { shield: true, radar: 1 }],
-  ['多点测距', '本次和下家的探测半径均 +1', 1, 3, { radar: 1, gift: { signal: 1 } }],
+  [
+    '多点测距',
+    '首次付费换乘免费，本次和下家的探测半径均 +1',
+    1,
+    3,
+    { radar: 1, gift: { signal: 1 }, pass: 1 },
+  ],
 ]
 export const links: Link[] = []
 const pairs = new Map<string, Link>()

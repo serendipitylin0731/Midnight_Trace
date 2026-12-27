@@ -108,6 +108,7 @@ export function applyEffect(s: GameState, p: Player, e: Effect) {
   if (e.dice) dice(s, p, e.dice)
   if (e.points) s.points += e.points
   const mods = s.mods
+  if (e.direct) mods.pass = 0
   for (const key of ['pass', 'discount', 'radar'] as const) if (e[key]) mods[key] = (mods[key] ?? 0) + e[key]
   for (const key of ['direct', 'connector', 'cloak', 'expose'] as const) if (e[key]) mods[key] = true
   if (e.stride) mods.stride = Math.min(mods.stride ?? Infinity, e.stride)
