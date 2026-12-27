@@ -1,3 +1,6 @@
+import { Traffic } from './Traffic'
+import { read, save } from './session'
+import { TrainFront } from 'lucide-react'
 import type { Clip } from './motion'
 import { Passages } from './Passages'
 import { needsStamp, willEscape } from '../game/operations'
@@ -155,7 +158,8 @@ export function Board({
   const [hover, setHover] = useState('')
   const [line, setLine] = useState('')
   const [menu, setMenu] = useState(false)
-  const [names, setNames] = useState(true)
+  const [names, setNames] = useState(() => read('labels', true))
+  const [trains, setTrains] = useState(() => read('trains', true))
   const drag = useRef({ x: 0, y: 0, px: 0, py: 0, moved: false, dist: 0, z: 1 })
   const pointers = useRef(new Map<number, Point>())
   const z = view.z
@@ -418,7 +422,11 @@ export function Board({
           ? '换乘站'
           : '普通站'
   return (
-    <main className={'board' + (canMove ? ' picking' : '')} ref={root} onMouseLeave={() => setHover('')}>
+    <main
+      className={'board' + (canMove ? ' picking' : '') + (suspended ? ' suspended' : '')}
+      ref={root}
+      onMouseLeave={() => setHover('')}
+    >
       <svg
         className="map"
         width={w}
@@ -498,6 +506,9 @@ export function Board({
                 />
               )
             })()}
+          {trains && !suspended && (!canMove || !!line) && (
+            <Traffic paths={paths} selected={line} k={trackK} />
+          )}
           {advice && (
             <path
               d={trackPath(advice.stops.map((n) => pos[n]))}
@@ -1043,7 +1054,7 @@ export function Board({
           }}
         >
           <Layers size={16} />
-          {line ? lineName(line, map) : '线路筛选'}
+          <span>{line ? lineName(line, map) : '线路筛选'}</span>
           <ChevronDown size={14} />
         </button>
         <button
@@ -1090,6 +1101,28 @@ export function Board({
         )}
         {menu && (
           <div className="layer-panel hud">
+            <div className="layer-switches">
+              <button
+                aria-pressed={names}
+                onClick={() => {
+                  save('labels', !names)
+                  setNames(!names)
+                }}
+              >
+                <Eye size={14} />
+                站名
+              </button>
+              <button
+                aria-pressed={trains}
+                onClick={() => {
+                  save('trains', !trains)
+                  setTrains(!trains)
+                }}
+              >
+                <TrainFront size={14} />
+                列车
+              </button>
+            </div>
             <button
               className={!line ? 'on' : ''}
               onClick={() => {
@@ -1114,10 +1147,6 @@ export function Board({
                 <span>{l.stops.length} 站</span>
               </button>
             ))}
-            <button className="toggle-names" onClick={() => setNames(!names)}>
-              <Eye size={14} />
-              {names ? '隐藏' : '显示'}站名
-            </button>
           </div>
         )}
       </div>

@@ -2400,3 +2400,149 @@ h3 {
     stroke-dashoffset: 0;
   }
 }
+
+.layer-switches {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rail);
+  margin-bottom: 4px;
+}
+.layer-switches button {
+  font-size: 12px;
+  white-space: nowrap;
+  gap: 5px;
+  justify-content: center;
+  color: #8499af;
+}
+.layer-switches [aria-pressed='true'] {
+  color: #86eadb;
+  background: #153536;
+}
+.board.suspended * {
+  animation-play-state: paused !important;
+}
+.river-current {
+  animation: water-flow 38s linear infinite;
+}
+.city-beacons {
+  animation: beacon-glow 6s ease-in-out infinite;
+}
+@keyframes water-flow {
+  to {
+    stroke-dashoffset: -219.8;
+  }
+}
+@keyframes beacon-glow {
+  0%,
+  100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .move-light,
+  .scan-sector,
+  .scan-circle,
+  .traffic {
+    display: none;
+  }
+}
+
+.layer-trigger span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 164px;
+}
+header .new-btn {
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .layer-control .layer-trigger {
+    gap: 5px;
+    padding: 8px;
+  }
+  .layer-trigger span {
+    max-width: 53px;
+  }
+  .layer-trigger svg:last-child {
+    margin-left: 0;
+  }
+  .layer-control .find-btn {
+    width: 34px;
+  }
+  .layer-control .dispatch-button {
+    max-width: 110px;
+  }
+  .layer-control .dispatch-button span {
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .layer-control .layer-panel {
+    max-height: min(266px, 36svh);
+  }
+  .layer-control .layer-panel.search-stations {
+    max-height: min(280px, 41svh);
+  }
+}
+@media (max-width: 370px) {
+  header {
+    gap: 5px;
+    padding: 0 6px;
+  }
+  header nav {
+    gap: 5px;
+  }
+  header nav .new-btn {
+    padding: 7px 5px;
+  }
+  header .brand img {
+    width: 25px;
+  }
+  header .city {
+    gap: 1px;
+  }
+  header .round svg {
+    width: 12px;
+  }
+  header .city svg {
+    width: 12px;
+  }
+  .board .legend {
+    gap: 5px;
+    left: 3px;
+    padding: 7px 5px;
+  }
+  .board .legend > span {
+    gap: 2px;
+  }
+  .board .legend svg {
+    width: 11px;
+  }
+  .board .layer-control {
+    left: 5px;
+    gap: 4px;
+  }
+  .board .layer-control .layer-trigger {
+    max-width: 99px;
+    gap: 4px;
+    padding: 7px 5px;
+  }
+  .ai-turn {
+    font-size: 12px;
+    padding: 9px 5px;
+    gap: 4px;
+  }
+  .ai-turn .speed-control {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  .action-options button {
+    padding: 7px 4px;
+    font-size: 11px;
+  }
+}

@@ -1,40 +1,20 @@
+import { districts } from './districts'
+import { Landmarks, CityBridges } from './Landmarks'
 import { Skyline } from './Skyline'
 import { memo } from 'react'
 import type { BoardMap } from '../game/types'
 
 // Procedural city blocks under the playable network. All geography is schematic.
 export const City = memo(function City({ map, w, h }: { map: BoardMap; w: number; h: number }) {
-  const places: Record<string, [number, number, string][]> = {
-    shanghai: [
-      [110, 192, '嘉 定'],
-      [461, 95, '宝 山'],
-      [403, 278, '静 安'],
-      [133, 374, '长 宁'],
-      [643, 233, '虹 口'],
-      [804, 163, '杨 浦'],
-      [449, 451, '黄 浦'],
-      [793, 315, '浦 东 新 区'],
-      [270, 615, '徐 汇'],
-      [150, 552, '闵 行'],
-    ],
-    guangzhou: [
-      [315, 180, '白 云'],
-      [120, 405, '荔 湾'],
-      [540, 368, '天 河'],
-      [778, 508, '黄 埔'],
-      [440, 575, '番 禺'],
-    ],
-    beijing: [
-      [140, 245, '海 淀'],
-      [360, 345, '西 城'],
-      [560, 340, '东 城'],
-      [725, 410, '朝 阳'],
-      [300, 550, '丰 台'],
-      [550, 660, '大 兴'],
-    ],
-  }
+  const district = districts[map.name] ?? districts.上海
+  const { water, branch, inlet, span, light } = district
+  const shift = w < 680 ? 26 : 0,
+    base = w < 680 ? h - 50 : h
   return (
-    <g transform={'scale(' + w / 1000 + ' ' + h / 740 + ')'} pointerEvents="none">
+    <g
+      transform={'translate(0 ' + shift + ') scale(' + w / 1000 + ' ' + base / 740 + ')'}
+      pointerEvents="none"
+    >
       <defs>
         <pattern
           id="streets"
@@ -64,6 +44,33 @@ export const City = memo(function City({ map, w, h }: { map: BoardMap; w: number
           <stop stopColor="#152332" />
           <stop offset="1" stopColor="#0a121d" />
         </radialGradient>
+        <radialGradient id="city-halo">
+          <stop stopColor={light} stopOpacity=".65" />
+          <stop offset="1" stopColor={light} stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="pearl" cx=".3" cy=".23">
+          <stop stopColor="#ffdbbf" />
+          <stop offset=".46" stopColor="#ab6575" />
+          <stop offset="1" stopColor="#5a3956" />
+        </radialGradient>
+        <linearGradient id="bluewater" x2=".33" y2="1">
+          <stop stopColor="#0c1d36" />
+          <stop offset=".64" stopColor="#14334b" />
+          <stop offset="1" stopColor="#0c2238" />
+        </linearGradient>
+        <pattern
+          id="waves-fill"
+          patternUnits="userSpaceOnUse"
+          width="23"
+          height="9"
+          patternTransform="rotate(-11)"
+        >
+          <path d="M0 2h3m5 3h6m4 -3h2" stroke="#6fadd6" strokeOpacity=".18" strokeWidth=".5" />
+        </pattern>
+        <linearGradient id="rail-afterglow">
+          <stop stopColor="white" stopOpacity="0" />
+          <stop offset="1" stopColor="white" stopOpacity=".65" />
+        </linearGradient>
       </defs>
       <rect x="-800" y="-800" width="2600" height="2340" fill="#09121c" />
       <rect width="1000" height="740" fill="url(#depth)" />
@@ -75,39 +82,50 @@ export const City = memo(function City({ map, w, h }: { map: BoardMap; w: number
         opacity=".28"
         d="M-30 426L251 381Q273 376 292 350L460 83L537 -40M-10 710L247 593Q314 566 361 562L646 542Q736 541 803 505L1030 384M121 791L191 502L195 182Q192 135 247 120L591 92Q682 84 773 141L995 297M619 -30L565 129L534 393L723 755M-10 132L330 269Q381 288 431 268L1000 67"
       />
-      <g opacity=".71">
-        <Skyline map={map} />
+      <g opacity=".73">
+        <Skyline map={map} district={district} />
       </g>
-      {map.river && (
+      {district.highlights.map(([x, y], i) => (
+        <ellipse key={i} cx={x} cy={y} rx={112} ry={72} fill="url(#city-halo)" opacity=".21" />
+      ))}
+      {inlet && (
         <>
-          <path d={map.river} fill="none" stroke="#254568" strokeWidth="25" opacity=".72" />
-          <path d={map.river} fill="none" stroke="#142e4d" strokeWidth="22" />
-          <path
-            d={map.river}
-            fill="none"
-            stroke="#456a91"
-            strokeWidth="1"
-            strokeDasharray="4 6"
-            opacity=".5"
-          />
+          <path d={inlet} fill="url(#bluewater)" stroke="#3b627c" strokeWidth="3" />
+          <path d={inlet} fill="url(#waves-fill)" />
         </>
       )}
+      {branch && (
+        <>
+          <path d={branch} fill="none" stroke="#32516b" strokeWidth={span * 0.58 + 2} />
+          <path d={branch} fill="none" stroke="#0b233a" strokeWidth={span * 0.58} />
+        </>
+      )}
+      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+        <path d={water} stroke="#070f1b" strokeWidth={span + 6} />
+        <path d={water} stroke="#2f5471" strokeWidth={span + 4} />
+        <path d={water} stroke="#182b41" strokeWidth={span + 2.8} />
+        <path
+          d={water}
+          stroke="#d5a067"
+          strokeWidth={span + 1.25}
+          strokeDasharray="1 4 3 7"
+          opacity=".67"
+          strokeLinecap="butt"
+        />
+        <path d={water} stroke="url(#bluewater)" strokeWidth={span} />
+        <path d={water} stroke="url(#waves-fill)" strokeWidth={span} />
+        <path
+          d={water}
+          stroke="#7fb2c6"
+          strokeWidth="1.1"
+          opacity=".32"
+          strokeDasharray=".8 1 3 215"
+          className="river-current"
+        />
+      </g>
+      <CityBridges district={district} />
+      <Landmarks district={district} />
       <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" />
-      {places[map.id]?.map(([x, y, label]) => (
-        <text
-          key={label}
-          x={x}
-          y={y}
-          textAnchor="middle"
-          fontSize={18}
-          letterSpacing={4}
-          fontWeight="700"
-          fill="#617893"
-          opacity=".21"
-        >
-          {label}
-        </text>
-      ))}
     </g>
   )
 })

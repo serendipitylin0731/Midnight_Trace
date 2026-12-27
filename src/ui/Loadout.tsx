@@ -1,7 +1,7 @@
 import { Showcase } from './Showcase'
 import { packages } from '../game/supplies'
 import { cards } from '../game/cards'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronLeft, Dices, Link2, Shuffle, Sparkles, Zap } from 'lucide-react'
 import { roles, organizations, roleIds, teams } from '../game/roles'
 import { abilities, skillChoices, equipped, skillBlock } from '../game/abilities'
@@ -71,6 +71,24 @@ export function Loadout({
   change: (v: Partial<Settings>) => void
 }) {
   const { side, index } = seat
+  const main = useRef<HTMLDivElement>(null)
+  const detail = useRef<HTMLElement>(null)
+  function showSection(equipment: boolean) {
+    if (!matchMedia('(max-width: 790px)').matches) return
+    requestAnimationFrame(() => {
+      if (!main.current || !detail.current) return
+      const el = main.current
+      const start =
+        detail.current.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - 6
+      el.scrollTo({
+        top: equipment ? start : 0,
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      })
+      el.querySelector<HTMLButtonElement>(equipment ? '.ability-options .on' : '.cast-grid .on')?.focus({
+        preventScroll: true,
+      })
+    })
+  }
   const [role, pick] = useState(seat.role)
   const [skill, equip] = useState(equipped(role, settings.abilities?.[seat.id]))
   const list = seats(settings).filter((p) => p.side === side)
@@ -88,6 +106,7 @@ export function Loadout({
   const back = pairing(last, role)!
   function choose(id: string) {
     pick(id)
+    showSection(true)
     const slot = list.find((p) => p.role === id)
     equip(equipped(id, slot ? settings.abilities?.[slot.id] : undefined))
   }
@@ -101,7 +120,7 @@ export function Loadout({
   }
   return (
     <Dialog title={teamName[side] + ' ' + (index + 1) + ' · 选择角色和技能'} close={close} wide>
-      <div className={'scroll-inner assign ' + side}>
+      <div ref={main} className={'scroll-inner assign ' + side}>
         <section>
           <div className="filter-org">
             <button className={!group ? 'on' : ''} onClick={() => filter('')}>
@@ -148,7 +167,11 @@ export function Loadout({
             随机挑选
           </button>
         </section>
-        <section className="equip-detail">
+        <section ref={detail} className="equip-detail">
+          <button className="return-grid" onClick={() => showSection(false)}>
+            <ChevronLeft size={16} />
+            返回角色列表
+          </button>
           <div className="equip-hero" style={{ color: org.color }}>
             <Face id={role} />
             <div>
