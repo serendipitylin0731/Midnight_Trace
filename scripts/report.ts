@@ -175,6 +175,20 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
     }),
   )
   line(
+    '## 谁在乘坐星环',
+    '星环专列随机阵容，按阵营分别统计至少搭乘一次的对局比例，以及该阵营每局有几次行动实际乘坐了星环。必须乘车跨过至少一站。途经换乘站、只换站台或途中抓到人而没进入星环均不计入。',
+  )
+  table(
+    ['城市', '逃方搭乘局占比', '追方搭乘局占比', '逃方次 / 局', '追方次 / 局'],
+    full((_, city) => {
+      const {
+        orbital: { runner, hunter },
+        n,
+      } = get(city, 'orbit')
+      return [city, rate(runner.games, n), rate(hunter.games, n), avg(runner.rides, n), avg(hunter.rides, n)]
+    }),
+  )
+  line(
     '## 固守反例',
     '全网随机阵容，每城每种守法 ' +
       count(guard) +

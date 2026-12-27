@@ -1,8 +1,25 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { batch, ci } from '../scripts/sample'
+import { rode } from '../scripts/trips'
 import { clearRouteCache } from '../src/game/ai'
 import { cityBoard } from '../src/maps/catalog'
+
+test('orbital rides count only after a passenger moves beyond the transfer platform', () => {
+  const legs = [
+    { line: '2', steps: 3 },
+    { line: '星环', steps: 2 },
+  ]
+  assert.equal(rode(legs, 0, '星环'), false)
+  assert.equal(rode(legs, 3, '星环'), false)
+  assert.equal(rode(legs, 4, '星环'), true)
+  assert.equal(rode([{ line: '星环', steps: 0 }, ...legs], 2, '星环'), false)
+  const r = batch(cityBoard('chengdu', 'orbit'), { seed: 78954, n: 50, strategy: 'base', draft: true })
+  assert.ok(r.orbital.hunter.games > 0)
+  for (const { rides, games } of Object.values(r.orbital)) {
+    assert.ok(games <= r.n && rides >= games)
+  }
+})
 
 test('public simulation counters agree with the matches and survive cache eviction', () => {
   const map = cityBoard('shanghai', 'full')

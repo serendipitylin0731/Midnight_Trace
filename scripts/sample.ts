@@ -5,6 +5,7 @@ import { roles } from '../src/game/roles'
 import { evidence } from '../src/game/evidence'
 import { score } from '../src/game/score'
 import type { BoardMap, Settings, GameState } from '../src/game/types'
+import { rode } from './trips'
 export function ci(w: number, n: number) {
   const p = w / n,
     z = 1.96
@@ -77,6 +78,7 @@ export function batch(map: BoardMap, args: Series) {
     }
   }
   const durations = Array<number>(settings.rounds + 1).fill(0)
+  const orbital = { runner: { games: 0, rides: 0 }, hunter: { games: 0, rides: 0 } }
   const gates: Record<string, number> = {},
     uses: Record<string, number> = {}
   for (let i = 0; i < n; i++) {
@@ -91,6 +93,7 @@ export function batch(map: BoardMap, args: Series) {
       return decision
     }
     let turns = 0
+    const aboard = { runner: false, hunter: false }
     while (!s.winner) {
       if (++turns > s.players.length * settings.rounds) throw Error('行动数超出回合上限')
       const p = s.players[s.turn]
@@ -105,6 +108,11 @@ export function batch(map: BoardMap, args: Series) {
       const stopsTravelled = next.players[s.turn].stats.stops - p.stats.stops
       if (step.legs.length > 1 && stopsTravelled > step.legs[0].steps) transfers++
       if (stopsTravelled) journeys++
+      if (map.mode === 'orbit' && rode(step.legs, stopsTravelled, '星环')) {
+        orbital[p.side].rides++
+        if (!aboard[p.side]) orbital[p.side].games++
+        aboard[p.side] = true
+      }
       if (next.round !== s.round && next.ops.now) {
         const id = next.ops.now.id
         incidents[id] = (incidents[id] ?? 0) + 1
@@ -192,6 +200,7 @@ export function batch(map: BoardMap, args: Series) {
     escape: pct(escaped / settings.runners),
     avgMoves: avg(actions),
     journeys: avg(journeys),
+    orbital,
     activeRounds: avg(activeRounds / settings.runners),
     firstLoss: pct(firstLoss / settings.runners),
     firstEscape: pct(firstEscape / settings.runners),
