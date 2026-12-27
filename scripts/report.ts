@@ -1,3 +1,4 @@
+import { openingReport } from './openingReport'
 import { fullMaps } from '../src/maps/full'
 import { modes, modeIds } from '../src/maps/catalog'
 import { links, linkNames } from '../src/game/links'
@@ -264,6 +265,7 @@ export function report(rows: Observation[], { games, special, guard, seed }: Opt
     ],
   )
   line(
+    ...openingReport(rows),
     '## 复现',
     '使用与当前报告同一次提交中的规则。工作进程仅返回计数，结束后不保留单局日志。可用 `--jobs 2` 减少并发。',
   )

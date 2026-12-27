@@ -1,3 +1,4 @@
+import { openingReport } from './openingReport'
 import { boards } from '../src/maps/catalog'
 import { teamSetup } from '../src/teamSizes'
 import { roles } from '../src/game/roles'
@@ -171,6 +172,7 @@ export function sizeReport(rows: Row[], options: { games: number; guard: number;
   }
   lines.push(
     '',
+    ...openingReport(rows),
     '## 复现',
     '',
     '```sh',

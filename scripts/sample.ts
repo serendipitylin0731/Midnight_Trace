@@ -1,3 +1,4 @@
+import { sameLine } from '../src/game/rail'
 import { createAgents, exitGuardPolicy, takeTurn, clearRouteCache } from '../src/game/ai'
 import { draftLineup } from '../src/game/lineup'
 import { createGame } from '../src/game/engine'
@@ -81,6 +82,9 @@ export function batch(map: BoardMap, args: Series) {
   const orbital = { runner: { games: 0, rides: 0 }, hunter: { games: 0, rides: 0 } }
   const gates: Record<string, number> = {},
     uses: Record<string, number> = {}
+  const gatePoints: Record<string, number> = {}
+  let deposits = 0,
+    redeemed = 0
   for (let i = 0; i < n; i++) {
     const gameSeed = (seed + Math.imul(0x9e3779b1, i)) >>> 0
     let s = createGame(map, args.draft ? draftLineup(settings, gameSeed) : settings, gameSeed)
@@ -104,6 +108,15 @@ export function batch(map: BoardMap, args: Series) {
         p.id === args.idle,
       )
       if (played) plays[played] = (plays[played] ?? 0) + 1
+      if (step.deposit) deposits++
+      if (
+        p.prepaid &&
+        step.legs.length &&
+        next.players[s.turn].stats.changes > p.stats.changes &&
+        p.line &&
+        !sameLine(step.legs[0].line, p.line)
+      )
+        redeemed++
       if (story) stories[story] = (stories[story] ?? 0) + 1
       const stopsTravelled = next.players[s.turn].stats.stops - p.stats.stops
       if (step.legs.length > 1 && stopsTravelled > step.legs[0].steps) transfers++
@@ -166,6 +179,8 @@ export function batch(map: BoardMap, args: Series) {
     if (s.round <= 2) early++
     if (s.winner === 'runner') wins++
     if (s.winner === 'draw') draws++
+    const points = s.winner === 'runner' ? 1 : s.winner === 'draw' ? 0.5 : 0
+    for (const gate of s.initialExits) gatePoints[gate] = (gatePoints[gate] ?? 0) + points
   }
   const pct = (i: number) => +((i * 100) / n).toFixed(1)
   const avg = (i: number) => +(i / n).toFixed(2)
@@ -214,6 +229,9 @@ export function batch(map: BoardMap, args: Series) {
     locks: avg(locks),
     stops: avg(stops),
     gates,
+    gatePoints,
+    deposits,
+    redeemed,
     uses,
   }
 }

@@ -16,6 +16,7 @@ export async function checkpoints<T>(
       'scripts/' + kind + '.ts',
       kind === 'skills' ? 'scripts/skillSample.ts' : 'scripts/sentries.ts',
     ]
+    if (kind === 'tactics') files.push('scripts/junctions.ts')
     for (const folder of ['src/game', 'src/maps']) {
       for (const name of (await readdir(folder)).sort()) {
         if (/\.(ts|json)$/.test(name)) files.push(folder + '/' + name)
