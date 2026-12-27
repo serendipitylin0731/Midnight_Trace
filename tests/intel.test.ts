@@ -53,3 +53,15 @@ test('未验票的逃跑者可能停在出口，公开探测不提前排除这�
   assert.ok(evidence(t, 'hunter')[0].candidates.includes(s.exits[0]))
   assert.ok(!visiblePlayers(t, 'hunter').some((p) => p.id === 'runner1'))
 })
+
+test('效果已公开的逃方和远程探测同时存在时，保留真实的已知位置', () => {
+  const m = cityBoard('上海', 'full')
+  const s = createGame(m, m.settings, 41987)
+  s.turn = s.settings.runners
+  s.players[0].revealed = true
+  const next = probe(roll(s))
+  const first = evidence(next, 'hunter').find((e) => e.id === 'runner1')!
+  assert.equal(first.reports[0].station, null)
+  assert.equal(first.exact, s.players[0].station)
+  assert.deepEqual(first.candidates, [first.exact])
+})

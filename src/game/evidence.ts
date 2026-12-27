@@ -39,11 +39,14 @@ export function intersection(map: BoardMap, clues: ProbeClue[], occupied: string
 export function evidence(s: GameState, side: Side) {
   const clues = visibleClues(s, side)
   if (!clues.length) return []
-  const here = visiblePlayers(s, side).map((p) => p.station)
+  const visible = visiblePlayers(s, side)
+  const here = visible.map((p) => p.station)
   return Array.from(new Set(clues.map((c) => c.runnerId)), (id) => {
     const reports = clues.filter((c) => c.runnerId === id)
-    const exact = reports.find((c) => c.station)?.station
-    return { id, reports, exact, candidates: intersection(s.map, reports, here, s.exits) }
+    // Exposure from a card, device or encounter can predate the first
+    // sensor reading. Only apply the occupied-station filter to unseen seats.
+    const exact = visible.find((p) => p.id === id)?.station ?? reports.find((c) => c.station)?.station
+    return { id, reports, exact, candidates: exact ? [exact] : intersection(s.map, reports, here, s.exits) }
   })
 }
 export function clearEvidenceCache(map: BoardMap) {
