@@ -5,6 +5,7 @@ import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
 import { boards } from '../src/maps/catalog'
 import { teamSetup } from '../src/teamSizes'
+import { draftLineup } from '../src/game/lineup'
 import { rode } from './trips'
 import {
   createGame,
@@ -43,8 +44,14 @@ if (!Number.isSafeInteger(count) || count < 1 || count > 10 || !Number.isSafeInt
   throw Error('请指定 1–10 局和整数种子')
 const runners = Number(process.argv[5] ?? map.settings.runners)
 if (runners !== 2 && runners !== 3 && runners !== 4) throw Error('请选择 2、3 或 4 位逃跑者')
-const settings =
+const initial =
   runners === map.settings.runners ? map.settings : { ...map.settings, ...teamSetup(map, runners) }
+// A separate, optional roster seed lets a batch cover less common characters
+// without changing the opening seed, rules or per-seat observations.
+const roster = process.argv[6] === undefined ? undefined : Number(process.argv[6])
+if (roster !== undefined && (!Number.isSafeInteger(roster) || roster < 0 || roster > 0xffffffff))
+  throw Error('阵容种子须为 32 位无符号整数')
+const settings = roster === undefined ? initial : draftLineup(initial, roster)
 const games = Array.from({ length: count }, (_, i) => {
   const seed = (base + Math.imul(i + 1, 1234349)) >>> 0
   const s = roll(createGame(map, settings, seed))
@@ -293,5 +300,11 @@ const server = createServer(async (req, res) => {
 })
 server.listen(Number(process.env.REFEREE_PORT ?? 47362), '127.0.0.1', () => {
   console.log('BOARD', map.name, key, 'games', count, 'base', base)
+  if (roster !== undefined)
+    console.log(
+      'ROSTER',
+      roster,
+      seats.map((p) => roles[p.role].name + '·' + abilities[p.ability].name).join(' / '),
+    )
   for (const [token, id] of tokens) console.log(id, roles[seats.find((p) => p.id === id)!.role].name, token)
 })
