@@ -14,7 +14,8 @@ import {
 import { tariffs, lineName } from '../game/rail'
 import { modes } from '../maps/catalog'
 import { sites, events, stories } from '../game/stories'
-import { incidents } from '../game/operations'
+import { IncidentArt } from './Illustrations'
+import { incidents, type IncidentId } from '../game/operations'
 import { cards } from '../game/cards'
 import { abilities, skillChoices } from '../game/abilities'
 import { links, linkNames, linkDetail } from '../game/links'
@@ -276,10 +277,13 @@ function pages(tab: number) {
         tags: [],
         text: name + desc,
         body: (
-          <article className="book-record">
-            <b style={{ color: '#78d8ff' }}>{name}</b>
-            <small>全城 · 持续一轮</small>
-            <p>{desc}</p>
+          <article className="book-record book-incident">
+            <IncidentArt id={id as IncidentId} />
+            <div>
+              <b style={{ color: '#78d8ff' }}>{name}</b>
+              <small>全城 · 持续一轮</small>
+              <p>{desc}</p>
+            </div>
           </article>
         ),
       })

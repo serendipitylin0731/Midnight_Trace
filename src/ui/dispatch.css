@@ -37,6 +37,15 @@
   padding: 15px 17px;
   margin: 11px 0;
 }
+.dispatch section {
+  display: flow-root;
+}
+.dispatch section .event-art {
+  margin: 0 0 5px 12px;
+  width: 64px;
+  height: 64px;
+  float: right;
+}
 .dispatch section.now {
   border-color: #397a92;
   background: linear-gradient(115deg, #153643, #132636);

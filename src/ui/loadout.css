@@ -386,7 +386,7 @@
 }
 .story-choice .card-art {
   width: 42px;
-  height: 48px;
+  height: 42px;
   flex-shrink: 0;
 }
 .story-choice > div:not(.card-art) {

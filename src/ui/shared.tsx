@@ -1,68 +1,12 @@
 import { registerDialog } from './dialogs'
 import { useLayoutEffect, useRef } from 'react'
 import { asset } from './assets'
-import {
-  Zap,
-  ArrowRightLeft,
-  RotateCw,
-  RadioTower,
-  ShieldCheck,
-  CableCar,
-  Tickets,
-  TrainFront,
-  Footprints,
-  FlipHorizontal2,
-  Dices,
-  PackageOpen,
-  Send,
-  BusFront,
-  LifeBuoy,
-  BatteryCharging,
-  WifiOff,
-  OctagonMinus,
-  Gauge,
-  Hourglass,
-  MapPinned,
-  Coffee,
-  Handshake,
-  Repeat2,
-  Waypoints,
-  Wrench,
-  Tent,
-  StickyNote,
-  Orbit,
-  ShoppingBag,
-  EyeOff,
-  ChevronsRight,
-  Moon,
-  ScanFace,
-  DoorOpen,
-  Wind,
-  Umbrella,
-  CloudFog,
-  Bike,
-  UnfoldHorizontal,
-  VolumeX,
-  Telescope,
-  Flashlight,
-  Crosshair,
-  Network,
-  AudioLines,
-  Rocket,
-  Fence,
-  ClipboardCheck,
-  LockKeyhole,
-  ScanSearch,
-  Siren,
-  LogOut,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { LogOut, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lineName } from '../maps/catalog'
 import { roleIds, roles } from '../game/roles'
-import { cards } from '../game/cards'
-import type { CardId, GameState, Side, Player, GameLog } from '../game/types'
+export { ItemArt, items } from './Illustrations'
+import type { GameState, Side, Player, GameLog } from '../game/types'
 
 export const teamName = { runner: '逃跑者', hunter: '追踪者' }
 export const teamColor = { runner: '#37f3c2', hunter: '#ff596a' }
@@ -111,80 +55,6 @@ export function Lines({ state, name, active }: { state: GameState; name: string;
           </span>
         ))}
     </span>
-  )
-}
-export const items: Record<CardId, [LucideIcon, string]> = {
-  boost: [Zap, '#ffcf50'],
-  transfer: [ArrowRightLeft, '#5cccff'],
-  reroll: [RotateCw, '#77f69d'],
-  jam: [RadioTower, '#f68ec3'],
-  shield: [ShieldCheck, '#84abff'],
-  viaduct: [CableCar, '#5cccff'],
-  wild: [Tickets, '#5cccff'],
-  express: [TrainFront, '#ffcf50'],
-  escalator: [Footprints, '#5cccff'],
-  mirror: [FlipHorizontal2, '#77f69d'],
-  bottom: [Dices, '#77f69d'],
-  depot: [PackageOpen, '#55dac1'],
-  parcel: [Send, '#84abff'],
-  bus: [BusFront, '#5cccff'],
-  bubble: [LifeBuoy, '#84abff'],
-  spark: [BatteryCharging, '#55dac1'],
-  blackout: [WifiOff, '#f68ec3'],
-  friction: [OctagonMinus, '#f68ec3'],
-  rebel: [Gauge, '#77f69d'],
-  wallet: [Hourglass, '#55dac1'],
-  search: [MapPinned, '#55dac1'],
-  anchor: [Coffee, '#ffcf50'],
-  relay: [Handshake, '#84abff'],
-  switchback: [Repeat2, '#5cccff'],
-  maps: [Waypoints, '#84abff'],
-  tune: [Wrench, '#55dac1'],
-  shelter: [Tent, '#f6ae72'],
-  snare: [StickyNote, '#f6ae72'],
-  coil: [Orbit, '#f6ae72'],
-  collector: [ShoppingBag, '#55dac1'],
-  cloak: [EyeOff, '#c392ff'],
-  sprint: [ChevronsRight, '#ffcf50'],
-  shroud: [Moon, '#c392ff'],
-  counter: [ScanFace, '#c392ff'],
-  erase: [DoorOpen, '#c392ff'],
-  tailwind: [Wind, '#ffcf50'],
-  allclear: [Umbrella, '#84abff'],
-  mask: [CloudFog, '#c392ff'],
-  drift: [Bike, '#ffcf50'],
-  escapeHatch: [UnfoldHorizontal, '#5cccff'],
-  hush: [VolumeX, '#f6ae72'],
-  scope: [Telescope, '#fa9982'],
-  flash: [Flashlight, '#fa9982'],
-  pounce: [Crosshair, '#ffcf50'],
-  net: [Network, '#fa9982'],
-  loud: [AudioLines, '#fa9982'],
-  turbo: [Rocket, '#ffcf50'],
-  seize: [Fence, '#f6ae72'],
-  briefing: [ClipboardCheck, '#84abff'],
-  locker: [LockKeyhole, '#55dac1'],
-  trace: [ScanSearch, '#5cccff'],
-  siren: [Siren, '#ffcf50'],
-}
-export function ItemArt({ id }: { id: CardId }) {
-  const [Icon, color] = items[id]
-  return (
-    <div className="card-art" style={{ color }}>
-      <svg className="art-ring" viewBox="0 0 80 64" aria-hidden="true">
-        <circle
-          cx="40"
-          cy="32"
-          r="27"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth=".65"
-          strokeDasharray="3 3"
-        />
-        <path d="M10 34H2m68 0h8M40 3V0m0 64v-3M12 14h16M5 44h17M54 19h22M56 46h13" stroke="currentColor" />
-      </svg>
-      <Icon size={33} strokeWidth={2.4} aria-label={cards[id].name} />
-    </div>
   )
 }
 export function ExitIcon({ size = 16 }: { size?: number }) {

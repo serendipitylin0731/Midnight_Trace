@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { bulletin } from '../game/operations'
 import { modes } from '../maps/catalog'
+import { IncidentArt } from './Illustrations'
 import { Dialog } from './shared'
 import type { GameState } from '../game/types'
 import './dispatch.css'
@@ -61,6 +62,7 @@ export function Dispatch({
           const info = n && bulletin(s, n)
           return (
             <section key={i} className={!i && n ? 'now' : ''}>
+              {n && <IncidentArt id={n.id} />}
               <small>
                 {i ? <Clock3 size={14} /> : <Megaphone size={14} />}
                 {i ? '下次预告' : '本轮生效'}

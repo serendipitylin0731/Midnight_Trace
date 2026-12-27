@@ -117,6 +117,7 @@
 }
 .book-search input {
   background: transparent;
+  border: 0;
   color: white;
   font: inherit;
   font-size: 13px;
@@ -203,8 +204,15 @@
   width: 64px;
   flex-shrink: 0;
 }
-.book-item .card-art > svg {
-  max-width: 100%;
+.book-incident {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.book-incident .event-art {
+  flex-shrink: 0;
+  width: 64px;
+  height: 56px;
 }
 @media (max-width: 560px) {
   .book-filter {

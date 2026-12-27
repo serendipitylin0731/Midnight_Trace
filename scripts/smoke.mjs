@@ -247,6 +247,7 @@ try {
   assert.ok((await get('.trip').textContent()).includes('滴水湖'))
   await click('.trip .mini')
   await click('.guide-btn')
+  const illustrated = []
   for (const [index, selector, n] of [
     [2, '.book-role', 50],
     [3, '.book-record', 30],
@@ -256,7 +257,36 @@ try {
     await click('.guide-tabs button', index)
     const found = await get(selector).count()
     assert.ok(found === n, 'Guide tab ' + index + ' has ' + found + ' entries')
+    if (index === 4 || index === 5) {
+      const cells = await get(selector + ' .painted-icon').evaluateAll(async (icons) => {
+        const sheets = new Map()
+        const frames = []
+        for (const icon of icons) {
+          const style = getComputedStyle(icon)
+          const url = style.backgroundImage.match(/^url\("(.*)"\)$/)?.[1]
+          if (!url) throw Error('No art for ' + icon.dataset.tile)
+          if (!sheets.has(url)) {
+            const img = new Image()
+            img.src = url
+            await img.decode()
+            if (img.naturalWidth * 3 !== img.naturalHeight * 4) throw Error('Wrong sprite proportions')
+            sheets.set(url, img)
+          }
+          const w = icon.clientWidth
+          if (w < 36 || w !== icon.clientHeight) throw Error('Distorted tile ' + icon.dataset.tile)
+          frames.push([Number(icon.dataset.tile), url + ' ' + style.backgroundPosition])
+        }
+        return frames
+      })
+      assert.equal(cells.length, index === 4 ? 52 : 20)
+      illustrated.push(...cells)
+    }
   }
+  assert.deepEqual(
+    illustrated.map(([tile]) => tile).sort((a, b) => a - b),
+    Array.from({ length: 72 }, (_, i) => i),
+  )
+  assert.equal(new Set(illustrated.map(([, frame]) => frame)).size, 72)
   const beforePractice = await status()
   await name('练习')
   assert.ok(await get('.trial-actions .primary').isDisabled())
