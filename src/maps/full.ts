@@ -122,8 +122,8 @@ const cities: City[] = [
     '湘江竞渡',
     '线路紧凑，长沙火车南站可以换磁浮，长株潭城际贯穿南北。',
     '五一广场 芙蓉广场 黄兴广场 湘江中路 文昌阁 迎宾路口 东塘 袁家岭',
-    [8, 12],
-    { chances: 22, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 4, transfer: 0, gates: 10 },
+    [6, 11],
+    { chances: 22, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 4, transfer: 0, gates: 10 },
   ],
   [
     'zhengzhou',
@@ -159,7 +159,7 @@ const cities: City[] = [
     '沿 1 号线穿过海底隧道，或搭乘 8 号线赶往胶东机场。农业大学站可以换乘城阳电车。',
     '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
     [8, 12],
-    { chances: 26, runnerDie: 6, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 8 },
+    { chances: 26, runnerDie: 6, hunterDie: 3, hunters: 4, radius: 4, transfer: 0, gates: 9 },
   ],
   [
     'ningbo',

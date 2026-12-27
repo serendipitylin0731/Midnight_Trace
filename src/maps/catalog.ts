@@ -1,6 +1,7 @@
+import { tuneScenario } from './tuning'
 import { fullMaps } from './full'
 import { distance, isInterchange } from '../game/rail'
-import type { BoardMap, Mode, Settings } from '../game/types'
+import type { BoardMap, Mode } from '../game/types'
 export { lineName } from '../game/rail'
 export type { Mode }
 export const modes: Record<Mode, { name: string; desc: string }> = {
@@ -40,7 +41,7 @@ export const modeIds = Object.keys(modes) as Mode[]
 export function variant(m: BoardMap, mode: Mode): BoardMap {
   if (mode === 'full') return m
   const name = m.id.slice(0, -5)
-  const settings: Settings = { ...m.settings }
+  const { settings, deployment } = tuneScenario(m, name, mode)
   let lines = m.lines
   if (mode === 'express') {
     settings.refresh = 2
@@ -52,7 +53,6 @@ export function variant(m: BoardMap, mode: Mode): BoardMap {
     settings.interval = 2
   } else if (mode === 'relay') {
     settings.rounds = 24
-    settings.runnerDie++
   } else if (mode === 'orbit') {
     lines = [
       ...lines,
@@ -67,7 +67,7 @@ export function variant(m: BoardMap, mode: Mode): BoardMap {
     ]
     settings.rounds = 17
   }
-  return { ...m, id: name + '-' + mode, mode, settings, lines }
+  return { ...m, id: name + '-' + mode, mode, settings, lines, deployment }
 }
 export const boards = fullMaps.flatMap((m) =>
   modeIds.map((mode) => {

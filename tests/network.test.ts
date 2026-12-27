@@ -1,3 +1,4 @@
+import { boards } from '../src/maps/catalog'
 import { passages } from '../src/maps/passages'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -137,5 +138,33 @@ test('深圳部署避开由福田乘快线再免费换乘即可触达的外围�
     const h = deployment(m, m.settings, i).hunters
     for (const n of ['机场', '福永', '机场北', '福海西', '宝安中心', '前湾', '南油'])
       assert.ok(!h.includes(n), n)
+  }
+})
+
+test('逐赛制推荐技能可直接装备，最大人数开局也有足够的独立撤离点', () => {
+  for (const { board: m } of boards) {
+    const { settings } = m
+    const cast = createGame(m, settings, 5127).players
+    for (const p of cast) assert.equal(p.ability, settings.abilities?.[p.id] ?? p.role, m.id + ' ' + p.id)
+    const largest = { ...settings, runners: 4, hunters: 7, gates: 12 }
+    assert.ok(m.exits.length > largest.gates)
+    for (const opts of [settings, largest]) {
+      const sets = new Set<string>()
+      for (let seed = 705; seed < 740; seed++) {
+        const { exits, hunters, runners } = deployment(m, opts, seed)
+        assert.equal(hunters.length, opts.hunters, m.id)
+        assert.equal(runners.length, opts.runners, m.id)
+        assert.equal(exits.length, opts.gates, m.id)
+        assert.equal(
+          new Set([...exits, ...hunters, ...runners]).size,
+          opts.hunters + opts.runners + opts.gates,
+          m.id,
+        )
+        assert.ok(exits.length > runners.length + hunters.length, m.id)
+        assert.ok(new Set(exits.map((n) => bearing(m, m.runnerStarts[0], n))).size >= 4, m.id)
+        sets.add([...exits].sort().join('/'))
+      }
+      assert.ok(sets.size >= 6, m.id)
+    }
   }
 })
