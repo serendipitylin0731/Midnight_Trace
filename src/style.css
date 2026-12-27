@@ -2336,3 +2336,67 @@ h3 {
 .passage-fares b {
   color: #ffcd76;
 }
+.dialog:focus {
+  outline: none;
+}
+.ai-turn .speed-control {
+  padding: 3px 7px;
+  color: #ffd75e;
+  background: #233246;
+  border: 1px solid #435069;
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border-radius: 5px;
+}
+.ai-turn .speed-control + button {
+  margin-left: 2px;
+  padding: 4px;
+}
+.move-light {
+  animation: light-out 0.8s both;
+}
+.move-trace {
+  stroke-dasharray: 1;
+  animation: trace-path 0.5s ease-in-out both;
+}
+.scan-sector {
+  animation: radar-sweep 1s ease-out both;
+  transform-origin: 0 0;
+}
+.scan-circle.marks {
+  animation-duration: 0.64s;
+}
+@keyframes radar-sweep {
+  from {
+    transform: rotate(-115deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    transform: rotate(245deg);
+    opacity: 0;
+  }
+}
+@keyframes light-out {
+  0% {
+    opacity: 0;
+  }
+  20%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes trace-path {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

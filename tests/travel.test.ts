@@ -1,3 +1,4 @@
+import { tripForView } from '../src/ui/motion'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, roll, useCard, move, legalMoves } from '../src/game/engine'
@@ -88,6 +89,11 @@ test('单次行动可以换两次线，换乘卡只免第一段非零换乘费',
   assert.equal(end.cost, 9)
   assert.equal(move(cheaper, { ...end, path: ['G'] }), cheaper)
   const after = move(cheaper, end)
+  const clip = tripForView(cheaper, after, end, 'runner')!
+  assert.deepEqual(clip.stops, ['A', 'B', 'C', 'D', 'E', 'F', 'G'])
+  assert.deepEqual(clip.via, ['B', 'D'])
+  assert.equal(clip.escaped, true)
+  assert.equal(tripForView(cheaper, after, end, 'hunter'), null)
   assert.equal(after.players[0].stats.changes, 2)
   assert.equal(after.players[0].stats.stops, 6)
   assert.equal(after.winner, 'runner')
@@ -100,6 +106,10 @@ test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完�
   const path = legalMoves(s).find((m) => m.to === 'G')!
   assert.ok(path)
   const after = move(s, path)
+  const clip = tripForView(s, after, path, 'runner')!
+  assert.deepEqual(clip.stops, ['A', 'B', 'C'])
+  assert.deepEqual(clip.via, ['B'])
+  assert.equal(tripForView(s, after, path, 'hunter', 2)!.duration, clip.duration / 2)
   const hunter = after.players[1]
   assert.equal(hunter.station, 'C')
   assert.equal(hunter.line, '2')
@@ -124,4 +134,15 @@ test('三人、四人分别按全部完成度定胜负，单一玩家撤离不�
       assert.equal(result.percent, Math.round((100 * i) / runners))
     }
   }
+})
+
+test('即使逃方行动前后都暴露，追方看不到中间路线', () => {
+  const s = { ...roll(createGame(map, map.settings, 82)), points: 10 }
+  s.players[0].revealed = true
+  s.mods.expose = true
+  const step = legalMoves(s).find((m) => m.to === 'C')!
+  const after = move(s, step)
+  assert.ok(after.players[0].revealed)
+  assert.equal(tripForView(s, after, step, 'hunter'), null)
+  assert.deepEqual(tripForView(s, after, step, 'runner')!.stops, ['A', 'B', 'C'])
 })

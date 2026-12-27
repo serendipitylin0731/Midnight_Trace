@@ -1,3 +1,5 @@
+import { registerDialog } from './dialogs'
+import { useLayoutEffect, useRef } from 'react'
 import { asset } from './assets'
 import {
   Zap,
@@ -203,6 +205,17 @@ export function Dialog({
   close: () => void
   wide?: boolean
 }) {
+  const root = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const dialog = root.current!
+    const previous = document.activeElement
+    const unregister = registerDialog()
+    dialog.focus({ preventScroll: true })
+    return () => {
+      unregister()
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true })
+    }
+  }, [])
   return (
     <div
       className="veil"
@@ -212,6 +225,34 @@ export function Dialog({
     >
       <section
         className={'dialog' + (wide ? ' wide' : '')}
+        ref={root}
+        tabIndex={-1}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') {
+            e.stopPropagation()
+            close()
+            return
+          }
+          if (e.key !== 'Tab') return
+          const buttons = Array.from(
+            e.currentTarget.querySelectorAll<HTMLElement>(
+              'button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]',
+            ),
+          ).filter((b) => b.getClientRects().length > 0)
+          const first = buttons.at(0),
+            last = buttons.at(-1)
+          if (!first || !last) return
+          if (
+            e.shiftKey &&
+            (document.activeElement === first || document.activeElement === e.currentTarget)
+          ) {
+            e.preventDefault()
+            last.focus()
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault()
+            first.focus()
+          }
+        }}
         role="dialog"
         aria-modal="true"
         aria-label={title}

@@ -48,6 +48,8 @@ interface Props {
   scan: () => void
   cast: () => void
   watch: boolean
+  speed: number
+  faster: () => void
   paused: boolean
   toggle: () => void
 }
@@ -69,6 +71,8 @@ export function Panel({
   cast,
   watch,
   paused,
+  speed,
+  faster,
   toggle,
 }: Props) {
   const role = roles[p.role],
@@ -244,6 +248,14 @@ export function Panel({
           ) : (
             <div className="ai-turn">
               <span className="pulse-dot" /> <UnitName player={active} /> {paused ? '已暂停' : '正在行动…'}
+              <button
+                className="speed-control"
+                title="切换电脑行动倍速"
+                aria-label={'电脑行动速度 ' + speed + ' 倍'}
+                onClick={faster}
+              >
+                {speed}×
+              </button>
               <button aria-label={paused ? '继续' : '暂停'} onClick={toggle}>
                 {paused ? <Play size={16} /> : <Pause size={16} />}
               </button>

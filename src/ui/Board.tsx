@@ -1,3 +1,4 @@
+import type { Clip } from './motion'
 import { Passages } from './Passages'
 import { needsStamp, willEscape } from '../game/operations'
 import { evidence as collectEvidence } from '../game/evidence'
@@ -105,6 +106,8 @@ function Token({
   )
 }
 interface BoardProps {
+  clip: Clip | null
+  suspended: boolean
   goal: string
   setGoal: (name: string) => void
   state: GameState
@@ -120,6 +123,8 @@ interface BoardProps {
   intel: () => void
 }
 export function Board({
+  clip,
+  suspended,
   goal,
   setGoal,
   state: s,
@@ -553,6 +558,35 @@ export function Board({
               fill="none"
             />
           )}
+          {clip && (
+            <g
+              key={clip.number}
+              className="move-light"
+              style={{ animationDuration: clip.duration + 230 + 'ms' }}
+              pointerEvents="none"
+              stroke={teamColor[roles[clip.role].side]}
+              fill="none"
+            >
+              <path
+                d={trackPath(clip.stops.map((n) => pos[n]))}
+                strokeWidth={6 * k}
+                strokeLinecap="round"
+                opacity=".4"
+              />
+              <path
+                d={trackPath(clip.stops.map((n) => pos[n]))}
+                strokeWidth={2.2 * k}
+                strokeLinecap="round"
+                pathLength={1}
+                className="move-trace"
+                style={{ animationDuration: clip.duration + 'ms' }}
+                stroke="#ffffff"
+              />
+              {clip.via.map((n, i) => (
+                <circle key={i} cx={pos[n].x} cy={pos[n].y} r={16 * k} strokeWidth={2 * k} />
+              ))}
+            </g>
+          )}
           {stationNames.map((n) => {
             const pt = pos[n],
               selected = hit === n || chosen?.to === n,
@@ -739,6 +773,15 @@ export function Board({
                 pointerEvents="none"
                 transform={'translate(' + pos[c.from].x + ' ' + pos[c.from].y + ') scale(' + k + ')'}
               >
+                <circle
+                  r="62"
+                  fill="none"
+                  strokeDasharray="3 6 8 6"
+                  stroke="#64fff3"
+                  strokeWidth="1.5"
+                  className="scan-circle marks"
+                />
+                <path d="M0 0 L-12 -65 A66 66 0 0 1 44 -49 Z" fill="#43ffd24a" className="scan-sector" />
                 <ellipse
                   rx="50"
                   ry="35"
@@ -829,7 +872,8 @@ export function Board({
       </svg>
       {!fallback && (
         <Models
-          map={map}
+          clip={clip}
+          suspended={suspended}
           units={units}
           w={w}
           h={h}

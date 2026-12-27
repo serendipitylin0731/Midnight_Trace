@@ -1,13 +1,15 @@
+import type { Clip } from './motion'
 import { createRenderer, lightStage, releaseModel } from './stage'
 import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { createFigure } from './figures'
-import type { BoardMap, Player } from '../game/types'
+import type { Player } from '../game/types'
 import { teamColor } from './shared'
 import type { Point } from './layout'
 
 interface ModelProps {
-  map: BoardMap
+  clip: Clip | null
+  suspended: boolean
   units: Player[]
   active: string
   w: number
@@ -41,20 +43,6 @@ function makePawn(p: Player) {
   return { root, model, animate, station: p.station, since: -1e6, route: [p.station], duration: 0 }
 }
 
-function journey(map: BoardMap, start: string, p: Player) {
-  const line = map.lines.find((l) => l.id === p.line)
-  if (!line || !line.stops.includes(start)) return [start, p.station]
-  const { stops } = line,
-    n = stops.length,
-    a = stops.indexOf(start),
-    b = stops.indexOf(p.station)
-  const reverse = line.loop && Math.abs(a - b) > n / 2,
-    dir = (b > a ? 1 : -1) * (reverse ? -1 : 1)
-  return Array.from(
-    { length: (reverse ? n - Math.abs(a - b) : Math.abs(a - b)) + 1 },
-    (_, i) => stops[(a + i * dir + n) % n],
-  )
-}
 export function Models(props: ModelProps) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const data = useRef(props)
@@ -86,10 +74,10 @@ export function Models(props: ModelProps) {
     function frame(now: number, force = false) {
       if (!force) {
         raf = requestAnimationFrame(frame)
-        if (now - last < delay || document.hidden) return
+        if (now - last < delay || document.hidden || data.current.suspended) return
       }
       last = now
-      const { w, h, active, screen, units, map, scale } = data.current
+      const { w, h, active, screen, units, clip, scale } = data.current
       if (w < 1 || h < 1) return
       if (w !== W || h !== H) {
         renderer.setSize((W = w), (H = h), false)
@@ -99,7 +87,7 @@ export function Models(props: ModelProps) {
         camera.bottom = -H / 2
         camera.updateProjectionMatrix()
       }
-      delay = reduced ? 999999 : 90
+      delay = reduced ? 999999 : 50
       for (const p of pawns.values()) p.root.visible = false
       for (const [i, unit] of units.entries()) {
         let f = pawns.get(unit.id)
@@ -109,32 +97,54 @@ export function Models(props: ModelProps) {
           pawns.set(unit.id, f)
         }
         if (f.station !== unit.station) {
-          f.route = journey(map, f.station, unit)
+          const play =
+            clip?.id === unit.id && clip.stops[0] === f.station && clip.stops.at(-1) === unit.station
+          f.route = play ? clip.stops : [unit.station]
           f.since = now
           f.station = unit.station
-          f.duration = reduced ? 0 : Math.min(620, 220 + f.route.length * 65)
+          f.duration = !reduced && play ? clip.duration : 0
         }
+        draw(f, unit.id, i)
+      }
+      function draw(f: ReturnType<typeof makePawn>, id: string, i: number, retiring = false) {
         const moving = now < f.since + f.duration
         const progress = moving ? THREE.MathUtils.smoothstep((now - f.since) / f.duration, 0, 1) : 1
         const at = progress * (f.route.length - 1)
-        const a = screen[f.route[Math.floor(at)]],
-          b = screen[f.route[Math.ceil(at)]]
-        if (!a || !b) continue
+        const leg = Math.floor(at)
+        const a = screen[f.route[leg]],
+          b = screen[f.route[Math.min(leg + 1, f.route.length - 1)]]
+        if (!a || !b) return
         const t = at % 1,
           x = a.x + (b.x - a.x) * t,
           y = a.y + (b.y - a.y) * t
-        if (x < -65 || x > W + 65 || y < -15 || y > H + 110) continue
+        if (x < -65 || x > W + 65 || y < -15 || y > H + 110) return
         if (moving) delay = 16
         f.root.position.set(x - W / 2, 0, (y - H / 2) / Math.sin(pitch))
-        f.root.scale.setScalar((active === unit.id ? 76 : 64) * scale)
+        f.root.scale.setScalar(
+          (active === id ? 76 : 64) *
+            scale *
+            (retiring ? 1 - THREE.MathUtils.smoothstep(progress, 0.76, 1) : 1),
+        )
         f.root.visible = true
         const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : x > W / 2 ? -0.39 : 0.39
-        f.model.rotation.y = turn
+        const delta = turn - f.model.rotation.y
+        f.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (moving ? 0.68 : 1)
         f.animate(reduced ? 0 : now * 0.001 + i * 0.7, moving)
       }
       // A returning contact appears at its new sighting without revealing its hidden route.
       for (const [id, f] of pawns)
         if (!units.some((u) => u.id === id)) {
+          if (clip?.escaped && clip.id === id && f.station === clip.stops[0] && !reduced) {
+            if (f.route !== clip.stops) {
+              f.route = clip.stops
+              f.since = now
+              f.duration = clip.duration
+            }
+            if (now < f.since + f.duration) {
+              draw(f, id, 0, true)
+              continue
+            }
+          }
           f.station = ''
           f.since = -1e6
         }

@@ -77,7 +77,7 @@ export function Showcase({ role }: { role: string }) {
         h = el.clientHeight
         if (w && h) {
           renderer.setSize(w, h, false)
-          const span = Math.max(0.615, (0.49 * h) / w)
+          const span = Math.max(0.645, (0.51 * h) / w)
           camera.left = (-span * w) / h
           camera.right = (span * w) / h
           camera.top = span

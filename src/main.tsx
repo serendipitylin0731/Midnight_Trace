@@ -1,3 +1,5 @@
+import { useDialogOpen } from './ui/dialogs'
+import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { emptyPassport, stamp } from './ui/passport'
@@ -44,6 +46,19 @@ function App() {
   const [record, setRecord] = useState(() => read('passport', emptyPassport()))
   const [enabled, setEnabled] = useState(() => read('audio', true))
   const [paused, setPaused] = useState(false)
+  const [speed, setSpeed] = useState(() => {
+    const rate = read<number>('speed', 1)
+    return [1, 2, 4].includes(rate) ? rate : 1
+  })
+  const [revision, bump] = useState(0)
+  const [clip, playClip] = useState<Clip | null>(null)
+  const [away, hide] = useState(document.hidden)
+  const overlay = useDialogOpen()
+  useEffect(() => {
+    const changed = () => hide(document.hidden)
+    document.addEventListener('visibilitychange', changed)
+    return () => document.removeEventListener('visibilitychange', changed)
+  }, [])
   const [rolling, setRolling] = useState(false)
   const [chosen, select] = useState<Move | null>(null)
   const [goal, setGoal] = useState('')
@@ -60,6 +75,8 @@ function App() {
   const timer = useRef<number>(0)
   const close = () => show('')
   function start(next: Session) {
+    bump((r) => r + 1)
+    playClip(null)
     setGoal('')
     setSession(next)
     select(null)
@@ -72,10 +89,12 @@ function App() {
   function again(repeat = false) {
     start(fresh(s.map, s.settings, humans, repeat ? session.seed : undefined))
   }
-  function transition(next: GameState) {
+  function transition(next: GameState, step?: Move) {
     const actor = next.players[next.turn]
     const id = humans.includes(actor.id) && !next.winner ? actor.id : viewer
     const handover = id !== viewer && humans.length > 1
+    if (handover) playClip(null)
+    else if (step) playClip(tripForView(s, next, step, player.side, human ? 1 : speed))
     const event = next.logs
       .slice(s.logs.length)
       .find((l) => l.type === 'chance' && l.audience === player.side && active.id === viewer)
@@ -119,7 +138,7 @@ function App() {
       tell('已完成探测，请根据线索确认路线')
       return
     }
-    transition(move(s, m))
+    transition(move(s, m), m)
   }
   useEffect(() => {
     save('current', { ...session, s: { ...session.s, map: undefined } })
@@ -138,16 +157,18 @@ function App() {
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => {
-    if (human || s.winner || paused || modal || pass) return
+    if (human || s.winner || paused || modal || pass || overlay || away) return
     const bot = agents[active.id]
     timer.current = window.setTimeout(
       () => {
-        transition(takeTurn(s, bot).next)
+        if (document.hidden || document.querySelector('.veil')) return
+        const action = takeTurn(s, bot)
+        transition(action.next, action.step)
       },
-      watch ? 1120 : 780,
+      (watch ? 1120 : 780) / speed,
     )
     return () => clearTimeout(timer.current)
-  }, [s, pass, modal, human, paused, agents, enabled, watch])
+  }, [s, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (pass || e.repeat) return
@@ -271,7 +292,9 @@ function App() {
         <Board
           goal={goal}
           setGoal={setGoal}
-          key={session.seed + viewer}
+          key={revision + viewer}
+          clip={clip}
+          suspended={overlay || away}
           state={s}
           side={player.side}
           focus={player}
@@ -285,7 +308,13 @@ function App() {
           intel={() => show('intel')}
         />
         <Panel
-          key={session.seed + viewer + s.turn}
+          key={revision + viewer + s.turn}
+          speed={speed}
+          faster={() => {
+            const n = speed === 4 ? 1 : speed * 2
+            setSpeed(n)
+            save('speed', n)
+          }}
           s={s}
           player={player}
           human={human}
@@ -418,6 +447,7 @@ function App() {
                   className="primary"
                   onClick={() => {
                     setGoal('')
+                    playClip(null)
                     setSession({ ...session, viewer: info.id })
                     close()
                   }}
