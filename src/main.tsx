@@ -27,6 +27,7 @@ import {
   ArrowRight,
   LockKeyhole,
 } from 'lucide-react'
+import { matchMove } from './game/planner'
 import { probe, canProbe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
 import { createAgents, takeTurn } from './game/ai'
 import { roles } from './game/roles'
@@ -139,8 +140,11 @@ function App() {
   }
   function scan() {
     if (!human || pass || !canProbe(s)) return
-    setSession({ ...session, s: probe(s) })
-    select(null)
+    const next = probe(s)
+    setSession({ ...session, s: next })
+    // A lock can shorten a previously valid itinerary. Preserve an explicit
+    // waypoint only if the scanned board still offers exactly that trip.
+    select(chosen?.via ? (legalMoves(next, chosen.via).find((m) => matchMove(m, chosen)) ?? null) : null)
     sound('card', enabled)
   }
   function confirm(m: Move) {

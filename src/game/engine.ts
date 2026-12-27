@@ -371,8 +371,8 @@ export function useCard(state: GameState, id: CardId): GameState {
   return s
 }
 
-export function legalMoves(s: GameState): Move[] {
-  return legalRoutes(s, visiblePlayers(s, s.players[s.turn].side))
+export function legalMoves(s: GameState, via?: string): Move[] {
+  return legalRoutes(s, visiblePlayers(s, s.players[s.turn].side), via)
 }
 
 function finish(s: GameState) {
@@ -419,7 +419,7 @@ function nextTurn(s: GameState) {
 }
 
 export function move(state: GameState, choice: Move): GameState {
-  const route = legalMoves(state).find((m) => matchMove(m, choice))
+  const route = legalMoves(state, choice.via).find((m) => matchMove(m, choice))
   if (!route) return state
   const s = copyState(state),
     p = s.players[s.turn]

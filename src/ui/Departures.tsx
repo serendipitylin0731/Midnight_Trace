@@ -1,7 +1,7 @@
 import { warningText } from '../game/threat'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronRight, Footprints, MapPinned, ScanLine, Search, Timer } from 'lucide-react'
-import { visibleChances, visiblePlayers, canProbe } from '../game/engine'
+import { visibleChances, visiblePlayers, canProbe, legalMoves } from '../game/engine'
 import { evidence } from '../game/evidence'
 import { needsStamp, willEscape } from '../game/operations'
 import { sites } from '../game/stories'
@@ -45,7 +45,15 @@ export function Departures({
 }) {
   const [filter, setFilter] = useState('')
   const [query, setQuery] = useState('')
-  const list = moves.map((m, i) => ({ m, i, tags: noteForMove(s, p, m) }))
+  const [via, setVia] = useState('')
+  // An intermediate station can be occupied by a teammate. It need not be
+  // a legal destination. Offer it if any public itinerary can pass through.
+  const stops = useMemo(
+    () => [...new Set(moves.flatMap((m) => m.path.slice(0, m.cost < s.points ? undefined : -1)))],
+    [moves, s.points],
+  )
+  const trips = useMemo(() => (via ? legalMoves(s, via) : moves), [s, via, moves])
+  const list = trips.map((m, i) => ({ m, i, tags: noteForMove(s, p, m) }))
   const rows = list.filter(({ m, tags }) => {
     if (filter === '换乘' && !m.legs.some((l, i) => i > 0 || (p.line !== null && l.line !== p.line)))
       return false
@@ -53,7 +61,10 @@ export function Departures({
     if (filter === '关键站' && !tags.some((t) => !t.includes('站'))) return false
     const q = query.trim()
     return (
-      !q || m.to.includes(q) || m.legs.some((l) => lineName(l.line, s.map).includes(q) || l.to.includes(q))
+      !q ||
+      m.path.some((n) => n.includes(q)) ||
+      m.to.includes(q) ||
+      m.legs.some((l) => lineName(l.line, s.map).includes(q) || l.to.includes(q))
     )
   })
   return (
@@ -71,6 +82,25 @@ export function Departures({
             </button>
           ))}
         </div>
+        {!!stops.length && (
+          <select
+            className="waypoint"
+            aria-label="指定途经站"
+            value={via}
+            onChange={(e) => {
+              setVia(e.target.value)
+              setFilter('')
+              setQuery('')
+            }}
+          >
+            <option value="">指定途经站</option>
+            {stops.map((n) => (
+              <option key={n} value={n}>
+                经 {n}
+              </option>
+            ))}
+          </select>
+        )}
         <label className="book-search">
           <Search size={16} />
           <input
@@ -81,19 +111,23 @@ export function Departures({
           />
         </label>
       </div>
-      <div className="scroll-inner departure-list" key={filter + query}>
+      <div className="scroll-inner departure-list" key={filter + query + via}>
         <div className="route-start">
           <MapPinned size={15} />
           {p.station} 出发 · {rows.length} 种走法 <b>可用 {s.points} 点</b>
         </div>
+        {via && (
+          <p className="rail-tip via-hint">
+            经过 <b>{via}</b> 再停靠，不额外收取途经费。换乘照常计费，经过机会站不会停下领取。
+            <button onClick={() => setVia('')}>清除</button>
+          </p>
+        )}
         {p.side === 'runner' && (
           <p className="rail-tip">
             预警表示至少一名追方按基础骰面能抵达。费用包含换乘和快线，不含技能、道具、事件。
           </p>
         )}
-        {canProbe(s) && (
-          <p className="rail-tip">可在确认移动前免费探测一次。增强探测的能力请在扫描前发动。</p>
-        )}
+        {canProbe(s) && <p className="rail-tip">确认移动前需免费探测一次。增强探测的能力请在扫描前发动。</p>}
         {rows.map(({ m, i, tags }) => (
           <button key={i} onClick={() => choose(m)}>
             <div className="journey-icon">
@@ -127,13 +161,19 @@ export function Departures({
                       ? ''
                       : '不移动'}
               </small>
-              {m.legs.length > 1 && <small className="trail">{m.path.join(' › ')}</small>}
+              {(m.legs.length > 1 || via) && <small className="trail">{m.path.join(' › ')}</small>}
             </span>
             <strong>{m.cost} 点</strong>
             <ChevronRight size={15} />
           </button>
         ))}
-        {!rows.length && <p>没有匹配的走法。换个筛选条件或使用道具增加行动点。</p>}
+        {!rows.length && (
+          <p>
+            {via
+              ? '暂无可用的途经路线，试试清除途经站或更改筛选条件。'
+              : '没有匹配的走法。换个筛选条件或使用道具增加行动点。'}
+          </p>
+        )}
       </div>
     </Dialog>
   )

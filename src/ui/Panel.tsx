@@ -178,6 +178,12 @@ export function Panel({
                 </div>
                 {chosen ? (
                   <>
+                    {chosen.via && (
+                      <div className="via-badge">
+                        <MapPinned size={14} />
+                        途经 {chosen.via}
+                      </div>
+                    )}
                     {!!noteForMove(s, p, chosen).length && (
                       <div className="move-tags">
                         {noteForMove(s, p, chosen).map((tag) => (

@@ -180,3 +180,49 @@
 .move-tags span.danger-notice {
   background: #402233;
 }
+.journey-toolbar .waypoint {
+  max-width: 130px;
+  flex: 0 0 auto;
+  background: #14273a;
+  border: 1px solid #31546a;
+  border-radius: 7px;
+  height: 38px;
+  color: #9eddff;
+  padding: 0 7px;
+  font-size: 12px;
+}
+.via-badge {
+  color: #94defe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.dialog .departure-list .via-hint {
+  background: #192d41;
+  color: #c3d7e9;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+.via-hint b {
+  color: #89deff;
+}
+.via-hint button {
+  color: var(--yellow);
+  padding: 1px 7px;
+  font-size: 12px;
+}
+@media (max-width: 575px) {
+  .journey-toolbar .waypoint {
+    max-width: 38%;
+    height: 35px;
+  }
+  .journey-toolbar .book-search {
+    flex: 1 1 100px;
+  }
+  .journey-toolbar .segments {
+    flex-basis: 100%;
+  }
+}

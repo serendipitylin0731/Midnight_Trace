@@ -244,6 +244,7 @@ export interface Leg {
   ride: number
 }
 export interface Move {
+  via?: string // optional intermediate stop requested by this seat
   to: string
   line: string | null
   path: string[] // excludes origin, includes every intermediate station

@@ -73,6 +73,7 @@ type Cursor = {
   leg?: Leg
   direction?: number
   first?: string
+  passed?: boolean
   stamp?: boolean
   depth: number
 }
@@ -106,6 +107,7 @@ function explore(
   known: Player[] = [],
   target?: string,
   checkpoints?: string[],
+  via?: string,
 ) {
   const graph = network(map),
     finite = Number.isFinite(limit)
@@ -118,7 +120,14 @@ function explore(
   // A longer itinerary through a validator is a legal alternative to a
   // direct trip with the very same departure and arrival lines.
   const key = (v: Cursor) =>
-    v.at + '|' + v.line + '|' + v.passes + (finite ? '|' + v.first : '') + (v.stamp ? '|ticket' : '')
+    v.at +
+    '|' +
+    v.line +
+    '|' +
+    v.passes +
+    (finite ? '|' + v.first : '') +
+    (v.stamp ? '|ticket' : '') +
+    (v.passed ? '|via' : '')
   let ceiling = limit
   for (let k = 0; k < queue.length; k++) {
     const u = queue[k]
@@ -136,6 +145,7 @@ function explore(
       if (before > ceiling) continue
       if (
         finite &&
+        !via &&
         !u.prev &&
         current &&
         !sameLine(current, line.id) &&
@@ -157,7 +167,8 @@ function explore(
       const origin = graph.indices.get(line)!.get(u.at)!,
         size = line.stops.length
       for (const direction of [-1, 1]) {
-        let stamp = u.stamp
+        let stamp = u.stamp,
+          passed = u.passed
         for (let steps = 1; steps < size; steps++) {
           const i = origin + steps * direction
           if (!line.loop && (i < 0 || i >= size)) break
@@ -166,6 +177,7 @@ function explore(
           const spent = before + ride
           if (spent > ceiling || at === from) break
           if (checkpoints?.includes(at)) stamp = true
+          if (via && at === via) passed = true
           const there = occupied.get(at)
           const opposing = there !== undefined && there !== actor?.side
           if (opposing && actor?.side === 'runner') break
@@ -181,9 +193,10 @@ function explore(
               first,
               direction,
               stamp,
+              passed,
               leg: { line: line.id, from: u.at, to: at, steps, transfer: fee, ride },
             }
-            if (!there || opposing) {
+            if ((!there || opposing) && (!via || (passed && at !== via))) {
               const out = finite
                 ? at +
                   '|' +
@@ -216,7 +229,7 @@ function explore(
   return choices
 }
 
-export function legalRoutes(s: GameState, visible: Player[]) {
+export function legalRoutes(s: GameState, visible: Player[], via?: string) {
   if (s.phase !== 'move') return []
   const p = s.players[s.turn]
   const wait: Move = { to: p.station, line: p.line, path: [], legs: [], cost: 0, transfer: 0 }
@@ -230,15 +243,18 @@ export function legalRoutes(s: GameState, visible: Player[]) {
     visible,
     undefined,
     p.side === 'runner' && !p.ticket && s.ops.checkpoints.length ? s.ops.checkpoints : undefined,
+    via,
   )
   const options: Move[] = []
   for (const cursor of choices.values()) {
     const move = trace(cursor, s.map)
     // A multi-line detour that loops back on itself is never useful.
     if (move.legs.length > 1 && new Set(move.path).size !== move.path.length) continue
+    if (via) move.via = via
     options.push(move)
   }
-  return [wait, ...options.sort((a, b) => a.cost - b.cost || a.legs.length - b.legs.length)]
+  options.sort((a, b) => a.cost - b.cost || a.legs.length - b.legs.length)
+  return via ? options : [wait, ...options]
 }
 
 function journey(map: BoardMap, from: string, cursor?: Cursor): Journey | null {

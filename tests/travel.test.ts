@@ -168,3 +168,49 @@ test('追击预警按公开的抵达线路与实际票价计算，不读手牌�
   assert.equal(aboard.get('G')?.cost, 2)
   assert.equal(aboard.get('H')?.cost, 2)
 })
+
+test('指定途经站可以在相同首末线路间绕行，续乘和换乘按整段结算', () => {
+  const branch = {
+    ...map,
+    lines: [
+      { id: '1', stops: ['A', 'B', 'C', 'D', 'E'], color: 'red' },
+      { id: '2', stops: ['B', 'F', 'D'], color: 'blue' },
+      { id: '3', stops: ['E', 'G', 'H', 'I', 'J'], color: 'gray' },
+    ],
+  }
+  const s = createGame(branch, branch.settings, 22)
+  s.phase = 'move'
+  s.points = s.die = 9
+  assert.equal(legalMoves(s).find((m) => m.to === 'E')!.cost, 4)
+  const steps = legalMoves(s, 'F')
+  assert.ok(steps.every((m) => m.via === 'F' && m.to !== 'F' && m.path.includes('F')))
+  const trip = steps.find((m) => m.to === 'E')!
+  assert.deepEqual(trip.path, ['B', 'F', 'D', 'E'])
+  assert.deepEqual(
+    trip.legs.map((l) => l.transfer),
+    [0, 2, 3],
+  )
+  assert.equal(trip.cost, 9)
+  assert.equal(move(s, trip).players[0].station, 'E')
+  assert.equal(move(s, { ...trip, via: 'X' }), s)
+  s.points = 7
+  assert.equal(move(s, trip), s)
+  assert.equal(legalMoves(useCard(s, 'transfer'), 'F').find((m) => m.to === 'E')?.cost, 7)
+  s.players[1].station = 'F'
+  assert.deepEqual(legalMoves(s, 'F'), [])
+})
+
+test('手动设途经站不会提前泄露隐藏角色，途中遇敌就停止', () => {
+  const s = createGame(map, map.settings, 71)
+  s.turn = 1
+  s.phase = 'move'
+  s.points = 6
+  const options = legalMoves(s, 'G')
+  s.players[0].station = 'H'
+  s.players[0].hidden = true
+  assert.deepEqual(legalMoves(s, 'G'), options)
+  const trip = options.find((m) => m.to === 'F')!
+  const t = move(s, trip)
+  assert.ok(t.players[0].captured)
+  assert.equal(t.players[1].station, 'H')
+})

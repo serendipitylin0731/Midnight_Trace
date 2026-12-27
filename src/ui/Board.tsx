@@ -33,7 +33,7 @@ import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
 import { getLayout, trackPath, type Point } from './layout'
 import { City } from './City'
-import { plan } from '../game/planner'
+import { plan, matchMove } from '../game/planner'
 import { Models } from './Models'
 import { lineName } from '../maps/catalog'
 
@@ -208,7 +208,8 @@ export function Board({
     : null
   const target = units.find((u) => u.station === hit)
   const place = pos[hit] && viewPos(pos[hit])
-  const options = moves.filter((m) => m.to === hit)
+  const options = moves.filter((m) => m.to === hit && !(chosen?.via && matchMove(chosen, m)))
+  if (chosen?.via && chosen.to === hit) options.unshift(chosen)
   const route = chosen ?? options[0]
   const modifier = s.settings.transfer + Number(s.ops.now?.id === 'gates')
   const tt = place && place.y > h * 0.55
@@ -1056,13 +1057,15 @@ export function Board({
             >
               {!s.probed && side === 'hunter' && chosen === m
                 ? '探测后确认'
-                : m.path.length
-                  ? m.legs.length > 1
-                    ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
-                    : '前往 · ' + lineName(m.line!, map)
-                  : m.line === focus.line
-                    ? '原地待命'
-                    : '仅换乘 ' + lineName(m.line!, map)}{' '}
+                : m.via
+                  ? '途经 ' + m.via
+                  : m.path.length
+                    ? m.legs.length > 1
+                      ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
+                      : '前往 · ' + lineName(m.line!, map)
+                    : m.line === focus.line
+                      ? '原地待命'
+                      : '仅换乘 ' + lineName(m.line!, map)}{' '}
               <span>
                 {needsStamp(s, focus) && m.path.some((n) => s.ops.checkpoints.includes(n)) && (
                   <TicketCheck size={14} />
