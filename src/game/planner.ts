@@ -108,9 +108,12 @@ function explore(
   target?: string,
   checkpoints?: string[],
   via?: string,
+  policy?: AdvicePolicy,
 ) {
   const graph = network(map),
     finite = Number.isFinite(limit)
+  const validate = policy?.validateAt
+  const avoid = policy?.avoid
   const queue: Cursor[] = [{ at: from, line: current, spent: 0, passes: rules.passes ?? 0, depth: 0 }]
   const choices = new Map<string, Cursor>(),
     frontier = new Map<string, Cursor>()
@@ -133,7 +136,9 @@ function explore(
     const u = queue[k]
     if (u.spent >= ceiling || (u.prev && frontier.get(key(u)) !== u)) continue
     for (const line of graph.lines.get(u.at) ?? []) {
-      if (u.prev && u.line === line.id) continue
+      // A preview can span several turns. After validating on a short
+      // branch it can be necessary to ride back on a later turn.
+      if (u.prev && u.line === line.id && !(validate?.has(u.at) && u.stamp && !u.prev.stamp)) continue
       if (rules.direct && u.line && !sameLine(u.line, line.id)) continue
       const base = changeFare(map, u.at, u.line, line.id, rules.modifier)
       const charge = Math.max(0, base - (rules.discount ?? 0))
@@ -175,13 +180,13 @@ function explore(
           const at = line.stops[(i + size) % size]
           const ride = segmentFare(line, steps, rules)
           const spent = before + ride
-          if (spent > ceiling || at === from) break
-          if (checkpoints?.includes(at)) stamp = true
+          if (spent > ceiling || (at === from && !(validate && stamp)) || avoid?.has(at)) break
+          if (checkpoints?.includes(at) || validate?.has(at)) stamp = true
           if (via && at === via) passed = true
           const there = occupied.get(at)
           const opposing = there !== undefined && there !== actor?.side
           if (opposing && actor?.side === 'runner') break
-          const hub = graph.lines.get(at)!.length > 1
+          const hub = graph.lines.get(at)!.length > 1 || validate?.has(at)
           if (finite || hub || !target || at === target) {
             const v: Cursor = {
               at,
@@ -196,7 +201,7 @@ function explore(
               passed,
               leg: { line: line.id, from: u.at, to: at, steps, transfer: fee, ride },
             }
-            if ((!there || opposing) && (!via || (passed && at !== via))) {
+            if ((!there || opposing) && (!via || (passed && at !== via)) && (!validate || stamp)) {
               const out = finite
                 ? at +
                   '|' +
@@ -262,10 +267,32 @@ function journey(map: BoardMap, from: string, cursor?: Cursor): Journey | null {
   const m = trace(cursor, map)
   return { cost: m.cost, legs: m.legs, stops: [from, ...m.path] }
 }
-// Advisers accept public topology only. Hidden players never prune these routes.
-export function plan(map: BoardMap, from: string, current: string | null, to: string, modifier: number) {
-  if (!map.stations[from] || !map.stations[to] || from === to) return null
-  return journey(map, from, explore(map, from, current, { modifier }, Infinity, undefined, [], to).get(to))
+// A preview may avoid publicly visible blockers or require a checkpoint.
+// These constraints never change the legal move list, sensor or ticket state.
+export interface AdvicePolicy {
+  avoid?: ReadonlySet<string>
+  validateAt?: ReadonlySet<string>
+}
+function previews(
+  map: BoardMap,
+  from: string,
+  current: string | null,
+  modifier: number,
+  policy?: AdvicePolicy,
+  to?: string,
+) {
+  return explore(map, from, current, { modifier }, Infinity, undefined, [], to, undefined, undefined, policy)
+}
+export function plan(
+  map: BoardMap,
+  from: string,
+  current: string | null,
+  to: string,
+  modifier: number,
+  policy?: AdvicePolicy,
+) {
+  if (!map.stations[from] || !map.stations[to] || (from === to && !policy?.validateAt)) return null
+  return journey(map, from, previews(map, from, current, modifier, policy, to).get(to))
 }
 export function destinations(
   map: BoardMap,
@@ -273,8 +300,9 @@ export function destinations(
   current: string | null,
   targets: string[],
   modifier: number,
+  policy?: AdvicePolicy,
 ) {
-  const results = explore(map, from, current, { modifier })
+  const results = previews(map, from, current, modifier, policy)
   return targets
     .map((to) => ({ to, trip: journey(map, from, results.get(to)) }))
     .sort((a, b) => (a.trip?.cost ?? Infinity) - (b.trip?.cost ?? Infinity))

@@ -2233,6 +2233,12 @@ h3 {
   margin: 6px 0 10px;
   font-size: 11px;
 }
+.trip .via-route, .destinations .via-route {
+  color:#57ebc9;
+}
+.trip .blocked-route{
+  color:#ff9aa4;
+}
 .trip > button {
   justify-content: flex-start;
   text-align: left;

@@ -37,7 +37,8 @@ import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
 import { getLayout, trackPath, type Point } from './layout'
 import { City } from './City'
-import { plan, matchMove } from '../game/planner'
+import { matchMove } from '../game/planner'
+import { suggestions } from './advice'
 import { Models } from './Models'
 import { lineName } from '../maps/catalog'
 
@@ -203,15 +204,18 @@ export function Board({
   const selectedLine = map.lines.find((l) => l.id === line)
   const hit = inspect || hover
   const tracked = goal !== focus.station ? goal : ''
-  const advice = useMemo(
-    () => (tracked ? plan(map, focus.station, focus.line, tracked, s.settings.transfer) : null),
-    [map, tracked, focus.station, focus.line, s.settings.transfer],
+  const guidance = useMemo(
+    () => (tracked ? suggestions(s, focus, [tracked])[0] : undefined),
+    [s, tracked, focus],
   )
-  const nextLeg = advice
-    ? moves
-        .filter((m) => m.path.length > 0 && m.path.every((n, i) => n === advice.stops[i + 1]))
-        .sort((a, b) => b.path.length - a.path.length || a.cost - b.cost)[0]
-    : null
+  const advice = guidance?.trip
+  const shift = s.ops.shift
+  const nextLeg =
+    advice && !guidance?.blocked
+      ? moves
+          .filter((m) => m.path.length > 0 && m.path.every((n, i) => n === advice.stops[i + 1]))
+          .sort((a, b) => b.path.length - a.path.length || a.cost - b.cost)[0]
+      : null
   const target = units.find((u) => u.station === hit)
   const place = pos[hit] && viewPos(pos[hit])
   const options = moves.filter((m) => m.to === hit && !(chosen?.via && matchMove(chosen, m)))
@@ -1113,8 +1117,22 @@ export function Board({
             </button>
           </div>
           <small>
-            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（按基础票价，未计阻挡）
+            {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（基础费用）
           </small>
+          {guidance?.stamp && s.exits.includes(tracked) && (
+            <small className="via-route">途经{guidance.stamp}验票</small>
+          )}
+          {guidance?.avoided && <small className="via-route">已绕开{guidance.avoided}的追方</small>}
+          {guidance?.blocked && (
+            <small className="blocked-route">{guidance.blocked}被封锁，暂时无法通行</small>
+          )}
+          {guidance?.contact && <small className="blocked-route">途经{guidance.contact}有已知目标</small>}
+          {shift?.closing.includes(tracked) && (
+            <small className="blocked-route">第 {shift.round} 轮起关闭</small>
+          )}
+          {map.exits.includes(tracked) && !s.exits.includes(tracked) && (
+            <small className="blocked-route">此站当前不开放撤离</small>
+          )}
           {nextLeg && (
             <button
               className="trip-go"

@@ -3,10 +3,9 @@ import { TicketCheck } from 'lucide-react'
 import { needsStamp } from '../game/operations'
 import { ArrowRight, MapPin } from 'lucide-react'
 import type { GameState, Player } from '../game/types'
-import { destinations } from '../game/planner'
+import { suggestions } from './advice'
 import { Dialog, ExitIcon } from './shared'
 import { lineName } from '../maps/catalog'
-import { visiblePlayers } from '../game/engine'
 import { PersonalCommission } from './Commissions'
 import type { Footage } from './review'
 
@@ -25,10 +24,9 @@ export function Destinations({
   close: () => void
   choose: (name: string) => void
 }) {
-  const other = visiblePlayers(s, p.side).filter((a) => a.side !== p.side)
   const [tickets, setTickets] = useState(needsStamp(s, p))
   const targets = tickets ? s.ops.checkpoints : s.exits
-  const list = destinations(s.map, p.station, p.line, targets, s.settings.transfer)
+  const list = suggestions(s, p, targets)
   return (
     <Dialog title="撤离路线" close={close}>
       <div className="scroll-inner">
@@ -58,11 +56,11 @@ export function Destinations({
           <MapPin size={16} />从 {p.station} 出发，共 {list.length} 个{tickets ? '验票站' : '撤离点'}
         </div>
         <p className="note">
-          按基础行动点排序，未计入阻挡、当轮事件、道具和技能。选择一条路线可将它标在地图上。
+          {p.side === 'runner' ? '优先绕开追方，无法绕行的路线排在最后。' : '途经已知目标时会提前停下。'}
+          {needsStamp(s, p) && !tickets && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
         </p>
         <div className="destinations">
-          {list.map(({ to: name, trip }) => {
-            const risk = other.find((o) => trip?.stops.includes(o.station))
+          {list.map(({ to: name, trip, blocked, avoided, stamp, contact }) => {
             return (
               <button key={name} disabled={!trip || p.captured || p.escaped} onClick={() => choose(name)}>
                 {tickets ? <TicketCheck className="stamp-ticket" size={20} /> : <ExitIcon size={20} />}
@@ -71,7 +69,10 @@ export function Destinations({
                   {s.ops.shift?.closing.includes(name) && <em> · 第 {s.ops.shift.round} 轮关闭</em>}
                   <small>
                     {trip ? trip.legs.map((leg) => lineName(leg.line, s.map)).join(' → ') : '当前位置'}
-                    {risk && <em> · {risk.station} 有对手</em>}
+                    {!tickets && stamp && <span className="via-route"> · 经{stamp}验票</span>}
+                    {avoided && <span className="via-route"> · 绕开{avoided}</span>}
+                    {blocked && <em> · {blocked}封锁中</em>}
+                    {contact && <em> · {contact}有已知目标</em>}
                   </small>
                 </span>
                 <strong>{trip ? trip.cost + ' 点' : ''}</strong>
