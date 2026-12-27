@@ -80,14 +80,7 @@ export const Skyline = memo(function Skyline({ map, district }: { map: BoardMap;
       <path d={parks} fill="#123637" stroke="#235451" strokeWidth=".6" />
       <path d={shadows} fill="#060c17" opacity=".75" />
       {rows}
-      <path
-        d={beacons}
-        stroke="#ff9489"
-        strokeLinecap="round"
-        strokeWidth="1.3"
-        opacity=".68"
-        className="city-beacons"
-      />
+      <path d={beacons} stroke="#ff9489" strokeLinecap="round" strokeWidth="1.3" opacity=".68" />
     </g>
   )
 })

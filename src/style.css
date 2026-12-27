@@ -289,7 +289,27 @@ nav {
   min-width: 0;
   isolation: isolate;
 }
+.camera-layer,
+.camera-origin {
+  position: absolute;
+}
+.camera-layer {
+  overflow: hidden;
+  isolation: isolate;
+}
+.camera-layer.moving {
+  will-change: transform;
+}
+.camera-layer.moving .wave,
+.camera-layer.moving .reach,
+.camera-layer.moving .travel {
+  animation-play-state: paused;
+}
+.camera-layer.moving ~ .station-pop {
+  visibility: hidden;
+}
 .map {
+  overflow: visible;
   position: absolute;
   inset: 0;
   display: block;
@@ -1918,11 +1938,19 @@ h3 {
     font-size: 9px;
   }
 }
-.figures {
+.pawn-stage {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
+  isolation: isolate;
+}
+.figures {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 154px;
+  transform-origin: 0 0;
   pointer-events: none;
 }
 .pawn-name {
@@ -2404,30 +2432,11 @@ h3 {
 .board.suspended * {
   animation-play-state: paused !important;
 }
-.river-current {
-  animation: water-flow 38s linear infinite;
-}
-.city-beacons {
-  animation: beacon-glow 6s ease-in-out infinite;
-}
-@keyframes water-flow {
-  to {
-    stroke-dashoffset: -219.8;
-  }
-}
-@keyframes beacon-glow {
-  0%,
-  100% {
-    opacity: 0.38;
-  }
-  50% {
-    opacity: 0.85;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .move-light,
   .scan-sector,
   .scan-circle,
+  .ferries,
   .traffic {
     display: none;
   }

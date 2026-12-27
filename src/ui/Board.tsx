@@ -37,14 +37,7 @@ import { plan } from '../game/planner'
 import { Models } from './Models'
 import { lineName } from '../maps/catalog'
 
-type View = { x: number; y: number; z: number }
-const initial: View = { x: 0, y: 0, z: 1 }
-const bound = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n))
-function clamp(v: View, w: number, h: number) {
-  const dx = (w * (v.z - 1)) / 2,
-    dy = (h * (v.z - 1)) / 2
-  return { ...v, x: bound(v.x, -dx, dx), y: bound(v.y, -dy, dy) }
-}
+import { useCamera, initial, bound, clamp, scaled, windowRect, margin } from './camera'
 
 function Token({
   p,
@@ -156,7 +149,7 @@ export function Board({
   const [clueFilter, setClueFilter] = useState('')
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<View>(initial)
+  const { view, setView, surface, current, mini, preview, finish } = useCamera(w, h)
   const [inspect, setInspect] = useState('')
   const [hover, setHover] = useState('')
   const [line, setLine] = useState('')
@@ -219,11 +212,8 @@ export function Board({
   const route = chosen ?? options[0]
   const modifier = s.settings.transfer + Number(s.ops.now?.id === 'gates')
   const tt = place && place.y > h * 0.55
-  function zoom(by: number, cx = 0, cy = 0) {
-    setView((old) => {
-      const z = bound(old.z * by, 1, maxZoom)
-      return clamp({ z, x: cx + ((old.x - cx) * z) / old.z, y: cy + ((old.y - cy) * z) / old.z }, w, h)
-    })
+  function zoom(by: number) {
+    setView((old) => scaled(old, by, 0, 0, w, h, maxZoom))
   }
   useLayoutEffect(() => {
     const el = root.current!
@@ -263,11 +253,22 @@ export function Board({
       if ((e.target as Element).closest('.layer-panel,.station-pop,.trip')) return
       e.preventDefault()
       const box = el.getBoundingClientRect()
-      zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - box.left - w / 2, e.clientY - box.top - h / 2)
+      preview(
+        scaled(
+          current.current,
+          e.deltaY < 0 ? 1.2 : 1 / 1.2,
+          e.clientX - box.left - w / 2,
+          e.clientY - box.top - h / 2,
+          w,
+          h,
+          maxZoom,
+        ),
+        true,
+      )
     }
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
-  }, [w, h])
+  }, [w, h, preview, maxZoom])
   useEffect(() => {
     setInspect('')
     setHover('')
@@ -331,16 +332,16 @@ export function Board({
       : { dist: 0, x: a.x, y: a.y }
   }
   function down(e: PEvent<SVGSVGElement>) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || pointers.current.size >= 2) return
     e.currentTarget.setPointerCapture(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
     const start = spread()
     drag.current = {
       ...start,
-      px: view.x,
-      py: view.y,
+      px: current.current.x,
+      py: current.current.y,
       moved: pointers.current.size > 1,
-      z,
+      z: current.current.z,
     }
     setMenu(false)
     setSearch(false)
@@ -355,11 +356,11 @@ export function Board({
     a.moved = true
     if (pointers.current.size === 2 && a.dist) {
       const fingers = spread()
-      const box = e.currentTarget.getBoundingClientRect()
+      const box = root.current!.getBoundingClientRect()
       const cx = a.x - box.left - w / 2,
         cy = a.y - box.top - h / 2
       const target = bound((fingers.dist / a.dist) * a.z, 1, maxZoom)
-      setView(
+      preview(
         clamp(
           {
             x: cx + fingers.x - a.x + ((a.px - cx) * target) / a.z,
@@ -370,7 +371,7 @@ export function Board({
           h,
         ),
       )
-    } else if (!a.dist) setView(clamp({ x: a.px + dx, y: a.py + dy, z }, w, h))
+    } else if (!a.dist) preview(clamp({ x: a.px + dx, y: a.py + dy, z: a.z }, w, h))
     setHover('')
   }
   function pick(name: string) {
@@ -383,8 +384,11 @@ export function Board({
   }
   function up(e: PEvent<SVGSVGElement>) {
     if (!pointers.current.delete(e.pointerId)) return
-    if (pointers.current.size === 1) drag.current = { ...spread(), moved: true, px: view.x, py: view.y, z }
-    if (!drag.current.moved) {
+    if (pointers.current.size === 1) {
+      const { x, y, z } = current.current
+      drag.current = { ...spread(), moved: true, px: x, py: y, z }
+    } else if (pointers.current.size === 0) finish()
+    if (!drag.current.moved && e.type === 'pointerup') {
       const item = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-stop]')
       pick(item?.getAttribute('data-stop') || '')
     }
@@ -432,511 +436,552 @@ export function Board({
       ref={root}
       onMouseLeave={() => setHover('')}
     >
-      <svg
-        className="map"
-        width={w}
-        height={h}
-        role="group"
-        aria-label={map.name + '地铁棋盘'}
-        onPointerDown={down}
-        onPointerMove={pan}
-        onPointerUp={up}
-        onPointerCancel={(e) => pointers.current.delete(e.pointerId)}
-      >
-        <g
-          transform={
-            'translate(' +
-            ((w / 2) * (1 - z) + view.x) +
-            ' ' +
-            ((h / 2) * (1 - z) + view.y) +
-            ') scale(' +
-            z +
-            ')'
-          }
-        >
-          <City map={map} w={w} h={h} />
-          {paths.map((l) => (
+      <div ref={surface} className="camera-layer" style={{ inset: -margin.y + 'px ' + -margin.x + 'px' }}>
+        <div className="camera-origin" style={{ inset: margin.y + 'px ' + margin.x + 'px' }}>
+          <svg
+            className="map"
+            width={w}
+            height={h}
+            role="group"
+            aria-label={map.name + '地铁棋盘'}
+            onPointerDown={down}
+            onPointerMove={pan}
+            onPointerUp={up}
+            onPointerCancel={up}
+            onLostPointerCapture={up}
+          >
             <g
-              key={l.id}
-              fill="none"
-              opacity={line && l.id !== line ? 0.16 : canMove && !line ? 0.57 : 1}
-              strokeLinecap="round"
-              strokeLinejoin="round"
+              transform={
+                'translate(' +
+                ((w / 2) * (1 - z) + view.x) +
+                ' ' +
+                ((h / 2) * (1 - z) + view.y) +
+                ') scale(' +
+                z +
+                ')'
+              }
             >
-              <path
-                d={l.d}
-                transform={'translate(0 ' + 5 * trackK + ')'}
-                stroke="#050e18"
-                strokeWidth={9.5 * trackK}
-              />
-              <path
-                d={l.d}
-                transform={'translate(0 ' + 3 * trackK + ')'}
-                stroke={l.color}
-                opacity=".43"
-                strokeWidth={7.4 * trackK}
-              />
-              {s.ops.now?.line === l.id && (
+              <City map={map} w={w} h={h} traffic={trains && !suspended && !canMove} />
+              {paths.map((l) => (
+                <g
+                  key={l.id}
+                  fill="none"
+                  opacity={line && l.id !== line ? 0.16 : canMove && !line ? 0.57 : 1}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path
+                    d={l.d}
+                    transform={'translate(0 ' + 5 * trackK + ')'}
+                    stroke="#050e18"
+                    strokeWidth={9.5 * trackK}
+                  />
+                  <path
+                    d={l.d}
+                    transform={'translate(0 ' + 3 * trackK + ')'}
+                    stroke={l.color}
+                    opacity=".43"
+                    strokeWidth={7.4 * trackK}
+                  />
+                  {s.ops.now?.line === l.id && (
+                    <path
+                      className="work-light"
+                      d={l.d}
+                      stroke={s.ops.now.id === 'work' ? '#ffc67a' : '#8cf4ff'}
+                      strokeWidth={12 * trackK}
+                    />
+                  )}
+                  <path d={l.d} stroke="#09121f" strokeWidth={8.5 * trackK} />
+                  <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 7.5 : 5.5) * trackK} />
+                  <path
+                    d={l.d}
+                    transform={'translate(0 ' + -1.45 * trackK + ')'}
+                    stroke="#fff"
+                    opacity=".36"
+                    strokeWidth={1.1 * trackK}
+                  />
+                </g>
+              ))}
+              {map.name === '上海' &&
+                (!line || ['3', '4'].includes(line)) &&
+                (() => {
+                  const stations = map.lines.find((l) => l.id === '4')!.stops
+                  const d = trackPath(stations.slice(0, stations.indexOf('宝山路') + 1).map((n) => pos[n]))
+                  return (
+                    <path
+                      d={d}
+                      fill="none"
+                      stroke="#ffcf48"
+                      strokeWidth={2.4 * trackK}
+                      strokeDasharray={8 * trackK + ' ' + 5 * trackK}
+                      opacity={line === '4' ? 0.18 : 1}
+                    />
+                  )
+                })()}
+              {trains && !suspended && (!canMove || !!line) && (
+                <Traffic paths={paths} selected={line} k={trackK} />
+              )}
+              {advice && (
                 <path
-                  className="work-light"
-                  d={l.d}
-                  stroke={s.ops.now.id === 'work' ? '#ffc67a' : '#8cf4ff'}
-                  strokeWidth={12 * trackK}
+                  d={trackPath(advice.stops.map((n) => pos[n]))}
+                  stroke="#ffde5c"
+                  className="planned"
+                  strokeWidth={3.8 * k}
+                  fill="none"
+                  strokeDasharray={7 * k + ' ' + 5 * k}
                 />
               )}
-              <path d={l.d} stroke="#09121f" strokeWidth={8.5 * trackK} />
-              <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 7.5 : 5.5) * trackK} />
-              <path
-                d={l.d}
-                transform={'translate(0 ' + -1.45 * trackK + ')'}
-                stroke="#fff"
-                opacity=".36"
-                strokeWidth={1.1 * trackK}
-              />
-            </g>
-          ))}
-          {map.name === '上海' &&
-            (!line || ['3', '4'].includes(line)) &&
-            (() => {
-              const stations = map.lines.find((l) => l.id === '4')!.stops
-              const d = trackPath(stations.slice(0, stations.indexOf('宝山路') + 1).map((n) => pos[n]))
-              return (
-                <path
-                  d={d}
-                  fill="none"
-                  stroke="#ffcf48"
-                  strokeWidth={2.4 * trackK}
-                  strokeDasharray={8 * trackK + ' ' + 5 * trackK}
-                  opacity={line === '4' ? 0.18 : 1}
-                />
-              )
-            })()}
-          {trains && !suspended && (!canMove || !!line) && (
-            <Traffic paths={paths} selected={line} k={trackK} />
-          )}
-          {advice && (
-            <path
-              d={trackPath(advice.stops.map((n) => pos[n]))}
-              stroke="#ffde5c"
-              className="planned"
-              strokeWidth={3.8 * k}
-              fill="none"
-              strokeDasharray={7 * k + ' ' + 5 * k}
-            />
-          )}
-          {numbers.map((n) => (
-            <g
-              key={n.id}
-              transform={'translate(' + n.x + ' ' + n.y + ') scale(' + k + ')'}
-              opacity={line && line !== n.id ? 0.24 : 1}
-            >
-              <rect
-                x={-Math.max(9, n.id.length * 6)}
-                y="-8"
-                width={Math.max(18, n.id.length * 12)}
-                height="16"
-                rx="4"
-                fill={n.color}
-                stroke="#0c1929"
-                strokeWidth="1.6"
-              />
-              <text
-                y="4"
-                textAnchor="middle"
-                fontFamily="Arial"
-                fontSize="11.5"
-                fontWeight="900"
-                fill="#091421"
-              >
-                {n.id}
-              </text>
-            </g>
-          ))}
-          {canMove &&
-            moves
-              .filter((m) => m.path.length > 0)
-              .map((m, i) => (
-                <path
-                  d={trackPath([focus.station, ...m.path].map((n) => pos[n]))}
-                  stroke={map.lines.find((l) => l.id === m.line)?.color}
-                  key={i}
-                  strokeWidth={5 * k}
-                  fill="none"
-                  opacity=".92"
-                />
-              ))}
-          {route && route.path.length > 0 && (
-            <path
-              d={trackPath([focus.station, ...route.path].map((n) => pos[n]))}
-              stroke="#ffdb50"
-              className="travel"
-              strokeWidth={5.2 * k}
-              fill="none"
-            />
-          )}
-          {clip && (
-            <g
-              key={clip.number}
-              className="move-light"
-              style={{ animationDuration: clip.duration + 230 + 'ms' }}
-              pointerEvents="none"
-              stroke={teamColor[roles[clip.role].side]}
-              fill="none"
-            >
-              <path
-                d={trackPath(clip.stops.map((n) => pos[n]))}
-                strokeWidth={6 * k}
-                strokeLinecap="round"
-                opacity=".4"
-              />
-              <path
-                d={trackPath(clip.stops.map((n) => pos[n]))}
-                strokeWidth={2.2 * k}
-                strokeLinecap="round"
-                pathLength={1}
-                className="move-trace"
-                style={{ animationDuration: clip.duration + 'ms' }}
-                stroke="#ffffff"
-              />
-              {clip.via.map((n, i) => (
-                <circle key={i} cx={pos[n].x} cy={pos[n].y} r={16 * k} strokeWidth={2 * k} />
-              ))}
-            </g>
-          )}
-          {stationNames.map((n) => {
-            const pt = pos[n],
-              selected = hit === n || chosen?.to === n,
-              exit = s.exits.includes(n),
-              stamp = s.ops.checkpoints.includes(n),
-              retiring = s.ops.shift?.closing.includes(n),
-              chance = chances.includes(n),
-              site = sites[s.sites[n]],
-              post = installations.find((d) => d.station === n),
-              large = interchange.has(n)
-            const player = units.find((p) => p.station === n)
-            const ptScreen = screen[n]
-            if (ptScreen.x < -165 || ptScreen.x > w + 165 || ptScreen.y < -85 || ptScreen.y > h + 85)
-              return null
-            const reach = lit.has(n) && n !== focus.station
-            const danger =
-              reach &&
-              pressure?.get(n)?.close &&
-              (!exit || (needsStamp(s, focus) && !moves.some((m) => m.to === n && willEscape(s, focus, m))))
-            const label = labels[n]
-            const pretty = n
-              .replace('一大会址·', '')
-              .replace('(原东昌路)', '')
-              .replace('浦东1号2号航站楼', '浦东机场')
-            const style =
-              selected || reach
-                ? '#ffdd5f'
-                : player
-                  ? teamColor[player.side]
-                  : exit
-                    ? '#ffdf76'
-                    : stamp
-                      ? '#84deff'
-                      : large
-                        ? '#e3ecf7'
-                        : '#adbecf'
-            const opacity = selectedLine && !selectedLine.stops.includes(n) && !player && !reach ? 0.28 : 1
-            return (
-              <g
-                key={n}
-                data-stop={n}
-                className="station"
-                role="button"
-                aria-label={n + (reach ? ' 可达' : '')}
-                tabIndex={reach ? 0 : -1}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.stopPropagation()
-                    pick(n)
-                  }
-                }}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === 'mouse' && !pointers.current.size) setHover(n)
-                }}
-                onPointerLeave={() => setHover('')}
-                opacity={opacity}
-              >
-                <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
-                  {danger && (
-                    <circle
-                      className="risk-zone"
-                      r={19}
-                      fill="none"
-                      stroke="#ff546e"
-                      strokeWidth={3}
-                      strokeDasharray="5 3"
-                    />
-                  )}
-                  {tracked === n && (
-                    <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
-                  )}
-                  {suspects.has(n) && (
-                    <circle
-                      r={chance ? 15 : 12}
-                      fill="#28f2c426"
-                      stroke="#28f2c4"
-                      strokeWidth="2"
-                      strokeDasharray="4 3"
-                    />
-                  )}
-                  {selected && <circle r="17" fill="none" stroke="#ffdc5b" strokeWidth="2" />}
-                  {reach && <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />}
-                  {!chance && !exit && !stamp && (
-                    <g>
-                      <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
-                      <ellipse
-                        rx={large ? 8 : 5}
-                        ry={large ? 6 : 3.5}
-                        cy="3"
-                        fill={large ? '#8ba2bd' : '#6d8197'}
-                      />
-                    </g>
-                  )}
-                  {exit ? (
-                    <g className="exit-mark">
-                      {retiring && (
-                        <circle r="17" stroke="#ff916a" strokeWidth="2" fill="none" strokeDasharray="3 3" />
-                      )}
-                      <rect
-                        x="-12.5"
-                        y="-12.5"
-                        width="25"
-                        height="25"
-                        rx="6"
-                        fill="#ffd44d"
-                        stroke="#211d12"
-                        strokeWidth="2"
-                      />
-                      <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
-                    </g>
-                  ) : stamp ? (
-                    <g className="checkpoint">
-                      <path
-                        d="M-12 -10 H12 V-4 Q6 0 12 4 V10 H-12 V4 Q-6 0 -12 -4 Z"
-                        fill="#74dcff"
-                        strokeWidth="2"
-                        stroke="#112e45"
-                      />
-                      <path d="M-4 0 -1 3 5 -4" fill="none" strokeWidth="2.5" stroke="#0d3241" />
-                    </g>
-                  ) : chance ? (
-                    <g className="chance-mark">
-                      <rect
-                        x="-9.5"
-                        y="-9.5"
-                        width="19"
-                        height="19"
-                        rx="4.5"
-                        transform="rotate(45)"
-                        stroke={site?.color ?? '#d9b2ff'}
-                        strokeWidth="1.5"
-                        fill={site?.color ?? '#8c4bdd'}
-                      />
-                      <text fontWeight="900" fontSize="16" fill="#0c1627" textAnchor="middle" y="5.4">
-                        {site?.symbol ?? '?'}
-                      </text>
-                    </g>
-                  ) : (
-                    <>
-                      <ellipse
-                        rx={large ? 8.4 : 5.2}
-                        ry={large ? 6.8 : 4.15}
-                        stroke="#0c1726"
-                        strokeWidth={large ? 1.8 : 1.55}
-                        fill={large ? '#f5f8ff' : '#d7e4f1'}
-                      />
-                      {large && <ellipse rx="3.9" ry="2.85" fill="#182334" />}
-                    </>
-                  )}
-                  {post && (
-                    <g>
-                      <circle
-                        r="16"
-                        fill="none"
-                        stroke={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
-                        strokeWidth="2"
-                        strokeDasharray="3 3"
-                      />
-                      <path
-                        d="M 9 -7 L 14 -19 L 19 -7 Z"
-                        fill={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
-                      />
-                    </g>
-                  )}
-                  {reach && (
-                    <circle
-                      r={chance || exit || stamp ? 14 : 9}
-                      stroke="#ffdf58"
-                      strokeWidth="2.7"
-                      fill="none"
-                    />
-                  )}
-                  <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
-                </g>
-                {label && (names || exit || stamp || reach || player) && (
+              {numbers.map((n) => (
+                <g
+                  key={n.id}
+                  transform={'translate(' + n.x + ' ' + n.y + ') scale(' + k + ')'}
+                  opacity={line && line !== n.id ? 0.24 : 1}
+                >
+                  <rect
+                    x={-Math.max(9, n.id.length * 6)}
+                    y="-8"
+                    width={Math.max(18, n.id.length * 12)}
+                    height="16"
+                    rx="4"
+                    fill={n.color}
+                    stroke="#0c1929"
+                    strokeWidth="1.6"
+                  />
                   <text
-                    className="stop-label"
-                    x={label.x + label.w / 2}
-                    y={label.y + label.h * 0.5}
-                    dy=".34em"
-                    fill={style}
+                    y="4"
                     textAnchor="middle"
-                    fontSize={label.font}
-                    fontWeight={label.bold ? 650 : 500}
-                    strokeWidth={3.4 * k}
+                    fontFamily="Arial"
+                    fontSize="11.5"
+                    fontWeight="900"
+                    fill="#091421"
                   >
-                    {pretty}
+                    {n.id}
                   </text>
-                )}
-              </g>
-            )
-          })}
-          {visibleClues(s, side)
-            .filter((c, i, a) => a.findIndex((v) => v.hunterId === c.hunterId) === i)
-            .map((c) => (
-              <g
-                key={c.round + c.hunterId}
-                pointerEvents="none"
-                transform={'translate(' + pos[c.from].x + ' ' + pos[c.from].y + ') scale(' + k + ')'}
-              >
-                <circle
-                  r="62"
-                  fill="none"
-                  strokeDasharray="3 6 8 6"
-                  stroke="#64fff3"
-                  strokeWidth="1.5"
-                  className="scan-circle marks"
-                />
-                <path d="M0 0 L-12 -65 A66 66 0 0 1 44 -49 Z" fill="#43ffd24a" className="scan-sector" />
-                <ellipse
-                  rx="50"
-                  ry="35"
-                  className="scan-circle"
-                  stroke="#3bf6cf"
-                  fill="#3bf6cf22"
-                  strokeWidth="2"
-                />
-              </g>
-            ))}
-          {history.map((p) => {
-            const last = s.sightings[p.id],
-              pt = pos[last.station]
-            return (
-              <g
-                className="last"
-                key={p.id}
-                transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}
-                pointerEvents="none"
-              >
-                <circle
-                  r="14"
-                  fill="#0b1724"
-                  stroke={teamColor[p.side]}
-                  strokeWidth="1.9"
-                  strokeDasharray="3 2"
-                />
-                <UserRound x="-9" y="-10" width="18" height="18" color={teamColor[p.side]} />
-                <text textAnchor="middle" y="-17" fill={teamColor[p.side]} fontSize="11" fontWeight="bold">
-                  R{last.round} 目击
-                </text>
-              </g>
-            )
-          })}
-          {fallback &&
-            units
-              .filter((u) => u.id !== pin?.id)
-              .concat(pin ? [pin] : [])
-              .map((p) => (
-                <Token key={p.id} p={p} at={pos[p.station]} active={active.id === p.id} own={human} k={k} />
+                </g>
               ))}
-          {!fallback &&
-            units.map((u) => (
-              <g
-                key={u.id}
-                transform={
-                  'translate(' + pos[u.station].x + ' ' + pos[u.station].y + ') scale(' + modelScale / z + ')'
-                }
-                pointerEvents="none"
-              >
-                <ellipse
-                  cy="5"
-                  rx="32"
-                  ry="16"
-                  fill="#030912"
-                  fillOpacity=".8"
-                  stroke={teamColor[u.side]}
-                  strokeWidth="1.7"
-                />
-                <ellipse
-                  cy="1"
-                  rx="34"
-                  ry="18"
+              {canMove &&
+                moves
+                  .filter((m) => m.path.length > 0)
+                  .map((m, i) => (
+                    <path
+                      d={trackPath([focus.station, ...m.path].map((n) => pos[n]))}
+                      stroke={map.lines.find((l) => l.id === m.line)?.color}
+                      key={i}
+                      strokeWidth={5 * k}
+                      fill="none"
+                      opacity=".92"
+                    />
+                  ))}
+              {route && route.path.length > 0 && (
+                <path
+                  d={trackPath([focus.station, ...route.path].map((n) => pos[n]))}
+                  stroke="#ffdb50"
+                  className="travel"
+                  strokeWidth={5.2 * k}
                   fill="none"
-                  stroke={teamColor[u.side]}
-                  strokeWidth="1.5"
-                  className={u.id === focus.id ? 'wave' : ''}
                 />
-              </g>
-            ))}
-          {!canMove &&
-            units.map((u) => (
-              <circle
-                key={u.id}
-                className="pin-hit"
-                data-stop={u.station}
-                cx={pos[u.station].x}
-                cy={pos[u.station].y - 30 * k}
-                r={18 * k}
-                fill="transparent"
-                onPointerEnter={(e) => {
-                  if (e.pointerType === 'mouse') setHover(u.station)
-                }}
-                onPointerLeave={() => setHover('')}
-              />
-            ))}
-        </g>
-      </svg>
-      {!fallback && (
-        <Models
-          clip={clip}
-          suspended={suspended}
-          units={units}
-          w={w}
-          h={h}
-          screen={screen}
-          scale={modelScale}
-          active={focus.id}
-          onError={() => setFallback(true)}
-        />
-      )}
-      {!fallback &&
-        units.filter(showPawnName).map((p) => {
-          const pt = screen[p.station]
-          const sideTag = units.some(
-            (v) =>
-              v.id !== p.id &&
-              Math.abs(screen[v.station].x - pt.x) < 64 &&
-              screen[v.station].y < pt.y &&
-              screen[v.station].y > pt.y - 122 * modelScale,
-          )
-          return (
-            <span
-              key={p.id}
-              className={'pawn-name ' + p.side + (p === focus ? ' own' : '') + (sideTag ? ' side-tag' : '')}
-              style={{
-                left: pt.x + (sideTag ? 54 : 0) * modelScale,
-                top: pt.y - (sideTag ? 40 : p === focus ? 82 : 71) * modelScale,
-              }}
-            >
-              {roles[p.role].name}
-              {human && p.id === focus.id ? ' · 你' : ''}
-            </span>
-          )
-        })}
+              )}
+              {clip && (
+                <g
+                  key={clip.number}
+                  className="move-light"
+                  style={{ animationDuration: clip.duration + 230 + 'ms' }}
+                  pointerEvents="none"
+                  stroke={teamColor[roles[clip.role].side]}
+                  fill="none"
+                >
+                  <path
+                    d={trackPath(clip.stops.map((n) => pos[n]))}
+                    strokeWidth={6 * k}
+                    strokeLinecap="round"
+                    opacity=".4"
+                  />
+                  <path
+                    d={trackPath(clip.stops.map((n) => pos[n]))}
+                    strokeWidth={2.2 * k}
+                    strokeLinecap="round"
+                    pathLength={1}
+                    className="move-trace"
+                    style={{ animationDuration: clip.duration + 'ms' }}
+                    stroke="#ffffff"
+                  />
+                  {clip.via.map((n, i) => (
+                    <circle key={i} cx={pos[n].x} cy={pos[n].y} r={16 * k} strokeWidth={2 * k} />
+                  ))}
+                </g>
+              )}
+              {stationNames.map((n) => {
+                const pt = pos[n],
+                  selected = hit === n || chosen?.to === n,
+                  exit = s.exits.includes(n),
+                  stamp = s.ops.checkpoints.includes(n),
+                  retiring = s.ops.shift?.closing.includes(n),
+                  chance = chances.includes(n),
+                  site = sites[s.sites[n]],
+                  post = installations.find((d) => d.station === n),
+                  large = interchange.has(n)
+                const player = units.find((p) => p.station === n)
+                const ptScreen = screen[n]
+                if (
+                  ptScreen.x < -margin.x ||
+                  ptScreen.x > w + margin.x ||
+                  ptScreen.y < -margin.y ||
+                  ptScreen.y > h + margin.y
+                )
+                  return null
+                const reach = lit.has(n) && n !== focus.station
+                const danger =
+                  reach &&
+                  pressure?.get(n)?.close &&
+                  (!exit ||
+                    (needsStamp(s, focus) && !moves.some((m) => m.to === n && willEscape(s, focus, m))))
+                const label = labels[n]
+                const pretty = n
+                  .replace('一大会址·', '')
+                  .replace('(原东昌路)', '')
+                  .replace('浦东1号2号航站楼', '浦东机场')
+                const style =
+                  selected || reach
+                    ? '#ffdd5f'
+                    : player
+                      ? teamColor[player.side]
+                      : exit
+                        ? '#ffdf76'
+                        : stamp
+                          ? '#84deff'
+                          : large
+                            ? '#e3ecf7'
+                            : '#adbecf'
+                const opacity =
+                  selectedLine && !selectedLine.stops.includes(n) && !player && !reach ? 0.28 : 1
+                return (
+                  <g
+                    key={n}
+                    data-stop={n}
+                    className="station"
+                    role="button"
+                    aria-label={n + (reach ? ' 可达' : '')}
+                    tabIndex={reach ? 0 : -1}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.stopPropagation()
+                        pick(n)
+                      }
+                    }}
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse' && !pointers.current.size) setHover(n)
+                    }}
+                    onPointerLeave={() => setHover('')}
+                    opacity={opacity}
+                  >
+                    <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
+                      {danger && (
+                        <circle
+                          className="risk-zone"
+                          r={19}
+                          fill="none"
+                          stroke="#ff546e"
+                          strokeWidth={3}
+                          strokeDasharray="5 3"
+                        />
+                      )}
+                      {tracked === n && (
+                        <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
+                      )}
+                      {suspects.has(n) && (
+                        <circle
+                          r={chance ? 15 : 12}
+                          fill="#28f2c426"
+                          stroke="#28f2c4"
+                          strokeWidth="2"
+                          strokeDasharray="4 3"
+                        />
+                      )}
+                      {selected && <circle r="17" fill="none" stroke="#ffdc5b" strokeWidth="2" />}
+                      {reach && (
+                        <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />
+                      )}
+                      {!chance && !exit && !stamp && (
+                        <g>
+                          <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
+                          <ellipse
+                            rx={large ? 8 : 5}
+                            ry={large ? 6 : 3.5}
+                            cy="3"
+                            fill={large ? '#8ba2bd' : '#6d8197'}
+                          />
+                        </g>
+                      )}
+                      {exit ? (
+                        <g className="exit-mark">
+                          {retiring && (
+                            <circle
+                              r="17"
+                              stroke="#ff916a"
+                              strokeWidth="2"
+                              fill="none"
+                              strokeDasharray="3 3"
+                            />
+                          )}
+                          <rect
+                            x="-12.5"
+                            y="-12.5"
+                            width="25"
+                            height="25"
+                            rx="6"
+                            fill="#ffd44d"
+                            stroke="#211d12"
+                            strokeWidth="2"
+                          />
+                          <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
+                        </g>
+                      ) : stamp ? (
+                        <g className="checkpoint">
+                          <path
+                            d="M-12 -10 H12 V-4 Q6 0 12 4 V10 H-12 V4 Q-6 0 -12 -4 Z"
+                            fill="#74dcff"
+                            strokeWidth="2"
+                            stroke="#112e45"
+                          />
+                          <path d="M-4 0 -1 3 5 -4" fill="none" strokeWidth="2.5" stroke="#0d3241" />
+                        </g>
+                      ) : chance ? (
+                        <g className="chance-mark">
+                          <rect
+                            x="-9.5"
+                            y="-9.5"
+                            width="19"
+                            height="19"
+                            rx="4.5"
+                            transform="rotate(45)"
+                            stroke={site?.color ?? '#d9b2ff'}
+                            strokeWidth="1.5"
+                            fill={site?.color ?? '#8c4bdd'}
+                          />
+                          <text fontWeight="900" fontSize="16" fill="#0c1627" textAnchor="middle" y="5.4">
+                            {site?.symbol ?? '?'}
+                          </text>
+                        </g>
+                      ) : (
+                        <>
+                          <ellipse
+                            rx={large ? 8.4 : 5.2}
+                            ry={large ? 6.8 : 4.15}
+                            stroke="#0c1726"
+                            strokeWidth={large ? 1.8 : 1.55}
+                            fill={large ? '#f5f8ff' : '#d7e4f1'}
+                          />
+                          {large && <ellipse rx="3.9" ry="2.85" fill="#182334" />}
+                        </>
+                      )}
+                      {post && (
+                        <g>
+                          <circle
+                            r="16"
+                            fill="none"
+                            stroke={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
+                            strokeWidth="2"
+                            strokeDasharray="3 3"
+                          />
+                          <path
+                            d="M 9 -7 L 14 -19 L 19 -7 Z"
+                            fill={devices[post.kind].good ? '#44ffb7' : '#ff9674'}
+                          />
+                        </g>
+                      )}
+                      {reach && (
+                        <circle
+                          r={chance || exit || stamp ? 14 : 9}
+                          stroke="#ffdf58"
+                          strokeWidth="2.7"
+                          fill="none"
+                        />
+                      )}
+                      <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
+                    </g>
+                    {label && (names || exit || stamp || reach || player) && (
+                      <text
+                        className="stop-label"
+                        x={label.x + label.w / 2}
+                        y={label.y + label.h * 0.5}
+                        dy=".34em"
+                        fill={style}
+                        textAnchor="middle"
+                        fontSize={label.font}
+                        fontWeight={label.bold ? 650 : 500}
+                        strokeWidth={3.4 * k}
+                      >
+                        {pretty}
+                      </text>
+                    )}
+                  </g>
+                )
+              })}
+              {visibleClues(s, side)
+                .filter((c, i, a) => a.findIndex((v) => v.hunterId === c.hunterId) === i)
+                .map((c) => (
+                  <g
+                    key={c.round + c.hunterId}
+                    pointerEvents="none"
+                    transform={'translate(' + pos[c.from].x + ' ' + pos[c.from].y + ') scale(' + k + ')'}
+                  >
+                    <circle
+                      r="62"
+                      fill="none"
+                      strokeDasharray="3 6 8 6"
+                      stroke="#64fff3"
+                      strokeWidth="1.5"
+                      className="scan-circle marks"
+                    />
+                    <path d="M0 0 L-12 -65 A66 66 0 0 1 44 -49 Z" fill="#43ffd24a" className="scan-sector" />
+                    <ellipse
+                      rx="50"
+                      ry="35"
+                      className="scan-circle"
+                      stroke="#3bf6cf"
+                      fill="#3bf6cf22"
+                      strokeWidth="2"
+                    />
+                  </g>
+                ))}
+              {history.map((p) => {
+                const last = s.sightings[p.id],
+                  pt = pos[last.station]
+                return (
+                  <g
+                    className="last"
+                    key={p.id}
+                    transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}
+                    pointerEvents="none"
+                  >
+                    <circle
+                      r="14"
+                      fill="#0b1724"
+                      stroke={teamColor[p.side]}
+                      strokeWidth="1.9"
+                      strokeDasharray="3 2"
+                    />
+                    <UserRound x="-9" y="-10" width="18" height="18" color={teamColor[p.side]} />
+                    <text
+                      textAnchor="middle"
+                      y="-17"
+                      fill={teamColor[p.side]}
+                      fontSize="11"
+                      fontWeight="bold"
+                    >
+                      R{last.round} 目击
+                    </text>
+                  </g>
+                )
+              })}
+              {fallback &&
+                units
+                  .filter((u) => u.id !== pin?.id)
+                  .concat(pin ? [pin] : [])
+                  .map((p) => (
+                    <Token
+                      key={p.id}
+                      p={p}
+                      at={pos[p.station]}
+                      active={active.id === p.id}
+                      own={human}
+                      k={k}
+                    />
+                  ))}
+              {!fallback &&
+                units.map((u) => (
+                  <g
+                    key={u.id}
+                    transform={
+                      'translate(' +
+                      pos[u.station].x +
+                      ' ' +
+                      pos[u.station].y +
+                      ') scale(' +
+                      modelScale / z +
+                      ')'
+                    }
+                    pointerEvents="none"
+                  >
+                    <ellipse
+                      cy="5"
+                      rx="32"
+                      ry="16"
+                      fill="#030912"
+                      fillOpacity=".8"
+                      stroke={teamColor[u.side]}
+                      strokeWidth="1.7"
+                    />
+                    <ellipse
+                      cy="1"
+                      rx="34"
+                      ry="18"
+                      fill="none"
+                      stroke={teamColor[u.side]}
+                      strokeWidth="1.5"
+                      className={u.id === focus.id ? 'wave' : ''}
+                    />
+                  </g>
+                ))}
+              {!canMove &&
+                units.map((u) => (
+                  <circle
+                    key={u.id}
+                    className="pin-hit"
+                    data-stop={u.station}
+                    cx={pos[u.station].x}
+                    cy={pos[u.station].y - 30 * k}
+                    r={18 * k}
+                    fill="transparent"
+                    onPointerEnter={(e) => {
+                      if (e.pointerType === 'mouse') setHover(u.station)
+                    }}
+                    onPointerLeave={() => setHover('')}
+                  />
+                ))}
+            </g>
+          </svg>
+          {!fallback && (
+            <Models
+              clip={clip}
+              suspended={suspended}
+              units={units}
+              w={w}
+              h={h}
+              screen={screen}
+              scale={modelScale}
+              active={focus.id}
+              onError={() => setFallback(true)}
+            />
+          )}
+          {!fallback &&
+            units.filter(showPawnName).map((p) => {
+              const pt = screen[p.station]
+              const sideTag = units.some(
+                (v) =>
+                  v.id !== p.id &&
+                  Math.abs(screen[v.station].x - pt.x) < 64 &&
+                  screen[v.station].y < pt.y &&
+                  screen[v.station].y > pt.y - 122 * modelScale,
+              )
+              return (
+                <span
+                  key={p.id}
+                  className={
+                    'pawn-name ' + p.side + (p === focus ? ' own' : '') + (sideTag ? ' side-tag' : '')
+                  }
+                  style={{
+                    left: pt.x + (sideTag ? 54 : 0) * modelScale,
+                    top: pt.y - (sideTag ? 40 : p === focus ? 82 : 71) * modelScale,
+                  }}
+                >
+                  {roles[p.role].name}
+                  {human && p.id === focus.id ? ' · 你' : ''}
+                </span>
+              )
+            })}
+        </div>
+      </div>
       {place && inspect && place.x > -6 && place.x < w + 6 && place.y > -6 && place.y < h + 6 && (
         <div
           className="station-pop"
@@ -1144,7 +1189,7 @@ export function Board({
                 }}
               >
                 <TrainFront size={14} />
-                列车
+                车船
               </button>
             </div>
             <button
@@ -1233,10 +1278,8 @@ export function Board({
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
             ))}
             <rect
-              x={500 - ((w / 2 + view.x) * 1000) / w / z}
-              y={370 - ((h / 2 + view.y) * 740) / h / z}
-              width={1000 / z}
-              height={740 / z}
+              ref={mini}
+              {...windowRect(view, w, h)}
               fill="#d8edf511"
               stroke="#dbe9f5"
               strokeWidth="7"

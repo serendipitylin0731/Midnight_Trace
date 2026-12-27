@@ -5,7 +5,17 @@ import { memo } from 'react'
 import type { BoardMap } from '../game/types'
 
 // Procedural city blocks under the playable network. All geography is schematic.
-export const City = memo(function City({ map, w, h }: { map: BoardMap; w: number; h: number }) {
+export const City = memo(function City({
+  map,
+  w,
+  h,
+  traffic,
+}: {
+  map: BoardMap
+  w: number
+  h: number
+  traffic: boolean
+}) {
   const district = districts[map.name] ?? districts.上海
   const { water, branch, inlet, span, light } = district
   const shift = w < 680 ? 26 : 0,
@@ -114,15 +124,36 @@ export const City = memo(function City({ map, w, h }: { map: BoardMap; w: number
         />
         <path d={water} stroke="url(#bluewater)" strokeWidth={span} />
         <path d={water} stroke="url(#waves-fill)" strokeWidth={span} />
-        <path
-          d={water}
-          stroke="#7fb2c6"
-          strokeWidth="1.1"
-          opacity=".32"
-          strokeDasharray=".8 1 3 215"
-          className="river-current"
-        />
+        <path d={water} stroke="#7fb2c6" strokeWidth="1.1" opacity=".32" strokeDasharray=".8 1 3 215" />
       </g>
+      {traffic && (
+        <g className="ferries" aria-hidden="true">
+          {[0, 1, 2].map((i) => (
+            <g key={i}>
+              <animateMotion
+                path={water}
+                rotate="auto"
+                dur="95s"
+                begin={-(i * 32 + 12) + 's'}
+                repeatCount="indefinite"
+              />
+              <g transform={'scale(' + Math.min(1, span / 12) + ')'}>
+                <path
+                  d="M-4 -1 L-14 -2.6 M-3 .9 L-10 2 M-5 0 H-17"
+                  stroke="#9ddcfa"
+                  opacity=".6"
+                  fill="none"
+                  strokeWidth=".55"
+                  strokeLinecap="round"
+                />
+                <path fill="#f0d8a0" d="M-5 -1.6 H2 L5 0 L2 1.6 H-5Z" />
+                <rect fill="#486480" x="-3" y="-1.25" width="5" height="2.5" rx=".5" />
+                <circle fill="#ffc55c" cx="3" cy="0" r=".65" />
+              </g>
+            </g>
+          ))}
+        </g>
+      )}
       <CityBridges district={district} />
       <Landmarks district={district} />
       <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" />

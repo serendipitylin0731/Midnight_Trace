@@ -32,6 +32,71 @@ const sizes = [
   { width: 320, height: 600 },
 ]
 const key = 'metro:2.0:current'
+async function checkCamera(page) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 3 })
+  const metrics = async () =>
+    page.evaluate(() => {
+      const scene = document.querySelector('svg.map>g')
+      const m = scene.getScreenCTM()
+      const rect = scene.closest('.board').getBoundingClientRect()
+      const x = rect.x + rect.width / 2,
+        y = rect.y + rect.height / 2
+      const anchor = new DOMPoint(x, y).matrixTransform(m.inverse())
+      return { x, y, z: m.a, x0: anchor.x, y0: anchor.y, paused: scene.parentNode.animationsPaused() }
+    })
+  const settle = async () => {
+    await page.waitForTimeout(200)
+    await page.waitForSelector('.camera-layer.moving', { state: 'detached' })
+    const p = await metrics()
+    assert.ok(!p.paused)
+    return p
+  }
+  const start = await metrics(),
+    { x, y } = start
+  const gesture = (type, delta = 0) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: delta
+        ? [
+            { x: x - delta, y, id: 1 },
+            { x: x + delta, y, id: 2 },
+          ]
+        : [],
+    })
+  await gesture('touchStart', 45)
+  await gesture('touchMove', 53)
+  await gesture('touchMove', 68)
+  await gesture('touchMove', 73)
+  await gesture('touchEnd')
+  const end = await settle()
+  assert.ok(end.z > start.z * 1.2)
+  assert.ok(Math.abs(end.x0 - start.x0) < 1 && Math.abs(end.y0 - start.y0) < 1)
+  await gesture('touchStart', 52)
+  await gesture('touchMove', 43)
+  await gesture('touchCancel')
+  const cancel = await settle()
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 45, y + 35, { steps: 4 })
+  await page.mouse.up()
+  const drag = await settle()
+  assert.ok(Math.abs((cancel.x0 - drag.x0) * drag.z - 45) < 1)
+  assert.ok(Math.abs((cancel.y0 - drag.y0) * drag.z - 35) < 1)
+  await page.mouse.move(x, y)
+  await page.mouse.wheel(0, 120)
+  const wheel = await settle()
+  assert.ok(wheel.z < drag.z)
+  await page.getByLabel('定位我的角色').first().click()
+  const target = await settle()
+  const actor = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)).s.players[0].station, key)
+  await page.mouse.click(target.x, target.y)
+  assert.ok((await page.locator('.station-pop').first().innerText()).includes(actor))
+  await page.keyboard.press('Escape')
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+  await cdp.detach()
+}
+
 const observe = (page) => {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('request', (r) => {
@@ -88,7 +153,7 @@ try {
   assert.ok(await get('.pawn-name.own').count())
   assert.ok((await get('.mini-overview').textContent()).includes('465'))
   assert.ok(await get('header img').evaluate((i) => i.naturalWidth > 0))
-  await get('canvas.figures').waitFor()
+  await get('canvas.figures').first().waitFor()
   if (offline) {
     assert.ok(await page.evaluate(() => Object.values(window.metroImages).some((v) => v.startsWith('blob:'))))
     assert.ok(
@@ -97,6 +162,7 @@ try {
         .evaluate((n) => n.style.cssText.length < 400),
     )
   }
+  await checkCamera(page)
   await click('.mission')
   await click('.destinations button')
   await get('.trip').waitFor()
@@ -308,6 +374,7 @@ try {
   await fallback.locator('.pin image').first().waitFor()
   assert.equal(await fallback.locator('.pin image').count(), 8)
   assert.equal(await fallback.locator('canvas.figures').count(), 0)
+  await checkCamera(fallback)
   await fallback.locator('.big').click()
   await fallback.locator('.roll-stats').waitFor()
   await fallback.close()

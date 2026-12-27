@@ -1,3 +1,4 @@
+import { margin } from './camera'
 import type { Clip } from './motion'
 import { createRenderer, lightStage, releaseModel } from './stage'
 import { useLayoutEffect, useRef } from 'react'
@@ -19,7 +20,14 @@ interface ModelProps {
   onError: () => void
 }
 
-function makePawn(p: Player) {
+// Draw all visible meshes together into a narrow strip. Each canvas copies
+// only its own tile. A 4K display no longer allocates a 4K multisampled
+// drawing buffer for a handful of 70-pixel game pieces.
+const tw = 112,
+  th = 154,
+  ground = 124,
+  size = 96
+function makePawn(p: Player, dpr: number) {
   const { model, animate } = createFigure(p.role)
   const root = new THREE.Group()
   const color = teamColor[p.side]
@@ -40,15 +48,34 @@ function makePawn(p: Player) {
   pad(0.31, 0.31, 0.009, 0.125, p.side === 'runner' ? '#17745e' : '#872935')
   model.position.y = 0.127
   root.add(model)
-  return { root, model, animate, station: p.station, since: -1e6, route: [p.station], duration: 0 }
+  root.scale.setScalar(size)
+  const canvas = document.createElement('canvas')
+  canvas.className = 'figures'
+  canvas.width = tw * dpr
+  canvas.height = th * dpr
+  const ctx = canvas.getContext('2d')!
+  return {
+    root,
+    model,
+    animate,
+    canvas,
+    ctx,
+    inView: false,
+    tick: -1,
+    station: p.station,
+    since: -1e6,
+    route: [p.station],
+    duration: 0,
+  }
 }
 
 export function Models(props: ModelProps) {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const stage = useRef<HTMLDivElement>(null)
   const data = useRef(props)
   const paint = useRef<() => void>(() => {})
   useLayoutEffect(() => {
-    const el = canvas.current!
+    const holder = stage.current!
+    const el = document.createElement('canvas')
     const gl = createRenderer(el)
     if (!gl) {
       props.onError()
@@ -57,7 +84,8 @@ export function Models(props: ModelProps) {
     const renderer = gl
     const lost = () => props.onError()
     el.addEventListener('webglcontextlost', lost)
-    renderer.setPixelRatio(Math.min(2.25, Math.max(1.5, window.devicePixelRatio)))
+    const dpr = window.devicePixelRatio >= 1.7 ? 2 : 1.5
+    renderer.setPixelRatio(dpr)
     const scene = new THREE.Scene(),
       camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 30000)
     const pitch = 0.59
@@ -65,34 +93,26 @@ export function Models(props: ModelProps) {
     camera.lookAt(0, 0, 0)
     lightStage(scene)
     const pawns = new Map<string, ReturnType<typeof makePawn>>()
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    let W = 0,
-      H = 0,
-      raf = 0,
-      last = 0,
-      delay = 0
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let capacity = 0,
+      raf = 0
     function frame(now: number, force = false) {
+      const reduced = motion.matches
       if (!force) {
         raf = requestAnimationFrame(frame)
-        if (now - last < delay || document.hidden || data.current.suspended) return
+        if (document.hidden || data.current.suspended || reduced || holder.closest('.moving')) return
       }
-      last = now
-      const { w, h, active, screen, units, clip, scale } = data.current
-      if (w < 1 || h < 1) return
-      if (w !== W || h !== H) {
-        renderer.setSize((W = w), (H = h), false)
-        camera.left = -W / 2
-        camera.right = W / 2
-        camera.top = H / 2
-        camera.bottom = -H / 2
-        camera.updateProjectionMatrix()
+      const { w: W, h: H, active, screen, units, clip, scale } = data.current
+      if (W < 1 || H < 1) return
+      const visible: Array<ReturnType<typeof makePawn>> = []
+      for (const p of pawns.values()) {
+        p.root.visible = false
+        p.inView = false
       }
-      delay = reduced ? 999999 : 50
-      for (const p of pawns.values()) p.root.visible = false
       for (const [i, unit] of units.entries()) {
         let f = pawns.get(unit.id)
         if (!f) {
-          f = makePawn(unit)
+          f = makePawn(unit, dpr)
           scene.add(f.root)
           pawns.set(unit.id, f)
         }
@@ -117,17 +137,31 @@ export function Models(props: ModelProps) {
         const t = at % 1,
           x = a.x + (b.x - a.x) * t,
           y = a.y + (b.y - a.y) * t
-        if (x < -65 || x > W + 65 || y < -15 || y > H + 110) return
-        if (moving) delay = 16
-        f.root.position.set(x - W / 2, 0, (y - H / 2) / Math.sin(pitch))
-        f.root.scale.setScalar(
-          (active === id ? 76 : 64) *
+        if (x < -margin.x || x > W + margin.x || y < -margin.y || y > H + margin.y) return
+        f.inView = true
+        const entering = f.canvas.parentNode !== holder
+        const inside = x >= -60 && x <= W + 60 && y >= -25 && y <= H + 120
+        const ratio =
+          ((active === id ? 76 : 64) *
             scale *
-            (retiring ? 1 - THREE.MathUtils.smoothstep(progress, 0.76, 1) : 1),
-        )
-        f.root.visible = true
+            (retiring ? 1 - THREE.MathUtils.smoothstep(progress, 0.76, 1) : 1)) /
+          size
+        const left = x - tw * 0.5 * ratio,
+          top = y - ground * ratio
+        if (entering) holder.appendChild(f.canvas)
+        f.canvas.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + ratio + ')'
+        f.canvas.style.zIndex = String(Math.max(0, Math.round(y + 50)))
         const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : x > W / 2 ? -0.39 : 0.39
         const delta = turn - f.model.rotation.y
+        // Only a running piece needs a pose on every frame. Stagger the
+        // sub-pixel breathing / head turns and retain each unchanged tile.
+        const tick = reduced ? -3 : moving ? -2 : Math.floor((now + i * 21) / (id === active ? 74 : 134))
+        if (!entering && !moving && f.tick !== -2 && Math.abs(delta) < 0.01 && (f.tick === tick || !inside))
+          return
+        f.tick = tick
+        f.root.visible = true
+        f.root.position.set((visible.length + 0.5) * tw, 0, 0)
+        visible.push(f)
         f.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (moving ? 0.68 : 1)
         f.animate(reduced ? 0 : now * 0.001 + i * 0.7, moving)
       }
@@ -148,7 +182,25 @@ export function Models(props: ModelProps) {
           f.station = ''
           f.since = -1e6
         }
+      for (const p of pawns.values()) if (!p.inView && p.canvas.parentNode === holder) p.canvas.remove()
+      if (!visible.length) return
+      if (visible.length > capacity) {
+        capacity = visible.length
+        renderer.setSize(tw * capacity, th, false)
+        camera.left = 0
+        camera.right = tw * capacity
+        camera.top = ground
+        camera.bottom = ground - th
+        camera.updateProjectionMatrix()
+      }
+      renderer.setScissorTest(true)
+      renderer.setScissor(0, 0, tw * visible.length, th)
       renderer.render(scene, camera)
+      for (const [i, p] of visible.entries()) {
+        const { width: w, height: h } = p.canvas
+        p.ctx.globalCompositeOperation = 'copy'
+        p.ctx.drawImage(el, i * w, 0, w, h, 0, 0, w, h)
+      }
     }
     paint.current = () => {
       for (const p of data.current.units) {
@@ -161,8 +213,14 @@ export function Models(props: ModelProps) {
       }
       frame(performance.now(), true)
     }
+    const updateMotion = () => {
+      frame(performance.now(), true)
+    }
+    motion.addEventListener('change', updateMotion)
     raf = requestAnimationFrame(frame)
     return () => {
+      motion.removeEventListener('change', updateMotion)
+      holder.replaceChildren()
       cancelAnimationFrame(raf)
       el.removeEventListener('webglcontextlost', lost)
       releaseModel(scene)
@@ -174,5 +232,5 @@ export function Models(props: ModelProps) {
     data.current = props
     paint.current()
   }, [props])
-  return <canvas aria-hidden="true" className="figures" ref={canvas} />
+  return <div aria-hidden="true" className="pawn-stage" ref={stage} />
 }
