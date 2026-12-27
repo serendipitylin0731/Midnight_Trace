@@ -6,7 +6,7 @@ declare global {
 export function asset(file: string) {
   const embedded = window.metroImages?.[file]
   if (!embedded) return import.meta.env.BASE_URL + file
-  if (!/^data:(?:image\/png|audio\/mpeg);base64,/.test(embedded) || !URL.createObjectURL) return embedded
+  if (!/^data:(?:image\/webp|audio\/mpeg);base64,/.test(embedded) || !URL.createObjectURL) return embedded
   // The offline build ships one copy of each atlas. Reuse a short blob URL
   // in every portrait style, even when all 50 tiles are mounted together.
   const encoded = embedded.slice(embedded.indexOf(',') + 1)

@@ -72,9 +72,9 @@ export function portrait(id: string) {
   const side = roles[id].side,
     i = roleIds(side).indexOf(id)
   return i === 0
-    ? { url: asset('agents.png'), width: 2, x: side === 'runner' ? 0 : 1, y: 0 }
+    ? { url: asset('agents.webp'), width: 2, x: side === 'runner' ? 0 : 1, y: 0 }
     : {
-        url: asset(i <= 4 ? 'crew.png' : 'squad-' + Math.floor((i - 1) / 4) + '.png'),
+        url: asset(i <= 4 ? 'crew.webp' : 'squad-' + Math.floor((i - 1) / 4) + '.webp'),
         width: 4,
         x: (i - 1) % 4,
         y: side === 'runner' ? 0 : 1,

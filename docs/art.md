@@ -2,7 +2,7 @@
 
 内置 imagegen 生成。角色图集在浏览器内通过背景位置与 SVG 视窗选取，游戏离线运行不需要访问生成服务。
 
-## public/agents.png
+## public/agents.webp
 
 Use case: stylized-concept
 Asset type: original Chinese cyberpunk subway strategy game, two matching character portraits in a single horizontal asset sheet for the turn panel and map tokens. 
@@ -11,7 +11,7 @@ Left square: close-up head and shoulders dynamic three-quarter profile of a myst
 Right square: close-up head and shoulders dynamic three-quarter profile of an elite high-tech undercover adult chase agent wearing a sleek deep crimson black ballistic helmet with a thin glowing scarlet-red single wraparound visor and dark tactical face gear, black and coral red high-collared techwear suit, looking LEFT. 
 In both squares center the entire head within its own square, top of head near top margin, faces big and readable in circular crop. Each square has a deep ink midnight navy blue background with graphic angular bright neon speed streaks and sparse ink splatters accenting behind heads. Cyan mint for left / coral red for right. Single matching art style throughout, modern Japanese anime meets bold graphic novel screenprint, stylish hand-drawn angular silhouettes, energetic sharp vector cel-shading, rich almost-black shadows, vibrant highlights and angular graphic cut shapes, ultra crisp high contrast and elegant design. Not photoreal or 3D. Avoid weapons, writing, watermarks.
 
-## public/crew.png
+## public/crew.webp
 
 参考图为上一张角色图集。
 
@@ -23,9 +23,9 @@ Layout is essential, exact four squares across by two squares tall. Not a stand-
 
 ## 组织角色扩展
 
-参考图为 public/crew.png。每张图上排依次为四位逃跑者，下排依次为四位追踪者。保留生成器原图，头像、选角界面和棋子标识复用同一张图册。
+参考图为 public/crew.webp。每张图上排依次为四位逃跑者，下排依次为四位追踪者。保留生成器原图，头像、选角界面和棋子标识复用同一张图册。
 
-### public/squad-1.png
+### public/squad-1.webp
 
 流星 滑轮 风筝 飞手 / 猞猁 赤角 先锋 游隼
 
@@ -34,7 +34,7 @@ Top row has vivid mint TURQUOISE and ink palette with diagonal cyan mint speed s
 Bottom row has vivid SCARLET red and ink palette with diagonal red speed streaks and highlights, from left to right: 1) short platinum bob-haired woman in a sleek crimson pointed-ear gaming headset, determined gaze, 2) stocky middle-aged dark-skinned man with a bold scarlet mohawk and full short dark beard, steel jaw brace, 3) headstrong young athletic man with a red baseball cap turned backwards over black curls and a black lower face mask, 4) mysterious officer wearing a scarlet falcon-shaped aerodynamic helmet with a black tapering visor, feather-like fins and a beak-shaped chin guard.
 Exactly four equal columns and two equal rows, a total of 8 portraits with distinct silhouettes in the given order. Match reference framing, graphic language and cell scale. No typography, no extra faces.
 
-### public/squad-2.png
+### public/squad-2.webp
 
 墨客 拱桥 罗盘 摆渡 / 矩阵 舵手 轨枕 工匠
 
@@ -43,7 +43,7 @@ Top row has vivid mint TURQUOISE and ink palette with diagonal cyan mint speed s
 Bottom row has vivid SCARLET red and ink palette with diagonal red speed streaks and highlights, from left to right: 1) bald dark-skinned cyborg officer with half his face covered in glowing red segmented schematic implant, 2) strong mature woman with maroon long curly hair under a black admiral cap with gold braid, 3) gritty male engineer with a pair of big red closed goggles over his eyes and silver respirator over mouth, black oil-slick undercut hair, 4) rebellious crimson short asymmetrical-haired woman wearing a yellow safety helmet with a bright red central circular lantern.
 Exactly four equal columns and two equal rows, a total of 8 portraits with distinct silhouettes in the given order. Match reference framing, graphic language and cell scale. No typography, no extra faces.
 
-### public/squad-3.png
+### public/squad-3.webp
 
 琥珀 百灵 薄荷 骰师 / 法官 赤狐 博士 红桃
 
@@ -52,7 +52,7 @@ Top row has vivid mint TURQUOISE and ink palette with diagonal cyan mint speed s
 Bottom row has vivid SCARLET red and ink palette with diagonal red speed streaks and highlights, from left to right: 1) serious older woman with tall swept-back gray hair wearing narrow red spectacles and high crimson collar, 2) shadowy officer in elaborate full white fox mask with glowing scarlet forehead markings and dark hood, 3) lean young scientist with wild curly white hair and tiny circular red-tinted lenses with double brass rim, 4) charismatic woman long dark hair with a small tilted crimson pillbox hat and a single scarlet heart-shaped cheek decoration, confident sly grin.
 Exactly four equal columns and two equal rows, a total of 8 portraits with distinct silhouettes in the given order. Match reference framing, graphic language and cell scale. No typography, no extra faces.
 
-### public/squad-4.png
+### public/squad-4.webp
 
 绷带 雨燕 暖灯 钟摆 / 堡垒 铜墙 火线 哨塔
 
@@ -61,7 +61,7 @@ Top row has vivid mint TURQUOISE and ink palette with diagonal cyan mint speed s
 Bottom row has vivid SCARLET red and ink palette with diagonal red speed streaks and highlights, from left to right: 1) blocky heavy white and slate power armor helmet with three red lenses and two vertical ear protectors, 2) stern broad mature tan man, cropped silver flat-top, heavy angular copper jaw armor and black sunglasses, 3) resolute woman firefighter with glossy scarlet rescue helmet, clear visor raised, black hair with orange fringe, 4) gaunt ash-blonde man in black and red winter fur-lined trapper cap with tall antenna and scarf covering mouth.
 Exactly four equal columns and two equal rows, a total of 8 portraits with distinct silhouettes in the given order. Match reference framing, graphic language and cell scale. No typography, no extra faces.
 
-### public/squad-5.png
+### public/squad-5.webp
 
 月相 雾凇 纸鸢 暗潮 / 红外 群星 声呐 摄影师
 
@@ -73,3 +73,15 @@ Exactly four equal columns and two equal rows, a total of 8 portraits with disti
 ## 棋盘模型图鉴
 
 [全员图鉴](characters.png)使用游戏内 50 个角色的三维网格与材质直接渲染。左为逃方，右为追方，按角色所属组织分列。对局使用正交相机，走路时按每段行程设置朝向，独立驱动双臂、双腿和头部。渲染器只更新姿态变化的棋子，再把各自的画面放回站点。在角色装配和资料页可以拖动旋转模型、查看行走动作。无 WebGL 2 时，棋盘使用同一套角色头像代替模型。
+
+## 场景与动效
+
+[上海实机画面](board.png)取自全网追逃，开局种子 678。轨道与站点用矢量绘制，叠在带侧面、阴影、河流和城市地标的倾斜棋盘上。模型、角色底座和标签分别定位，避免地图平移或缩放时把文字一起压扁。天气和全城事件会改变天际线、灯光及环境粒子。
+
+角色行走使用关节动作，按真实经过的轨道与站点驱动。抓捕提前中止旅程时，动画同步停在抓捕站。镜头按钮会用短过渡衔接位置。系统开启「减少动态效果」时，镜头直接到达目标位置。拖动地图时暂停部分次要特效，松开后再排列标签。
+
+内置七张图集均为 1774 × 887 的无损 WebP。原图保留在 Git 历史中。格式转换前后分别解码为 RGBA，逐张比对像素摘要。合计从 18,085,897 降至 13,530,290 字节。离线版只内嵌每张图集一次，共享同一份浏览器资源地址。
+
+## 声音
+
+原创配乐《夜行列车》使用 Sound 生成，制作为约 90 秒的立体声循环，随游戏本地提供。投骰、出牌、出发与结算的短音效使用 Web Audio 合成。点扬声器可以分别切换音效和配乐，配乐默认关闭，可调音量。页面进入后台时会暂停配乐，离线版也可直接播放。

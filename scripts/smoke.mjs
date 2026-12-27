@@ -276,6 +276,22 @@ try {
   await name('完成练习')
   assert.deepEqual(await status(), beforePractice)
   await click('.guide-tabs button', 2)
+  const portraits = await get('.book-role .face').evaluateAll(async (nodes) => {
+    const tiles = nodes.map((node) => {
+      const css = getComputedStyle(node)
+      return [css.backgroundImage.slice(5, -2), css.backgroundPosition]
+    })
+    const images = new Set(tiles.map(([url]) => url))
+    for (const url of images) {
+      const bitmap = new Image()
+      bitmap.src = url
+      await bitmap.decode()
+      if (bitmap.naturalWidth < 800 || Math.abs(bitmap.naturalWidth - 2 * bitmap.naturalHeight) > 2)
+        throw Error('角色图集尺寸异常')
+    }
+    return [images.size, new Set(tiles.map((pair) => pair.join('|'))).size]
+  })
+  assert.deepEqual(portraits, [7, 50])
   await get('.book-search input').fill('纸鸢')
   assert.equal(await get('.book-role').count(), 1)
   await escape()

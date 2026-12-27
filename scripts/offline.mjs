@@ -8,8 +8,8 @@ const html = output.find((a) => a.fileName === 'index.html')?.source
 if (!js || !css || !html || output.filter((a) => a.type === 'chunk').length !== 1)
   throw Error('Expected a single-entry build.')
 const images = {}
-for (const file of (await readdir('public')).filter((file) => /\.(png|svg|mp3)$/.test(file)).sort()) {
-  const mime = file.endsWith('mp3') ? 'audio/mpeg' : file.endsWith('png') ? 'image/png' : 'image/svg+xml'
+for (const file of (await readdir('public')).filter((file) => /\.(webp|svg|mp3)$/.test(file)).sort()) {
+  const mime = file.endsWith('mp3') ? 'audio/mpeg' : file.endsWith('webp') ? 'image/webp' : 'image/svg+xml'
   images[file] = 'data:' + mime + ';base64,' + (await readFile('public/' + file)).toString('base64')
 }
 const boot = 'window.metroImages=' + JSON.stringify(images) + ';'
