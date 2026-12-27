@@ -100,8 +100,9 @@ function App() {
     const actor = next.players[next.turn]
     const id = humans.includes(actor.id) && !next.winner ? actor.id : viewer
     const handover = id !== viewer && humans.length > 1
-    if (handover) playClip(null)
-    else if (step) playClip(tripForView(s, next, step, player.side, human ? 1 : speed))
+    const action =
+      handover || !step ? null : tripForView(s, next, step, player.side, human ? 1 : speed, viewer)
+    playClip(action)
     const event = highlight(s, next, player)
     spot(false)
     if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
@@ -123,7 +124,7 @@ function App() {
         setRecord(result)
         save('passport', result)
       }
-      show('end')
+      show(action && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'finishing' : 'end')
     } else if (next.pending) show('event')
   }
   function play(id: CardId) {
@@ -161,6 +162,16 @@ function App() {
   useEffect(() => {
     save('current', { ...session, s: { ...session.s, map: undefined } })
   }, [session])
+  useEffect(() => {
+    if (modal !== 'finishing') return
+    const delay = window.setTimeout(() => show('end'), (clip?.duration ?? 0) + 320)
+    return () => clearTimeout(delay)
+  }, [modal, clip])
+  useEffect(() => {
+    if (!clip) return
+    const clear = window.setTimeout(() => playClip(null), clip.duration + 680)
+    return () => clearTimeout(clear)
+  }, [clip])
   useEffect(() => {
     if (!rolling) return
     const id = window.setTimeout(() => {

@@ -1,5 +1,5 @@
 import { pursuit } from '../src/game/threat'
-import { tripForView } from '../src/ui/motion'
+import { tripForView, fractions, pointAt, timeAt } from '../src/ui/motion'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, roll, useCard, move, legalMoves } from '../src/game/engine'
@@ -94,6 +94,7 @@ test('单次行动可以换两次线，换乘卡只免第一段非零换乘费',
   assert.deepEqual(clip.stops, ['A', 'B', 'C', 'D', 'E', 'F', 'G'])
   assert.deepEqual(clip.via, ['B', 'D'])
   assert.equal(clip.escaped, true)
+  assert.equal(clip.signal, 'escape')
   assert.equal(tripForView(cheaper, after, end, 'hunter'), null)
   assert.equal(after.players[0].stats.changes, 2)
   assert.equal(after.players[0].stats.stops, 6)
@@ -111,6 +112,8 @@ test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完�
   const clip = tripForView(s, after, path, 'runner')!
   assert.deepEqual(clip.stops, ['A', 'B', 'C'])
   assert.deepEqual(clip.via, ['B'])
+  assert.equal(clip.signal, 'capture')
+  assert.equal(clip.caught, s.players[0].id)
   assert.equal(tripForView(s, after, path, 'hunter', 2)!.duration, clip.duration / 2)
   const hunter = after.players[1]
   assert.equal(hunter.station, 'C')
@@ -121,6 +124,32 @@ test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完�
   assert.equal(hunter.stats.catches, 1)
   assert.equal(hunter.bonus, 2, '中途抓人后，时间储罐只扣除实际走过的路段和换乘费')
   assert.equal(after.winner, 'hunter')
+})
+test('移动按画面长度分配耗时，到站和换乘的动画在同一时间轴上', () => {
+  const xy = { A: { x: 1, y: 2 }, B: { x: 4, y: 2 }, C: { x: 4, y: 11 } }
+  const stops = fractions(['A', 'B', 'C'], xy)
+  assert.deepEqual(stops, [0, 0.25, 1])
+  assert.deepEqual(pointAt(stops, 0), { leg: 0, t: 0 })
+  assert.deepEqual(pointAt(stops, 0.25), { leg: 1, t: 0 })
+  assert.deepEqual(pointAt(stops, 0.625), { leg: 1, t: 0.5 })
+  assert.deepEqual(pointAt(stops, 1), { leg: 1, t: 1 })
+  for (let i = 0; i <= 100; i++) {
+    const d = i / 100,
+      t = timeAt(d)
+    assert.ok(Math.abs(t * t * (3 - 2 * t) - d) < 1e-10)
+  }
+  assert.deepEqual(fractions(['A', 'A'], xy), [0, 1])
+})
+test('私人机会的到站动画只在本人视角播放', () => {
+  const s = { ...roll(createGame(map, map.settings, 893)), points: 4 }
+  s.players[0].station = 'A'
+  s.chances = ['B']
+  const path = legalMoves(s).find((m) => m.to === 'B')!
+  const after = move(s, path)
+  assert.ok(after.players[0].previous?.found)
+  assert.equal(tripForView(s, after, path, 'runner', 1, s.players[0].id)?.signal, 'chance')
+  assert.equal(tripForView(s, after, path, 'runner', 1, 'runner2')?.signal, undefined)
+  assert.equal(tripForView(s, after, path, 'hunter', 1, 'hunter1'), null)
 })
 test('三人、四人分别按全部完成度定胜负，单一玩家撤离不算胜', () => {
   for (const runners of [3, 4]) {

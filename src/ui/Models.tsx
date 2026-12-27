@@ -1,5 +1,5 @@
 import { margin } from './camera'
-import type { Clip } from './motion'
+import { fractions, pointAt, type Clip } from './motion'
 import { createRenderer, lightStage, releaseModel } from './stage'
 import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
@@ -65,6 +65,7 @@ function makePawn(p: Player, dpr: number) {
     station: p.station,
     since: -1e6,
     route: [p.station],
+    schedule: [0],
     duration: 0,
   }
 }
@@ -120,6 +121,7 @@ export function Models(props: ModelProps) {
           const play =
             clip?.id === unit.id && clip.stops[0] === f.station && clip.stops.at(-1) === unit.station
           f.route = play ? clip.stops : [unit.station]
+          f.schedule = fractions(f.route, screen)
           f.since = now
           f.station = unit.station
           f.duration = !reduced && play ? clip.duration : 0
@@ -129,13 +131,11 @@ export function Models(props: ModelProps) {
       function draw(f: ReturnType<typeof makePawn>, id: string, i: number, retiring = false) {
         const moving = now < f.since + f.duration
         const progress = moving ? THREE.MathUtils.smoothstep((now - f.since) / f.duration, 0, 1) : 1
-        const at = progress * (f.route.length - 1)
-        const leg = Math.floor(at)
+        const { leg, t } = moving ? pointAt(f.schedule, progress) : { leg: f.route.length - 1, t: 0 }
         const a = screen[f.route[leg]],
           b = screen[f.route[Math.min(leg + 1, f.route.length - 1)]]
         if (!a || !b) return
-        const t = at % 1,
-          x = a.x + (b.x - a.x) * t,
+        const x = a.x + (b.x - a.x) * t,
           y = a.y + (b.y - a.y) * t
         if (x < -margin.x || x > W + margin.x || y < -margin.y || y > H + margin.y) return
         f.inView = true
@@ -171,11 +171,23 @@ export function Models(props: ModelProps) {
           if (clip?.escaped && clip.id === id && f.station === clip.stops[0] && !reduced) {
             if (f.route !== clip.stops) {
               f.route = clip.stops
+              f.schedule = fractions(f.route, screen)
               f.since = now
               f.duration = clip.duration
             }
             if (now < f.since + f.duration) {
               draw(f, id, 0, true)
+              continue
+            }
+          }
+          // Keep a previously visible target until contact. An unseen
+          // target has no cached station and never appears before impact.
+          if (clip?.caught === id && f.station && f.station === clip.stops.at(-1) && !reduced) {
+            const hunter = pawns.get(clip.id)
+            if (hunter && now < hunter.since + hunter.duration * 0.87) {
+              f.route = [f.station]
+              f.duration = 0
+              draw(f, id, 0)
               continue
             }
           }

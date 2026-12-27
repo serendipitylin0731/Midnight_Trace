@@ -2368,7 +2368,7 @@ h3 {
 }
 .move-trace {
   stroke-dasharray: 1;
-  animation: trace-path 0.5s ease-in-out both;
+  animation: trace-path 0.5s cubic-bezier(0.333333, 0, 0.666667, 1) both;
 }
 .scan-sector {
   animation: radar-sweep 1s ease-out both;

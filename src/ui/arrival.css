@@ -1,0 +1,182 @@
+.pulse-anchor {
+  --flash: #fbd75b;
+  --lift: -81px;
+  position: absolute;
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  color: var(--flash);
+  z-index: 1;
+}
+.pulse-anchor.capture {
+  --flash: #ff5168;
+}
+.pulse-anchor.ticket {
+  --flash: #78c5ff;
+}
+.pulse-anchor.chance {
+  --flash: #cb9bff;
+}
+.pulse-anchor.change {
+  --flash: #b7e4ff;
+  --lift: -48px;
+}
+.pulse-anchor.escape {
+  --flash: #4dffd0;
+  --lift: -66px;
+}
+.pulse-floor {
+  transform: scaleY(0.56);
+}
+.pulse-floor i,
+.pulse-beam,
+.pulse-symbol,
+.pulse-fragment {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: pulse-wave 0.46s ease-out var(--wait) both;
+}
+.pulse-floor i {
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow:
+    0 0 8px var(--flash),
+    inset 0 0 12px var(--flash);
+  width: 76px;
+  height: 76px;
+  margin: -38px;
+}
+.pulse-floor i + i {
+  animation-delay: calc(var(--wait) + 75ms);
+  border-width: 1px;
+}
+.pulse-anchor.capture .pulse-floor i:first-child {
+  animation-name: lock-on;
+  border-style: dashed;
+}
+.pulse-beam {
+  width: 62px;
+  height: 117px;
+  margin: -117px -31px 0;
+  transform-origin: bottom;
+  background: linear-gradient(0deg, currentColor, transparent);
+  clip-path: polygon(0 0, 100% 0, 86% 100%, 14% 100%);
+  animation-name: pulse-lift;
+}
+.capture .pulse-beam {
+  animation-direction: reverse;
+}
+.pulse-fragment {
+  width: 4px;
+  height: 7px;
+  margin: -3px -2px;
+  background: currentColor;
+  border-radius: 1px;
+  box-shadow: 0 0 4px var(--flash);
+  animation: scatter 0.46s ease-out calc(var(--wait) + var(--jitter)) both;
+}
+.pulse-symbol {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  margin: -14.5px;
+  color: #0c1522;
+  background: var(--flash);
+  border: 1px solid #ffffffb8;
+  box-shadow: 0 0 13px #0b141dcc;
+  animation: badge-rise 0.57s cubic-bezier(0.28, 0.64, 0.38, 1) var(--wait) both;
+}
+.change .pulse-symbol {
+  animation-duration: 0.36s;
+}
+.pawn-name.incoming {
+  animation: label-in 0.13s ease-out both;
+}
+@keyframes badge-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--lift) + 32px)) scale(0.45);
+  }
+  26%,
+  62% {
+    opacity: 1;
+    transform: translateY(var(--lift)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(calc(var(--lift) - 26px)) scale(0.82);
+  }
+}
+@keyframes scatter {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.35);
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) rotate(var(--turn)) scale(0.7);
+  }
+}
+@keyframes pulse-lift {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  22% {
+    opacity: 0.6;
+    transform: scaleY(1);
+  }
+  100% {
+    transform: translateY(-72px);
+  }
+}
+@keyframes pulse-wave {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  26% {
+    opacity: 0.88;
+  }
+  to {
+    transform: scale(1.46);
+    opacity: 0;
+  }
+}
+@keyframes lock-on {
+  0% {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+  42% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.74);
+  }
+}
+@keyframes label-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-anchor {
+    display: none;
+  }
+  .pawn-name.incoming {
+    animation: none;
+  }
+}

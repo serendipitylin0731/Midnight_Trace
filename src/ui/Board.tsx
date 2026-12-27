@@ -3,6 +3,7 @@ import { Traffic } from './Traffic'
 import { read, save } from './session'
 import { TrainFront } from 'lucide-react'
 import type { Clip } from './motion'
+import { Arrival } from './Arrival'
 import { Passages } from './Passages'
 import { needsStamp, willEscape } from '../game/operations'
 import { evidence as collectEvidence } from '../game/evidence'
@@ -955,9 +956,11 @@ export function Board({
               onError={() => setFallback(true)}
             />
           )}
+          {clip && <Arrival key={clip.number} clip={clip} screen={screen} scale={modelScale} />}
           {!fallback &&
             units.filter(showPawnName).map((p) => {
               const pt = screen[p.station]
+              const incoming = clip?.id === p.id
               const sideTag = units.some(
                 (v) =>
                   v.id !== p.id &&
@@ -969,9 +972,16 @@ export function Board({
                 <span
                   key={p.id}
                   className={
-                    'pawn-name ' + p.side + (p === focus ? ' own' : '') + (sideTag ? ' side-tag' : '')
+                    'pawn-name ' +
+                    p.side +
+                    (p === focus ? ' own' : '') +
+                    (sideTag ? ' side-tag' : '') +
+                    (incoming ? ' incoming' : '')
                   }
                   style={{
+                    animationDelay: incoming
+                      ? clip.duration * 0.85 + (clip.signal ? 320 : 0) + 'ms'
+                      : undefined,
                     left: pt.x + (sideTag ? 54 : 0) * modelScale,
                     top: pt.y - (sideTag ? 40 : p === focus ? 82 : 71) * modelScale,
                   }}
