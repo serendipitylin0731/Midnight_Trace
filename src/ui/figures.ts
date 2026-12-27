@@ -15,9 +15,6 @@ const cube = new THREE.BoxGeometry()
 const both = [-1, 1]
 const tau = Math.PI * 2
 const colors = new Map<number, THREE.Color>()
-const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
-
-material.userData.shared = true
 
 // Each rigid part is a single indexed mesh. Inverted outlines share its draw call.
 export class Part {
@@ -119,7 +116,7 @@ export class Part {
     }
     for (let i = 0; i < n; i++) this.join(base, base + n, i, n)
   }
-  mesh() {
+  mesh(material: THREE.MeshLambertMaterial) {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
@@ -708,7 +705,7 @@ function head(role: string, tint: number) {
       p.box(tint, [0, 18, 25], [5, 5, 1], [0, 0, 0.78])
     }
   }
-  return p.mesh()
+  return p
 }
 
 function body(role: string, tint: number, trim: number) {
@@ -807,7 +804,7 @@ function body(role: string, tint: number, trim: number) {
       2,
     )
   }
-  return p.mesh()
+  return p
 }
 
 function arm(role: string, d: number, tint: number, trim: number) {
@@ -837,7 +834,7 @@ function arm(role: string, d: number, tint: number, trim: number) {
   p.oval(black, [d * 3, -18, 9], [6, 6, 6], [0, 0, 0], 0.95)
   p.oval(steel, [0, -17, 12], [3.5, 3.5, 3])
   if (d === 1 && wardrobe(role)) tool(p, role, tint, trim)
-  return p.mesh()
+  return p
 }
 
 function leg(d: number, tint: number) {
@@ -859,7 +856,7 @@ function leg(d: number, tint: number) {
   p.box(tint, [d, -20, 3.5], [14.6, 2.5, 19.5], [0, d * 0.08, 0])
   p.oval(black, [d, -17, 4], [7.4, 5, 10], [0, d * 0.08, 0], 0.75)
   p.box(white, [d, -14, 11.4], [8, 1.5, 3], [0.32, 0, 0])
-  return p.mesh()
+  return p
 }
 
 export function createFigure(role: string): {
@@ -873,11 +870,14 @@ export function createFigure(role: string): {
   const model = new THREE.Group(),
     rig = new THREE.Group()
   model.add(rig)
-  const face = head(role, tint),
-    torso = body(role, tint, trim)
+  // Three registers disposal listeners that close over the renderer. Keep a
+  // single material for this rig, never a module-wide one spanning canvases.
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  const face = head(role, tint).mesh(material),
+    torso = body(role, tint, trim).mesh(material)
   rig.add(face, torso)
-  const arms = both.map((d) => arm(role, d, tint, trim)),
-    legs = both.map((d) => leg(d, tint))
+  const arms = both.map((d) => arm(role, d, tint, trim).mesh(material)),
+    legs = both.map((d) => leg(d, tint).mesh(material))
   for (let i = 0; i < 2; i++) {
     arms[i].position.set(both[i] * 16, 43, 0)
     legs[i].position.set(both[i] * 8, 23.7, 0)

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as THREE from 'three'
 import { createFigure } from '../src/ui/figures'
+import { releaseModel } from '../src/ui/stage'
 import { roles } from '../src/game/roles'
 
 test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动', () => {
@@ -40,4 +41,25 @@ test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动'
     )
   }
   assert.equal(faces.size, 50)
+})
+
+test('同一角色在棋盘与预览中材质独立，卸载各释放一次', () => {
+  const model = createFigure('swift').model
+  const preview = createFigure('swift').model
+  const palette = (group: THREE.Group) =>
+    new Set((group.children[0].children as THREE.Mesh[]).flatMap((m) => [m.material].flat()))
+  assert.equal(palette(model).size, 1)
+  const first = [...palette(model)][0]
+  const second = [...palette(preview)][0]
+  assert.notEqual(first, second)
+  const world = new THREE.Scene()
+  world.add(model)
+  let released = 0,
+    cleared = 0
+  first.addEventListener('dispose', () => released++)
+  second.addEventListener('dispose', () => cleared++)
+  releaseModel(preview)
+  assert.deepEqual([released, cleared], [0, 1])
+  releaseModel(world)
+  assert.deepEqual([released, cleared], [1, 1])
 })

@@ -18,14 +18,16 @@ export function lightStage(scene: THREE.Scene, rimColor = 0x92d8ff) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xa4b4dd, 1.7), main, rim)
 }
 
-// Figure materials are shared across canvases. Only dispose the materials
-// unique to the object (such as the base). A renderer owns its GPU programs.
+// A rig shares one material between its six meshes. Release it exactly once,
+// including when a preview is replaced while the board stays on screen.
 export function releaseModel(root: THREE.Object3D) {
+  const materials = new Set<THREE.Material>()
   root.traverse((m) => {
     if (m instanceof THREE.Mesh) {
       m.geometry.dispose()
-      for (const mat of [m.material].flat()) if (!mat.userData.shared) mat.dispose()
+      for (const mat of [m.material].flat()) materials.add(mat)
     }
   })
+  materials.forEach((mat) => mat.dispose())
   root.removeFromParent()
 }
