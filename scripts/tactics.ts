@@ -8,6 +8,7 @@ import { cityBoard } from '../src/maps/catalog'
 import { fullMaps } from '../src/maps/full'
 import { teamSetup } from '../src/teamSizes'
 import { feeTable, sentries } from './sentries'
+import { checkpoints } from './checkpoint'
 
 const { values } = parseArgs({
   options: {
@@ -18,6 +19,7 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '69726103' },
     report: { type: 'string' },
     json: { type: 'boolean' },
+    resume: { type: 'boolean' },
   },
 })
 const n = Number(values.games),
@@ -82,13 +84,14 @@ function play(city: string) {
   return rows
 }
 const grouped: ReturnType<typeof play>[] = []
+const cache = await checkpoints<ReturnType<typeof play>>(values.resume, 'tactics', [n, seed, cities, sizes])
 let cursor = 0
 async function processCities() {
   while (cursor < cities.length) {
     const index = cursor++
     const city = cities[index]
-    if (jobs === 1 || cities.length === 1) grouped[index] = play(city)
-    else {
+    grouped[index] = await cache.group(index, async () => {
+      if (jobs === 1 || cities.length === 1) return play(city)
       const { stdout } = await promisify(execFile)(process.execPath, [
         '--import',
         'tsx',
@@ -103,12 +106,13 @@ async function processCities() {
         String(seed),
         '--json',
       ])
-      grouped[index] = JSON.parse(stdout)
-      if (!values.json) console.log(city, 'done')
-    }
+      return JSON.parse(stdout)
+    })
+    if (!values.json) console.log(city, 'done')
   }
 }
 await Promise.all(Array.from({ length: Math.min(jobs, cities.length) }, processCities))
+await cache.finish()
 const rows = grouped.flat()
 if (values.report) {
   const output = [

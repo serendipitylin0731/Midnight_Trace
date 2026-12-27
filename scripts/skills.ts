@@ -7,6 +7,7 @@ import { roleIds, roles } from '../src/game/roles'
 import { network } from '../src/game/rail'
 import { fullMaps } from '../src/maps/full'
 import { difference, runTrial, mergeTrials, type TrialRow } from './skillSample'
+import { checkpoints } from './checkpoint'
 
 const { values: v } = parseArgs({
   options: {
@@ -16,6 +17,7 @@ const { values: v } = parseArgs({
     jobs: { type: 'string', default: '2' },
     report: { type: 'string' },
     worker: { type: 'string' },
+    resume: { type: 'boolean' },
     json: { type: 'boolean' },
   },
 })
@@ -45,13 +47,14 @@ if (v.worker) {
   console.log(JSON.stringify(play(v.worker)))
 } else {
   const perCity: TrialRow[][] = []
+  const cache = await checkpoints<TrialRow[]>(v.resume, 'skills', [count, seed, selection])
   let cursor = 0
   async function run() {
     while (cursor < fullMaps.length) {
       const index = cursor++,
         map = fullMaps[index]
-      if (jobs === 1) perCity[index] = play(map.id)
-      else {
+      perCity[index] = await cache.group(index, async () => {
+        if (jobs === 1) return play(map.id)
         const { stdout } = await promisify(execFile)(process.execPath, [
           '--import',
           'tsx',
@@ -65,12 +68,13 @@ if (v.worker) {
           '--seed',
           v.seed,
         ])
-        perCity[index] = JSON.parse(stdout)
-      }
-      if (!v.json) console.log(map.name + ' 完成')
+        return JSON.parse(stdout)
+      })
+      console.error(map.name + ' 完成')
     }
   }
   await Promise.all(Array.from({ length: jobs }, run))
+  await cache.finish()
   const rows = selection.map((_, i) => mergeTrials(perCity.map((g) => g[i])))
   const num = (value: number) => (100 * value).toFixed(1)
   const signed = (value: number) => (value > 0 ? '+' : '') + num(value)
