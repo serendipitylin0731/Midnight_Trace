@@ -2263,3 +2263,63 @@ h3 {
   border-right-color: var(--team);
   border-top-color: transparent;
 }
+.city-options {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 7px;
+}
+.city-options button {
+  padding: 11px;
+  min-height: 66px;
+}
+.city-options span {
+  position: relative;
+}
+.station-pop {
+  max-height: min(270px, 42vh);
+  overflow-y: auto;
+}
+.leg-summary {
+  font-size: 12px;
+  line-height: 1.65;
+  padding: 7px 1px;
+}
+.leg-summary > div {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.leg-summary span {
+  color: #abc3d5;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.portrait.safe {
+  box-shadow: 0 0 0 2px #ffd453;
+}
+.portrait.safe:after {
+  content: '✓';
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  background: #ffd453;
+  color: #152134;
+  border-radius: 50%;
+  width: 14px;
+  height: 14px;
+  font-size: 11px;
+  font-weight: bold;
+}
+@media (max-width: 590px) {
+  .city-options {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .city-options button {
+    padding: 7px;
+  }
+  .city-options span {
+    font-size: 10px;
+  }
+  .city-options .mini-map {
+    opacity: 0.24;
+  }
+}

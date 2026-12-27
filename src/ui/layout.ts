@@ -32,6 +32,7 @@ export function getLayout(
   units: Player[],
   chances: string[],
   z: number,
+  exits = map.exits,
 ) {
   const size = Math.min(1.2, Math.max(0.76, Math.min(w / 960, h / 710)))
   const full = map.id.endsWith('-full')
@@ -44,15 +45,7 @@ export function getLayout(
   const stops = Object.keys(map.stations)
   const occupied = units.map((p) => p.station)
   const priority = (n: string) =>
-    occupied.includes(n)
-      ? 5
-      : map.exits.includes(n)
-        ? 4
-        : chances.includes(n)
-          ? 3
-          : interchange.has(n)
-            ? 2
-            : 1
+    occupied.includes(n) ? 5 : exits.includes(n) ? 4 : chances.includes(n) ? 3 : interchange.has(n) ? 2 : 1
   for (const l of map.lines)
     for (const stop of l.stops) {
       const physical = l.id.replace(/[AB]$/, '')

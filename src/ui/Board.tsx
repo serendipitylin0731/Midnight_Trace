@@ -151,7 +151,7 @@ export function Board({
     k,
     interchange,
     numbers,
-  } = useMemo(() => getLayout(map, w, h, units, chances, z), [map, w, h, units, chances, z])
+  } = useMemo(() => getLayout(map, w, h, units, chances, z, s.exits), [map, w, h, units, chances, z, s.exits])
   const paths = useMemo(
     () =>
       map.lines.map((l) => ({
@@ -220,7 +220,7 @@ export function Board({
   useEffect(() => {
     const el = root.current!
     function wheel(e: WheelEvent) {
-      if ((e.target as Element).closest('.layer-panel')) return
+      if ((e.target as Element).closest('.layer-panel,.station-pop,.trip')) return
       e.preventDefault()
       const box = el.getBoundingClientRect()
       zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - box.left - w / 2, e.clientY - box.top - h / 2)
@@ -234,7 +234,7 @@ export function Board({
     setLine('')
     setMenu(false)
     setSearch(false)
-    if (focus.station === goal || focus.captured) setGoal('')
+    if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
     if (human)
       setView((v) => {
         if (full && s.phase === 'move' && (v.z < 1.6 || v.z * w < 2050)) {
@@ -332,7 +332,7 @@ export function Board({
     }
   }
   const stationNames = Object.keys(map.stations)
-  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : map.exits).slice(0, 40)
+  const results = (query ? stationNames.filter((n) => n.includes(query.trim())) : s.exits).slice(0, 40)
   const modelScale = Math.min(1.26, k * z) * (full && z < 1.48 ? 0.53 : 1) * (moves.length ? 0.71 : 1)
   const compact = full && z < 1.48
   const showPawnName = (u: Player) => {
@@ -354,7 +354,7 @@ export function Board({
       for (const n of Object.keys(map.stations)) {
         if (
           !units.some((p) => p.station === n) &&
-          !map.exits.includes(n) &&
+          !s.exits.includes(n) &&
           evidence.every(
             (c) =>
               n !== c.from &&
@@ -369,11 +369,12 @@ export function Board({
   }, [map, s, units, side, currentTarget])
   const canMove = moves.length > 0
   const history = s.players.filter(
-    (p) => p.side !== side && !p.captured && s.sightings[p.id] && !units.some((v) => v.id === p.id),
+    (p) =>
+      p.side !== side && !p.captured && !p.escaped && s.sightings[p.id] && !units.some((v) => v.id === p.id),
   )
   const lit = new Set(moves.map((m) => m.to))
   const pin = units.find((u) => u.id === active.id)
-  const type = map.exits.includes(hit)
+  const type = s.exits.includes(hit)
     ? '撤离点'
     : chances.includes(hit)
       ? '机会站'
@@ -516,7 +517,7 @@ export function Board({
           {stationNames.map((n) => {
             const pt = pos[n],
               selected = hit === n || chosen?.to === n,
-              exit = map.exits.includes(n),
+              exit = s.exits.includes(n),
               chance = chances.includes(n),
               large = interchange.has(n)
             const player = units.find((p) => p.station === n)
@@ -802,7 +803,7 @@ export function Board({
           </div>
           <div className="stop-meta">
             {type}
-            {!!cost && ' · 换乘 ' + cost + ' 点'}
+            {!!cost && ' · 基础换乘 ' + cost + ' 点'}
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
           </div>
           {canMove && options.length === 0 && (
@@ -810,7 +811,7 @@ export function Board({
               {target?.side !== side && target ? '对手封堵，无法通过' : '本次行动无法到达'}
             </div>
           )}
-          {!options.length && hit !== focus.station && !focus.captured && (
+          {!options.length && hit !== focus.station && !focus.captured && !focus.escaped && (
             <button
               className="station-go"
               onClick={() => {
@@ -832,10 +833,12 @@ export function Board({
               onClick={() => (chosen === m ? confirm(m) : select(m))}
             >
               {m.path.length
-                ? '前往 · ' + lineName(m.line!)
+                ? m.legs.length > 1
+                  ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
+                  : '前往 · ' + lineName(m.line!, map)
                 : m.line === focus.line
                   ? '原地待命'
-                  : '仅换乘 ' + lineName(m.line!)}{' '}
+                  : '仅换乘 ' + lineName(m.line!, map)}{' '}
               <span>
                 {m.cost} 点 <ArrowRight size={13} />
               </span>
@@ -862,7 +865,9 @@ export function Board({
               {leg.from}
               <ArrowRight size={12} />
               {leg.to}
-              <span>{leg.steps} 站</span>
+              <span>
+                {leg.steps} 站{leg.transfer ? ' · 换 ' + leg.transfer + ' 点' : ''}
+              </span>
             </button>
           ))}
         </div>
@@ -877,7 +882,7 @@ export function Board({
           }}
         >
           <Layers size={16} />
-          {line ? lineName(line) : '线路筛选'}
+          {line ? lineName(line, map) : '线路筛选'}
           <ChevronDown size={14} />
         </button>
         <button
@@ -903,7 +908,7 @@ export function Board({
                 if (e.key === 'Enter' && results.length) jump(results[0])
               }}
             />
-            <small>{query ? '匹配车站' : '全部撤离点 · ' + map.exits.length + ' 个'}</small>
+            <small>{query ? '匹配车站' : '全部撤离点 · ' + s.exits.length + ' 个'}</small>
             {results.map((n) => (
               <button key={n} onClick={() => jump(n)}>
                 {n}
@@ -935,7 +940,7 @@ export function Board({
                 }}
               >
                 <i style={{ background: l.color }} />
-                {lineName(l.id)}
+                {lineName(l.id, map)}
                 <span>{l.stops.length} 站</span>
               </button>
             ))}
@@ -991,7 +996,7 @@ export function Board({
             {[...suspects].map((n) => (
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
             ))}
-            {map.exits.map((n) => (
+            {s.exits.map((n) => (
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
             ))}
             <rect

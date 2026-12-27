@@ -1,30 +1,166 @@
 import data from './networks.json'
-import type { BoardMap } from '../game/types'
-import { fullSetup } from './fullSetup'
-import { fullShanghai } from './fullShanghai'
+import { termini } from '../game/setup'
+import type { BoardMap, Settings } from '../game/types'
 
-const cities = [
+const base: Settings = {
+  runners: 3,
+  hunters: 5,
+  runnerDie: 4,
+  hunterDie: 4,
+  rounds: 22,
+  radius: 2,
+  chances: 44,
+  refresh: 3,
+  transfer: 0,
+  gates: 12,
+}
+type City = [
+  key: string,
+  name: string,
+  title: string,
+  description: string,
+  center: string,
+  ring: [number, number],
+  knobs?: Partial<Settings>,
+]
+const cities: City[] = [
   [
-    'shanghai-full',
+    'shanghai',
     '上海',
     '浦江纵横',
-    '从人民广场向外突围。5、10、11 号线有两种交路，沿江还有磁浮和市域机场快线。',
+    '借 4 号环线调头，或在龙阳路赌一趟磁浮。西南还有金山铁路与松江电车。',
+    '人民广场 老西门 陕西南路 静安寺 陆家嘴 南京西路 一大会址·新天地 南京东路',
+    [5, 9],
+    { chances: 54, runnerDie: 4, hunterDie: 4, hunters: 5, radius: 2 },
   ],
-  ['guangzhou-full', '广州', '羊城夜行', '穿梭广佛双城，留意贯通两岸的线路与两段 12 号线。'],
-  ['beijing-full', '北京', '京城合围', '2 号线和 10 号线构成双环，逃跑者可分头突围。'],
-] as const
-
-export const fullMaps: BoardMap[] = cities.map(([id, name, title, description]) => ({
-  id,
-  name,
-  title,
-  description,
-  ...(data[id] as unknown as Pick<BoardMap, 'stations' | 'lines'>),
-  ...(id === 'shanghai-full' ? fullShanghai : fullSetup[id]),
-  river:
-    id === 'shanghai-full'
-      ? 'M950 -30 Q884 114 807 186 C768 226 723 220 690 256 Q635 300 609 345 C595 385 635 383 618 421 Q600 443 542 434 T461 477 Q450 521 399 572 T282 587 L160 737'
-      : id === 'guangzhou-full'
-        ? 'M340 -30 Q322 210 336 330 C360 480 402 370 495 411 S722 412 989 367'
-        : undefined,
-}))
+  [
+    'guangzhou',
+    '广州',
+    '羊城夜行',
+    '11 号环线围住珠江两岸，琶洲可以切入东环或琶莲城际。',
+    '珠江新城 大剧院 烈士陵园 杨箕 体育西路 五羊邨 东山口 广州塔',
+    [5, 9],
+    { runnerDie: 4, hunterDie: 4, hunters: 4, radius: 3, transfer: 0, gates: 10 },
+  ],
+  [
+    'beijing',
+    '北京',
+    '双环围猎',
+    '内外环适合换向。留心西直门通往怀密线的步行口，还有延庆接驳。',
+    '金鱼胡同 西四 王府井 南锣鼓巷 灯市口 东四 北海北 和平门',
+    [5, 9],
+    { chances: 52, runnerDie: 5, hunterDie: 4, hunters: 5, radius: 3, transfer: 0, gates: 11 },
+  ],
+  [
+    'shenzhen',
+    '深圳',
+    '深湾疾行',
+    '从福田沿 2 / 8 号贯通线贴海疾行，或借机场快线西进。',
+    '市民中心 岗厦 会展中心 华强北 科学馆 福田 购物公园 少年宫',
+    [5, 10],
+    { runnerDie: 4, hunterDie: 4, hunters: 4, radius: 1, transfer: 0, gates: 14 },
+  ],
+  [
+    'chengdu',
+    '成都',
+    '蓉城双翼',
+    '双机场之间有快速通道。向西还可经犀浦进入成灌铁路。',
+    '天府广场 春熙路 宽窄巷子 人民公园 骡马市 市二医院 东门大桥 太升南路',
+    [5, 9],
+    { chances: 50, runnerDie: 4, hunterDie: 4, hunters: 4, radius: 3, transfer: 0, gates: 11 },
+  ],
+  [
+    'chongqing',
+    '重庆',
+    '山城叠影',
+    '沿环线组织包抄，提防从两江之间绕去璧铜线或江跳线的对手。',
+    '较场口 小什字 大剧院 临江门 七星岗 两路口 上新街 朝天门',
+    [5, 9],
+    { chances: 36, runnerDie: 5, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 11 },
+  ],
+  [
+    'hangzhou',
+    '杭州',
+    '湖山穿梭',
+    '19 号线穿过铁路枢纽。3、6 号线在共线路段可改选支线。',
+    '龙翔桥 凤起路 定安路 武林广场 万安桥 城站 中河北路 建国北路',
+    [5, 9],
+    { chances: 34, runnerDie: 4, hunterDie: 4, hunters: 4, radius: 2 },
+  ],
+  [
+    'wuhan',
+    '武汉',
+    '两江合围',
+    '12 号环线串联三镇。可走汉孝城际北上，也可在光谷换电车。',
+    '江汉路 循礼门 积玉桥 大智路 六渡桥 中山公园 利济北路 友谊路',
+    [5, 9],
+    { runnerDie: 4, hunterDie: 4, hunters: 4, radius: 2, transfer: 0, gates: 12 },
+  ],
+  [
+    'nanjing',
+    '南京',
+    '金陵岔路',
+    '机场、宁溧、宁高在城南分流。也可借宁马线突围。',
+    '新街口 大行宫 珠江路 上海路 张府园 夫子庙 浮桥 常府街',
+    [5, 9],
+    { chances: 36, runnerDie: 4, hunterDie: 3, hunters: 5, radius: 1, transfer: 0, gates: 13 },
+  ],
+  [
+    'xian',
+    '西安',
+    '长安绕城',
+    '8 号环线连接多条放射线。西户铁路和机场线可从两翼撤离。',
+    '钟楼 北大街 广济街 五路口 永宁门 大差市 洒金桥 安定门',
+    [5, 9],
+    { chances: 30, gates: 11, runnerDie: 4, hunterDie: 3, hunters: 5, radius: 1, transfer: 0 },
+  ],
+  [
+    'changsha',
+    '长沙',
+    '湘江竞渡',
+    '线路紧凑，长沙火车南站可以换磁浮，长株潭城际贯穿南北。',
+    '五一广场 芙蓉广场 黄兴广场 湘江中路 文昌阁 迎宾路口 东塘 袁家岭',
+    [4, 8],
+    { chances: 22, gates: 8, runnerDie: 4, hunterDie: 3, hunters: 4, radius: 3, transfer: 0 },
+  ],
+  [
+    'zhengzhou',
+    '郑州',
+    '中原枢纽',
+    '5 号环线和东站多次改变追击方向。城郊线与郑机城际连接机场。',
+    '二七广场 郑州火车站 紫荆山 燕庄 医学院 西大街 人民公园 黄河路',
+    [5, 9],
+    { chances: 30, gates: 13, runnerDie: 4, hunterDie: 4, hunters: 5, radius: 1, transfer: 0 },
+  ],
+  [
+    'suzhou',
+    '苏州',
+    '姑苏水巷',
+    '8 号线在城北横穿各路。11 号线东至花桥，西侧有两条有轨电车。',
+    '乐桥 临顿路 三元坊 察院场 相门 养育巷 南门 北寺塔',
+    [5, 9],
+    { chances: 30, gates: 10, runnerDie: 4, hunterDie: 3, hunters: 5 },
+  ],
+]
+export const fullMaps: BoardMap[] = cities.map(
+  ([key, name, title, description, center, [min, max], knobs]) => {
+    const id = key + '-full'
+    const map: BoardMap = {
+      id,
+      name,
+      title,
+      description,
+      ...(data[id as keyof typeof data] as unknown as Pick<BoardMap, 'stations' | 'lines'>),
+      settings: { ...base, ...knobs },
+      mode: 'full',
+      runnerStarts: center.split(' '),
+      hunterStarts: [],
+      chanceStarts: [],
+      exits: [],
+      deployment: { min, max },
+    }
+    map.exits = termini(map)
+    map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
+    return map
+  },
+)

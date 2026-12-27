@@ -1,77 +1,233 @@
-import { sameLine } from './engine'
-import type { BoardMap } from './types'
+import { baseLine, changeFare, network, rideFare, sameLine } from './rail'
+import type { BoardMap, GameState, Leg, Line, Move, Player } from './types'
 
 export interface Journey {
   stops: string[]
   cost: number
-  legs: { line: string; from: string; to: string; steps: number }[]
+  legs: Leg[]
 }
-
-// The route adviser receives the public graph only. It cannot route around a
-// hidden player. A vertex represents a specific arrival line at a station.
-export function plan(
+export type Travel = {
+  modifier: number
+  discount?: number
+  passes?: number
+  slow?: string
+  express?: string
+  onboard?: number
+}
+export function travelRules(s: GameState, p: Player): Travel {
+  const discount = (p.role === 'guide' || p.role === 'dispatch') && s.round % 2 === 0 ? 1 : 0
+  return { modifier: s.settings.transfer, discount, passes: s.usedCard === 'transfer' ? 1 : 0 }
+}
+export function transferCost(s: GameState, p: Player, lineId: string) {
+  const rules = travelRules(s, p)
+  return rules.passes
+    ? 0
+    : Math.max(0, changeFare(s.map, p.station, p.line, lineId, rules.modifier) - (rules.discount ?? 0))
+}
+export function segmentFare(line: Line, count: number, rules: Travel) {
+  const fare = rideFare(line.service, count)
+  if (line.id === rules.slow) return fare + 1
+  if (line.id === rules.express) return Math.max(1, fare - 1)
+  return fare
+}
+type Cursor = {
+  at: string
+  line: string | null
+  spent: number
+  passes: number
+  prev?: Cursor
+  leg?: Leg
+  direction?: number
+  first?: string
+  depth: number
+}
+function trace(cursor: Cursor, map: BoardMap): Move {
+  const chain: Cursor[] = []
+  for (let v: Cursor | undefined = cursor; v?.leg; v = v.prev) chain.push(v)
+  const path: string[] = [],
+    legs: Leg[] = []
+  let transfer = 0
+  const graph = network(map)
+  for (const c of chain.reverse()) {
+    const leg = c.leg!
+    const line = graph.lines.get(leg.from)!.find((l) => l.id === leg.line)!
+    const index = graph.indices.get(line)!.get(leg.from)!
+    const size = line.stops.length
+    for (let j = 1; j <= leg.steps; j++) path.push(line.stops[(index + j * c.direction! + size) % size])
+    legs.push(leg)
+    transfer += leg.transfer
+  }
+  return { to: cursor.at, line: cursor.line, path, legs, transfer, cost: cursor.spent }
+}
+// Expand whole, uninterrupted runs. A zero-cost third stop is never sold as a
+// free first step. The frontier distinguishes arrival lines and unused passes.
+function explore(
   map: BoardMap,
   from: string,
   current: string | null,
-  to: string,
-  modifier: number,
-): Journey | null {
-  if (!map.stations[from] || !map.stations[to] || from === to) return null
-  const lines = new Map<string, BoardMap['lines']>()
-  for (const line of map.lines)
-    for (const n of line.stops) {
-      const options = lines.get(n) ?? []
-      options.push(line)
-      lines.set(n, options)
-    }
-  type Visit = { at: string; line: string | null; cost: number; changes: number; prev?: Visit }
-  const queue: Visit[] = [{ at: from, line: current, cost: 0, changes: 0 }]
-  const key = (v: Visit) => v.at + '|' + v.line
-  const best = new Map([[key(queue[0]), queue[0]]])
-  let goal: Visit | undefined
-  const compare = (a: Visit, b: Visit) => a.cost - b.cost || a.changes - b.changes
-  for (let i = 0; i < queue.length; i++) {
-    const prev = queue[i]
-    if (best.get(key(prev)) !== prev || (goal && prev.cost >= goal.cost)) continue
-    for (const { id, stops, loop } of lines.get(prev.at) ?? []) {
-      const change = prev.line !== null && !sameLine(id, prev.line)
-      const fee = change ? Math.max(1, (map.stations[prev.at][3] ?? 1) + modifier) : 0
-      const idx = stops.indexOf(prev.at)
-      for (const next of [idx - 1, idx + 1]) {
-        const at = stops[loop ? (next + stops.length) % stops.length : next]
-        if (!at) continue
-        const v: Visit = {
-          at,
-          line: id,
-          cost: prev.cost + 1 + fee,
-          changes: prev.changes + Number(change),
-          prev,
+  rules: Travel,
+  limit = Infinity,
+  actor?: Player,
+  known: Player[] = [],
+  target?: string,
+) {
+  const graph = network(map),
+    finite = Number.isFinite(limit)
+  const queue: Cursor[] = [{ at: from, line: current, spent: 0, passes: rules.passes ?? 0, depth: 0 }]
+  const choices = new Map<string, Cursor>(),
+    frontier = new Map<string, Cursor>()
+  const occupied = new Map(known.filter((u) => u.id !== actor?.id).map((p) => [p.station, p.side]))
+  const cheaper = (a: Cursor, b?: Cursor) =>
+    !b || a.spent < b.spent || (a.spent === b.spent && a.depth < b.depth)
+  const key = (v: Cursor) => v.at + '|' + v.line + '|' + v.passes + (finite ? '|' + v.first : '')
+  let ceiling = limit
+  for (let k = 0; k < queue.length; k++) {
+    const u = queue[k]
+    if (u.spent >= ceiling || (u.prev && frontier.get(key(u)) !== u)) continue
+    for (const line of graph.lines.get(u.at) ?? []) {
+      if (u.prev && u.line === line.id) continue
+      const base = changeFare(map, u.at, u.line, line.id, rules.modifier)
+      const charge = Math.max(0, base - (rules.discount ?? 0))
+      const apply = charge > 0 && u.passes > 0
+      const fee = apply ? 0 : charge,
+        passes = u.passes - Number(apply)
+      const first = u.first ?? baseLine(line.id)
+      const before = u.spent + fee
+      if (before > ceiling) continue
+      if (
+        finite &&
+        !u.prev &&
+        current &&
+        !sameLine(current, line.id) &&
+        line.service !== 'walk' &&
+        line.service !== 'shuttle'
+      ) {
+        choices.set('switch|' + first, {
+          at: from,
+          line: line.id,
+          spent: fee,
+          passes,
+          first,
+          depth: 1,
+          prev: u,
+          leg: { from, to: from, line: line.id, steps: 0, transfer: fee, ride: 0 },
+        })
+      }
+      if (before >= ceiling) continue
+      const origin = graph.indices.get(line)!.get(u.at)!,
+        size = line.stops.length
+      for (const direction of [-1, 1]) {
+        for (let steps = 1; steps < size; steps++) {
+          const i = origin + steps * direction
+          if (!line.loop && (i < 0 || i >= size)) break
+          const at = line.stops[(i + size) % size]
+          const ride = segmentFare(line, steps, rules)
+          const spent = before + ride
+          if (spent > ceiling || at === from) break
+          const there = occupied.get(at)
+          const opposing = there !== undefined && there !== actor?.side
+          if (opposing && actor?.side === 'runner') break
+          const hub = graph.lines.get(at)!.length > 1
+          if (finite || hub || !target || at === target) {
+            const v: Cursor = {
+              at,
+              line: line.id,
+              spent,
+              passes,
+              prev: u,
+              depth: u.depth + 1,
+              first,
+              direction,
+              leg: { line: line.id, from: u.at, to: at, steps, transfer: fee, ride },
+            }
+            if (!there || opposing) {
+              const out = finite
+                ? at + '|' + baseLine(line.id) + '|' + first + (line.loop ? '|' + direction : '')
+                : at
+              if (
+                cheaper(v, choices.get(out)) ||
+                (line.id === current && spent === choices.get(out)?.spent && v.depth === 1)
+              )
+                choices.set(out, v)
+              if (target === at) ceiling = spent
+            }
+            if (hub && !opposing && spent < ceiling) {
+              const group = key(v)
+              if (cheaper(v, frontier.get(group))) {
+                frontier.set(group, v)
+                queue.push(v)
+              }
+            }
+          }
+          if (opposing) break
         }
-        const old = best.get(key(v))
-        if (old && compare(old, v) <= 0) continue
-        if (at === to && (!goal || compare(v, goal) < 0)) goal = v
-        best.set(key(v), v)
-        queue.push(v)
       }
     }
   }
-  if (!goal) return null
-  const chain: Visit[] = []
-  for (let v: Visit | undefined = goal; v?.prev; v = v.prev) chain.push(v)
-  const legs: Journey['legs'] = []
-  const stops = [from]
-  for (const v of chain.reverse()) {
-    const previous = legs.at(-1)
-    if (
-      previous &&
-      sameLine(previous.line, v.line!) &&
-      lines.get(previous.from)!.some((l) => l.id === v.line)
-    ) {
-      previous.steps++
-      previous.to = v.at
-      previous.line = v.line!
-    } else legs.push({ from: v.prev!.at, to: v.at, line: v.line!, steps: 1 })
-    stops.push(v.at)
+  return choices
+}
+
+export function legalRoutes(s: GameState, visible: Player[]) {
+  if (s.phase !== 'move') return []
+  const p = s.players[s.turn]
+  const wait: Move = { to: p.station, line: p.line, path: [], legs: [], cost: 0, transfer: 0 }
+  const choices = explore(s.map, p.station, p.line, travelRules(s, p), s.points, p, visible)
+  const options: Move[] = []
+  for (const cursor of choices.values()) {
+    const move = trace(cursor, s.map)
+    // A multi-line detour that loops back on itself is never useful.
+    if (move.legs.length > 1 && new Set(move.path).size !== move.path.length) continue
+    options.push(move)
   }
-  return { cost: goal.cost, stops, legs }
+  return [wait, ...options.sort((a, b) => a.cost - b.cost || a.legs.length - b.legs.length)]
+}
+
+function journey(map: BoardMap, from: string, cursor?: Cursor): Journey | null {
+  if (!cursor) return null
+  const m = trace(cursor, map)
+  return { cost: m.cost, legs: m.legs, stops: [from, ...m.path] }
+}
+// Advisers accept public topology only. Hidden players never prune these routes.
+export function plan(map: BoardMap, from: string, current: string | null, to: string, modifier: number) {
+  if (!map.stations[from] || !map.stations[to] || from === to) return null
+  return journey(map, from, explore(map, from, current, { modifier }, Infinity, undefined, [], to).get(to))
+}
+export function destinations(
+  map: BoardMap,
+  from: string,
+  current: string | null,
+  targets: string[],
+  modifier: number,
+) {
+  const results = explore(map, from, current, { modifier })
+  return targets
+    .map((to) => ({ to, trip: journey(map, from, results.get(to)) }))
+    .sort((a, b) => (a.trip?.cost ?? Infinity) - (b.trip?.cost ?? Infinity))
+}
+export function hasChange(s: GameState) {
+  const p = s.players[s.turn]
+  if ((network(s.map).lines.get(p.station) ?? []).some((l) => transferCost(s, p, l.id) > 0)) return true
+  // Transfers on later legs are also eligible for the pass.
+  return legalRoutes(
+    { ...s, usedCard: 'transfer' },
+    s.players.filter(
+      (x) => x.side === p.side && !x.captured && !x.escaped,
+    ),
+  ).some(
+    (m) =>
+      m.legs.length > 1 &&
+      m.legs.some(
+        (leg, j) => j && changeFare(s.map, leg.from, m.legs[j - 1].line, leg.line, s.settings.transfer) > 0,
+      ),
+  )
+}
+export function matchMove(a: Move, b: Move) {
+  return (
+    a.to === b.to &&
+    a.line === b.line &&
+    a.path.length === b.path.length &&
+    a.path.every((n, i) => n === b.path[i]) &&
+    a.legs.length === b.legs?.length &&
+    a.legs.every((l, i) => l.line === b.legs[i].line && l.to === b.legs[i].to)
+  )
 }

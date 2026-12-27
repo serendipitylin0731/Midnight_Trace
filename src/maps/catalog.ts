@@ -1,37 +1,14 @@
-import { maps } from './index'
 import { fullMaps } from './full'
-import { variantMap, variants } from './variants'
-import type { BoardMap } from '../game/types'
-export const modes = { full: { name: '全网大棋盘', desc: '逐站行进，跨区追逃。' }, ...variants }
-export type Mode = keyof typeof modes
-export const catalog = maps.map((city, i) => ({
-  full: fullMaps[i],
-  standard: city,
-  express: variantMap(city, 'express'),
-  detour: variantMap(city, 'detour'),
-}))
-export const boards = catalog.flatMap((group) =>
-  Object.entries(group).map(([key, board]) => ({
-    board,
-    mode: key as Mode,
-    id: board.id + '-' + key,
-  })),
-)
-export function entry(map: BoardMap) {
-  return boards.find((e) => e.board === map) ?? boards[0]
+import type { BoardMap, Mode } from '../game/types'
+export { lineName } from '../game/rail'
+export type { Mode }
+export const modes: Record<Mode, { name: string; desc: string }> = {
+  full: { name: '全网追逃', desc: '全城散布撤离点，救出多数队员。' },
+  express: { name: '换乘狂潮', desc: '换乘更省点，枢纽高频刷新机会。' },
+  night: { name: '末班改道', desc: '时间紧迫，撤离点会分批更换。' },
+  relay: { name: '接力行动', desc: '先前往指定站取得凭证，再前往撤离点。' },
 }
-export function lineName(id: string) {
-  if (/^\d+[AB]?$/.test(id))
-    return id.replace(/(\d+)([AB])$/, '$1 号线 $2 支') + (id.match(/[AB]$/) ? '' : ' 号线')
-  return (
-    (
-      {
-        首机: '首都机场线',
-        大兴: '大兴机场线',
-        机场: '市域机场线',
-        佛2: '佛山 2 号线',
-        '14支': '14 号线支线',
-      } as Record<string, string>
-    )[id] ?? id + '线'
-  )
+export const boards = fullMaps.map((board) => ({ board, mode: 'full' as Mode, id: board.id }))
+export function entry(map: BoardMap) {
+  return boards.find((e) => e.id === map.id) ?? boards[0]
 }

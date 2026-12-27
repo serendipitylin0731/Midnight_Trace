@@ -53,8 +53,7 @@ const map: BoardMap = {
     runnerDie: 4,
     hunterDie: 6,
     rounds: 5,
-    vision: 'pulse',
-    pulse: 2,
+    gates: 2,
     radius: 1,
     chances: 0,
     refresh: 2,
@@ -81,13 +80,12 @@ test('同种子可复现，JSON 存档可继续，旧状态和非法操作均无
   const rolled = roll(s)
   assert.equal(roll(rolled), rolled)
   assert.deepEqual(rolled.players[0].hand, ['transfer', 'cloak'])
-  assert.deepEqual(start({ vision: 'open' }).players[0].hand, ['transfer', 'shield'])
   rolled.players[0].hand = ['boost', 'cloak']
   const boosted = useCard(rolled, 'boost')
   assert.equal(boosted.points, rolled.points + 2)
   assert.deepEqual(rolled.players[0].hand, ['boost', 'cloak'])
   assert.equal(useCard(boosted, 'cloak'), boosted)
-  const fake = { to: 'G', path: ['G'], line: '2', cost: 1, transfer: 0 }
+  const fake = { legs: [], to: 'G', path: ['G'], line: '2', cost: 1, transfer: 0 }
   assert.equal(move(boosted, fake), boosted)
   const result = roll(play(boosted, 'B'))
   const reloaded = roll(play(JSON.parse(JSON.stringify(boosted)), 'B'))
@@ -98,7 +96,7 @@ test('同种子可复现，JSON 存档可继续，旧状态和非法操作均无
   assert.throws(() => start({ runnerDie: 0 }), RangeError)
 })
 
-test('仅在起点换乘，停留保留原线路，可选择环线方向且不绕完整一圈', () => {
+test('可在途中换乘，停留保留原线路，可选择环线方向且不绕完整一圈', () => {
   const s = { ...roll(start()), points: 3 }
   const y = legalMoves(s).filter((m) => m.to === 'Y')
   assert.deepEqual(
@@ -124,10 +122,15 @@ test('仅在起点换乘，停留保留原线路，可选择环线方向且不�
   const arrived = play(free, 'X')
   assert.equal(arrived.players[0].line, '2')
   const next = { ...roll(play(arrived)), points: 8 }
-  assert.equal(
-    legalMoves(next).some((m) => m.to === 'B'),
-    false,
+  const multi = legalMoves(next).find((m) => m.to === 'B')!
+  assert.equal(multi.transfer, 2)
+  assert.deepEqual(multi.path, ['C', 'B'])
+  assert.deepEqual(
+    multi.legs.map((l) => l.line),
+    ['2', '1'],
   )
+  assert.equal(multi.cost, 4)
+  assert.equal(play(next, 'B').players[0].line, '1')
 })
 
 test('可只换线不移动，换线费刚好时仍能执行，不会重复领取机会站奖励', () => {
@@ -137,7 +140,14 @@ test('可只换线不移动，换线费刚好时仍能执行，不会重复领�
   const choices = legalMoves(s).filter((m) => m.to === 'C')
   assert.equal(choices.length, 2)
   assert.equal(choices[0].line, '1')
-  assert.deepEqual(choices[1], { to: 'C', line: '2', transfer: 2, cost: 2, path: [] })
+  assert.deepEqual(choices[1], {
+    legs: [{ from: 'C', to: 'C', steps: 0, ride: 0, line: '2', transfer: 2 }],
+    to: 'C',
+    line: '2',
+    transfer: 2,
+    cost: 2,
+    path: [],
+  })
   assert.equal(
     legalMoves({ ...s, points: 1 }).some((m) => m.line === '2'),
     false,
@@ -148,7 +158,7 @@ test('可只换线不移动，换线费刚好时仍能执行，不会重复领�
   assert.equal(switched.players[0].line, '2')
   assert.equal(switched.players[0].station, 'C')
   assert.deepEqual(visibleChances(switched, 'runner'), ['C'])
-  assert.ok(visibleLogs(switched, 'runner').some((entry) => entry.text.includes('换乘2号线')))
+  assert.ok(visibleLogs(switched, 'runner').some((entry) => entry.text.includes('换乘2 号线')))
   const next = { ...roll(play(switched)), points: 1 }
   assert.equal(legalMoves(next).find((m) => m.to === 'X')?.transfer, 0)
   assert.equal(
@@ -157,31 +167,39 @@ test('可只换线不移动，换线费刚好时仍能执行，不会重复领�
   )
 })
 
-test('可越过队友但不能重叠，明示追踪者封路，隐匿追踪者仅在结算时截停', () => {
-  const sideBySide = { ...roll(start({ runners: 2 })), points: 4 }
-  assert.equal(
-    legalMoves(sideBySide).some((m) => m.to === 'B'),
-    false,
-  )
-  const win = play(sideBySide, 'A')
-  assert.equal(win.winner, 'runner')
-  assert.equal(win.phase, 'end')
-  assert.equal(roll(win), win)
-  const s = { ...roll(start()), points: 4 }
-  assert.ok(legalMoves(s).some((m) => m.to === 'E'))
-  assert.ok(legalMoves(s).every((m) => !['F', 'G'].includes(m.to)))
-  const fog = { ...roll(start({ vision: 'fog' })), points: 4 }
-  const elsewhere = structuredClone(fog)
-  elsewhere.players[1].station = 'E'
-  assert.deepEqual(legalMoves(fog), legalMoves(elsewhere))
-  const stop = play(fog, 'G')
-  assert.equal(stop.players[0].station, 'E')
-  assert.equal(stop.winner, null)
-  assert.equal(visiblePlayers(stop, 'hunter').length, 2)
+test('可穿过队友，不能穿过追方。部分撤离后继续结算并关闭出口', () => {
+  const s = { ...roll(start({ runners: 2 })), points: 4 }
+  assert.ok(legalMoves(s).every((m) => !['B', 'F', 'G'].includes(m.to)))
+  const first = play(s, 'A')
+  assert.equal(first.winner, null)
+  assert.equal(first.turn, 1)
+  assert.equal(first.players[0].escaped, true)
+  assert.deepEqual(first.exits, ['G'])
+  assert.ok(!visiblePlayers(first, 'runner').some((p) => p.id === 'runner1'))
+  const next = play({ ...roll(first), points: 1 }, 'A')
+  assert.equal(next.players[1].escaped, false)
+  assert.equal(next.players[1].station, 'A')
+  const done = play({ ...roll(next), points: 5 }, 'A')
+  assert.equal(done.winner, 'draw')
+  assert.match(done.reason, /1\/2/)
+  assert.equal(done.players[2].stats.catches, 1)
+  assert.equal(done.phase, 'end')
+  assert.equal(roll(done), done)
 })
 
+test('等到所有人离场才结算，超时不撤离的人计为滞留', () => {
+  const s = { ...roll(start({ runners: 2, rounds: 1 })), points: 2 }
+  s.players[2].station = 'Y'
+  const first = play(s, 'A')
+  const win = play({ ...roll(first), points: 5 }, 'G')
+  assert.equal(win.winner, 'runner')
+  assert.equal(win.reason.includes('全员撤离'), true)
+  const tied = play(play(first))
+  assert.equal(tied.winner, 'draw')
+  assert.match(tied.reason, /1 人滞留/)
+})
 test('途经隐匿逃跑者也会在相遇站抓获。多人时跳过已出局者，末轮最后一人行动后超时', () => {
-  const solo = { ...roll(play(start({ vision: 'fog' }))), points: 5 }
+  const solo = { ...roll(play(start({}))), points: 5 }
   assert.equal(visiblePlayers(solo, 'hunter').length, 1)
   const caught = play(solo, 'A')
   assert.equal(caught.winner, 'hunter')
@@ -197,40 +215,19 @@ test('途经隐匿逃跑者也会在相遇站抓获。多人时跳过已出局�
   assert.equal(last.winner, null)
   const sealed = play(last)
   assert.equal(sealed.winner, 'hunter')
-  assert.match(sealed.reason, /时间耗尽/)
+  assert.match(sealed.reason, /滞留/)
 })
 
-test('视野只透露可见坐标和历史目击，骰子、明细与敌方手牌不会泄露', () => {
-  const s = start({ vision: 'fog' })
-  assert.equal(visiblePlayers(s, 'runner').length, 1)
-  assert.deepEqual(s.sightings, {})
-  const reached = play({ ...roll(s), points: 2 }, 'E')
-  const revealed = visiblePlayers(reached, 'hunter').find((p) => p.side === 'runner')
-  assert.ok(revealed)
-  assert.deepEqual(revealed.hand, [])
-  assert.ok(visibleLogs(reached, 'hunter').every((e) => e.type !== 'roll'))
-  const moved = play(reached, 'G')
-  assert.equal(visiblePlayers(moved, 'hunter').length, 1)
-  assert.deepEqual(moved.sightings[revealed.id], { station: 'E', line: '1', round: 1 })
-  const hidden = play(moved, 'D')
-  assert.ok(visibleLogs(hidden, 'hunter').every((e) => !e.text.includes('到达D')))
-  assert.equal(visiblePlayers(start(), 'runner').length, 2)
-  assert.equal(visiblePlayers(start({ vision: 'open' }), 'hunter').length, 2)
-})
-
-test('隐身屏蔽定位和扫描，保留相邻感知。下一次移动后隐身失效', () => {
-  const s = start({ vision: 'fog', pulse: 1 })
-  const stealth = play(useCard(roll(s), 'cloak'), 'B')
-  const scan = useCard(roll(stealth), 'scan')
-  assert.equal(visiblePlayers(scan, 'hunter').length, 1)
-  const close = play({ ...scan, points: 3 }, 'C')
-  assert.equal(visiblePlayers(close, 'hunter').length, 2)
-  const signal = play(play(scan), 'C')
-  assert.equal(signal.players[0].hidden, false)
-  assert.equal(signal.players[0].revealed, true)
-  assert.equal(visiblePlayers(signal, 'hunter').length, 2)
-  const normal = useCard(roll(play(start())), 'scan')
-  assert.equal(visiblePlayers(normal, 'hunter').length, 2)
+test('未探测时即便相邻也不会看见目标，机会和手牌保密', () => {
+  const s = start()
+  const next = play({ ...roll(s), points: 2 }, 'E')
+  assert.equal(visiblePlayers(next, 'hunter').length, 1)
+  const after = probe(roll(next))
+  const seen = visiblePlayers(after, 'hunter').find((p) => p.side === 'runner')!
+  assert.equal(seen.station, 'E')
+  assert.deepEqual(seen.hand, [])
+  assert.equal(seen.stats.stops, 0)
+  assert.ok(!visibleLogs(after, 'hunter').some((l) => l.type === 'roll' && l.side === 'runner'))
 })
 
 test('护盾抵消一次干扰，重掷取高并重新计算行动点，冲刺公开坐标', () => {
@@ -285,9 +282,9 @@ test('不同阵营独立领取，固定周期重置机会站，满手牌必抽�
   assert.equal(drawn, true)
 })
 
-test('双阵营各有五种角色，首发及指定角色的行动、换乘和视野被动生效', () => {
-  assert.equal(roleIds('runner').length, 5)
-  assert.equal(roleIds('hunter').length, 5)
+test('双阵营有多种角色，首发及指定角色的行动、换乘和视野被动生效', () => {
+  assert.ok(roleIds('runner').length >= 5)
+  assert.ok(roleIds('hunter').length >= 5)
   const swift = roll({ ...start(), round: 3 })
   assert.equal(swift.points, swift.die + 1)
   const guide = roll({ ...start({ runnerRoles: ['guide'] }), round: 2 })
@@ -298,11 +295,11 @@ test('双阵营各有五种角色，首发及指定角色的行动、换乘和�
   assert.equal(roll({ ...lucky, round: 2 }).points, 2)
   const ace = start({ hunterRoles: ['ace'], hunterDie: 1 })
   assert.equal(roll({ ...ace, turn: 1 }).points, 2)
-  const scout = play(start({ runnerRoles: ['scout'], pulse: 1 }))
+  const scout = play(start({ runnerRoles: ['scout'] }))
   assert.equal(scout.players[0].revealed, false)
-  const radar = start({ vision: 'fog', radius: 2, hunterRoles: ['radar'] })
+  const radar = start({ radius: 2, hunterRoles: ['radar'] })
   assert.equal(visiblePlayers(radar, 'hunter').length, 1)
-  assert.equal(visiblePlayers({ ...radar, round: 2 }, 'hunter').length, 2)
+  assert.equal(visiblePlayers({ ...radar, round: 2 }, 'hunter').length, 1)
 })
 
 test('飞影和引路人区分换乘站、普通站，夜猫首次避开定位需要留牌', () => {
@@ -316,21 +313,16 @@ test('飞影和引路人区分换乘站、普通站，夜猫首次避开定位�
   guide.players[0].station = 'D'
   assert.equal(roll(guide).points, 2)
   assert.equal(roll({ ...guide, round: 2 }).points, 1)
-  const scout = start({ runnerRoles: ['scout'], pulse: 1 })
+  const scout = start({ runnerRoles: ['scout'] })
+  scout.round = 2
   scout.players[0].hand = ['shield']
-  assert.equal(play(useCard(roll(scout), 'shield')).players[0].revealed, true)
-  assert.equal(play(scout).players[0].revealed, false)
+  assert.equal(play(useCard(roll(scout), 'shield')).players[0].hidden, false)
+  assert.equal(play(scout).players[0].hidden, true)
 })
 
-test('角色起手卡适配视野，白鸽只在持盾的第四轮倍数获得额外行动点', () => {
-  const guide = { runnerRoles: ['guide'] }
-  const scout = { runnerRoles: ['scout'] }
-  assert.deepEqual(start(guide).players[0].hand, ['reroll', 'cloak'])
-  assert.deepEqual(start({ ...guide, vision: 'open' }).players[0].hand, ['reroll', 'shield'])
-  assert.deepEqual(start(scout).players[0].hand, ['transfer', 'reroll'])
-  const open = roll(start({ ...scout, vision: 'open' }))
-  assert.deepEqual(open.players[0].hand, ['transfer', 'shield'])
-  assert.equal(open.points, open.die + 1)
+test('角色起手卡与白鸽的第四轮护盾被动', () => {
+  assert.deepEqual(start({ runnerRoles: ['guide'] }).players[0].hand, ['reroll', 'cloak'])
+  assert.deepEqual(start({ runnerRoles: ['scout'] }).players[0].hand, ['transfer', 'boost'])
   const medic = start({ runnerRoles: ['medic'] })
   assert.equal(medic.players[0].shield, true)
   for (const round of [1, 3, 4, 5, 8]) {
@@ -355,7 +347,7 @@ test('A/B 交路可免费换向，公共段只列一次，独有路段保留，�
   const p = s.players[0]
   p.line = '11B'
   assert.equal(transferCost(s, p, '11A'), 0)
-  assert.equal(canUseCard(s, 'transfer'), false)
+  assert.equal(canUseCard(s, 'transfer'), true) // 经过 D 可换乘 10A
   const moves = legalMoves(s)
   assert.deepEqual(
     moves.filter((m) => m.to === 'B').map((m) => m.line),
@@ -377,7 +369,7 @@ test('A/B 交路可免费换向，公共段只列一次，独有路段保留，�
 })
 
 test('主动探测下追方始终可见，逃方没有自动曝光，每位追踪者掷骰后各探测一次', () => {
-  const s = start({ vision: 'probe', hunters: 2, pulse: 1 })
+  const s = start({ hunters: 2 })
   assert.equal(visiblePlayers(s, 'runner').length, 3)
   assert.equal(visiblePlayers(s, 'hunter').length, 2)
   assert.equal(canProbe(roll(s)), false)
@@ -388,8 +380,7 @@ test('主动探测下追方始终可见，逃方没有自动曝光，每位追�
   const rolled = roll(first)
   assert.equal(canProbe(rolled), true)
   assert.deepEqual(rolled.players[1].hand, ['transfer'])
-  rolled.players[1].hand = ['boost', 'scan']
-  assert.equal(canUseCard(rolled, 'scan'), false)
+  rolled.players[1].hand = ['boost']
   const report = probe(rolled)
   assert.equal(report.probed, true)
   assert.equal(report.seed, rolled.seed)
@@ -426,12 +417,10 @@ test('主动探测下追方始终可见，逃方没有自动曝光，每位追�
   assert.deepEqual(hidden.clues, [])
   assert.equal(hidden.sightings.runner1.station, 'C')
   assert.equal(canProbe(roll(hidden)), true)
-  for (const vision of ['pulse', 'fog', 'open'] as const)
-    assert.equal(canProbe(roll(play(start({ vision })))), false)
 })
 
 test('同方向同距离档返回完全相同的公开线索，远距离不泄露站名或精确距离', () => {
-  const turn = roll(play(start({ vision: 'probe' })))
+  const turn = roll(play(start({})))
   const alternate = structuredClone(turn)
   alternate.players[0].station = 'B'
   alternate.players[0].line = '1'
@@ -459,7 +448,7 @@ test('同方向同距离档返回完全相同的公开线索，远距离不泄�
 })
 
 test('隐身只留下方向，夜猫第 2 轮不用牌时自动隐身。雷达偶数轮增强主动探测，不能看穿隐身', () => {
-  const s = start({ vision: 'probe', radius: 2, hunterRoles: ['radar'] })
+  const s = start({ radius: 2, hunterRoles: ['radar'] })
   const odd = probe(roll(play(s)))
   assert.equal(probeRadius(odd), 2)
   assert.equal(odd.clues[0].station, null)
@@ -483,7 +472,7 @@ test('隐身只留下方向，夜猫第 2 轮不用牌时自动隐身。雷达�
 })
 
 test('探测对多个逃跑者独立结算，移除被捕者线索，未使用的探测不会顺延', () => {
-  const initial = start({ vision: 'probe', radius: 3, runners: 2, hunters: 2 })
+  const initial = start({ radius: 3, runners: 2, hunters: 2 })
   const first = probe(roll(play(play(initial))))
   assert.deepEqual(
     first.clues.map((c) => c.station),

@@ -38,14 +38,14 @@ export function personalLogs(s: GameState, id: string) {
 }
 export function save(key: string, value: unknown) {
   try {
-    localStorage.setItem('metro:' + key, JSON.stringify(value))
+    localStorage.setItem('metro:v2:' + key, JSON.stringify(value))
   } catch {
     /* storage may be disabled */
   }
 }
 export function read<T>(key: string, def: T): T {
   try {
-    return JSON.parse(localStorage.getItem('metro:' + key) ?? 'null') ?? def
+    return JSON.parse(localStorage.getItem('metro:v2:' + key) ?? 'null') ?? def
   } catch {
     return def
   }

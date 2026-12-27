@@ -35,9 +35,8 @@ const board: BoardMap = {
     rounds: 7,
     runnerDie: 3,
     hunterDie: 4,
-    vision: 'open',
+    gates: 3,
     radius: 1,
-    pulse: 2,
     chances: 1,
     refresh: 2,
     transfer: 0,
@@ -57,6 +56,7 @@ test('被截住两侧出口时，AI 用换乘卡进入第三条撤离路径', ()
 
 test('追踪者优先落站抓人，守点对照组留在已分配出口', () => {
   const game = roll(createGame(board, board.settings, 31))
+  game.players[0].revealed = true
   const guard = exitGuardPolicy(game)
   game.turn = 1
   game.players[1].station = 'E'
@@ -67,8 +67,8 @@ test('追踪者优先落站抓人，守点对照组留在已分配出口', () =>
 })
 
 test('改变视野外对手的位置、手牌与未公开随机状态，双方决策都不变', () => {
-  for (const turn of [0, 1]) {
-    const state = roll(createGame(board, { ...board.settings, vision: 'fog', radius: 0 }, 84))
+  for (const turn of [1]) {
+    const state = roll(createGame(board, { ...board.settings, radius: 0 }, 84))
     state.turn = turn
     state.players[turn].hand = ['reroll']
     state.die = state.points = 1
@@ -108,7 +108,7 @@ test('每席持有独立智能体，不能代替队友行动，也无法查询�
 test('面临等长路线时，引路人偏好枢纽，夜猫偏好普通站', () => {
   const crossroads = {
     ...board,
-    hunterStarts: ['A', 'E'],
+    hunterStarts: ['F', 'G'],
     stations: { ...board.stations, H: [1, 1] as [number, number] },
     lines: [...board.lines, { id: '3', color: 'pink', stops: ['B', 'H'] }],
   }
@@ -118,7 +118,7 @@ test('面临等长路线时，引路人偏好枢纽，夜猫偏好普通站', ()
         crossroads,
         {
           ...board.settings,
-          vision: 'fog',
+
           radius: 0,
           chances: 0,
           runnerRoles: [role],
@@ -157,10 +157,10 @@ function play(start: GameState) {
 }
 
 for (const map of maps) {
-  test(map.name + ' · 四种视野下 AI 均能完成整局并重现结果', () => {
-    for (const vision of ['pulse', 'fog', 'open', 'probe'] as const) {
+  test(map.name + ' · 独立 AI 均能完成整局并重现结果', () => {
+    {
       for (const seed of [1, 33, 564]) {
-        const start = createGame(map, { ...map.settings, vision }, seed)
+        const start = createGame(map, map.settings, seed)
         const copy = JSON.stringify(start)
         assert.deepEqual(play(start), play(start))
         assert.equal(JSON.stringify(start), copy)
@@ -170,7 +170,7 @@ for (const map of maps) {
 }
 
 test('追踪者从探测结果推断方向，无法直接读取隐藏目标', () => {
-  const state = createGame(board, { ...board.settings, vision: 'probe', hunters: 1, radius: 0 }, 63)
+  const state = createGame(board, { ...board.settings, hunters: 1, radius: 0 }, 63)
   const hunter = createAgents(state).hunter1
   state.turn = 1
   state.players[1].station = 'C'

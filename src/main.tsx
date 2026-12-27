@@ -19,7 +19,7 @@ import { probe, canProbe, legalMoves, move, roll, useCard, visiblePlayers } from
 import { createAgents } from './game/ai'
 import { roles } from './game/roles'
 import type { GameState, CardId, Move } from './game/types'
-import { entry, modes } from './maps/catalog'
+import { lineName } from './maps/catalog'
 import { Board } from './ui/Board'
 import { Destinations } from './ui/Destinations'
 import { Panel } from './ui/Panel'
@@ -182,7 +182,7 @@ function App() {
         <button className="city" onClick={() => show('setup')} title="切换地图">
           <MapIcon size={17} />
           {s.map.name}
-          <span>· {entry(s.map).mode === 'standard' ? s.map.title : modes[entry(s.map).mode].name}</span>
+          <span>· {s.map.title}</span>
           <ChevronDown size={14} />
         </button>
         <div className="timeline">
@@ -201,7 +201,10 @@ function App() {
                     p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
                   }
                   className={
-                    'portrait ' + p.side + (active.id === p.id ? ' current' : '') + (p.captured ? ' out' : '')
+                    'portrait ' +
+                    p.side +
+                    (active.id === p.id ? ' current' : '') +
+                    (p.captured ? ' out' : p.escaped ? ' safe' : '')
                   }
                   onClick={() => show('player:' + p.id)}
                 >
@@ -311,7 +314,7 @@ function App() {
                 <span>
                   {p.name} · {humans.includes(p.id) ? '玩家' : 'AI'}
                 </span>
-                {p.captured ? '已出局' : p === active ? '行动中' : ''}
+                {p.captured ? '被捕' : p.escaped ? '已撤离' : p === active ? '行动中' : ''}
                 <ChevronRight size={16} />
               </button>
             ))}
@@ -327,13 +330,15 @@ function App() {
                 <UnitName player={info} />
               </h2>
               <p>
-                {info.captured
-                  ? '已被抓获'
-                  : visible.some((p) => p.id === info.id)
-                    ? info.station + (info.line ? ' · ' + info.line + ' 号线' : ' · 尚未选线')
-                    : s.sightings[info.id]
-                      ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
-                      : '位置未知'}
+                {info.escaped
+                  ? '已撤离 · ' + info.station
+                  : info.captured
+                    ? '已被抓获'
+                    : visible.some((p) => p.id === info.id)
+                      ? info.station + (info.line ? ' · ' + lineName(info.line, s.map) : ' · 尚未选线')
+                      : s.sightings[info.id]
+                        ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
+                        : '位置未知'}
               </p>
             </div>
           </div>
@@ -359,7 +364,7 @@ function App() {
         <Dialog title="对局结算" close={close}>
           <div className="result">
             {s.winner === player.side ? <Trophy size={46} /> : <Flag size={46} />}
-            <h1 className={s.winner}>{teamName[s.winner]}获胜</h1>
+            <h1 className={s.winner}>{s.winner === 'draw' ? '平局' : teamName[s.winner] + '获胜'}</h1>
             <p>{s.reason}</p>
             <small>
               {s.map.name} · 第 {s.round} / {s.settings.rounds} 回合

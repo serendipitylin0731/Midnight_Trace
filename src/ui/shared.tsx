@@ -16,16 +16,10 @@ import type { ReactNode } from 'react'
 import { lineName } from '../maps/catalog'
 import { roleIds, roles } from '../game/roles'
 import { cards } from '../game/cards'
-import type { CardId, GameState, Side, Vision, Player, GameLog } from '../game/types'
+import type { CardId, GameState, Side, Player, GameLog } from '../game/types'
 
 export const teamName = { runner: '逃跑者', hunter: '追踪者' }
 export const teamColor = { runner: '#37f3c2', hunter: '#ff596a' }
-export const visionName: Record<Vision, string> = {
-  probe: '轮流探测',
-  open: '全图可见',
-  pulse: '周期定位',
-  fog: '双向迷雾',
-}
 export type Mode = Side | 'local'
 export const pad = (n: number) => String(n).padStart(2, '0')
 export function portrait(id: string) {
@@ -59,7 +53,7 @@ export function Lines({ state, name, active }: { state: GameState; name: string;
           <span
             className="lineNo"
             key={l.id}
-            title={lineName(l.id)}
+            title={lineName(l.id, state.map)}
             style={{ background: l.color, opacity: !active || l.id === active ? 1 : 0.45 }}
           >
             {l.id}
@@ -71,7 +65,6 @@ export function Lines({ state, name, active }: { state: GameState; name: string;
 export const items: Record<CardId, [LucideIcon, string]> = {
   transfer: [ArrowRightLeft, '#5cccff'],
   cloak: [EyeOff, '#c392ff'],
-  scan: [Radar, '#ff9182'],
   jam: [RadioTower, '#fa82b8'],
   boost: [Zap, '#ffce55'],
   reroll: [RotateCw, '#5be8b7'],

@@ -1,0 +1,127 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createGame, roll, useCard, move, legalMoves } from '../src/game/engine'
+import { plan } from '../src/game/planner'
+import { rideFare, changeFare } from '../src/game/rail'
+import { score } from '../src/game/score'
+import type { BoardMap, GameState } from '../src/game/types'
+
+const map: BoardMap = {
+  id: 'interchanges',
+  name: '测试城',
+  title: '',
+  description: '',
+  stations: {
+    A: [0, 0],
+    B: [1, 0, 'n', 2],
+    C: [1, 1],
+    D: [1, 2, 'e', 3],
+    E: [2, 2],
+    F: [3, 2],
+    G: [4, 2],
+    H: [5, 2],
+    I: [6, 2],
+    J: [7, 2],
+  },
+  lines: [
+    { id: '1', stops: ['A', 'B'], color: 'red' },
+    { id: '2', stops: ['B', 'C', 'D'], color: 'blue' },
+    { id: '快', stops: ['D', 'E', 'F', 'G', 'H'], service: 'airport', color: 'yellow' },
+    { id: '街', stops: ['H', 'I'], service: 'walk', color: 'green' },
+    { id: '车', stops: ['I', 'J'], service: 'shuttle', color: 'gray' },
+  ],
+  chanceStarts: [],
+  runnerStarts: ['A', 'E', 'I', 'H'],
+  hunterStarts: ['J'],
+  exits: ['G', 'H'],
+  settings: {
+    runners: 1,
+    hunters: 1,
+    runnerDie: 6,
+    hunterDie: 6,
+    rounds: 3,
+    gates: 2,
+    radius: 1,
+    refresh: 2,
+    chances: 0,
+    transfer: 0,
+  },
+}
+
+test('市域、市内城际、磁浮、接驳与站外换乘按连续乘车段独立计费', () => {
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((n) => rideFare('regional', n)),
+    [1, 2, 2, 3, 4, 4],
+  )
+  assert.deepEqual(
+    [1, 2, 3, 4, 5, 6].map((n) => rideFare('intercity', n)),
+    [1, 1, 2, 2, 3, 3],
+  )
+  assert.equal(rideFare('maglev', 2), 1)
+  assert.equal(changeFare(map, 'D', '2', '快'), 4)
+  assert.equal(changeFare(map, 'D', '快', '2'), 3)
+  assert.equal(changeFare(map, 'H', '快', '街', 1), 0)
+  const trip = plan(map, 'A', null, 'J', 0)!
+  assert.equal(trip.cost, 16)
+  assert.deepEqual(
+    trip.legs.map((l) => [l.line, l.ride, l.transfer]),
+    [
+      ['1', 1, 0],
+      ['2', 2, 2],
+      ['快', 2, 4],
+      ['街', 2, 0],
+      ['车', 3, 0],
+    ],
+  )
+  assert.equal(plan(map, 'D', '快', 'F', 0)?.cost, 1)
+})
+test('单次行动可以换两次线，换乘卡只免第一段非零换乘费', () => {
+  const s = { ...roll(createGame(map, map.settings, 12)), points: 9 }
+  assert.ok(!legalMoves(s).some((m) => m.to === 'G'))
+  const cheaper = useCard(s, 'transfer')
+  const end = legalMoves(cheaper).find((m) => m.to === 'G')!
+  assert.deepEqual(end.path, ['B', 'C', 'D', 'E', 'F', 'G'])
+  assert.deepEqual(
+    end.legs.map((l) => l.transfer),
+    [0, 0, 4],
+  )
+  assert.equal(end.cost, 9)
+  assert.equal(move(cheaper, { ...end, path: ['G'] }), cheaper)
+  const after = move(cheaper, end)
+  assert.equal(after.players[0].stats.changes, 2)
+  assert.equal(after.players[0].stats.stops, 6)
+  assert.equal(after.winner, 'runner')
+})
+test('追方第二段碰到隐匿的逃跑者会在相遇站下车，未走完的行程不结算', () => {
+  const s: GameState = { ...roll(createGame(map, map.settings, 90)), turn: 1, points: 12 }
+  s.players[0].station = 'C'
+  s.players[1].station = 'A'
+  s.chances = ['D']
+  const path = legalMoves(s).find((m) => m.to === 'G')!
+  assert.ok(path)
+  const after = move(s, path)
+  const hunter = after.players[1]
+  assert.equal(hunter.station, 'C')
+  assert.equal(hunter.line, '2')
+  assert.equal(hunter.stats.changes, 1)
+  assert.equal(hunter.stats.stops, 2)
+  assert.equal(hunter.stats.finds, 0)
+  assert.equal(hunter.stats.catches, 1)
+  assert.equal(after.winner, 'hunter')
+})
+test('三人、四人分别按全部完成度定胜负，单一玩家撤离不算胜', () => {
+  for (const runners of [3, 4]) {
+    const s = createGame(map, { ...map.settings, runners }, 91)
+    for (let i = 0; i <= runners; i++) {
+      for (const [j, p] of s.players.slice(0, runners).entries()) {
+        p.escaped = j < i
+        p.captured = j >= i
+      }
+      const result = score(s)
+      assert.equal(result.escaped, i)
+      assert.equal(result.caught, runners - i)
+      assert.equal(result.winner, 2 * i > runners ? 'runner' : 2 * i === runners ? 'draw' : 'hunter')
+      assert.equal(result.percent, Math.round((100 * i) / runners))
+    }
+  }
+})

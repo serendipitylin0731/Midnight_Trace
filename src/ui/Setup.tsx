@@ -9,10 +9,10 @@ import {
   Check,
   ArrowRight,
 } from 'lucide-react'
-import { Dialog, Face, teamName, visionName, teamColor } from './shared'
+import { Dialog, Face, teamName, teamColor } from './shared'
 import { fresh, save, seats, settingsFor, type Session } from './session'
-import { boards, catalog, entry, modes, type Mode } from '../maps/catalog'
-import type { BoardMap, Settings, Vision } from '../game/types'
+import { boards, entry } from '../maps/catalog'
+import type { BoardMap, Settings } from '../game/types'
 import { roleIds, roles } from '../game/roles'
 import { trackPath } from './layout'
 
@@ -25,18 +25,18 @@ type Values =
   | 'chances'
   | 'refresh'
   | 'radius'
-  | 'pulse'
+  | 'gates'
   | 'transfer'
 const knobs: [Values, string, number, number][] = [
-  ['runners', '逃跑者', 1, 2],
-  ['hunters', '追踪者', 2, 5],
+  ['runners', '逃跑者', 2, 4],
+  ['hunters', '追踪者', 3, 5],
   ['runnerDie', '逃方骰面', 2, 8],
   ['hunterDie', '追方骰面', 2, 8],
   ['rounds', '回合上限', 5, 30],
-  ['pulse', '定位间隔', 1, 6],
+  ['gates', '撤离点数', 6, 22],
   ['radius', '侦测站数', 1, 4],
   ['transfer', '换乘修正', -1, 1],
-  ['chances', '机会站数', 0, 40],
+  ['chances', '机会站数', 0, 70],
   ['refresh', '刷新间隔', 1, 6],
 ]
 function MiniMap({ map }: { map: BoardMap }) {
@@ -67,9 +67,8 @@ export function Setup({
   go: (game: Session) => void
   close: () => void
 }) {
-  const [mode, setMode] = useState(entry(session.s.map).mode)
   const [city, setCity] = useState(session.s.map.name)
-  const maps = catalog.map((group) => group[mode])
+  const maps = boards.map((e) => e.board)
   const map = maps.find((m) => m.name === city)!
   const key = entry(map).id
   const [draft, setDraft] = useState<Record<string, Settings>>(() =>
@@ -90,6 +89,7 @@ export function Setup({
   function change(patch: Partial<Settings>) {
     const next = { ...settings, ...patch }
     next.hunters = Math.max(next.hunters, next.runners + 1)
+    next.gates = Math.min(map.exits.length - 1, Math.max(next.gates, next.hunters + next.runners + 1))
     adjust(next)
     setDraft({ ...draft, [key]: next })
     setPicking('')
@@ -109,20 +109,9 @@ export function Setup({
   return (
     <Dialog title="新对局" close={close} wide>
       <div className="scroll-inner setup">
-        <div className="segments mode-tabs">
-          {(Object.keys(modes) as Mode[]).map((id) => (
-            <button
-              key={id}
-              className={mode === id ? 'on' : ''}
-              onClick={() => {
-                const cityMap = catalog.find((group) => group[id].name === city)![id]
-                adjust(draft[entry(cityMap).id])
-                setMode(id)
-              }}
-            >
-              {modes[id].name}
-            </button>
-          ))}
+        <div className="row setup-heading">
+          <h3>选择城市</h3>
+          <small>{maps.length} 张全网棋盘</small>
         </div>
         <div className="city-options">
           {maps.map((m) => (
@@ -138,7 +127,7 @@ export function Setup({
               <strong>{m.name}</strong>
               <small>{m.title}</small>
               <span>
-                {Object.keys(m.stations).length} 站 · {m.exits.length} 撤离点
+                {Object.keys(m.stations).length} 站 · {m.lines.length} 条交路
               </span>
             </button>
           ))}
@@ -216,47 +205,37 @@ export function Setup({
           <SlidersHorizontal size={16} />
           地图参数
           <span>
-            {visionName[settings.vision]} · {settings.rounds} 回合 · D{settings.runnerDie} / D
-            {settings.hunterDie}
+            随机出口 · {settings.rounds} 回合 · D{settings.runnerDie} / D{settings.hunterDie}
           </span>
           {more ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
         </button>
         {more && (
           <div className="params">
-            <div className="row">
-              <b>位置可见性</b>
-              <div className="segments">
-                {(['probe', 'open', 'pulse', 'fog'] as Vision[]).map((v) => (
-                  <button
-                    className={settings.vision === v ? 'on' : ''}
-                    key={v}
-                    onClick={() => change({ vision: v })}
-                  >
-                    {visionName[v]}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {settings.vision === 'probe' && (
-              <p className="note">
-                逃方能看见所有追踪者。追方每人每轮一次主动探测，近距给出站名，远距提供方位及距离区间。
-              </p>
-            )}
+            <p className="note">
+              逃方看见所有追方。追方轮流主动探测，近距获得站名，远距获得方向和距离。每局随机抽取出口、出生站和机会站。
+            </p>
             <div className="knobs">
               {knobs.map(([key, name, lo, hi]) => (
                 <label key={key}>
                   {name}
                   <select
                     aria-label={name}
-                    disabled={
-                      (settings.vision === 'open' && ['pulse', 'radius'].includes(key)) ||
-                      (settings.vision === 'probe' && key === 'pulse')
-                    }
                     value={settings[key]}
                     onChange={(e) => change({ [key]: Number(e.target.value) })}
                   >
-                    {Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map((n) => (
-                      <option value={n} key={n} disabled={key === 'hunters' && n <= settings.runners}>
+                    {Array.from(
+                      { length: (key === 'gates' ? Math.min(hi, map.exits.length - 1) : hi) - lo + 1 },
+                      (_, i) => lo + i,
+                    ).map((n) => (
+                      <option
+                        value={n}
+                        key={n}
+                        disabled={
+                          key === 'gates'
+                            ? n <= settings.runners + settings.hunters
+                            : key === 'hunters' && n <= settings.runners
+                        }
+                      >
                         {n}
                       </option>
                     ))}

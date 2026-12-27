@@ -1,62 +1,76 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fullMaps } from '../src/maps/full'
-import { plan } from '../src/game/planner'
-import { boards } from '../src/maps/catalog'
-import { createGame, roll, legalMoves, canProbe, probe, move, useCard } from '../src/game/engine'
-import { createAgents } from '../src/game/ai'
+import { plan, destinations } from '../src/game/planner'
+import { bearing, distances } from '../src/game/rail'
+import { createGame } from '../src/game/engine'
+import { deployment } from '../src/game/setup'
 
-test('三地全网车站与交路完整，支线归属清晰', () => {
-  assert.deepEqual(
-    fullMaps.map((m) => [m.name, m.lines.length, Object.keys(m.stations).length]),
-    [
-      ['上海', 24, 418],
-      ['广州', 23, 333],
-      ['北京', 28, 428],
-    ],
-  )
-  assert.deepEqual(plan(fullMaps[0], '龙阳路', '磁浮', '浦东1号2号航站楼', 0)?.stops, [
-    '龙阳路',
+test('地图按系统划分，上海与苏州均到花桥但不会跨网', () => {
+  assert.equal(fullMaps.length, 13)
+  const [sh, gz, bj, sz] = fullMaps
+  const su = fullMaps.at(-1)!
+  assert.equal(Object.keys(sh.stations).length, 465)
+  assert.equal(sh.lines.find((l) => l.id === '11B')!.stops.at(-1), '花桥')
+  assert.equal(su.lines.find((l) => l.id === '11')!.stops.at(-1), '花桥')
+  assert.equal(sh.stations['唯亭'], undefined)
+  assert.equal(su.stations['安亭'], undefined)
+  assert.ok(sh.exits.includes('花桥'))
+  assert.ok(!sh.stations['南京站'] && !sh.stations['苏州站'] && !sh.stations['杭州东站'])
+  assert.ok(!sz.stations['东莞西站'] && !gz.stations['佛山西站'] && !bj.stations['天津站'])
+  assert.deepEqual(sh.lines.find((l) => l.id === '机场')!.stops, [
+    '虹桥2号航站楼',
+    '中春路',
+    '景洪路',
+    '三林南',
+    '康桥东',
+    '上海国际旅游度假区',
     '浦东1号2号航站楼',
   ])
-  assert.equal(plan(fullMaps[0], '人民广场', null, '人民广场', 0), null)
-  assert.equal(plan(fullMaps[0], '人民广场', '1', '南京东路', 0)?.cost, 3)
+  assert.equal(sh.lines.find((l) => l.id === '金山')!.stops.length, 9)
+  assert.equal(plan(sh, '龙阳路', '磁浮', '浦东1号2号航站楼', 0)!.cost, 1)
+  assert.equal(plan(sh, '人民广场', '1', '南京东路', 0)?.cost, 3)
+  assert.equal(plan(sh, '人民广场', null, '人民广场', 0), null)
+  assert.ok(bj.lines.some((l) => l.id === '大兴') && bj.lines.some((l) => l.id === '首机'))
 })
-for (const { board, id } of boards)
-  test(id + ' 全图连通，出口多于追踪者，可由独立智能体完整对局', () => {
-    const stations = new Set(Object.keys(board.stations))
-    assert.equal(new Set(board.lines.map((l) => l.id)).size, board.lines.length)
-    const reachable = new Set([board.runnerStarts[0]])
-    for (const line of board.lines) {
+for (const map of fullMaps)
+  test(map.name + ' 全图连通，随机开局端点分散且不与出生站重叠', () => {
+    const stations = Object.keys(map.stations)
+    assert.equal(distances(map, map.runnerStarts[0]).size, stations.length)
+    assert.equal(map.lines.length, new Set(map.lines.map((l) => l.id)).size)
+    for (const line of map.lines) {
       assert.equal(line.stops.length, new Set(line.stops).size)
-      assert.ok(line.stops.every((n) => stations.has(n)))
+      assert.ok(line.stops.every((n) => map.stations[n]))
     }
-    for (let i = 0; i < board.lines.length; i++)
-      for (const l of board.lines) {
-        if (l.stops.some((n) => reachable.has(n))) l.stops.forEach((n) => reachable.add(n))
-      }
-    assert.equal(reachable.size, stations.size)
-    assert.ok(board.exits.length > board.settings.hunters)
-    assert.equal(new Set(board.exits).size, board.exits.length)
-    for (const n of [...board.exits, ...board.chanceStarts, ...board.hunterStarts, ...board.runnerStarts])
-      assert.ok(stations.has(n), n)
-    for (const n of board.exits) {
-      const route = plan(board, board.runnerStarts[0], null, n, board.settings.transfer)
-      assert.ok(route?.legs.length)
-      assert.equal(route.stops.at(-1), n)
+    const ends = new Set(map.lines.filter((l) => !l.loop).flatMap((l) => [l.stops[0], l.stops.at(-1)]))
+    assert.ok(map.exits.every((s) => ends.has(s)))
+    assert.ok(map.exits.length > map.settings.gates)
+    const choices = new Set<string>(),
+      seen = new Set<string>(),
+      closed = new Set<string>()
+    for (let seed = 0; seed < 400; seed++) {
+      const a = deployment(map, map.settings, seed)
+      assert.deepEqual(deployment(map, map.settings, seed), a)
+      const all = [...a.exits, ...a.runners, ...a.hunters]
+      assert.equal(new Set(all).size, all.length)
+      assert.equal(a.exits.length, map.settings.gates)
+      assert.ok(a.exits.length >= a.hunters.length + a.runners.length)
+      assert.ok(new Set(a.exits.map((n) => bearing(map, map.runnerStarts[0], n))).size >= 4)
+      choices.add(a.exits.slice().sort().join('|'))
+      for (const n of map.exits) (a.exits.includes(n) ? seen : closed).add(n)
     }
-    let s = createGame(board, board.settings, 605747)
-    const bots = createAgents(s)
-    let count = 0
-    while (!s.winner) {
-      assert.ok(++count <= s.settings.rounds * s.players.length)
-      s = roll(s)
-      if (canProbe(s)) s = probe(s)
-      const bot = bots[s.players[s.turn].id],
-        card = bot.chooseCard(s)
-      if (card) s = useCard(s, card)
-      const m = bot.chooseMove(s)
-      assert.ok(legalMoves(s).some((v) => v.to === m.to && v.line === m.line))
-      s = move(s, m)
+    assert.ok(choices.size >= 145)
+    assert.equal(seen.size, map.exits.length)
+    assert.equal(closed.size, map.exits.length)
+    const s = createGame(map, map.settings, 90909)
+    assert.ok(s.chances.every((n) => !s.exits.includes(n)))
+    const from = s.players[0].station
+    for (const { to, trip } of destinations(map, from, null, s.exits, map.settings.transfer)) {
+      assert.ok(trip?.legs.length)
+      assert.equal(trip.stops.at(-1), to)
+      assert.equal(
+        trip.cost,
+        trip.legs.reduce((sum, l) => sum + l.transfer + l.ride, 0),
+      )
     }
   })

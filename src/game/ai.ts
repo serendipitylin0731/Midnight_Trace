@@ -1,3 +1,6 @@
+import { onBoard } from './score'
+import { changeFare, fast } from './rail'
+import { blankStats } from './engine'
 import {
   canUseCard,
   isInterchange,
@@ -15,9 +18,8 @@ import type { BoardMap, CardId, GameState, Move, Player, Side } from './types'
 type Position = Pick<Player, 'line' | 'station'>
 type Reach = {
   cost: Record<string, number>
-  direct: Record<string, number>
   path: Record<string, string[]>
-  exits: string[]
+  exits: (open: string[]) => string[]
 }
 type Network = (origin: Position) => Reach
 type Contact = Position & { age: number }
@@ -53,15 +55,25 @@ function network(state: GameState, side: Side): Network {
       vertex(stop, route.id)
       vertex(stop, null)
     }
-  const feeAt = (p: Position, line: string) =>
-    !p.line || sameLine(p.line, line) ? 0 : Math.max(1, (map.stations[p.station][3] ?? 1) + settings.transfer)
+  const feeAt = (p: Position, line: string) => changeFare(map, p.station, p.line, line, settings.transfer)
   for (const node of nodes) {
     for (const route of linesAt[node.station]) {
       const at = route.stops.indexOf(node.station)
       const count = route.stops.length
       const fee = feeAt(node, route.id)
-      // Changing lines generally requires stopping before the die is spent.
-      const weight = 1 + (fee ? fee + (fee > die ? 12 : (die - 1) / 4) : 0)
+      // Approximate the per-hop cost with a small penalty for breaking a
+      // fast run across turns. Immediate moves always use exact segment fares.
+      const rate =
+        route.service === 'walk'
+          ? 2
+          : route.service === 'shuttle'
+            ? 3
+            : route.service === 'regional'
+              ? 0.79
+              : route.service !== 'maglev' && fast(route.service)
+                ? 0.64
+                : 1
+      const weight = rate + fee + (fee > die ? 2.5 : 0)
       for (const j of [at - 1, at + 1]) {
         const next = route.stops[route.loop ? (j + count) % count : j]
         if (next) node.edges.push({ to: vertex(next, route.id), weight })
@@ -71,22 +83,12 @@ function network(state: GameState, side: Side): Network {
 
   // Reuse the search scratch space. We only need complete paths to exits,
   // never a full copy of every possible path between two stations.
-  const best = new Float32Array(nodes.length)
+  const best = new Float64Array(nodes.length)
   const cache = new Map<number, Reach>()
   const lookup: Network = (origin) => {
     const start = indices.get(origin.station)!.get(origin.line)!
     const cached = cache.get(start)
     if (cached) return cached
-    const direct = { [origin.station]: 0 }
-    for (const route of linesAt[origin.station]) {
-      const at = route.stops.indexOf(origin.station)
-      const fee = feeAt(origin, route.id)
-      route.stops.forEach((target, i) => {
-        const span = Math.abs(i - at)
-        const distance = route.loop ? Math.min(span, route.stops.length - span) : span
-        direct[target] = Math.min(direct[target] ?? Infinity, fee + distance)
-      })
-    }
     const cost = { [origin.station]: 0 }
     const reached = { [origin.station]: 0 }
     const queue = [{ id: start, spent: 0, prev: -1 }]
@@ -108,13 +110,19 @@ function network(state: GameState, side: Side): Network {
       }
     }
     const path: Record<string, string[]> = {}
-    const exits = map.exits.filter((s) => reached[s] !== undefined).sort((a, b) => cost[a] - cost[b])
-    for (const exit of exits) {
+    const endpoints = map.exits.filter((s) => reached[s] !== undefined).sort((a, b) => cost[a] - cost[b])
+    for (const exit of endpoints) {
       const stops: string[] = []
       for (let i = reached[exit]; i > 0; i = queue[i].prev) stops.push(nodes[queue[i].id].station)
       path[exit] = stops.reverse()
     }
-    const reach = { cost, direct, path, exits }
+    const reach: Reach = {
+      cost,
+      path,
+      exits(open) {
+        return endpoints.filter((n) => open.includes(n))
+      },
+    }
     cache.set(start, reach)
     return reach
   }
@@ -133,7 +141,7 @@ function possibleStations(map: BoardMap, clue: GameState['clues'][number]) {
   if (!groups) {
     centers.set(clue.from, (groups = new Map()))
     for (const station of Object.keys(map.stations)) {
-      if (station === clue.from || map.exits.includes(station)) continue
+      if (station === clue.from) continue
       const direction = probeDirection(map, clue.from, station)
       for (const key of [direction, direction + probeBand(map, clue.from, station)]) {
         let options = groups.get(key)
@@ -155,6 +163,7 @@ function inferContact(state: GameState, id: string): Contact | undefined {
     .sort((a, b) => (a?.size ?? 0) - (b?.size ?? 0))
   const candidates = [...(groups[0] ?? [])].filter(
     (station) =>
+      !state.exits.includes(station) &&
       groups.every((g) => g?.has(station)) &&
       !state.players.some((p) => p.side === 'hunter' && p.station === station),
   )
@@ -186,11 +195,11 @@ function contacts(state: GameState, side: Side): Contact[] {
   const shown = visiblePlayers(state, side)
   const result: Contact[] = []
   for (const player of state.players) {
-    if (player.side === side || player.captured) continue
+    if (player.side === side || !onBoard(player)) continue
     const current = shown.find((p) => p.id === player.id)
     if (current) result.push({ station: current.station, line: current.line, age: 0 })
     else {
-      if (side === 'hunter' && state.settings.vision === 'probe') {
+      if (side === 'hunter') {
         const estimate = inferContact(state, player.id)
         if (estimate) {
           result.push(estimate)
@@ -208,7 +217,7 @@ function contacts(state: GameState, side: Side): Contact[] {
 function winningMoves(state: GameState, known: Contact[]) {
   const runner = state.players[state.turn].side === 'runner'
   return legalMoves(state).some((m) =>
-    runner ? state.map.exits.includes(m.to) : known.some((c) => !c.age && c.station === m.to),
+    runner ? state.exits.includes(m.to) : known.some((c) => !c.age && c.station === m.to),
   )
 }
 
@@ -225,33 +234,26 @@ function planCard(state: GameState, prefer: Preference): CardId | null {
   for (const card of ['transfer', 'boost', 'sprint'] as const) {
     if (available.includes(card) && winningMoves(useCard(state, card), enemies)) return card
   }
-  if (
-    available.includes('scan') &&
-    enemies.filter((e) => !e.age).length <
-      state.players.filter((p) => !p.captured && p.side !== actor.side).length
-  )
-    return 'scan'
-  const immune = actor.role === 'scout' && state.round === state.settings.pulse
-  if (available.includes('cloak') && state.settings.vision === 'probe') {
-    if (actor.role === 'scout' && state.round === 2) return null
+  if (available.includes('cloak')) {
     const pursuit = network(state, 'hunter')
     if (enemies.some((e) => pursuit(e).cost[actor.station] <= state.settings.radius + 2)) return 'cloak'
-  } else if (available.includes('cloak') && !immune && state.round % state.settings.pulse === 0)
-    return 'cloak'
+  }
   if (available.includes('jam')) return 'jam'
   if (available.includes('reroll') && state.die <= sides / 2) return 'reroll'
   if (available.includes('boost')) return 'boost'
   if (available.includes('sprint')) return 'sprint'
   if (available.includes('transfer')) {
     const free = planMove(useCard(state, 'transfer'), prefer)
-    if (free.line && actor.line && !sameLine(free.line, actor.line) && free.path.length) return 'transfer'
+    if (
+      free.path.length &&
+      (free.legs.length > 1 || (free.line && actor.line && !sameLine(free.line, actor.line)))
+    )
+      return 'transfer'
   }
   if (available.includes('shield') && !actor.shield) return 'shield'
   if (
     available.includes('cloak') &&
-    enemies.some(
-      (e) => !e.age && network(state, 'hunter')(e).direct[actor.station] <= state.settings.hunterDie,
-    )
+    enemies.some((e) => !e.age && network(state, 'hunter')(e).cost[actor.station] <= state.settings.hunterDie)
   )
     return 'cloak'
   return null
@@ -263,17 +265,17 @@ function runnerScore(state: GameState, enemies: Contact[]) {
   const hunters = enemies.map((e) => ({ reach: pursuit(e), weight: 1 / (1 + 0.7 * e.age) }))
   const die = state.settings.hunterDie
   return (m: Move) => {
-    if (state.map.exits.includes(m.to)) return 1e4
+    if (state.exits.includes(m.to)) return 1e4
     const reach = routes({ station: m.to, line: m.line })
     // Use the base die for one-line capture risk. Cards, passives and
     // unknown bonuses can change the actual odds.
     let safe = 1
     for (const h of hunters) {
-      const p = Math.max(0, (die + 1 - (h.reach.direct[m.to] ?? Infinity)) / die)
+      const p = Math.max(0, (die + 1 - (h.reach.cost[m.to] ?? Infinity)) / die)
       safe *= 1 - h.weight * Math.min(1, p)
     }
     let best = Infinity
-    for (const exit of reach.exits) {
+    for (const exit of reach.exits(state.exits)) {
       const distance = reach.cost[exit]
       if (distance >= best) break
       let hazard = 0
@@ -309,7 +311,7 @@ function hunterScore(state: GameState, enemies: Contact[]) {
     const route = escape(enemy)
     const order = [...team].sort((a, b) => pursuit(a).cost[enemy.station] - pursuit(b).cost[enemy.station])
     const rank = order.indexOf(actor)
-    const exits = route.exits
+    const exits = route.exits(state.exits)
     // The nearest unit closes on the last contact. Others cut across
     // plausible routes, aiming farther ahead as the trail goes cold.
     const target = exits[Math.max(0, rank - 1) % exits.length]
@@ -323,7 +325,7 @@ function hunterScore(state: GameState, enemies: Contact[]) {
     const reach = pursuit({ station: m.to, line: m.line })
     let best = -Infinity
     for (const { enemy, intercept, weight } of plans) {
-      if (!enemy.age && enemy.station === m.to) return 1e4
+      if (!enemy.age && m.path.includes(enemy.station)) return 1e4
       const dist = reach.cost[enemy.station] * (1 - weight) + reach.cost[intercept] * weight
       best = Math.max(best, -dist - enemy.age * 0.7)
     }
@@ -392,7 +394,7 @@ function preference(map: BoardMap, role: string): Preference {
 // resolves the returned action on the authoritative, unmasked state.
 function observe(game: GameState, id: string): GameState {
   const actor = game.players[game.turn]
-  if (actor.id !== id || actor.captured) throw new Error('智能体只能在自己的行动时决策')
+  if (actor.id !== id || !onBoard(actor)) throw new Error('智能体只能在自己的行动时决策')
   const visible = visiblePlayers(game, actor.side)
   const sightings: GameState['sightings'] = {}
   const players = game.players.map((p) => {
@@ -405,6 +407,9 @@ function observe(game: GameState, id: string): GameState {
       role: p.role,
       side: p.side,
       captured: p.captured,
+      escaped: p.escaped,
+      retiredAt: p.retiredAt,
+      stats: blankStats(),
       station: seen?.station ?? '',
       line: seen?.line ?? null,
       hand: [],
@@ -427,6 +432,8 @@ function observe(game: GameState, id: string): GameState {
     probed: game.probed,
     clues: visibleClues(game, actor.side),
     sightings,
+    exits: game.exits,
+    initialExits: game.initialExits,
     chances: visibleChances(game, actor.side),
     claimed: { runner: [], hunter: [] },
     seed: 0,
@@ -463,7 +470,7 @@ export function chooseMove(state: GameState) {
 // public deployment points. Once posted, a guard stays even if a runner nears.
 export function exitGuardPolicy(start: GameState, prioritizeCenter = false) {
   const routes = network(start, 'hunter')
-  const available = [...start.map.exits]
+  const available = [...start.exits]
   const targets = new Map<string, string>()
   const hunters = start.players.filter((p) => p.side === 'hunter')
   if (prioritizeCenter) {
@@ -478,7 +485,7 @@ export function exitGuardPolicy(start: GameState, prioritizeCenter = false) {
   }
   for (const p of hunters) {
     const reach = routes(p)
-    const pool = available.length ? available : [...start.map.exits]
+    const pool = available.length ? available : [...start.exits]
     const target = pool.sort((a, b) => reach.cost[a] - reach.cost[b]).shift()!
     targets.set(p.id, target)
   }

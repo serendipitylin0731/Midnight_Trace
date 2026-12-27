@@ -1,3 +1,4 @@
+import { score, onBoard } from '../game/score'
 import { useState } from 'react'
 import {
   ChevronRight,
@@ -27,7 +28,7 @@ import { lineName } from '../maps/catalog'
 import { cards } from '../game/cards'
 import { roles } from '../game/roles'
 import { visibleClues, probeRadius, canUseCard, visiblePlayers } from '../game/engine'
-import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName, visionName } from './shared'
+import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
   s: GameState
@@ -77,12 +78,10 @@ export function Panel({
   const isMove = human && s.phase === 'move'
   const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
   const vision = seen ? '位置已公开' : p.hidden ? '隐身中' : '位置隐蔽'
-  const detective = s.settings.vision === 'probe'
+  const result = score(s)
   const clues = visibleClues(s, p.side)
   const myClues = clues.filter((c) => c.hunterId === p.id)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
-  const nextPulse =
-    s.settings.pulse > 0 ? (s.settings.pulse - (s.round % s.settings.pulse)) % s.settings.pulse : 0
   const reasons = !human
     ? '等待你的回合'
     : s.phase === 'roll'
@@ -112,8 +111,8 @@ export function Panel({
           </div>
           <div className="location">
             <MapPin size={16} />
-            {p.captured ? '已被抓获' : p.station}
-            {!p.captured && <Lines name={p.station} state={s} active={p.line} />}
+            {p.captured ? '已被抓获' : p.escaped ? '已撤离' : p.station}
+            {onBoard(p) && <Lines name={p.station} state={s} active={p.line} />}
           </div>
         </div>
       </section>
@@ -126,12 +125,12 @@ export function Panel({
         <button onClick={() => show('guide')}>
           {p.shield && <ShieldCheck size={14} />}
           {seen ? <Eye size={15} /> : <EyeOff size={15} />}
-          {p.captured ? '已出局' : vision}
+          {!onBoard(p) ? '已离场' : vision}
         </button>
       </div>
       <div className="panel-inner">
         <section className="action">
-          {detective && !escape && isMove ? (
+          {!escape && isMove ? (
             <div className="probe-control">
               {!s.probed ? (
                 <button className="probe" onClick={scan}>
@@ -152,7 +151,8 @@ export function Panel({
             <button className="mission" onClick={() => show('destinations')}>
               <Target size={17} />
               <b>目标</b>
-              {escape ? '前往任意撤离点' : '抓获或封堵所有逃跑者'}
+              撤离 {result.escaped}/{result.total} ·{' '}
+              {escape ? '救出 ' + result.majority + ' 人获胜' : '阻止多数人撤离'}
               <ChevronRight size={15} />
             </button>
           )}
@@ -179,14 +179,31 @@ export function Panel({
                         ? '前往 ' + chosen.to
                         : chosen.line === p.line
                           ? '原地待命'
-                          : '换乘 ' + lineName(chosen.line!)}
+                          : '换乘 ' + lineName(chosen.line!, s.map)}
                       <ArrowRight size={18} />
                     </button>
+                    {chosen.legs.length > 1 && (
+                      <div className="leg-summary">
+                        {chosen.legs.map((l, i) => (
+                          <div key={i}>
+                            <i
+                              className="lineNo"
+                              style={{ background: s.map.lines.find((a) => a.id === l.line)?.color }}
+                            >
+                              {l.line}
+                            </i>{' '}
+                            {l.from} → {l.to}{' '}
+                            <span>
+                              {l.transfer ? '换 ' + l.transfer + ' + ' : ''}乘 {l.ride}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     <button className="small-tip" onClick={() => select(null)}>
-                      {chosen.path.length
-                        ? lineName(chosen.line!) + ' · ' + chosen.path.length + ' 站 · '
-                        : ''}
-                      换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 <X size={13} />
+                      {chosen.path.length ? chosen.path.length + ' 站 · ' : ''}
+                      换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 · 余 {s.points - chosen.cost} 点{' '}
+                      <X size={13} />
                     </button>
                   </>
                 ) : (
@@ -225,11 +242,11 @@ export function Panel({
                 : human
                   ? '掷出 1–' +
                     dice +
-                    ' 点，沿一条线路移动' +
+                    ' 点，途中可以换线' +
                     (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
-                  : p.captured
+                  : !onBoard(p)
                     ? '等待队友完成行动'
-                    : visionName[s.settings.vision] + ' · ' + teamName[active.side] + '行动中'}
+                    : '轮流探测' + ' · ' + teamName[active.side] + '行动中'}
             </div>
           )}
         </section>
@@ -274,14 +291,8 @@ export function Panel({
         </section>
         <button className="vision-bar" onClick={() => show('guide')}>
           <ArrowLeftRight size={15} />
-          {visionName[s.settings.vision]}
-          {detective ? (
-            <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
-          ) : (
-            s.settings.vision !== 'open' && (
-              <span>{nextPulse ? '距下次定位 ' + nextPulse + ' 回合' : '本回合定位'}</span>
-            )
-          )}
+          轮流探测
+          <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
         </button>
       </div>
       {detail && (
@@ -316,7 +327,10 @@ export function Panel({
                 <Footprints size={16} />
                 <b>{m.path.length ? m.to : i ? '仅换线' : '原地待命'}</b>
                 <span>
-                  {m.line && lineName(m.line)} {m.transfer > 0 && ' · 含换乘 ' + m.transfer + ' 点'}
+                  {m.legs.length > 1
+                    ? m.legs.map((l) => l.line).join(' → ')
+                    : m.line && lineName(m.line, s.map)}{' '}
+                  {m.transfer > 0 && ' · 含换乘 ' + m.transfer + ' 点'}
                 </span>{' '}
                 {m.cost} 点
               </button>

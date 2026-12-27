@@ -1,43 +1,49 @@
 export type Side = 'runner' | 'hunter'
-export type Vision = 'probe' | 'open' | 'pulse' | 'fog'
+export type Outcome = Side | 'draw'
 export type LabelDir = 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w' | 'nw'
 export type Station = [x: number, y: number, label?: LabelDir, transferCost?: number]
+export type Service = 'urban' | 'regional' | 'airport' | 'intercity' | 'maglev' | 'tram' | 'walk' | 'shuttle'
 export interface Line {
-  id: string // 线路数字，例如 '2'
+  id: string
+  title?: string
   color: string
-  stops: string[] // 站名唯一标识
-  loop?: boolean // 环线请勿重复首尾站
+  stops: string[]
+  service?: Service
+  loop?: boolean
 }
+export type Mode = 'full' | 'express' | 'night' | 'relay'
 export interface Settings {
   runners: number
   hunters: number
-  runnerDie: number // 1..N
+  runnerDie: number
   hunterDie: number
   rounds: number
-  vision: Vision
-  pulse: number // 每几轮向追方定位逃方
-  radius: number // 近距视野
-  chances: number // 机会站数量
-  refresh: number // 每几轮补充
-  transfer: number // 换乘费用修正 -1/0/1
+  radius: number
+  chances: number
+  refresh: number
+  transfer: number
+  gates: number
   runnerRoles?: string[]
   hunterRoles?: string[]
 }
 export interface BoardMap {
   id: string
-  name: string // 城市名
-  title: string // 四字副标题
+  name: string
+  title: string
   description: string
   stations: Record<string, Station>
   lines: Line[]
-  exits: string[]
-  runnerStarts: string[] // 中心，至少2个，按顺序使用
-  hunterStarts: string[] // 外围，至少5个，按顺序使用
-  chanceStarts: string[] // 开局按顺序挑选的机会站
-  river?: string // SVG d 路径中心线
+  exits: string[] // eligible termini, never mutated during play
+  runnerStarts: string[]
+  hunterStarts: string[]
+  chanceStarts: string[]
+  river?: string
   settings: Settings
+  mode?: Mode
+  // Hand-made test boards can specify their own fixed start positions.
+  deployment?: { min: number; max: number }
 }
-export type CardId = 'boost' | 'cloak' | 'scan' | 'transfer' | 'reroll' | 'jam' | 'shield' | 'sprint'
+export type CardId = 'boost' | 'cloak' | 'transfer' | 'reroll' | 'jam' | 'shield' | 'sprint'
 export interface Card {
   name: string
   desc: string
@@ -45,17 +51,30 @@ export interface Card {
 }
 export interface Player {
   id: string
-  name: string // 逃跑者 / 追踪者 01 ...
+  name: string
   role: string
   side: Side
   station: string
   line: string | null
   hand: CardId[]
   captured: boolean
+  escaped: boolean
+  retiredAt: number
   bonus: number
   hidden: boolean
   revealed: boolean
   shield: boolean
+  // Final scorecard. Opponents cannot inspect counters during play.
+  stats: {
+    stops: number
+    changes: number
+    cards: number
+    finds: number
+    probes: number
+    locks: number
+    catches: number
+    skills: number
+  }
 }
 export interface Sighting {
   station: string
@@ -68,40 +87,51 @@ export interface ProbeClue {
   runnerId: string
   from: string
   direction: string
-  band: string | null // 隐身时没有距离档
-  station: string | null // 仅在本次探测精确命中时填写
+  band: string | null
+  station: string | null
 }
 export interface GameLog {
   round: number
   text: string
   audience: Side | 'both'
-  type: 'move' | 'card' | 'chance' | 'system' | 'capture' | 'roll'
+  type: 'move' | 'card' | 'chance' | 'system' | 'capture' | 'roll' | 'escape' | 'skill' | 'incident'
   side?: Side
+}
+export interface Leg {
+  line: string
+  from: string
+  to: string
+  steps: number
+  transfer: number
+  ride: number
 }
 export interface Move {
   to: string
   line: string | null
-  path: string[] // excludes origin
+  path: string[] // excludes origin, includes every intermediate station
+  legs: Leg[]
   transfer: number
-  cost: number // total
+  cost: number
 }
 export interface GameState {
   map: BoardMap
   settings: Settings
   seed: number
-  round: number // from 1
+  round: number
   players: Player[]
-  turn: number // index
+  turn: number
   phase: 'roll' | 'move' | 'end'
-  die: number // 骰面
-  points: number // 含加减成
+  die: number
+  points: number
   usedCard: CardId | null
   probed: boolean
   clues: ProbeClue[]
   chances: string[]
-  claimed: Record<Side, string[]> // 同一批机会站由两队独立领取，避免标记消失泄露对手位置
-  logs: GameLog[] // chronological
-  sightings: Record<string, Sighting> // 最近被敌方观测记录，按 player.id
-  winner: Side | null
+  exits: string[]
+  initialExits: string[]
+  claimed: Record<Side, string[]>
+  logs: GameLog[]
+  sightings: Record<string, Sighting>
+  winner: Outcome | null
   reason: string
 }
