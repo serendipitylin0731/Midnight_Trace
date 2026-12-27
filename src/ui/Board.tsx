@@ -157,6 +157,9 @@ export function Board({
   const units = useMemo(() => visiblePlayers(s, side), [s, side])
   const stopsToFind = useMemo(() => [...s.ops.checkpoints, ...s.exits], [s.ops.checkpoints, s.exits])
   const chances = useMemo(() => visibleChances(s, side), [s, side])
+  const occupiedKey = units.map((u) => u.station).join('|')
+  const chanceKey = chances.join('|')
+  const stopKey = stopsToFind.join('|')
   const {
     positions: pos,
     labels,
@@ -165,7 +168,7 @@ export function Board({
     numbers,
   } = useMemo(
     () => getLayout(map, w, h, units, chances, z, stopsToFind),
-    [map, w, h, units, chances, z, stopsToFind],
+    [map, w, h, occupiedKey, chanceKey, z, stopKey],
   )
   const paths = useMemo(
     () =>
@@ -212,11 +215,24 @@ export function Board({
   }
   useLayoutEffect(() => {
     const el = root.current!
+    let prevW = 0,
+      prevH = 0
     const ro = new ResizeObserver(() => {
       const w = el.clientWidth,
         h = el.clientHeight
       if (!w || !h) return
+      if (w === prevW && h === prevH) return
       setDim({ w, h })
+      if (prevW && prevH) {
+        const scaleX = w / prevW,
+          scaleY = h / prevH
+        prevW = w
+        prevH = h
+        setView((old) => clamp({ ...old, x: old.x * scaleX, y: old.y * scaleY }, w, h))
+        return
+      }
+      prevW = w
+      prevH = h
       let [x, y] = map.stations[focus.station]
       let z = full ? Math.min(4.9, Math.max(2.18, 2260 / w)) : 1
       if (full && map.name === '上海' && w >= 740 && h >= 558 && s.round === 1 && focus.id === 'runner1') {
@@ -251,7 +267,7 @@ export function Board({
       setView((v) => {
         if (full && s.phase === 'move' && (v.z < 1.6 || v.z * w < 2050)) {
           const pt = pos[focus.station],
-            z = Math.max(2.55, 2100 / w)
+            z = Math.min(maxZoom, Math.max(2.55, 2100 / w))
           return clamp({ x: (w / 2 - pt.x) * z, y: (h / 2 - pt.y) * z, z }, w, h)
         }
         const p = pos[focus.station]
@@ -286,7 +302,7 @@ export function Board({
   }
   function locate() {
     const p = pos[focus.station],
-      z = full ? Math.max(2.75, 2100 / w) : Math.max(1.55, view.z)
+      z = full ? Math.min(maxZoom, Math.max(2.75, 2100 / w)) : Math.max(1.55, view.z)
     setView(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
   }
   useEffect(() => {
@@ -298,19 +314,20 @@ export function Board({
   }, [goal])
   function spread() {
     const [a, b] = [...pointers.current.values()]
-    return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
+    return b
+      ? { dist: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+      : { dist: 0, x: a.x, y: a.y }
   }
   function down(e: PEvent<SVGSVGElement>) {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture(e.pointerId)
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    const start = spread()
     drag.current = {
-      x: e.clientX,
-      y: e.clientY,
+      ...start,
       px: view.x,
       py: view.y,
       moved: pointers.current.size > 1,
-      dist: spread(),
       z,
     }
     setMenu(false)
@@ -325,8 +342,22 @@ export function Board({
     if (Math.hypot(dx, dy) < 4 && !a.moved) return
     a.moved = true
     if (pointers.current.size === 2 && a.dist) {
-      const target = (spread() / a.dist) * a.z
-      zoom(target / z)
+      const fingers = spread()
+      const box = e.currentTarget.getBoundingClientRect()
+      const cx = a.x - box.left - w / 2,
+        cy = a.y - box.top - h / 2
+      const target = bound((fingers.dist / a.dist) * a.z, 1, maxZoom)
+      setView(
+        clamp(
+          {
+            x: cx + fingers.x - a.x + ((a.px - cx) * target) / a.z,
+            y: cy + fingers.y - a.y + ((a.py - cy) * target) / a.z,
+            z: target,
+          },
+          w,
+          h,
+        ),
+      )
     } else if (!a.dist) setView(clamp({ x: a.px + dx, y: a.py + dy, z }, w, h))
     setHover('')
   }
@@ -339,7 +370,8 @@ export function Board({
     select(opt ?? null)
   }
   function up(e: PEvent<SVGSVGElement>) {
-    pointers.current.delete(e.pointerId)
+    if (!pointers.current.delete(e.pointerId)) return
+    if (pointers.current.size === 1) drag.current = { ...spread(), moved: true, px: view.x, py: view.y, z }
     if (!drag.current.moved) {
       const item = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-stop]')
       pick(item?.getAttribute('data-stop') || '')
