@@ -10,7 +10,8 @@
     "test": "tsx --test tests/*.test.ts",
     "simulate": "tsx scripts/simulate.ts",
     "offline": "tsc --noEmit && node scripts/offline.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "balance": "tsx scripts/balance.ts"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",

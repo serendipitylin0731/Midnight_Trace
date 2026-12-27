@@ -666,9 +666,10 @@ export function takeTurn(state: GameState, agent: Agent, override?: (s: GameStat
   }
   const step = idle ? legalMoves(s)[0] : override ? override(s) : agent.chooseMove(s)
   let next = move(s, step)
+  const story = next.pending?.id
   if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
   if (next === s) throw Error('自动决策提交的行程无效 ' + p.id)
-  return { next, step }
+  return { next, step, played: s.usedCard, story }
 }
 
 // Statistical batches can drop large, deterministic path indices between
