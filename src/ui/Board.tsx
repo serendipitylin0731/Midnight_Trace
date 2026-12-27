@@ -109,6 +109,7 @@ function Token({
   )
 }
 interface BoardProps {
+  children?: React.ReactNode
   clip: Clip | null
   suspended: boolean
   goal: string
@@ -126,6 +127,7 @@ interface BoardProps {
   intel: () => void
 }
 export function Board({
+  children,
   clip,
   suspended,
   goal,
@@ -1314,6 +1316,7 @@ export function Board({
           {history.map((p) => roles[p.role].name + ' 上次目击 · ' + s.sightings[p.id].station).join(' / ')}
         </div>
       )}
+      {children}
     </main>
   )
 }

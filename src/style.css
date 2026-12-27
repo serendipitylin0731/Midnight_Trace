@@ -995,20 +995,6 @@ h3 {
   margin-left: auto;
   color: #94a8be;
 }
-.toast {
-  position: absolute;
-  z-index: 10;
-  top: calc(var(--top) + 21px);
-  left: calc((100% - var(--aside)) / 2);
-  transform: translateX(-50%);
-  border: 1px solid #8e74bd;
-  background: #241f37;
-  color: #efdcff;
-  padding: 13px 20px;
-  border-radius: 9px;
-  box-shadow: 0 7px 35px #090d1799;
-  pointer-events: none;
-}
 
 .veil,
 .handover {
@@ -1679,10 +1665,6 @@ h3 {
   .action-options button {
     padding: 8px 6px;
     font-size: 12px;
-  }
-  .toast {
-    max-width: 80vw;
-    width: max-content;
   }
 }
 @media (max-width: 680px) {

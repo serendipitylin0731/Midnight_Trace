@@ -1,3 +1,5 @@
+import { Announcement, DieThrow } from './ui/Feedback'
+import { highlight, type Alert } from './ui/alerts'
 import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
@@ -62,7 +64,8 @@ function App() {
   const [rolling, setRolling] = useState(false)
   const [chosen, select] = useState<Move | null>(null)
   const [goal, setGoal] = useState('')
-  const [notice, tell] = useState('')
+  const [notice, tell] = useState<Alert | null>(null)
+  const [spotlight, spot] = useState(false)
   const player = s.players.find((p) => p.id === viewer)!
   const active = s.players[s.turn]
   const watch = humans.length === 0,
@@ -83,7 +86,8 @@ function App() {
     close()
     setPaused(false)
     setRolling(false)
-    tell('')
+    tell(null)
+    spot(false)
     sound('go', enabled)
   }
   function again(repeat = false) {
@@ -95,12 +99,11 @@ function App() {
     const handover = id !== viewer && humans.length > 1
     if (handover) playClip(null)
     else if (step) playClip(tripForView(s, next, step, player.side, human ? 1 : speed))
-    const event = next.logs
-      .slice(s.logs.length)
-      .find((l) => l.type === 'chance' && l.audience === player.side && active.id === viewer)
+    const event = highlight(s, next, player)
+    spot(false)
     if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
-    if (handover) tell('')
-    else if (event) tell(event.text.replace(player.name, roles[player.role].name))
+    if (handover) tell(null)
+    else if (event) tell(event)
     setSession({ ...session, s: next, viewer: id, pass: handover })
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
@@ -123,6 +126,8 @@ function App() {
   function throwDie() {
     if (!human || s.phase !== 'roll' || rolling) return
     setRolling(true)
+    tell(null)
+    spot(true)
     sound('roll', enabled)
   }
   function scan() {
@@ -135,7 +140,7 @@ function App() {
     if (!human || pass) return
     if (canProbe(s)) {
       scan()
-      tell('已完成探测，请根据线索确认路线')
+      tell({ kind: 'probe', text: '已完成探测，请根据线索确认路线' })
       return
     }
     transition(move(s, m), m)
@@ -152,8 +157,13 @@ function App() {
     return () => clearTimeout(id)
   }, [rolling])
   useEffect(() => {
+    if (!spotlight || rolling) return
+    const id = window.setTimeout(() => spot(false), 780)
+    return () => clearTimeout(id)
+  }, [spotlight, rolling])
+  useEffect(() => {
     if (!notice) return
-    const id = window.setTimeout(() => tell(''), 2450)
+    const id = window.setTimeout(() => tell(null), 2450)
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => {
@@ -306,7 +316,15 @@ function App() {
           openRules={() => show('guide')}
           dispatch={() => show('dispatch')}
           intel={() => show('intel')}
-        />
+        >
+          {spotlight && human && !overlay && !chosen && !s.usedCard && (
+            <DieThrow
+              die={rolling ? 0 : s.die}
+              max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
+            />
+          )}
+          {notice && !s.winner && !overlay && <Announcement info={notice} key={notice.text} />}
+        </Board>
         <Panel
           key={revision + viewer + s.turn}
           speed={speed}
@@ -340,11 +358,6 @@ function App() {
           toggle={() => setPaused(!paused)}
         />
       </div>
-      {notice && !s.winner && (
-        <div className="toast" role="status">
-          {notice}
-        </div>
-      )}
       {modal === 'intel' && player.side === 'hunter' && (
         <Intel
           s={s}

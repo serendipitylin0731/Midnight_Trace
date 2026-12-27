@@ -1,3 +1,4 @@
+import { highlight } from '../src/ui/alerts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { fresh, restore, save, settingsFor, type Session } from '../src/ui/session'
@@ -81,4 +82,27 @@ test('broken saves fall back independently and local multiplayer always resumes 
     if (previous) Object.defineProperty(globalThis, 'localStorage', previous)
     else Reflect.deleteProperty(globalThis, 'localStorage')
   }
+})
+
+test('board notifications exclude hidden routes, unannounced cards and other players’ chance draws', () => {
+  const m = boards[0].board
+  const { s } = fresh(m, m.settings, ['runner1'], 73)
+  const p = s.players[0]
+  const privateEvent = {
+    ...s,
+    logs: [
+      ...s.logs,
+      { round: 1, type: 'chance' as const, audience: 'runner' as const, text: p.name + ' 得到专属道具' },
+    ],
+  }
+  assert.ok(highlight(s, privateEvent, p)?.text.includes('飞影'))
+  for (const other of s.players.slice(1)) assert.equal(highlight(s, privateEvent, other), null)
+  const publicEvent = {
+    ...privateEvent,
+    logs: [
+      ...privateEvent.logs,
+      { round: 1, type: 'escape' as const, audience: 'both' as const, text: p.name + ' 撤离' },
+    ],
+  }
+  for (const viewer of s.players) assert.equal(highlight(s, publicEvent, viewer)?.text, '飞影 撤离')
 })
