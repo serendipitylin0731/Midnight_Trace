@@ -1,7 +1,7 @@
 import { pursuit } from '../game/threat'
 import { Traffic } from './Traffic'
 import { read, save } from './session'
-import { TrainFront } from 'lucide-react'
+import { TrainFront, CloudSun } from 'lucide-react'
 import type { Clip } from './motion'
 import { Arrival } from './Arrival'
 import { Passages } from './Passages'
@@ -157,6 +157,7 @@ export function Board({
   const [menu, setMenu] = useState(false)
   const [names, setNames] = useState(() => read('labels', true))
   const [trains, setTrains] = useState(() => read('trains', true))
+  const [weather, setWeather] = useState(() => read<boolean>('weather', true) !== false)
   const drag = useRef({ x: 0, y: 0, px: 0, py: 0, moved: false, dist: 0, z: 1 })
   const pointers = useRef(new Map<number, Point>())
   const z = view.z
@@ -419,6 +420,8 @@ export function Board({
       p.side !== side && !p.captured && !p.escaped && s.sightings[p.id] && !units.some((v) => v.id === p.id),
   )
   const lit = new Set(moves.map((m) => m.to))
+  const world =
+    'translate(' + ((w / 2) * (1 - z) + view.x) + ' ' + ((h / 2) * (1 - z) + view.y) + ') scale(' + z + ')'
   const pin = units.find((u) => u.id === active.id)
   const installations = visibleDevices(s, side)
   const feature = chances.includes(hit) ? sites[s.sites[hit]] : undefined
@@ -452,18 +455,16 @@ export function Board({
             onPointerCancel={up}
             onLostPointerCapture={up}
           >
-            <g
-              transform={
-                'translate(' +
-                ((w / 2) * (1 - z) + view.x) +
-                ' ' +
-                ((h / 2) * (1 - z) + view.y) +
-                ') scale(' +
-                z +
-                ')'
-              }
-            >
-              <City map={map} w={w} h={h} traffic={trains && !suspended && !canMove} />
+            <g transform={world}>
+              <City
+                map={map}
+                w={w}
+                h={h}
+                traffic={trains && !suspended && !canMove}
+                weather={weather}
+                event={s.ops.now?.id}
+                frozen={suspended || canMove}
+              />
               {paths.map((l) => (
                 <g
                   key={l.id}
@@ -1203,6 +1204,16 @@ export function Board({
               >
                 <TrainFront size={14} />
                 车船
+              </button>
+              <button
+                aria-pressed={weather}
+                onClick={() => {
+                  save('weather', !weather)
+                  setWeather(!weather)
+                }}
+              >
+                <CloudSun size={14} />
+                光影
               </button>
             </div>
             <button

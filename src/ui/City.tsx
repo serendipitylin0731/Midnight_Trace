@@ -1,6 +1,8 @@
 import { districts } from './districts'
 import { Landmarks, CityBridges } from './Landmarks'
 import { Skyline } from './Skyline'
+import { Atmosphere } from './Atmosphere'
+import type { IncidentId } from '../game/operations'
 import { memo } from 'react'
 import type { BoardMap } from '../game/types'
 
@@ -10,11 +12,17 @@ export const City = memo(function City({
   w,
   h,
   traffic,
+  weather,
+  event,
+  frozen,
 }: {
   map: BoardMap
   w: number
   h: number
   traffic: boolean
+  weather: boolean
+  event?: IncidentId
+  frozen: boolean
 }) {
   const district = districts[map.name] ?? districts.上海
   const { water, branch, inlet, span, light } = district
@@ -157,6 +165,7 @@ export const City = memo(function City({
       <CityBridges district={district} />
       <Landmarks district={district} />
       <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" />
+      {weather && <Atmosphere district={district} mode={map.mode} event={event} frozen={frozen} />}
     </g>
   )
 })
