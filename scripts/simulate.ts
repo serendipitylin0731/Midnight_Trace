@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util'
-import { createAgents, exitGuardPolicy } from '../src/game/ai'
-import { canProbe, createGame, legalMoves, move, probe, roll, useCard } from '../src/game/engine'
+import { createAgents, exitGuardPolicy, takeTurn } from '../src/game/ai'
+import { draftLineup } from '../src/game/lineup'
+import { createGame } from '../src/game/engine'
 import { score } from '../src/game/score'
 import { fullMaps } from '../src/maps/full'
 import type { BoardMap, Settings } from '../src/game/types'
@@ -13,6 +14,7 @@ const { values: args } = parseArgs({
     mode: { type: 'string', default: 'base' },
     settings: { type: 'string', default: '{}' },
     idle: { type: 'string' },
+    draft: { type: 'boolean' },
     json: { type: 'boolean' },
   },
 })
@@ -55,33 +57,38 @@ function batch(map: BoardMap, strategy: string) {
     skills = 0,
     locks = 0,
     actions = 0
+  const roster: Record<string, { n: number; wins: number; escaped: number; used: number; catches: number }> =
+    {}
   const durations = Array<number>(settings.rounds + 1).fill(0)
   const gates: Record<string, number> = {},
     uses: Record<string, number> = {}
   for (let i = 0; i < n; i++) {
     const gameSeed = (seed + Math.imul(0x9e3779b1, i)) >>> 0
-    let s = createGame(map, settings, gameSeed)
+    let s = createGame(map, args.draft ? draftLineup(settings, gameSeed) : settings, gameSeed)
     const bots = createAgents(s)
     const post = strategy === 'base' ? null : exitGuardPolicy(s, strategy === 'central')
     for (const e of s.exits) gates[e] = (gates[e] ?? 0) + 1
     let turns = 0
     while (!s.winner) {
       if (++turns > s.players.length * settings.rounds) throw Error('行动数超出回合上限')
-      s = roll(s)
-      const p = s.players[s.turn],
-        bot = bots[p.id]
-      if (canProbe(s)) s = probe(s)
-      const inactive = p.id === args.idle
-      const card = inactive ? null : bot.chooseCard(s)
-      if (card) s = useCard(s, card)
-      const m = inactive ? legalMoves(s)[0] : post && p.side === 'hunter' ? post(s) : bot.chooseMove(s)
-      if (m.legs.length > 1) transfers++
-      const after = move(s, m)
-      if (after === s) throw Error('非法行动 ' + gameSeed + ' ' + p.id)
-      s = after
+      const p = s.players[s.turn]
+      const { step, next } = takeTurn(
+        s,
+        bots[p.id],
+        post && p.side === 'hunter' ? post : undefined,
+        p.id === args.idle,
+      )
+      if (step.legs.length > 1) transfers++
+      s = next
     }
     actions += turns
     for (const p of s.players) {
+      const tally = (roster[p.role] ??= { n: 0, wins: 0, escaped: 0, used: 0, catches: 0 })
+      tally.n++
+      tally.wins += Number(s.winner === p.side)
+      tally.escaped += Number(p.escaped)
+      tally.used += p.stats.skills
+      tally.catches += p.stats.catches
       stops += p.stats.stops
       probes += p.stats.probes
       items += p.stats.cards
@@ -104,6 +111,7 @@ function batch(map: BoardMap, strategy: string) {
   const p90 = durations.findIndex((_, r) => durations.slice(0, r + 1).reduce((a, b) => a + b, 0) >= n * 0.9)
   return {
     map: map.name,
+    roster,
     strategy,
     n,
     seed,

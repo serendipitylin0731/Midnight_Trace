@@ -1,3 +1,4 @@
+import { diceTrait } from './passives'
 import { baseLine, changeFare, network, rideFare, sameLine } from './rail'
 import type { BoardMap, GameState, Leg, Line, Move, Player } from './types'
 
@@ -12,11 +13,22 @@ export type Travel = {
   passes?: number
   slow?: string
   express?: string
-  onboard?: number
+  stride?: number
+  direct?: boolean
+  connector?: boolean
 }
 export function travelRules(s: GameState, p: Player): Travel {
   const discount = (p.role === 'guide' || p.role === 'dispatch') && s.round % 2 === 0 ? 1 : 0
-  return { modifier: s.settings.transfer, discount, passes: s.usedCard === 'transfer' ? 1 : 0 }
+  const roll = diceTrait(s, p),
+    m = s.mods
+  return {
+    modifier: s.settings.transfer,
+    discount: discount + (m.discount ?? 0) + (roll.discount ?? 0),
+    passes: (m.pass ?? 0) + (roll.pass ?? 0) + Number(s.usedCard === 'transfer'),
+    stride: m.stride,
+    direct: m.direct,
+    connector: m.connector,
+  }
 }
 export function transferCost(s: GameState, p: Player, lineId: string) {
   const rules = travelRules(s, p)
@@ -25,7 +37,10 @@ export function transferCost(s: GameState, p: Player, lineId: string) {
     : Math.max(0, changeFare(s.map, p.station, p.line, lineId, rules.modifier) - (rules.discount ?? 0))
 }
 export function segmentFare(line: Line, count: number, rules: Travel) {
-  const fare = rideFare(line.service, count)
+  let fare = rideFare(line.service, count)
+  if (rules.connector && (line.service === 'walk' || line.service === 'shuttle')) fare = count
+  if (rules.stride && (!line.service || line.service === 'urban' || line.service === 'tram'))
+    fare = count - Math.floor(count / rules.stride)
   if (line.id === rules.slow) return fare + 1
   if (line.id === rules.express) return Math.max(1, fare - 1)
   return fare
@@ -86,6 +101,7 @@ function explore(
     if (u.spent >= ceiling || (u.prev && frontier.get(key(u)) !== u)) continue
     for (const line of graph.lines.get(u.at) ?? []) {
       if (u.prev && u.line === line.id) continue
+      if (rules.direct && u.line && !sameLine(u.line, line.id)) continue
       const base = changeFare(map, u.at, u.line, line.id, rules.modifier)
       const charge = Math.max(0, base - (rules.discount ?? 0))
       const apply = charge > 0 && u.passes > 0
@@ -205,13 +221,14 @@ export function destinations(
     .sort((a, b) => (a.trip?.cost ?? Infinity) - (b.trip?.cost ?? Infinity))
 }
 export function hasChange(s: GameState) {
+  if (s.mods.direct) return false
   const p = s.players[s.turn]
   if ((network(s.map).lines.get(p.station) ?? []).some((l) => transferCost(s, p, l.id) > 0)) return true
   // Transfers on later legs are also eligible for the pass.
   return legalRoutes(
     { ...s, usedCard: 'transfer' },
     s.players.filter(
-      (x) => x.side === p.side && !x.captured && !x.escaped,
+      (x) => (x.side === p.side || x.side === 'hunter' || x.revealed) && !x.captured && !x.escaped,
     ),
   ).some(
     (m) =>

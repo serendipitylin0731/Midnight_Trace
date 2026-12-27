@@ -1,6 +1,6 @@
 // Embed Vite's single-entry production build without keeping a second asset tree.
 import { build } from 'vite'
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile, writeFile, readdir } from 'node:fs/promises'
 const { output } = await build({ build: { write: false, chunkSizeWarningLimit: 1100 } })
 const js = output.find((a) => a.type === 'chunk' && a.isEntry)?.code
 const css = output.find((a) => a.fileName.endsWith('.css'))?.source
@@ -8,7 +8,7 @@ const html = output.find((a) => a.fileName === 'index.html')?.source
 if (!js || !css || !html || output.filter((a) => a.type === 'chunk').length !== 1)
   throw Error('Expected a single-entry build.')
 const images = {}
-for (const file of ['agents.png', 'crew.png', 'mark.svg']) {
+for (const file of (await readdir('public')).filter((file) => /\.(png|svg)$/.test(file)).sort()) {
   const mime = file.endsWith('png') ? 'image/png' : 'image/svg+xml'
   images[file] = 'data:' + mime + ';base64,' + (await readFile('public/' + file)).toString('base64')
 }

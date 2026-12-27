@@ -1,3 +1,4 @@
+import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
 import { useState } from 'react'
 import {
@@ -45,6 +46,7 @@ interface Props {
   card: (id: CardId) => void
   replay: () => void
   scan: () => void
+  cast: () => void
   watch: boolean
   paused: boolean
   toggle: () => void
@@ -65,6 +67,7 @@ export function Panel({
   card,
   replay,
   scan,
+  cast,
   watch,
   paused,
   toggle,
@@ -130,6 +133,7 @@ export function Panel({
       </div>
       <div className="panel-inner">
         <section className="action">
+          {!end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
           {!escape && isMove ? (
             <div className="probe-control">
               {!s.probed ? (

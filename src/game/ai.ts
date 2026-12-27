@@ -1,3 +1,6 @@
+import { abilities, canCast } from './abilities'
+import { roles } from './roles'
+import { roll, probe, canProbe, castSkill, move } from './engine'
 import { onBoard } from './score'
 import { changeFare, fast } from './rail'
 import { blankStats } from './engine'
@@ -352,7 +355,40 @@ function planMove(state: GameState, prefer: Preference): Move {
   return top
 }
 
+// Selection is made on the seat's projected state. Radar techniques have
+// to be chosen before rolling out the sensor sweep. Others can use its clues.
+function planSkill(state: GameState, prefer: Preference) {
+  if (!canCast(state)) return false
+  const actor = state.players[state.turn]
+  const e = abilities[actor.ability].effect
+  if (e.radar) return true
+  if (e.dice === 'three' && state.die >= 3 && !e.pass) return false
+  if (
+    e.dice === 'best' &&
+    state.die === (actor.side === 'runner' ? state.settings.runnerDie : state.settings.hunterDie) &&
+    !e.draw &&
+    !e.shield
+  )
+    return false
+  if (e.direct) {
+    const base = planMove(state, prefer)
+    if (base.legs.length > 1 || (base.line && actor.line && !sameLine(base.line, actor.line))) return false
+  }
+  if (e.expose || (e.bonus && e.bonus < 0)) {
+    const foes = contacts(state, actor.side)
+    if (winningMoves(state, foes)) return false
+    if (
+      e.expose &&
+      !winningMoves(castSkill(state), foes) &&
+      foes.some((o) => network(state, 'hunter')(o).cost[actor.station] <= state.settings.radius + 2)
+    )
+      return false
+  }
+  return true
+}
+
 export interface Agent {
+  chooseSkill(state: GameState): boolean
   chooseMove(state: GameState): Move
   chooseCard(state: GameState): CardId | null
 }
@@ -384,8 +420,14 @@ function preference(map: BoardMap, role: string): Preference {
       return (m) => (hubs.has(m.to) ? 0.06 : 0)
     case 'ace':
       return (m) => (m.transfer === 0 ? 0.04 : 0)
-    default:
+    default: {
+      const style = roles[role].style
+      if (style === 'routes') return (m) => (hubs.has(m.to) ? 0.12 : 0.01)
+      if (style === 'supply') return (m, c) => (c.includes(m.to) ? 0.18 : 0)
+      if (style === 'support') return (m, c) => (c.includes(m.to) ? 0.08 : m.transfer === 0 ? 0.03 : 0)
+      if (style === 'intel') return (m) => (hubs.has(m.to) ? 0.05 : 0)
       return (m) => 0.01 * Math.min(m.path.length, 5)
+    }
   }
 }
 
@@ -405,6 +447,13 @@ function observe(game: GameState, id: string): GameState {
       id: p.id,
       name: p.name,
       role: p.role,
+      ability: p.ability,
+      partner: p.partner,
+      ready: 0,
+      previous: null,
+      savedPass: 0,
+      signal: 0,
+      rallied: false,
       side: p.side,
       captured: p.captured,
       escaped: p.escaped,
@@ -429,6 +478,12 @@ function observe(game: GameState, id: string): GameState {
     points: game.points,
     die: game.die,
     usedCard: game.usedCard,
+    mods: game.mods,
+    cast: game.cast,
+    triggers: game.triggers,
+    afters: game.afters,
+    lost: game.lost,
+    locked: game.locked,
     probed: game.probed,
     clues: visibleClues(game, actor.side),
     sightings,
@@ -446,6 +501,7 @@ function observe(game: GameState, id: string): GameState {
 function createAgent(map: BoardMap, id: string, role: string): Agent {
   const prefer = preference(map, role)
   return {
+    chooseSkill: (game) => planSkill(observe(game, id), prefer),
     chooseCard: (game) => planCard(observe(game, id), prefer),
     chooseMove: (game) => planMove(observe(game, id), prefer),
   }
@@ -494,4 +550,21 @@ export function exitGuardPolicy(start: GameState, prioritizeCenter = false) {
     const cost = (m: Move) => routes({ station: m.to, line: m.line }).cost[target]
     return legalMoves(s).reduce((best, m) => (cost(m) < cost(best) ? m : best))
   }
+}
+
+// Browser and statistical runs share the same referee sequence. No policy
+// receives a teammate's turn or the result of a speculative random draw.
+export function takeTurn(state: GameState, agent: Agent, override?: (s: GameState) => Move, idle = false) {
+  let s = roll(state)
+  const p = s.players[s.turn]
+  const early = !!abilities[p.ability].effect.radar
+  if (!idle && early && agent.chooseSkill(s)) s = castSkill(s)
+  if (!idle && canProbe(s)) s = probe(s)
+  if (!idle && !early && agent.chooseSkill(s)) s = castSkill(s)
+  const card = idle ? null : agent.chooseCard(s)
+  if (card) s = useCard(s, card)
+  const step = idle ? legalMoves(s)[0] : override ? override(s) : agent.chooseMove(s)
+  const next = move(s, step)
+  if (next === s) throw Error('自动决策提交的行程无效 ' + p.id)
+  return { next, step }
 }

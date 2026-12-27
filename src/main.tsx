@@ -1,3 +1,4 @@
+import { CharacterTraits } from './ui/Loadout'
 import { asset } from './ui/assets'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -15,8 +16,8 @@ import {
   CornerUpLeft,
   LockKeyhole,
 } from 'lucide-react'
-import { probe, canProbe, legalMoves, move, roll, useCard, visiblePlayers } from './game/engine'
-import { createAgents } from './game/ai'
+import { probe, canProbe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
+import { createAgents, takeTurn } from './game/ai'
 import { roles } from './game/roles'
 import type { GameState, CardId, Move } from './game/types'
 import { lineName } from './maps/catalog'
@@ -115,11 +116,7 @@ function App() {
     const bot = agents[active.id]
     timer.current = window.setTimeout(
       () => {
-        let now = roll(s)
-        if (canProbe(now)) now = probe(now)
-        const item = bot.chooseCard(now)
-        if (item) now = useCard(now, item)
-        transition(move(now, bot.chooseMove(now)))
+        transition(takeTurn(s, bot).next)
       },
       watch ? 1120 : 780,
     )
@@ -265,6 +262,13 @@ function App() {
           rolling={rolling}
           show={show}
           card={play}
+          cast={() => {
+            if (human) {
+              setSession({ ...session, s: castSkill(s) })
+              select(null)
+              sound('card', enabled)
+            }
+          }}
           scan={() => {
             if (human && canProbe(s)) {
               setSession({ ...session, s: probe(s) })
@@ -343,8 +347,7 @@ function App() {
             </div>
           </div>
           <div className="profile-text">
-            <b>{roles[info.role].skill} · 被动</b>
-            <p>{roles[info.role].desc}</p>
+            <CharacterTraits p={info} />
             {watch && (
               <button
                 className="primary"

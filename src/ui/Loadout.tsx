@@ -1,0 +1,272 @@
+import { useState } from 'react'
+import { ArrowRight, Check, ChevronLeft, Dices, Link2, Shuffle, Sparkles, Zap } from 'lucide-react'
+import { roles, organizations, roleIds, teams } from '../game/roles'
+import { abilities, skillChoices, equipped, skillBlock } from '../game/abilities'
+import { pairing, linkDetail, linkNames } from '../game/links'
+import type { GameState, Player, Settings } from '../game/types'
+import { seats } from './session'
+import { Dialog, Face, teamColor, teamName } from './shared'
+import './loadout.css'
+
+type Seat = ReturnType<typeof seats>[number]
+export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'partner'> }) {
+  const hero = roles[p.role],
+    org = organizations[hero.org],
+    bond = pairing(p.role, p.partner),
+    ability = abilities[p.ability]
+  return (
+    <div className="traits">
+      <b style={{ color: org.color }}>
+        {org.name} · {hero.skill}
+      </b>
+      <p>{hero.desc}</p>
+      <b>
+        <Zap size={14} />
+        {ability.name} · 主动 · 冷却 {ability.cooldown} 轮
+      </b>
+      <p>{ability.desc}</p>
+      {bond && (
+        <>
+          <b>
+            <Link2 size={15} />
+            {bond.name} · {linkNames(bond)}
+          </b>
+          <p>
+            与{roles[p.partner].name}联动。{linkDetail(bond)}
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+export function Loadout({
+  seat,
+  settings,
+  close,
+  change,
+}: {
+  seat: Seat
+  settings: Settings
+  close: () => void
+  change: (v: Partial<Settings>) => void
+}) {
+  const { side, index } = seat
+  const [role, pick] = useState(seat.role)
+  const [skill, equip] = useState(equipped(role, settings.abilities?.[seat.id]))
+  const list = seats(settings).filter((p) => p.side === side)
+  const [group, filter] = useState('')
+  const hero = roles[role],
+    org = organizations[hero.org]
+  const other = list.find((p) => p.role === role && p.id !== seat.id)
+  const roster = roleIds(side)
+  const team = teams[side]
+  const byOrg = team.flatMap((k) => roster.filter((id) => roles[id].org === k))
+  const after = list.map((p) => (p.id === seat.id ? role : p.id === other?.id ? seat.role : p.role))
+  const partner = after[(index + 1) % list.length]
+  const bond = pairing(role, partner)!
+  const last = after[(index + list.length - 1) % list.length]
+  const back = pairing(last, role)!
+  function choose(id: string) {
+    pick(id)
+    const slot = list.find((p) => p.role === id)
+    equip(equipped(id, slot ? settings.abilities?.[slot.id] : undefined))
+  }
+  function confirm() {
+    const key = side === 'runner' ? 'runnerRoles' : 'hunterRoles'
+    const all = settings[key] ?? roster
+    const order = Array.from(new Set([...after, ...all, ...roster]))
+    const picked = { ...settings.abilities, [seat.id]: skill }
+    if (other) picked[other.id] = equipped(seat.role, settings.abilities?.[seat.id])
+    change({ [key]: order, abilities: picked })
+  }
+  return (
+    <Dialog title={teamName[side] + ' ' + (index + 1) + ' · 选择角色和技能'} close={close} wide>
+      <div className={'scroll-inner assign ' + side}>
+        <section>
+          <div className="filter-org">
+            <button className={!group ? 'on' : ''} onClick={() => filter('')}>
+              全部
+            </button>
+            {team.map((k) => (
+              <button
+                key={k}
+                onClick={() => filter(k === group ? '' : k)}
+                className={group === k ? 'on' : ''}
+              >
+                {organizations[k].name}
+              </button>
+            ))}
+          </div>
+          <div className="cast-grid">
+            {byOrg
+              .filter((id) => !group || roles[id].org === group)
+              .map((id) => {
+                const at = list.find((p) => p.role === id)
+                return (
+                  <button
+                    key={id}
+                    className={id === role ? 'on' : ''}
+                    aria-label={'选择' + roles[id].name}
+                    onClick={() => choose(id)}
+                    aria-pressed={id === role}
+                  >
+                    <Face id={id} />
+                    <span>{roles[id].name}</span>
+                    {at && <i>{at.index + 1}</i>}
+                  </button>
+                )
+              })}
+          </div>
+          <button
+            className="link-btn pick-random"
+            onClick={() => {
+              filter('')
+              choose(roster[Math.floor(Math.random() * roster.length)])
+            }}
+          >
+            <Dices size={15} />
+            随机挑选
+          </button>
+        </section>
+        <section className="equip-detail">
+          <div className="equip-hero" style={{ color: org.color }}>
+            <Face id={role} />
+            <div>
+              <small>{org.name}</small>
+              <h2>{hero.name}</h2>
+              <span>{org.motto}</span>
+            </div>
+          </div>
+          <p className="trait-preview">
+            <b style={{ color: teamColor[side] }}>{hero.skill} · 被动</b>　{hero.desc}
+          </p>
+          <h4>
+            <Zap size={16} /> 主动技能 <small>选择一项带入对局</small>
+          </h4>
+          <div className="ability-options">
+            {skillChoices(role).map((id, i) => {
+              const a = abilities[id]
+              return (
+                <button
+                  key={id}
+                  onClick={() => equip(id)}
+                  aria-pressed={skill === id}
+                  className={skill === id ? 'on' : ''}
+                >
+                  <b>
+                    {a.name}{' '}
+                    <em>
+                      {['专属', '组织', '通用', '通用'][i]} · {a.cooldown} 轮
+                    </em>
+                    {skill === id && <Check size={15} />}
+                  </b>
+                  <span>{a.desc}</span>
+                </button>
+              )
+            })}
+          </div>
+          <div className="link-preview">
+            <b>
+              <Link2 size={16} />
+              {bond.name}
+              <small>
+                {hero.name} × {roles[partner].name}
+              </small>
+            </b>
+            <p>{linkDetail(bond)}</p>
+            <span>
+              上家 {roles[last].name} 获得「{back.name}」
+            </span>
+          </div>
+        </section>
+      </div>
+      <div className="dialog-foot">
+        <button className="link-btn" onClick={close}>
+          <ChevronLeft size={16} />
+          返回阵容
+        </button>
+        <button className="primary" onClick={confirm}>
+          {other ? (
+            <>
+              <Shuffle size={16} />与 {other.index + 1} 号对调
+            </>
+          ) : (
+            '确认装配'
+          )}
+          <ArrowRight size={16} />
+        </button>
+      </div>
+    </Dialog>
+  )
+}
+
+export function SkillBar({
+  s,
+  p,
+  human,
+  cast,
+}: {
+  s: GameState
+  p: Player
+  human: boolean
+  cast: () => void
+}) {
+  const [open, setOpen] = useState(false)
+  const a = abilities[p.ability]
+  const bond = pairing(p.role, p.partner)
+  const blocked = human ? skillBlock(s) : '等待自己的回合'
+  const now = human && s.phase === 'move'
+  const active = now && s.cast
+  const cooldown = Math.max(0, p.ready - s.round)
+  const label = active
+    ? '已发动'
+    : cooldown
+      ? '冷却 ' + cooldown + ' 轮'
+      : !now
+        ? '技能详情'
+        : blocked
+          ? '查看条件'
+          : '发动'
+  const text = now && s.triggers.length ? s.triggers.join(' · ') : (bond?.name ?? roles[p.role].skill)
+  return (
+    <>
+      <button
+        className={'skill-launch' + (!blocked ? ' ready' : '')}
+        onClick={() => setOpen(true)}
+        title={a.desc}
+        aria-label={a.name + ' · ' + label}
+      >
+        <span className="skill-gem">
+          <Sparkles size={16} />
+        </span>
+        <b>{a.name}</b>
+        <small>{text}</small>
+        <span>{label}</span>
+      </button>
+      {open && (
+        <Dialog title={roles[p.role].name + ' · 技能与联动'} close={() => setOpen(false)}>
+          <div className="scroll-inner">
+            <CharacterTraits p={p} />
+            {now && s.triggers.length > 0 && (
+              <p className="trait-live">本次已触发　{s.triggers.join('、')}</p>
+            )}
+          </div>
+          <div className="dialog-foot">
+            <small>{blocked || '不占用道具次数'}</small>
+            <button
+              className="primary"
+              disabled={!!blocked}
+              onClick={() => {
+                setOpen(false)
+                cast()
+              }}
+            >
+              发动{a.name}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}

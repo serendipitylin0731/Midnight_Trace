@@ -27,7 +27,12 @@ export function portrait(id: string) {
     i = roleIds(side).indexOf(id)
   return i === 0
     ? { url: asset('agents.png'), width: 2, x: side === 'runner' ? 0 : 1, y: 0 }
-    : { url: asset('crew.png'), width: 4, x: i - 1, y: side === 'runner' ? 0 : 1 }
+    : {
+        url: asset(i <= 4 ? 'crew.png' : 'squad-' + Math.floor((i - 1) / 4) + '.png'),
+        width: 4,
+        x: (i - 1) % 4,
+        y: side === 'runner' ? 0 : 1,
+      }
 }
 export function Face({ id, className = '' }: { id: string; className?: string }) {
   const { url, x, y, width } = portrait(id)

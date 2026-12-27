@@ -1,3 +1,8 @@
+import { Loadout } from './Loadout'
+import { pairing } from '../game/links'
+import { abilities, equipped } from '../game/abilities'
+import { draftLineup } from '../game/lineup'
+import { Shuffle } from 'lucide-react'
 import { useState } from 'react'
 import {
   ChevronDown,
@@ -6,14 +11,13 @@ import {
   UserRound,
   SlidersHorizontal,
   RotateCcw,
-  Check,
   ArrowRight,
 } from 'lucide-react'
 import { Dialog, Face, teamName, teamColor } from './shared'
 import { fresh, save, seats, settingsFor, type Session } from './session'
 import { boards, entry } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
-import { roleIds, roles } from '../game/roles'
+import { roles } from '../game/roles'
 import { trackPath } from './layout'
 
 type Values =
@@ -29,7 +33,7 @@ type Values =
   | 'transfer'
 const knobs: [Values, string, number, number][] = [
   ['runners', '逃跑者', 2, 4],
-  ['hunters', '追踪者', 3, 5],
+  ['hunters', '追踪者', 3, 7],
   ['runnerDie', '逃方骰面', 2, 8],
   ['hunterDie', '追方骰面', 2, 8],
   ['rounds', '回合上限', 5, 30],
@@ -94,18 +98,12 @@ export function Setup({
     setDraft({ ...draft, [key]: next })
     setPicking('')
   }
-  function swap(seat: (typeof list)[number], role: string) {
-    const key = seat.side === 'runner' ? 'runnerRoles' : 'hunterRoles'
-    const all = [...(settings[key] || roleIds(seat.side))]
-    const at = all.indexOf(role)
-    all[at] = all[seat.index]
-    all[seat.index] = role
-    change({ [key]: all })
-  }
   function create() {
     for (const id of Object.keys(draft)) save('settings:' + id, draft[id])
     go(fresh(map, settings, valid))
   }
+  const seat = list.find((p) => p.id === picking)
+  if (seat) return <Loadout seat={seat} settings={settings} close={() => setPicking('')} change={change} />
   return (
     <Dialog title="新对局" close={close} wide>
       <div className="scroll-inner setup">
@@ -153,8 +151,19 @@ export function Setup({
             ))}
           </div>
         </div>
-        <p className="note">每名 AI 独立决策。点击席位可更换角色，点击右侧切换玩家或 AI。</p>
+        <div className="row draft-help">
+          <small>点击席位选择角色和主动技能。相邻同队席位联动，末位连首位。</small>
+          <button
+            className="link-btn"
+            onClick={() => change(draftLineup(settings, Math.floor(Math.random() * 4294967296)))}
+          >
+            <Shuffle size={14} />
+            随机阵容
+          </button>
+        </div>
         {list.map((p) => {
+          const side = list.filter((q) => q.side === p.side)
+          const bond = pairing(p.role, side[(p.index + 1) % side.length].role)!
           const role = roles[p.role],
             manual = humans.includes(p.id),
             open = picking === p.id
@@ -170,7 +179,9 @@ export function Setup({
                     </small>
                   </span>
                   <span className="seat-skill">
-                    {role.skill} · {role.desc}
+                    {role.skill} <span>被动</span>　
+                    {abilities[equipped(p.role, settings.abilities?.[p.id])].name} <span>主动</span>
+                    <small>联动 · {bond.name}</small>
                   </span>
                   <ChevronDown size={15} />
                 </button>
@@ -182,22 +193,6 @@ export function Setup({
                   {manual ? '玩家' : 'AI'}
                 </button>
               </div>
-              {open && (
-                <div className="pick-roles">
-                  {roleIds(p.side).map((id) => (
-                    <button key={id} onClick={() => swap(p, id)}>
-                      <Face id={id} />
-                      <span>
-                        <b>
-                          {roles[id].name} · {roles[id].skill}
-                        </b>
-                        {roles[id].desc}
-                      </span>
-                      {id === p.role ? <Check size={16} /> : list.some((u) => u.role === id) ? '对调' : ''}
-                    </button>
-                  ))}
-                </div>
-              )}
             </div>
           )
         })}

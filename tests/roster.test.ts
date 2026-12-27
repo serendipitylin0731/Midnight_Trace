@@ -1,0 +1,164 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { abilities, canCast, equipped, skillChoices } from '../src/game/abilities'
+import { roles, roleIds, organizations } from '../src/game/roles'
+import { links, pairing, linkActive } from '../src/game/links'
+import {
+  canUseCard,
+  castSkill,
+  createGame,
+  legalMoves,
+  move,
+  probe,
+  probeRadius,
+  roll,
+  useCard,
+  visiblePlayers,
+} from '../src/game/engine'
+import { fullMaps } from '../src/maps/full'
+import { lineCount } from '../src/game/passives'
+import { isInterchange } from '../src/game/rail'
+import type { GameState } from '../src/game/types'
+
+const map = fullMaps[0]
+function state(id: string, skill?: string) {
+  const r = roles[id]
+  const s = createGame(
+    map,
+    { ...map.settings, [r.side + 'Roles']: [id], abilities: { [r.side + '1']: skill ?? id } },
+    368,
+  )
+  s.turn = s.players.findIndex((p) => p.role === id)
+  return s
+}
+function wait(s: GameState) {
+  const t = roll(s)
+  return move(t, legalMoves(t)[0])
+}
+
+test('50 个角色按组织各 5 人，30 组联动有唯一触发条件与合法同阵营配对', () => {
+  const used = new Set(links.map((l) => l.name))
+  assert.equal(used.size, 30)
+  assert.equal(Object.keys(roles).length, 50)
+  assert.equal(new Set(Object.values(roles).map((r) => r.name)).size, 50)
+  assert.equal(new Set(Object.values(roles).map((r) => r.skill)).size, 50)
+  for (const k of Object.keys(organizations))
+    assert.equal(Object.values(roles).filter((r) => r.org === k).length, 5)
+  for (const [a, x] of Object.entries(roles))
+    for (const [b, y] of Object.entries(roles)) {
+      assert.equal(!!pairing(a, b), x.side === y.side)
+      assert.equal(pairing(a, b), pairing(b, a))
+    }
+  for (const l of links) {
+    assert.ok(linkActive(l, l.first) && linkActive(l, l.first + l.every))
+    assert.ok(!linkActive(l, l.first - 1) && !linkActive(l, l.first + 1))
+  }
+})
+test('相邻席位锁定联动，首尾配对，离场后不改组，无效和重复角色自动改正', () => {
+  const s = createGame(
+    map,
+    { ...map.settings, runnerRoles: ['swift', 'swift', 'guide'], hunterRoles: ['guide'] },
+    1332,
+  )
+  assert.equal(new Set(s.players.map((p) => p.role)).size, s.players.length)
+  assert.equal(s.players[0].partner, s.players[1].role)
+  assert.equal(s.players[2].partner, 'swift')
+  assert.equal(s.players.at(-1)!.partner, s.players[3].role)
+  s.players[1].captured = true
+  const r = roll({ ...s, round: 3 })
+  assert.ok(r.triggers.includes('公路电台'))
+  assert.ok(r.players[0].hand.includes('boost'))
+  assert.equal(r.players[0].partner, s.players[1].role)
+})
+test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发动，无效配置不会借用对方技能', () => {
+  const fired = new Set<string>()
+  for (const side of ['runner', 'hunter'] as const)
+    for (const role of roleIds(side)) {
+      const choices = skillChoices(role)
+      assert.equal(new Set(choices).size, 4)
+      assert.equal(equipped(role, side === 'runner' ? 'hound' : 'swift'), role)
+      for (const id of choices) {
+        const raw = state(role, id)
+        const p = raw.players[raw.turn],
+          skill = abilities[id]
+        assert.equal(p.ability, id)
+        assert.equal(castSkill(raw), raw)
+        const station = Object.keys(map.stations).find(
+          (n) =>
+            isInterchange(map, n) === (skill.when === 'hub') && !raw.players.some((q) => q.station === n),
+        )!
+        p.station = station
+        const rolled = roll(raw)
+        rolled.die = 1
+        rolled.points = 1
+        const actor = rolled.players[rolled.turn]
+        actor.shield = true
+        actor.hand = skill.when === 'smallHand' ? [] : ['shield', 'reroll']
+        if (skill.when === 'locked') rolled.players[0].revealed = true
+        const before = JSON.stringify(rolled)
+        assert.ok(canCast(rolled), id)
+        const t = castSkill(rolled)
+        assert.equal(before, JSON.stringify(rolled))
+        assert.equal(castSkill(t), t)
+        assert.ok(t.cast && t.players[t.turn].stats.skills === 1)
+        assert.ok(t.players[t.turn].ready > 1)
+        assert.ok(legalMoves(t).length >= 1)
+        assert.ok(t.players.every((p) => p.hand.length <= 3))
+        assert.equal(t.triggers.at(-1), skill.name)
+        fired.add(id)
+      }
+    }
+  assert.equal(fired.size, 62)
+  assert.equal(fired.size, Object.keys(abilities).length)
+})
+test('技能与道具分开计数，到期恢复。重掷不重复消耗、送牌或触发联动', () => {
+  const raw = state('swallow', 'pace')
+  const t = roll(raw),
+    heir = t.players[1]
+  const hand = heir.hand.slice()
+  const u = castSkill(t)
+  assert.equal(u.points, t.points + 1)
+  assert.equal(u.players[0].ready, 4)
+  u.die = 1
+  u.players[0].hand = ['reroll']
+  assert.equal(canUseCard(u, 'reroll'), true)
+  const card = useCard(u, 'reroll')
+  assert.ok(card.cast && card.usedCard === 'reroll')
+  assert.deepEqual(card.players[1].hand, hand)
+  let next = wait(card)
+  while (next.round < 2) next = wait(next)
+  assert.ok(!canCast(roll(next)))
+  assert.ok(canCast(roll({ ...next, round: 4 })))
+})
+test('强化探测必须在探测前使用，满级也不会看穿隐身。对方看不到私有状态', () => {
+  const s = state('radar')
+  const hunter = s.players[s.turn],
+    runner = s.players[0]
+  hunter.station = '人民广场'
+  runner.station = '南京东路'
+  runner.hidden = true
+  const t = roll(s)
+  const enhanced = castSkill(t)
+  assert.equal(probeRadius(enhanced), probeRadius(t) + 3)
+  const sensed = probe(enhanced)
+  assert.equal(sensed.clues[0].station, null)
+  assert.equal(sensed.clues[0].band, null)
+  assert.ok(!canCast(probe(t)))
+  const v = visiblePlayers(enhanced, 'runner').find((p) => p.id === hunter.id)!
+  assert.equal(v.ready, 0)
+  assert.equal(v.previous, null)
+  assert.deepEqual(v.hand, [])
+})
+test('一次性被动只结算一次，部分撤离触发援助，三线枢纽按实际线路计', () => {
+  const s = state('lamp')
+  s.players[1].escaped = true
+  const t = roll(s)
+  assert.ok(t.players[t.turn].rallied && t.players[t.turn].shield && t.points >= t.die + 2)
+  let next = wait(t)
+  while (next.round === 1) next = wait(next)
+  assert.ok(!roll(next).triggers.includes('守候'))
+  const m = state('matrix')
+  m.players[m.turn].station = '人民广场'
+  assert.equal(lineCount(m, m.players[m.turn]), 3)
+  assert.ok(roll(m).triggers.includes('并网'))
+})

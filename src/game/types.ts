@@ -25,6 +25,7 @@ export interface Settings {
   gates: number
   runnerRoles?: string[]
   hunterRoles?: string[]
+  abilities?: Record<string, string> // saved per seat, validated against role
 }
 export interface BoardMap {
   id: string
@@ -45,14 +46,64 @@ export interface BoardMap {
 }
 export type CardId = 'boost' | 'cloak' | 'transfer' | 'reroll' | 'jam' | 'shield' | 'sprint'
 export interface Card {
+  effect: Effect
   name: string
   desc: string
   side: Side | 'both'
+}
+// A parcel can be queued for another player without exposing their inventory.
+export interface Parcel {
+  bonus?: number
+  card?: CardId
+  draw?: number
+  shield?: boolean
+  clean?: boolean
+  charge?: number
+  savePass?: number
+  signal?: number
+}
+export interface Modifiers {
+  pass?: number
+  discount?: number
+  stride?: number
+  connector?: boolean
+  direct?: boolean
+  radar?: number
+  cloak?: boolean
+  expose?: boolean
+  after?: 'junction' | 'straight' | 'loot' | 'reserve' | 'distance' | 'refund' | 'cool' | 'relay' | 'grace'
+}
+export interface Effect extends Modifiers, Parcel {
+  points?: number
+  dice?: 'best' | 'flip' | 'max' | 'two' | 'three'
+  gift?: Parcel
+  team?: Parcel
+  jam?: number
+  delay?: number
+  fatigue?: number
+  payment?: 'discard' | 'shield'
+  rollChance?: [Effect, Effect]
+}
+export interface PreviousMove {
+  stops: number
+  changed: boolean
+  played: boolean
+  found: boolean
+  die: number
+  scanned: boolean
+  locked: boolean
 }
 export interface Player {
   id: string
   name: string
   role: string
+  ability: string
+  ready: number
+  partner: string
+  previous: PreviousMove | null
+  savedPass: number
+  signal: number
+  rallied: boolean
   side: Side
   station: string
   line: string | null
@@ -124,6 +175,12 @@ export interface GameState {
   die: number
   points: number
   usedCard: CardId | null
+  cast: boolean
+  mods: Modifiers
+  triggers: string[]
+  afters: NonNullable<Modifiers['after']>[]
+  lost: number
+  locked: boolean
   probed: boolean
   clues: ProbeClue[]
   chances: string[]

@@ -1,4 +1,8 @@
 import { cards, events } from './cards'
+import { abilities, equipped, canCast } from './abilities'
+import { pairing, linkActive } from './links'
+import { passive, diceTrait, dieSize } from './passives'
+import { applyEffect, absorb, arrival, log } from './effects'
 import { random, shuffled } from './random'
 import { deployment } from './setup'
 import { score, onBoard } from './score'
@@ -12,22 +16,15 @@ import type { BoardMap, CardId, GameLog, GameState, Move, Player, ProbeClue, Set
 function copyState(s: GameState): GameState {
   return {
     ...s,
+    mods: { ...s.mods },
+    triggers: [...s.triggers],
+    afters: [...s.afters],
     players: s.players.map((p) => ({ ...p, stats: { ...p.stats }, hand: [...p.hand] })),
     clues: [...(s.clues ?? [])],
     logs: [...s.logs],
     sightings: { ...s.sightings },
     claimed: { runner: [...s.claimed.runner], hunter: [...s.claimed.hunter] },
   }
-}
-
-function log(
-  s: GameState,
-  type: GameLog['type'],
-  text: string,
-  audience: Side | 'both' = 'both',
-  side?: Side,
-) {
-  s.logs.push({ round: s.round, text, audience, type, side })
 }
 
 function opposite(side: Side): Side {
@@ -58,6 +55,11 @@ export function visiblePlayers(s: GameState, side: Side): Player[] {
       out.push({
         ...p,
         hand: [],
+        ready: 0,
+        signal: 0,
+        savedPass: 0,
+        previous: null,
+        rallied: false,
         stats: blankStats(),
         shield: false,
         bonus: 0,
@@ -91,7 +93,10 @@ export function probeBand(map: BoardMap, from: string, to: string): string {
 }
 
 export function probeRadius(s: GameState): number {
-  return s.settings.radius + Number(s.players[s.turn].role === 'radar' && s.round % 2 === 0)
+  return Math.min(
+    7,
+    s.settings.radius + Number(s.players[s.turn].role === 'radar' && s.round % 2 === 0) + (s.mods.radar ?? 0),
+  )
 }
 
 export function canProbe(s: GameState): boolean {
@@ -115,6 +120,7 @@ export function probe(state: GameState): GameState {
     if (station) {
       runner.revealed = true
       hunter.stats.locks++
+      s.locked = true
     }
     const result = station ? '定位至' + station : direction + '方 · ' + (band ?? '距离未知')
     log(s, 'system', hunter.name + ' 探测' + runner.name + ' · ' + result, 'hunter', 'hunter')
@@ -179,7 +185,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
       const label = escape ? '逃跑者' : '追踪者'
       const chosen = lineup?.[i]
       const role =
-        chosen && roles[chosen]?.side === side
+        chosen && roles[chosen]?.side === side && !players.some((p) => p.role === chosen)
           ? chosen
           : (defaults.find(
               (id) => !players.some((p) => p.role === id) && !lineup?.slice(i + 1, count).includes(id),
@@ -192,6 +198,13 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
         name: count === 1 ? label : label + ' ' + String(i + 1).padStart(2, '0'),
         side,
         role,
+        ability: equipped(role, settings.abilities?.[side + (i + 1)]),
+        ready: 1,
+        partner: '',
+        savedPass: 0,
+        signal: 0,
+        rallied: false,
+        previous: null,
         station,
         line: null,
         hand,
@@ -206,6 +219,10 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
       })
     }
   }
+  for (const side of ['runner', 'hunter'] as const) {
+    const seats = players.filter((p) => p.side === side)
+    if (seats.length > 1) for (const [i, p] of seats.entries()) p.partner = seats[(i + 1) % seats.length].role
+  }
   const s: GameState = {
     map,
     settings: { ...settings },
@@ -217,6 +234,12 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
     die: 0,
     points: 0,
     usedCard: null,
+    cast: false,
+    mods: {},
+    triggers: [],
+    afters: [],
+    lost: 0,
+    locked: false,
     probed: false,
     clues: [],
     exits: board.exits,
@@ -235,27 +258,36 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
   return s
 }
 
-function dieSize(s: GameState) {
-  return s.players[s.turn].side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie
-}
-
-function actionPoints(s: GameState, p: Player) {
-  const hub = isInterchange(s.map, p.station)
-  const swift = p.role === 'swift' && (hub || s.die >= 2)
-  const periodic = (swift || p.role === 'hound') && s.round % 3 === 0
-  const shortcut = p.role === 'guide' && !hub && s.round % 2 === 1 && s.die === 1
-  const steady = s.die === 1 && (p.role === 'ace' || (p.role === 'lucky' && s.round % 2 === 0))
-  const protectedStride = p.role === 'medic' && p.shield && s.round % 4 === 0
-  return Math.max(1, s.die + p.bonus + (periodic || shortcut || steady || protectedStride ? 1 : 0))
-}
-
 export function roll(state: GameState): GameState {
   if (state.phase !== 'roll') return state
   const s = copyState(state)
   const p = s.players[s.turn]
   s.die = random(s, dieSize(s)) + 1
-  s.points = actionPoints(s, p)
   s.phase = 'move'
+  const trait = passive(s, p)
+  const die = diceTrait(s, p)
+  const bond = pairing(p.role, p.partner)
+  s.mods = { pass: p.savedPass, radar: p.signal }
+  p.signal = 0
+  p.savedPass = 0
+  const step = s.die + (die.points ?? 0)
+  s.points = Math.max(1, Math.min(12, step + p.bonus))
+  s.lost = Math.max(0, step - s.points)
+  p.bonus = 0
+  if (trait) {
+    if (p.role === 'lamp') p.rallied = true
+    applyEffect(s, p, trait)
+  }
+  if (
+    trait ||
+    Object.keys(die).length ||
+    (s.round % 2 === 0 && ['radar', 'guide', 'dispatch'].includes(p.role))
+  )
+    s.triggers.push(roles[p.role].skill)
+  if (bond && linkActive(bond, s.round)) {
+    applyEffect(s, p, bond.effect)
+    s.triggers.push(bond.name)
+  }
   log(
     s,
     'roll',
@@ -282,11 +314,18 @@ export function canUseCard(s: GameState, id: CardId): boolean {
   }
 }
 
-function absorb(s: GameState, p: Player, name: string) {
-  if (!p.shield) return false
-  p.shield = false
-  log(s, 'card', p.name + ' 用护盾抵消了' + name, p.side, p.side)
-  return true
+export function castSkill(state: GameState): GameState {
+  if (!canCast(state)) return state
+  const s = copyState(state)
+  const p = s.players[s.turn],
+    a = abilities[p.ability]
+  s.cast = true
+  p.stats.skills++
+  p.ready = s.round + a.cooldown
+  s.triggers.push(a.name)
+  log(s, 'skill', p.name + ' 发动' + a.name, p.side, p.side)
+  applyEffect(s, p, a.effect)
+  return s
 }
 
 export function useCard(state: GameState, id: CardId): GameState {
@@ -297,36 +336,7 @@ export function useCard(state: GameState, id: CardId): GameState {
   s.usedCard = id
   p.stats.cards++
   log(s, 'card', p.name + ' 使用了' + cards[id].name, p.side, p.side)
-  switch (id) {
-    case 'boost':
-      s.points += 2
-      break
-    case 'sprint':
-      s.points += 3
-      break
-    case 'reroll': {
-      const result = random(s, dieSize(s)) + 1
-      s.die = Math.max(result, s.die)
-      s.points = actionPoints(s, p)
-      log(s, 'roll', '重掷得到 ' + result + '，保留 ' + s.die + ' 点', p.side, p.side)
-      break
-    }
-    case 'shield':
-      p.shield = true
-      break
-    case 'cloak':
-      p.hidden = true
-      break
-    case 'jam':
-      for (const other of s.players) {
-        if (other.side !== p.side && onBoard(other) && !absorb(s, other, '干扰')) {
-          other.bonus--
-          log(s, 'card', other.name + ' 受到干扰，下次行动点 −1', other.side, other.side)
-        }
-      }
-      break
-    // 换乘卡的效果在 transferCost 中读取。
-  }
+  applyEffect(s, p, cards[id].effect)
   return s
 }
 
@@ -414,6 +424,12 @@ function nextTurn(s: GameState) {
     }
   } while (!onBoard(s.players[s.turn]))
   s.usedCard = null
+  s.mods = {}
+  s.triggers = []
+  s.afters = []
+  s.lost = 0
+  s.locked = false
+  s.cast = false
   s.probed = false
   s.points = 0
   s.die = 0
@@ -425,10 +441,10 @@ export function move(state: GameState, choice: Move): GameState {
   if (!route) return state
   const s = copyState(state),
     p = s.players[s.turn]
-  p.bonus = 0
+  const changes = p.stats.changes
   if (p.side === 'runner') s.clues = s.clues.filter((c) => c.runnerId !== p.id)
-  p.hidden = s.usedCard === 'cloak' || (p.role === 'scout' && s.round === 2 && !s.usedCard)
-  p.revealed = s.usedCard === 'sprint'
+  p.revealed = !!s.mods.expose
+  p.hidden = !p.revealed && (!!s.mods.cloak || (p.role === 'scout' && s.round === 2 && !s.usedCard))
   let index = 0,
     hit = false
   const used: string[] = []
@@ -454,9 +470,19 @@ export function move(state: GameState, choice: Move): GameState {
     if (hit) break
   }
   p.stats.stops += index
+  p.previous = {
+    stops: index,
+    changed: p.stats.changes > changes,
+    played: !!s.usedCard,
+    die: s.die,
+    found: index > 0 && s.chances.includes(p.station) && !s.claimed[p.side].includes(p.station),
+    scanned: s.probed,
+    locked: s.locked,
+  }
+  arrival(s, p, route.cost)
   if (index) {
     log(s, 'move', p.name + ' 乘' + used.join(' → ') + ' 到达' + p.station, p.side, p.side)
-    if (visibleChances(s, p.side).includes(p.station)) chance(s, p)
+    if (p.previous.found) chance(s, p)
   } else if (used.length) {
     log(
       s,

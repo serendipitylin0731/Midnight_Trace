@@ -1,51 +1,104 @@
 import type { Side } from './types'
 
+/** The numeric order is also the tile order in the original portrait atlases. */
 export interface Role {
   name: string
   side: Side
+  org: Organization
   skill: string
   desc: string
+  style: 'speed' | 'routes' | 'supply' | 'support' | 'intel'
 }
-
-// Order also determines the default lineup for each team.
-export const roles: Record<string, Role> = {
-  swift: {
-    name: '飞影',
-    side: 'runner',
-    skill: '疾行',
-    desc: '每 3 回合，若从换乘站出发或骰面至少为 2，行动点 +1。',
-  },
-  guide: {
-    name: '引路人',
-    side: 'runner',
-    skill: '抄近道',
-    desc: '奇数轮在普通站掷出 1 时行动点 +1。偶数轮换乘少付 1 点，最低为 0。',
-  },
-  lucky: { name: '锦鲤', side: 'runner', skill: '好运', desc: '偶数回合最终骰面为 1 时行动点 +1。' },
-  medic: {
-    name: '白鸽',
-    side: 'runner',
-    skill: '急救',
-    desc: '开局自带护盾。第 4、8、12… 回合有护盾时行动点 +1。',
-  },
-  scout: {
-    name: '夜猫',
-    side: 'runner',
-    skill: '潜行',
-    desc: '第 2 轮不出牌自动隐身。',
-  },
-  hound: { name: '猎犬', side: 'hunter', skill: '追击', desc: '第 3、6、9… 回合行动点 +1。' },
-  dispatch: { name: '调度员', side: 'hunter', skill: '调线', desc: '偶数回合换乘少付 1 点，最低为 0。' },
-  ace: { name: '王牌', side: 'hunter', skill: '稳健', desc: '最终骰面为 1 时行动点 +1。' },
-  guard: { name: '铁卫', side: 'hunter', skill: '防护', desc: '开局自带护盾，抵消一次负面事件或干扰。' },
-  radar: {
-    name: '雷达',
-    side: 'hunter',
-    skill: '侦测',
-    desc: '偶数回合精确探测半径 +1 站，无法增强对隐身的探测。',
-  },
+export const organizations = {
+  rush: { name: '流光社', motto: '列车进站前，先人一步。', color: '#4fe8c3', style: 'speed' },
+  chart: { name: '绘路局', motto: '熟悉每一扇换乘门。', color: '#73beff', style: 'routes' },
+  luck: { name: '幸运电台', motto: '在噪声里听见好运。', color: '#ffc460', style: 'supply' },
+  care: { name: '灯塔互助会', motto: '只要还有一盏灯，就有人等你。', color: '#ffad96', style: 'support' },
+  veil: { name: '夜幕剧团', motto: '让最后一班车带走影子。', color: '#c899ff', style: 'intel' },
+  chase: { name: '赤隼机动队', motto: '踏准每一次关门铃。', color: '#ff6c71', style: 'speed' },
+  tower: { name: '中枢调度局', motto: '没有两条无关的轨道。', color: '#ffac59', style: 'routes' },
+  law: { name: '特勤事务所', motto: '细节里留着答案。', color: '#ff94ce', style: 'supply' },
+  wall: { name: '磐石卫队', motto: '守住站台，也守住队友。', color: '#79baf9', style: 'support' },
+  wave: { name: '回声研究所', motto: '所有波纹都指向源头。', color: '#b397ff', style: 'intel' },
+} as const
+export type Organization = keyof typeof organizations
+export const teams: Record<Side, Organization[]> = {
+  runner: ['rush', 'chart', 'luck', 'care', 'veil'],
+  hunter: ['chase', 'tower', 'law', 'wall', 'wave'],
 }
+type Entry = [id: string, name: string, skill: string, desc: string]
+const runners: Entry[] = [
+  ['swift', '飞影', '疾行', '每 3 轮，从换乘站出发或掷出至少 2 时，行动点 +1。'],
+  ['guide', '引路人', '抄近道', '奇数轮在普通站掷出 1 时行动点 +1，偶数轮每次换乘少付 1 点。'],
+  ['lucky', '锦鲤', '好运', '偶数轮最终骰面为 1 时行动点 +1。'],
+  ['medic', '白鸽', '急救', '开局自带护盾。每 4 轮，有护盾时行动点 +1。'],
+  ['scout', '夜猫', '潜行', '第 2 轮不使用道具就能在行动结束后自动隐身。'],
 
-export function roleIds(side: Side): string[] {
-  return Object.keys(roles).filter((id) => roles[id].side === side)
+  ['comet', '流星', '破风', '第 1 轮行动点 +1。之后每 4 轮，若上次走了至少 3 站，行动点 +1。'],
+  ['skater', '滑轮', '借力', '上一轮只走了 0 或 1 站，本次行动点 +1。'],
+  ['kite', '风筝', '顺风', '偶数轮，从普通站出发时，普通线路每第 3 站免费。'],
+  ['pilot', '飞手', '疾风', '掷出最大点数时，本次首次付费换乘免费。'],
+
+  ['ink', '墨客', '留白', '奇数轮手牌少于两张时，每次换乘少付 1 点。'],
+  ['bridge', '拱桥', '连廊', '从三线及以上枢纽出发，每次换乘少付 1 点。'],
+  ['compass', '罗盘', '校准', '上次行动换过线时，本次掷出 1 或 2，行动点 +1。'],
+  ['ferry', '摆渡', '接船', '第 2、5、8… 轮首次付费换乘免费，站外步行和接驳每站只需 1 点。'],
+
+  ['amber', '琥珀', '收藏家', '掷骰时有 3 张手牌，行动点 +1。第 3 轮抽一张道具。'],
+  ['lark', '百灵', '点歌', '上次领取了机会，本次让下一名队友下次行动点 +1。'],
+  ['mint', '薄荷', '清醒', '掷骰时若受到减速，清除减速。第 3 轮获得一张重掷卡。'],
+  ['dealer', '骰师', '双六', '连续两轮最终骰面相同时行动点 +1，重掷也可触发。'],
+
+  ['bandage', '绷带', '止疼', '每逢奇数轮，若没有护盾就获得护盾。若已有护盾且掷出 1，行动点 +1。'],
+  ['swallow', '雨燕', '传书', '开局给下一名队友一张换乘卡，每 4 轮自己获得一张。'],
+  ['lamp', '暖灯', '守候', '队内首次有人离场后的下一次行动，获得护盾和 2 点行动点。'],
+  ['clock', '钟摆', '报时', '每到第 3、6、9… 轮，主动技能提前 1 轮就绪。'],
+
+  ['moon', '月相', '朔望', '第 2、6、10… 轮移动后隐身。第 4、8、12… 轮换乘减 1 点。'],
+  ['rime', '雾凇', '凝霜', '上次不超过 1 站时，本次行动结束后隐身。'],
+  ['crane', '纸鸢', '折影', '掷出 1 时本次行动结束后隐身，并让主动技能提前 1 轮就绪。'],
+  ['tide', '暗潮', '逆流', '若曾被本轮行动前的探测锁定或主动暴露，本次行动点 +1。'],
+]
+const hunters: Entry[] = [
+  ['hound', '猎犬', '追击', '每 3 轮行动点 +1。'],
+  ['dispatch', '调度员', '调线', '偶数轮每次换乘少付 1 点。'],
+  ['ace', '王牌', '稳健', '最终骰面为 1 时行动点 +1。'],
+  ['guard', '铁卫', '防护', '开局自带护盾。吸收不利效果后，下次首次付费换乘免费。'],
+  ['radar', '雷达', '侦测', '偶数轮精确探测半径 +1 站。无法看穿隐身。'],
+
+  ['lynx', '猞猁', '突袭', '第 2、5、8… 轮从普通站出发时行动点 +1。'],
+  ['ram', '赤角', '撞钟', '上次行动换过线，且本次掷出 1，额外获得 2 点行动点。'],
+  ['vanguard', '先锋', '突进', '第 2 轮行动点 +1，之后每 4 轮首次付费换乘免费。'],
+  ['falcon', '游隼', '俯冲', '奇数轮掷出最大点数时行动点 +1，否则第 4、8… 轮探测半径 +1。'],
+
+  ['matrix', '矩阵', '并网', '在三线及以上枢纽掷骰时，探测半径 +1 且换乘减 1 点。'],
+  ['helm', '舵手', '调头', '上次行动没有换线且走了至少 3 站，本次首次付费换乘免费。'],
+  ['sleeper', '轨枕', '养路', '第 3、6、9… 轮，普通线路每第 2 站免费。'],
+  ['engineer', '工匠', '架桥', '每次换乘减 1 点，但只在骰面为 1 或 2 时触发。'],
+
+  ['judge', '法官', '裁决', '场上已有队友抓获目标时，每逢偶数轮行动点 +1。'],
+  ['fox', '赤狐', '狐踪', '上次触发机会站，本次额外抽一张道具且探测半径 +1。'],
+  ['doctor', '博士', '实验', '每 3 轮抽一张道具。手牌满时改为下次主动技能提前 1 轮。'],
+  ['heart', '红桃', '暗牌', '上次用过道具，且掷出 1 或 2 时行动点 +1。'],
+
+  ['bastion', '堡垒', '装甲', '第 1、4、7… 轮获得护盾和一次免费换乘。'],
+  ['copper', '铜墙', '屏障', '开局下一名队友获得护盾。每 4 轮给自己和下家补盾。'],
+  ['flame', '火线', '驰援', '距队友 2 站内掷出 1 时行动点 +1，独自行动的奇数轮探测半径 +1。'],
+  ['outpost', '哨塔', '眺望', '从开放的撤离站或与其相邻的站出发，探测半径 +3，行动点 +1。'],
+
+  ['infra', '红外', '热像', '上一次探测未锁定任何人，本次探测半径 +1。'],
+  ['nova', '群星', '星图', '本轮已有至少两名队友探测时，每次换乘少付 1 点。'],
+  ['sonar', '声呐', '余音', '掷出 1 时探测半径 +2，且让下一名队友下次探测半径 +1。'],
+  ['lens', '摄影师', '连拍', '上次行动曾锁定目标，本次行动点 +1。第 1 轮探测半径 +1。'],
+]
+export const roles: Record<string, Role> = {}
+for (const side of ['runner', 'hunter'] as const) {
+  const list = side === 'runner' ? runners : hunters
+  for (const [i, [id, name, skill, desc]] of list.entries()) {
+    const org = teams[side][i < 5 ? i : Math.floor((i - 5) / 4)]
+    roles[id] = { side, name, org, skill, desc, style: organizations[org].style }
+  }
+}
+export function roleIds(side: Side) {
+  return (side === 'runner' ? runners : hunters).map((r) => r[0])
 }
