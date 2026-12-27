@@ -27,3 +27,32 @@ test('布局只缓存固定的地理位置，站名随缩放和可见角色更�
     }
   }
 })
+
+test('line badges reserve space for long names and avoid station labels and markers', () => {
+  for (const m of fullMaps) {
+    const s = createGame(m, m.settings, 43771)
+    for (const [w, h, z] of [
+      [1072, 828, 4],
+      [1072, 828, 2.35],
+      [390, 506, 6.25],
+      [390, 506, 3.3],
+    ]) {
+      const { positions, k, numbers, labels } = getLayout(m, w, h, s.players, s.chances, z, s.exits)
+      const names = Object.values(labels)
+      if (w * z >= 2500) assert.ok(names.length > 0.9 * Object.keys(m.stations).length, m.id)
+      for (const { id, x, y, width } of numbers) {
+        const half = (width * k) / 2
+        assert.ok(width >= 18)
+        const blocker = names.find(
+          (b) =>
+            Math.abs(x - b.x - b.w / 2) < half + b.w / 2 && Math.abs(y - b.y - b.h / 2) < 8 * k + b.h / 2,
+        )
+        assert.equal(blocker, undefined, m.id + ' ' + id + ' covers a label')
+        const station = Object.values(positions).find(
+          (p) => Math.abs(x - p.x) < half + 5 * k && Math.abs(y - p.y) < 13 * k,
+        )
+        assert.equal(station, undefined, m.id + ' ' + id + ' covers a station')
+      }
+    }
+  }
+})

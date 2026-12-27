@@ -541,9 +541,9 @@ export function Board({
                   opacity={line && line !== n.id ? 0.24 : 1}
                 >
                   <rect
-                    x={-Math.max(9, n.id.length * 6)}
+                    x={-n.width / 2}
                     y="-8"
-                    width={Math.max(18, n.id.length * 12)}
+                    width={n.width}
                     height="16"
                     rx="4"
                     fill={n.color}

@@ -9,6 +9,18 @@ interface Rect extends Point {
   w: number
   h: number
 }
+interface Badge extends Point {
+  color: string
+  id: string
+  width: number
+}
+// Measure once in the same units as the SVG badge. A branch like 11A
+// needs more room than 1, and short CJK service names use full-width glyphs.
+function badgeWidth(id: string) {
+  let width = 7
+  for (const c of id) width += /[0-9]/.test(c) ? 6.8 : /[A-Z]/.test(c) ? 8.7 : c === '/' ? 4 : 11.8
+  return Math.max(18, Math.ceil(width))
+}
 interface Label extends Rect {
   font: number
   bold: boolean
@@ -124,18 +136,24 @@ export function getLayout(
     insert({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
     if (rank === 5) insert({ x: p.x - 34 * k, y: p.y - 97 * k, w: 68 * k, h: 116 * k })
   }
-  const numbers: { x: number; y: number; color: string; id: string }[] = []
-  if (!(z <= 1.2 && w < 740) && (!full || z >= 1.45))
+  const numbers: Badge[] = []
+  function addBadges() {
+    if ((z <= 1.2 && w < 740) || (full && z < 1.45)) return
     for (const [i, line] of map.lines.entries()) {
+      const width = badgeWidth(line.id)
+      const hw = (width / 2 + 1.5) * k,
+        hh = 9.5 * k
       let best: Point | undefined,
-        space = 12 * k
+        space = 0
       for (const mid of midpoints[i]) {
         const { x, y } = mid
         let room = 75 * k
-        for (const b of blocks.around(mid, room)) {
-          const dx = x - b.x - b.w / 2,
-            dy = y - b.y - b.h / 2
-          room = Math.min(room, Math.sqrt(dx * dx + dy * dy) - b.w / 2)
+        for (const b of blocks.around(mid, room + hw, room + hh)) {
+          // Separation of the two rectangles. A tall pawn and a long
+          // horizontal route tag should not be treated as circles.
+          const dx = Math.abs(x - b.x - b.w / 2) - b.w / 2 - hw
+          const dy = Math.abs(y - b.y - b.h / 2) - b.h / 2 - hh
+          room = Math.min(room, Math.max(dx, dy))
           if (room <= space) break
         }
         if (room > space && !numbers.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 < 10000 * k * k)) {
@@ -144,11 +162,14 @@ export function getLayout(
         }
       }
       if (best) {
-        numbers.push({ ...best, color: line.color, id: line.id })
-        insert({ x: best.x - 11 * k, y: best.y - 10 * k, w: 22 * k, h: 20 * k })
+        numbers.push({ ...best, color: line.color, id: line.id, width })
+        insert({ x: best.x - hw, y: best.y - hh, w: 2 * hw, h: 2 * hh })
       }
     }
+  }
   for (let rank = 5; rank >= 1; rank--) {
+    // Occupied stops and public objectives get first choice of placement.
+    if (rank === 3) addBadges()
     const bold = rank >= 2
     if (
       (rank === 1 && w * z < (full ? 2240 : 820)) ||
@@ -178,7 +199,10 @@ export function getLayout(
         const box = { x, y, w: tw, h: th, font, bold }
         const off = x < 3 || x + tw > w - 3 || y < 3 || y + th > h - 3
         let score = (off ? 7000 : 0) + (dir === def ? 0 : rank === 5 && dir === 's' ? 0 : dx && dy ? 12 : 10)
-        for (const b of nearby) score += (overlap(box, b) * 50) / k / k
+        for (const b of nearby) {
+          const area = overlap(box, b)
+          if (area > 0.00001) score += 2000 + (area * 50) / k / k
+        }
         for (const [a, b] of track) {
           for (let i = 0; i < name.length; i++) {
             const d = lineDistance({ x: x + (i + 0.5) * font, y: y + th / 2 }, a, b) / k
