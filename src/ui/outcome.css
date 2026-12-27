@@ -1,0 +1,397 @@
+.dialog .profile-scroll {
+  padding: 0;
+}
+.outcome .final-pass {
+  --shade: #193d43;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 18px 22px;
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--team) 25%, #213243);
+  background:
+    radial-gradient(ellipse at 10% 40%, var(--shade), transparent 73%),
+    repeating-linear-gradient(-45deg, #19293c, #19293c 11px, #172538 11px, #172538 15px);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.final-pass.hunter {
+  --shade: #462334;
+}
+.final-pass.draw {
+  --team: #ffde70;
+  --shade: #443521;
+}
+.arrival-count {
+  width: 111px;
+  height: 111px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  padding: 7px;
+  background: conic-gradient(#46f5c3 var(--percent), #e3f4ff26 var(--percent));
+  box-shadow: 0 0 28px #01061950;
+}
+.arrival-count > div {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #102031;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  color: #a7bfd5;
+  font-size: 12px;
+}
+.arrival-count strong {
+  color: white;
+  font-size: 35px;
+  line-height: 1.3;
+}
+.arrival-count small {
+  font-size: 16px;
+}
+.outcome-info h1 {
+  font-size: 30px;
+  margin: 4px 0 6px;
+  letter-spacing: 2px;
+  color: var(--team);
+}
+.outcome-info b {
+  color: #f4f8ff;
+  font-size: 14px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.dialog .outcome-info p {
+  font-size: 12px;
+  margin: 5px 0 0;
+  color: #c0cedd;
+}
+.outcome-info small {
+  font-size: 12px;
+  color: #9fb6c9;
+}
+.outcome .stub {
+  margin-left: auto;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  writing-mode: vertical-rl;
+  font: 11px/1.3 monospace;
+  color: #91a9c0;
+  border-left: 2px dashed #4a5e70;
+  padding-left: 18px;
+  gap: 12px;
+  justify-content: center;
+}
+.stub i {
+  height: 100%;
+  width: 36px;
+  background: repeating-linear-gradient(
+    180deg,
+    #9ebad3 0 2px,
+    transparent 2px 4px,
+    #829cb5 4px 5px,
+    transparent 5px 7px,
+    #b5cee4 7px 10px,
+    transparent 10px 14px
+  );
+}
+.outcome-brief {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #8eadc9;
+  font-size: 12px;
+  margin: 13px 0;
+}
+.outcome-sort {
+  margin: 10px 0;
+  justify-content: space-between;
+}
+.outcome-sort h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.unlocks {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.unlocks span {
+  display: inline-flex;
+  gap: 3px;
+  align-items: center;
+  background: #3a362a;
+  font-size: 11px;
+  color: #ffdd7b;
+  padding: 5px 8px;
+  border: 1px solid #61573a;
+  border-radius: 6px;
+}
+.report-grid > div {
+  display: grid;
+  grid-template-columns: minmax(123px, 1fr) minmax(130px, 1.35fr) 0.65fr;
+  gap: 5px;
+  border-bottom: 1px solid #253548;
+  padding: 6px 1px;
+  align-items: center;
+  font-size: 13px;
+  color: #d3e6fa;
+}
+.report-grid > div > div {
+  color: var(--team);
+  display: flex;
+  gap: 7px;
+  align-items: center;
+}
+.report-grid .face {
+  width: 32px;
+}
+.report-grid .stat-head,
+.report-note {
+  color: #99aec2;
+  font-size: 11px;
+}
+.report-grid.details > div {
+  grid-template-columns: minmax(121px, 2fr) repeat(7, 1fr);
+  text-align: center;
+}
+.report-grid.details .stat-head span:first-child {
+  text-align: left;
+}
+.report-grid .last-stop {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.last-stop small {
+  color: #9baec2;
+}
+.report-grid .exit-ok {
+  color: #42f0c2;
+}
+.report-grid .caught {
+  color: #ff8591;
+}
+.report-foot {
+  gap: 8px;
+}
+.report-foot .link-btn {
+  margin-right: auto;
+}
+.report-foot .secondary {
+  padding: 12px 14px;
+}
+.pass-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.pass-overview > div {
+  text-align: center;
+  background: linear-gradient(160deg, #203649, #172534);
+  border-radius: 10px;
+  padding: 13px 4px;
+  color: #8eabc4;
+  font-size: 12px;
+}
+.pass-overview strong {
+  display: block;
+  color: #ffda6c;
+  font-size: 25px;
+}
+.pass-overview span {
+  font-size: 13px;
+  color: #aac5e0;
+}
+.travel-book .book-switch {
+  margin-top: 15px;
+}
+.book-switch button {
+  flex: 1;
+}
+.travel-book p,
+.travel-book small {
+  font-size: 12px;
+  line-height: 1.6;
+  color: #b0c4d9;
+}
+.city-stamps,
+.honors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 15px 0;
+}
+.city-stamps article {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 11px 7px;
+  border: 1px dashed #364960;
+  border-radius: 12px;
+  background: #101b29;
+  position: relative;
+  color: #5a7187;
+}
+.city-stamps small {
+  font-size: 11px;
+  color: #657990;
+}
+.city-stamps article.visited {
+  color: #6fe5c0;
+  background: #113036;
+  border-color: #3d826f;
+}
+.city-stamps article.visited > small {
+  color: #8dc6bf;
+}
+.city-stamps article.master {
+  color: #ffdf82;
+  border: 3px double #b59e60;
+}
+.city-stamps article > div {
+  display: flex;
+  gap: 5px;
+  margin-top: 4px;
+}
+.city-stamps i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #354459;
+}
+.city-stamps i.visited {
+  background: currentColor;
+}
+.city-stamps article > span {
+  display: flex;
+  gap: 4px;
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+}
+.city-stamps article > span small {
+  font-size: 9px;
+}
+.honors {
+  grid-template-columns: 1fr 1fr;
+}
+.honors > div {
+  background: #101a26;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 8px;
+  color: #8499ae;
+  font-size: 14px;
+}
+.honors svg {
+  flex-shrink: 0;
+}
+.honors small {
+  display: block;
+  font-size: 11px;
+  margin-top: 4px;
+}
+.honors .earned {
+  background: #302f29;
+  color: #ffdd71;
+}
+@media (max-width: 620px) {
+  .outcome .final-pass {
+    padding: 13px;
+    gap: 15px;
+  }
+  .outcome .stub {
+    display: none;
+  }
+  .arrival-count {
+    width: 82px;
+    height: 82px;
+    padding: 5px;
+  }
+  .arrival-count strong {
+    font-size: 24px;
+  }
+  .outcome-info h1 {
+    font-size: 24px;
+  }
+  .outcome-info small,
+  .dialog .outcome-info p {
+    font-size: 11px;
+  }
+  .report-grid > div {
+    grid-template-columns: 98px 1fr 58px;
+    font-size: 12px;
+  }
+  .report-grid .face {
+    width: 26px;
+  }
+  .report-grid > div > div {
+    gap: 4px;
+  }
+  .report-grid.details > div {
+    grid-template-columns: 78px repeat(7, 1fr);
+    font-size: 11px;
+    gap: 1px;
+  }
+  .report-grid.details .stat-head {
+    font-size: 10px;
+  }
+  .report-grid.details .face {
+    width: 19px;
+  }
+  .report-foot button.secondary,
+  .report-foot button.primary {
+    font-size: 12px;
+    padding: 10px;
+  }
+  .report-foot button svg {
+    display: none;
+  }
+  .city-stamps {
+    gap: 5px;
+  }
+  .city-stamps article {
+    padding: 8px 3px;
+    font-size: 14px;
+  }
+  .city-stamps article > span {
+    position: relative;
+    inset: auto;
+  }
+  .city-stamps article small {
+    font-size: 10px;
+  }
+  .honors > div {
+    padding: 10px 8px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .honors svg {
+    width: 18px;
+  }
+}
+@media (max-width: 385px) {
+  .report-grid.details .face {
+    display: none;
+  }
+  .report-grid.details > div {
+    grid-template-columns: 54px repeat(7, 1fr);
+  }
+  .outcome-info h1 {
+    font-size: 20px;
+  }
+  .outcome .final-pass {
+    gap: 9px;
+  }
+  .arrival-count {
+    width: 69px;
+    height: 69px;
+  }
+}

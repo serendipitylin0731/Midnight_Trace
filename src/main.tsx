@@ -1,3 +1,5 @@
+import { Result, PassportBook } from './ui/Outcome'
+import { emptyPassport, stamp } from './ui/passport'
 import { Intel } from './ui/Departures'
 import { Dispatch } from './ui/Dispatch'
 import { modes } from './maps/catalog'
@@ -15,10 +17,8 @@ import {
   Plus,
   ChevronRight,
   Map as MapIcon,
-  Trophy,
-  Flag,
+  BookOpen,
   ArrowRight,
-  CornerUpLeft,
   LockKeyhole,
 } from 'lucide-react'
 import { probe, canProbe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
@@ -40,6 +40,7 @@ function App() {
   const [session, setSession] = useState(restore)
   const { s, humans, viewer, pass } = session
   const [modal, show] = useState(s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
+  const [record, setRecord] = useState(() => read('passport', emptyPassport()))
   const [enabled, setEnabled] = useState(() => read('audio', true))
   const [paused, setPaused] = useState(false)
   const [rolling, setRolling] = useState(false)
@@ -67,8 +68,8 @@ function App() {
     tell('')
     sound('go', enabled)
   }
-  function again() {
-    start(fresh(s.map, s.settings, humans))
+  function again(repeat = false) {
+    start(fresh(s.map, s.settings, humans, repeat ? session.seed : undefined))
   }
   function transition(next: GameState) {
     const actor = next.players[next.turn]
@@ -83,8 +84,14 @@ function App() {
     setSession({ ...session, s: next, viewer: id, pass: handover })
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
-    if (next.winner) show('end')
-    else if (next.pending) show('event')
+    if (next.winner) {
+      const result = stamp(record, { ...session, s: next })
+      if (result !== record) {
+        setRecord(result)
+        save('passport', result)
+      }
+      show('end')
+    } else if (next.pending) show('event')
   }
   function play(id: CardId) {
     if (human) {
@@ -241,6 +248,14 @@ function App() {
           >
             {enabled ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
+          <button
+            className="icon-btn book-btn"
+            title="城市护照"
+            aria-label="城市护照"
+            onClick={() => show('passport')}
+          >
+            <BookOpen size={19} />
+          </button>
           <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
             <CircleHelp size={18} />
             <span>玩法指南</span>
@@ -374,62 +389,54 @@ function App() {
       )}
       {info && (
         <Dialog title={info.name + ' · ' + (humans.includes(info.id) ? '本地玩家' : '独立 AI')} close={close}>
-          <div className="profile">
-            <Face id={info.role} />
-            <div>
-              <h2>
-                <UnitName player={info} />
-              </h2>
-              <p>
-                {info.escaped
-                  ? '已撤离 · ' + info.station
-                  : info.captured
-                    ? '已被抓获'
-                    : visible.some((p) => p.id === info.id)
-                      ? info.station + (info.line ? ' · ' + lineName(info.line, s.map) : ' · 尚未选线')
-                      : s.sightings[info.id]
-                        ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
-                        : '位置未知'}
-              </p>
+          <div className="scroll-inner profile-scroll">
+            <div className="profile">
+              <Face id={info.role} />
+              <div>
+                <h2>
+                  <UnitName player={info} />
+                </h2>
+                <p>
+                  {info.escaped
+                    ? '已撤离 · ' + info.station
+                    : info.captured
+                      ? '已被抓获'
+                      : visible.some((p) => p.id === info.id)
+                        ? info.station + (info.line ? ' · ' + lineName(info.line, s.map) : ' · 尚未选线')
+                        : s.sightings[info.id]
+                          ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
+                          : '位置未知'}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="profile-text">
-            <CharacterTraits p={info} />
-            {watch && (
-              <button
-                className="primary"
-                onClick={() => {
-                  setGoal('')
-                  setSession({ ...session, viewer: info.id })
-                  close()
-                }}
-              >
-                切换观战视角
-              </button>
-            )}
+            <div className="profile-text">
+              <CharacterTraits p={info} />
+              {watch && (
+                <button
+                  className="primary"
+                  onClick={() => {
+                    setGoal('')
+                    setSession({ ...session, viewer: info.id })
+                    close()
+                  }}
+                >
+                  切换观战视角
+                </button>
+              )}
+            </div>
           </div>
         </Dialog>
       )}
+      {modal === 'passport' && <PassportBook record={record} close={() => show(s.winner ? 'end' : '')} />}
       {modal === 'end' && s.winner && (
-        <Dialog title="对局结算" close={close}>
-          <div className="result">
-            {s.winner === player.side ? <Trophy size={46} /> : <Flag size={46} />}
-            <h1 className={s.winner}>{s.winner === 'draw' ? '平局' : teamName[s.winner] + '获胜'}</h1>
-            <p>{s.reason}</p>
-            <small>
-              {s.map.name} · 第 {s.round} / {s.settings.rounds} 回合
-            </small>
-            <div className="row">
-              <button className="secondary" onClick={() => show('setup')}>
-                调整阵容
-              </button>
-              <button className="primary" onClick={again}>
-                <CornerUpLeft size={16} />
-                再来一局
-              </button>
-            </div>
-          </div>
-        </Dialog>
+        <Result
+          session={session}
+          passport={record}
+          close={close}
+          setup={() => show('setup')}
+          again={again}
+          openBook={() => show('passport')}
+        />
       )}
     </div>
   )
