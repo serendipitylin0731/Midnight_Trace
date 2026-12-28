@@ -4,7 +4,7 @@ import { observe, createAgents } from '../src/game/ai'
 import { createGame, roll } from '../src/game/engine'
 import { cityBoard } from '../src/maps/catalog'
 import { tacticsQuestion, decisionQuestion } from '../scripts/seat'
-const m = cityBoard('shanghai', 'full')
+const m = cityBoard('shanghai')
 
 test('一个席位只有一套独立视野，未轮到时不能查询', () => {
   const s = createGame(m, m.settings, 84)

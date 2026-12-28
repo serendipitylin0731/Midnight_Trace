@@ -5,13 +5,13 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { launchBrowser } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
-import { fresh } from '../src/ui/session.ts'
+import { fresh, storageKey } from '../src/ui/session.ts'
 import { incidents } from '../src/game/operations.ts'
 
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
 const browser = await launchBrowser()
-const map = cityBoard('shanghai', 'full')
-const key = 'metro:3.0:current'
+const map = cityBoard('shanghai')
+const key = storageKey('current')
 function opening(id) {
   const game = fresh(map, map.settings, ['runner1'], 43771)
   if (id) {

@@ -5,7 +5,7 @@ import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { fresh, packSession } from '../src/ui/session.ts'
+import { storageKey, fresh, packSession } from '../src/ui/session.ts'
 import { cityBoard } from '../src/maps/catalog.ts'
 import { roll } from '../src/game/engine.ts'
 const browser = await launchBrowser()
@@ -17,7 +17,7 @@ const sizes = [
   { width: 390, height: 844 },
   { width: 320, height: 600 },
 ]
-const key = 'metro:3.0:current'
+const key = storageKey('current')
 async function checkHeader(page) {
   const original = page.viewportSize()
   for (const width of [320, 391, 681, 744, 861, 941, 981, 1051, 1191, 1291, 1366, 1440]) {
@@ -176,11 +176,11 @@ async function graphics(page, selector) {
 }
 async function counterFixture(page) {
   // Runner's stored footprint must stay independent of subsequent reports.
-  const m = cityBoard('shanghai', 'full')
+  const m = cityBoard('shanghai')
   const g = fresh(m, m.settings, ['runner1'], 2702)
   const s = g.s
   s.round = 5
-  const saved = { round: 2, kind: 'line', line: '2', center: '人民广场', radius: 9 }
+  const saved = { round: 2, kind: 'line', line: '2', center: '人民广场', radius: 3 }
   s.intel.intercepted = saved
   s.intel.reports = [
     { ...saved, count: 3, cost: 6, hunterId: 'hunter1', mixed: true },
@@ -217,12 +217,13 @@ async function counterFixture(page) {
   await page.locator('.intel-log button').click()
   assert.match(await page.locator('.scope-footer').innerText(), /南京东路/)
   await page.locator('.scan-coverage summary').click()
-  assert.equal(await page.locator('.scan-coverage button').count(), 19)
+  assert.equal(await page.locator('.scan-coverage button').count(), 7)
+  assert.equal(await page.locator('.listen-section li').count(), 7)
 }
-async function reportFixture(page) {
+async function reportFixture(page, listen) {
   // A stationary test frame, no other seat can run. One cloaked runner and
   // one decoy at the center make a useful privacy check.
-  const m = cityBoard('shanghai', 'full')
+  const m = cityBoard('shanghai')
   const g = fresh(m, m.settings, ['hunter1', 'hunter2'], 2702)
   const s = g.s
   s.round = 2
@@ -255,19 +256,38 @@ async function reportFixture(page) {
   await page.locator('.sweep-kinds button').last().click()
   await page.getByLabel('监听线路').selectOption('2')
   assert.match(await page.locator('.scope-footer').innerText(), /2 *号线/)
+  assert.equal(await page.locator('.listen-preview').count(), 1)
+  assert.equal(await page.locator('.listen-section li').count(), 7)
+  assert.equal(await page.locator('.listen-section li[aria-current]').innerText(), '人民广场')
+  await page.locator('.scan-commit .primary').click()
+  assert.match(await page.locator('.scan-commit').innerText(), /7 站/)
+  await page.getByLabel('查找站点').fill('龙阳路')
+  await page.getByLabel('查找站点').press('Enter')
+  await page.getByLabel('监听线路').selectOption('磁浮')
+  assert.equal(await page.locator('.listen-preview').count(), 0)
+  assert.ok(await page.locator('.scan-commit .primary').isDisabled())
+  assert.equal((await status(page)).s.intel.energy, 7)
+  await page.getByLabel('查找站点').fill('人民广场')
+  await page.getByLabel('查找站点').press('Enter')
   await page.locator('.sweep-kinds button').first().click()
   assert.equal(await page.locator('.scan-room .sweep-preview').count(), 1)
   await page.locator('.scan-commit .primary').click()
   assert.equal((await status(page)).s.intel.reports.length, 0)
   await page.locator('.scan-commit .secondary').click()
+  if (listen) {
+    await page.locator('.sweep-kinds button').last().click()
+    await page.getByLabel('监听线路').selectOption('2')
+  }
   await page.locator('.scan-commit .primary').click()
   await page.locator('.scan-commit .primary').click()
   await page.locator('.scan-receipt').waitFor()
   assert.equal(await page.locator('.scan-receipt strong').innerText(), '2')
+  if (listen) assert.match(await page.locator('.scan-receipt h3').innerText(), /浦东南路 至 江苏路 · 7 站/)
   assert.equal(await page.locator('.game').count(), 0)
   const read = await status(page)
   assert.equal(read.s.turn, 4)
-  assert.equal(read.s.intel.energy, 4)
+  assert.equal(read.s.intel.energy, listen ? 1 : 4)
+  assert.equal(read.s.intel.reports[0].kind, listen ? 'line' : 'focus')
   assert.equal(read.s.intel.next, 4)
   assert.equal(read.history.steps[0].scan, 0)
   assert.equal(read.s.intel.reports[0].runnerId, undefined)
@@ -282,6 +302,11 @@ async function reportFixture(page) {
   assert.ok(await page.locator('.scan-commit .primary').isDisabled())
   await page.locator('.intel-log button').click()
   assert.match(await page.locator('.scan-old').innerText(), /2 个信号/)
+  if (listen) {
+    assert.match(await page.locator('.intel-log button').innerText(), /2 号线监听/)
+    assert.equal(await page.locator('.scan-old .listen-section li').count(), 7)
+    assert.equal(await page.locator('.listen-preview').count(), 1)
+  }
   assert.doesNotMatch(await page.locator('.scan-room').innerText(), /赛后还原|隐身 1 人|假信号 1 个/)
   // Render that same recorded action in a completed save, without taking
   // another turn. Only the post-match replay may render the breakdown.
@@ -303,34 +328,55 @@ async function reportFixture(page) {
   assert.match(await page.locator('.replay-breakdown').innerText(), /隐身 1 人/)
   assert.match(await page.locator('.replay-breakdown').innerText(), /假信号 1 个/)
   assert.ok((await page.locator('.replay-scan circle').count()) > 1)
+  if (listen) {
+    assert.equal(await page.locator('.replay-scan circle').count(), 7)
+    assert.equal(await page.locator('.replay-scan path').count(), 1)
+    assert.match(await page.locator('.replay-leg').innerText(), /2 号线监听 .*覆盖 7 站/)
+  }
 }
 async function blindPick(page, phone) {
   const q = (selector) => page.locator(selector)
   await q('.launch-game').click()
   await fits(page, '.setup-foot .primary')
-  assert.equal(await q('.city-options button').count(), 16)
+  assert.equal(await q('.city-options button').count(), 21)
+  await q('.city-filters button').nth(1).click()
+  assert.equal(await q('.city-options button').count(), 5)
+  assert.match(await q('.city-signature').innerText(), /石家庄/)
+  await q('.preset-tabs button').last().click()
+  assert.match(await q('.city-facts').innerText(), /3 \/ 6 \/ 12 站/)
+  assert.equal(await q('.params select').count(), 0)
+  await q('.preset-tabs button').nth(1).click()
+  assert.ok(await page.getByLabel('3 名逃方').isDisabled())
+  assert.ok(await page.getByLabel('4 名追方').isDisabled())
+  assert.equal(await q('.public-seats button').count(), 5)
+  await q('.preset-tabs button').first().click()
+  await q('.city-filters button').first().click()
+  await q('.city-options button').first().click()
+  assert.match(await q('.city-signature').innerText(), /上海/)
+  assert.equal(await q('.mode-options').count(), 0)
   await q('.preset-tabs button').nth(1).click()
   await click(page, '同屏轮流')
   await page.getByLabel('2 名逃方').click()
   await page.getByLabel('7 名追方').click()
-  assert.match(await q('.count-warning').innerText(),/挑战组合/)
-  assert.match(await q('.count-advice').innerText(),/1 人平局/)
-  assert.equal(await q('.public-seats [aria-pressed=true]').count(),9)
+  assert.match(await q('.count-warning').innerText(), /挑战组合/)
+  assert.match(await q('.count-advice').innerText(), /1 人平局/)
+  assert.equal(await q('.public-seats [aria-pressed=true]').count(), 9)
   await q('.count-warning button').click()
-  assert.equal(await q('.public-seats button').count(),5)
+  assert.equal(await q('.public-seats button').count(), 5)
   await page.getByLabel('4 名逃方').click()
   assert.ok(await page.getByLabel('4 名追方').isDisabled())
-  assert.equal(await page.getByLabel('5 名追方').getAttribute('aria-pressed'),'true')
+  assert.equal(await page.getByLabel('5 名追方').getAttribute('aria-pressed'), 'true')
   await page.getByLabel('7 名追方').click()
-  assert.match(await q('.count-advice').innerText(),/3 人获胜，2 人平局/)
-  assert.equal(await q('.public-seats [aria-pressed=true]').count(),11)
+  assert.match(await q('.count-advice').innerText(), /3 人获胜，2 人平局/)
+  assert.equal(await q('.public-seats [aria-pressed=true]').count(), 11)
   await page.getByLabel('3 名逃方').click()
   await page.getByLabel('5 名追方').click()
-  assert.equal(await q('.count-warning').count(),0)
+  assert.equal(await q('.count-warning').count(), 0)
   assert.equal(await q('.public-seats .face').count(), 0)
   assert.equal(await q('.public-seats [aria-pressed=true]').count(), 8)
   await q('.preset-tabs button').last().click()
-  await page.getByLabel('每人联络站数').selectOption('1')
+  assert.equal(await q('.params select').count(), 0)
+  assert.match(await q('.city-facts').innerText(), /22 轮/)
   await q('.seed-pick input').fill('17423')
   await q('.setup-foot .primary').click()
   for (const side of ['runner', 'hunter', 'runner', 'hunter']) {
@@ -432,7 +478,7 @@ try {
     assert.match(await page.locator('.trial-signals').innerText(), /1 个信号/)
     await page.locator('.dialog-head .icon-btn').last().click()
     await blindPick(page, size.width < 700)
-    await reportFixture(page)
+    await reportFixture(page, size.width !== 320)
     await counterFixture(page)
     await page.close()
     console.log('Passed', size.width, size.height)

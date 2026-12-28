@@ -5,7 +5,7 @@ import { cityBoard } from '../src/maps/catalog'
 import { createGame, roll, castSkill, useCard, probe } from '../src/game/engine'
 import { travelRules } from '../src/game/planner'
 
-const m = cityBoard('shanghai', 'full')
+const m = cityBoard('shanghai')
 
 test('当前行动明细只属于操作者，队友与追方不能查牌或收取私密提示', () => {
   const fresh = createGame(m, m.settings, 678)

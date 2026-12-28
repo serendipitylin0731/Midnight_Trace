@@ -1,7 +1,7 @@
 import { localCast } from './casts'
 import data from './networks.json'
 import { termini } from '../game/setup'
-import type { BoardMap, Settings } from '../game/types'
+import type { BoardMap, Settings, Mode } from '../game/types'
 
 const base: Settings = {
   runners: 3,
@@ -24,7 +24,9 @@ type City = [
   description: string,
   center: string,
   ring: [number, number],
-  knobs?: Partial<Settings>,
+  knobs: Partial<Settings>,
+  rule: [mode: Mode, rounds: number, contacts: number, interval: number],
+  compact?: BoardMap['compact'],
 ]
 const cities: City[] = [
   [
@@ -35,6 +37,7 @@ const cities: City[] = [
     '人民广场 老西门 陕西南路 静安寺 陆家嘴 南京西路 一大会址·新天地 南京东路',
     [7, 11],
     { chances: 54, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
+    ['full', 22, 1, 2],
   ],
   [
     'guangzhou',
@@ -44,6 +47,7 @@ const cities: City[] = [
     '珠江新城 大剧院 烈士陵园 杨箕 体育西路 五羊邨 东山口 广州塔',
     [7, 11],
     { runnerDie: 3, hunterDie: 3, hunters: 4, radius: 4, transfer: 0, gates: 10 },
+    ['night', 23, 1, 2],
   ],
   [
     'beijing',
@@ -53,6 +57,7 @@ const cities: City[] = [
     '金鱼胡同 西四 王府井 南锣鼓巷 灯市口 东四 北海北 和平门',
     [7, 11],
     { chances: 52, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 3, transfer: 0, gates: 10 },
+    ['express', 24, 2, 3],
   ],
   [
     'shenzhen',
@@ -62,6 +67,7 @@ const cities: City[] = [
     '市民中心 岗厦 会展中心 华强北 科学馆 福田 购物公园 少年宫',
     [7, 18],
     { runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
+    ['full', 22, 1, 3],
   ],
   [
     'chengdu',
@@ -71,6 +77,7 @@ const cities: City[] = [
     '天府广场 春熙路 宽窄巷子 人民公园 骡马市 市二医院 东门大桥 太升南路',
     [7, 11],
     { chances: 50, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 10 },
+    ['orbit', 22, 2, 2],
   ],
   [
     'chongqing',
@@ -80,6 +87,7 @@ const cities: City[] = [
     '较场口 小什字 大剧院 临江门 七星岗 两路口 上新街 朝天门',
     [10, 14],
     { chances: 36, runnerDie: 4, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 11 },
+    ['orbit', 21, 1, 3],
   ],
   [
     'hangzhou',
@@ -89,6 +97,7 @@ const cities: City[] = [
     '龙翔桥 凤起路 定安路 武林广场 万安桥 城站 中河北路 建国北路',
     [8, 13],
     { chances: 34, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 2, transfer: 0, gates: 12 },
+    ['relay', 24, 1, 2],
   ],
   [
     'wuhan',
@@ -98,6 +107,7 @@ const cities: City[] = [
     '江汉路 循礼门 积玉桥 大智路 六渡桥 中山公园 利济北路 友谊路',
     [7, 11],
     { runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 9 },
+    ['orbit', 23, 2, 3],
   ],
   [
     'nanjing',
@@ -107,6 +117,7 @@ const cities: City[] = [
     '新街口 大行宫 珠江路 上海路 张府园 夫子庙 浮桥 常府街',
     [7, 11],
     { chances: 36, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 1, transfer: 0, gates: 15 },
+    ['express', 21, 1, 2],
   ],
   [
     'xian',
@@ -116,6 +127,7 @@ const cities: City[] = [
     '钟楼 北大街 广济街 五路口 永宁门 大差市 洒金桥 安定门',
     [9, 13],
     { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 1, transfer: 0, gates: 11 },
+    ['night', 21, 1, 2],
   ],
   [
     'changsha',
@@ -125,6 +137,7 @@ const cities: City[] = [
     '五一广场 芙蓉广场 黄兴广场 湘江中路 文昌阁 迎宾路口 东塘 袁家岭',
     [6, 11],
     { chances: 22, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 4, transfer: 0, gates: 10 },
+    ['full', 19, 1, 3],
   ],
   [
     'zhengzhou',
@@ -134,6 +147,7 @@ const cities: City[] = [
     '二七广场 郑州火车站 紫荆山 燕庄 医学院 西大街 人民公园 黄河路',
     [7, 13],
     { chances: 30, runnerDie: 3, hunterDie: 4, hunters: 5, radius: 1, transfer: 0, gates: 13 },
+    ['express', 20, 1, 2],
   ],
   [
     'suzhou',
@@ -143,6 +157,7 @@ const cities: City[] = [
     '乐桥 临顿路 三元坊 察院场 相门 养育巷 南门 北寺塔',
     [8, 12],
     { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 2, transfer: 0, gates: 11 },
+    ['relay', 22, 1, 3],
   ],
   [
     'tianjin',
@@ -152,6 +167,7 @@ const cities: City[] = [
     '和平路 天津站 鼓楼 营口道 东南角 金街 津湾广场 西康路',
     [6, 11],
     { chances: 30, runnerDie: 3, hunterDie: 3, hunters: 5, radius: 3, transfer: 0, gates: 11 },
+    ['night', 20, 1, 3],
   ],
   [
     'qingdao',
@@ -161,6 +177,7 @@ const cities: City[] = [
     '五四广场 芝泉路 浮山所 宁夏路 延安三路 江西路 海信桥 敦化路',
     [8, 12],
     { chances: 26, runnerDie: 6, hunterDie: 3, hunters: 4, radius: 4, transfer: 0, gates: 9 },
+    ['full', 20, 1, 2],
   ],
   [
     'ningbo',
@@ -170,6 +187,63 @@ const cities: City[] = [
     '鼓楼 城隍庙 东门口(天一广场) 西门口 江厦桥东 外滩大桥 正大路 大卿桥',
     [6, 10],
     { chances: 26, runnerDie: 3, hunterDie: 3, hunters: 4, radius: 3, transfer: 0, gates: 11 },
+    ['relay', 21, 1, 2],
+  ],
+
+  [
+    'shijiazhuang',
+    '石家庄',
+    '三角突围',
+    '新百广场、北国商城和石家庄站连接三条线路。六个末端随机开五处，末班车每次换一扇门。',
+    '解放广场 新百广场 平安大街 北国商城 烈士陵园',
+    [5, 9],
+    { runners: 2, hunters: 3, runnerDie: 3, hunterDie: 2, chances: 9, refresh: 2, gates: 5, radius: 1 },
+    ['night', 12, 1, 2],
+    { starts: 6, scanStops: 4, meetings: 6, hunters: 3 },
+  ],
+  [
+    'xuzhou',
+    '徐州',
+    '彭城回转',
+    '1、2、3 号线在老城区形成三角，6 号线从南侧接回徐州东站。换乘优惠适合中途改道。',
+    '彭城广场 民主北路 徐医附院 庆云桥 户部山',
+    [5, 9],
+    { runners: 2, hunters: 3, runnerDie: 3, hunterDie: 3, chances: 12, refresh: 2, gates: 6, radius: 1 },
+    ['express', 13, 1, 3],
+    { starts: 7, scanStops: 5, meetings: 7, hunters: 4 },
+  ],
+  [
+    'wuxi',
+    '无锡',
+    '锡澄南北',
+    '1 号线南抵南方泉，堰桥可换市域 S1 直达江阴外滩。4 号线经无锡新区站到锡士路。',
+    '三阳广场 五爱广场 东林广场 胜利门 南禅寺',
+    [6, 11],
+    { runners: 2, hunters: 4, runnerDie: 3, hunterDie: 2, chances: 14, refresh: 3, gates: 7, radius: 2 },
+    ['full', 15, 1, 2],
+    { starts: 8, scanStops: 6, meetings: 8, hunters: 5 },
+  ],
+  [
+    'nanning',
+    '南宁',
+    '邕江换岸',
+    '1、2 号线在火车站与朝阳广场连续相交。经大沙田或总部基地换乘 4 号线，向东西两翼转移。',
+    '朝阳广场 火车站 新民路 白苍岭 南宁剧场',
+    [6, 10],
+    { runners: 3, hunters: 4, runnerDie: 3, hunterDie: 2, chances: 16, refresh: 2, gates: 8, radius: 2 },
+    ['night', 16, 1, 3],
+    { starts: 9, scanStops: 6, meetings: 9, hunters: 5 },
+  ],
+  [
+    'nanchang',
+    '南昌',
+    '赣江接力',
+    '八一广场和八一馆相邻。穿过中心验票后，1 号线可北上昌北机场，2 号线向东抵达南昌东站。',
+    '八一馆 八一广场 青山路口 绳金塔 六眼井',
+    [6, 11],
+    { runners: 3, hunters: 4, runnerDie: 3, hunterDie: 2, chances: 18, refresh: 3, gates: 7, radius: 2 },
+    ['relay', 18, 1, 2],
+    { starts: 10, scanStops: 6, meetings: 9, hunters: 5 },
   ],
 ]
 // The commuter line makes two Changsha termini reachable too early.
@@ -180,38 +254,44 @@ const shortRuns: Record<string, string[]> = {
   qingdao: ['四川路(轮渡)'],
 }
 export const fullMaps: BoardMap[] = cities.map(
-  ([key, name, title, description, center, [min, max], knobs]) => {
-    const id = key + '-full'
+  ([
+    key,
+    name,
+    title,
+    description,
+    center,
+    [min, max],
+    knobs,
+    [mode, rounds, contacts, interval],
+    compact,
+  ]) => {
+    const id = key + '-' + mode
     const map: BoardMap = {
       id,
       name,
       title,
       description,
-      ...(data[id as keyof typeof data] as unknown as Pick<BoardMap, 'stations' | 'lines'>),
-      settings: { ...base, ...knobs, ...localCast(key) },
-      mode: 'full',
+      ...(data[(key + '-full') as keyof typeof data] as unknown as Pick<BoardMap, 'stations' | 'lines'>),
+      settings: { ...base, ...knobs, rounds, contacts, interval, ...localCast(key) },
+      mode,
+      compact,
       runnerStarts: center.split(' '),
       hunterStarts: [],
       chanceStarts: [],
       exits: [],
-      deployment: { min, max, buffer: ['shenzhen', 'changsha'].includes(key) ? 5 : 4 },
+      deployment: { min, max, buffer: compact ? 2 : ['shenzhen', 'changsha'].includes(key) ? 5 : 4 },
     }
-    // A narrow approach to the bay makes a six-hunter inner ring too
-    // strong. Expand their deployment, keeping the map and fares intact.
-    if (key === 'qingdao')
-      map.teamZones = {
-        '4v6': {
-          min: 17,
-          max: 23,
-          buffer: 5,
-          near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
-        },
-      }
+    if (mode === 'orbit') {
+      // The discounted ring runs on an actual circular service. No extra
+      // stops, tracks or shortcuts are added to the city's graph.
+      map.lines = map.lines.map((line) => (line.loop ? { ...line, service: 'orbit' } : line))
+      if (!map.lines.some((l) => l.loop)) throw Error(name + ' 没有运营环线')
+    }
     // Paying for transfers and contact stops should still leave room
     // for multi-leg journeys on the large networks.
     if (Object.keys(map.stations).length >= 300) map.settings.runnerDie = Math.max(4, map.settings.runnerDie)
     map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))
-    map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
+    if (map.settings.gates >= map.exits.length) throw Error(name + ' 末端候选不足 ' + map.exits.join('/'))
     return map
   },
 )

@@ -5,7 +5,7 @@ import { createGame } from '../src/game/engine'
 import { cityBoard } from '../src/maps/catalog'
 import { pairing } from '../src/game/links'
 test('席位不动，角色携带已装技能交换，首尾搭档随编排更新', () => {
-  const m = cityBoard('shanghai', 'full')
+  const m = cityBoard('shanghai')
   const s = { ...m.settings, abilities: { runner1: 'pace', runner3: 'assist' } }
   const edited = switchSeats(s, 'runner', 0, 1)
   const after = createGame(m, edited, 21)
@@ -23,7 +23,7 @@ test('席位不动，角色携带已装技能交换，首尾搭档随编排更�
   assert.deepEqual(s.hunterRoles, edited.hunterRoles)
 })
 test('随机本方不会改变对方的席位、技能和其他棋盘参数', () => {
-  const s = cityBoard('suzhou', 'express').settings
+  const s = cityBoard('suzhou').settings
   const update = draftLineup(s, 9848, 'hunter')
   assert.deepEqual(update.hunterRoles, s.hunterRoles)
   assert.notDeepEqual(update.runnerRoles, s.runnerRoles)

@@ -12,9 +12,7 @@ function conditions(c: Contract) {
   return c.goals.map((g) => g.text).join(' · ')
 }
 function title(c: Contract) {
-  return [cityBoard(c.city, 'full').name, c.mode ? modes[c.mode].name : '任意赛制', teamName[c.side]].join(
-    ' · ',
-  )
+  return [cityBoard(c.city).name, c.mode ? modes[c.mode].name : '本城规则', teamName[c.side]].join(' · ')
 }
 
 export function Commissions({ collected, play }: { collected: string[]; play: (id: string) => void }) {
@@ -22,7 +20,7 @@ export function Commissions({ collected, play }: { collected: string[]; play: (i
   return (
     <>
       <div className="job-intro">
-        <p>用同一名角色在一局内达成两项目标，结算时领取纪念车票。点车票可预选城市、赛制和阵营。</p>
+        <p>用同一名角色在一局内达成两项目标，结算时领取纪念车票。点车票可预选城市和阵营。</p>
         <div className="segments">
           {(['runner', 'hunter'] as const).map((id) => (
             <button
@@ -55,7 +53,7 @@ export function Commissions({ collected, play }: { collected: string[]; play: (i
                 </span>
                 <span>
                   <small>
-                    {cityBoard(c.city, 'full').name}　{c.mode ? modes[c.mode].name : '任意赛制'}
+                    {cityBoard(c.city).name}　{c.mode ? modes[c.mode].name : '本城规则'}
                   </small>
                   <b>
                     {c.name} {completed && <em>已收藏</em>}

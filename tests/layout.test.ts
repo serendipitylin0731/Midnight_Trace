@@ -65,3 +65,47 @@ test('line badges reserve space for long names and avoid station labels and mark
     }
   }
 })
+
+test('每个城市有独立地景，小图全景为图例和工具预留边距', async () => {
+  const { districts } = await import('../src/ui/districts')
+  const { boardFrame } = await import('../src/ui/layout')
+  assert.deepEqual(Object.keys(districts).sort(), fullMaps.map((m) => m.name).sort())
+  assert.equal(new Set(Object.values(districts).map((d) => d.water)).size, fullMaps.length)
+  for (const m of fullMaps.filter((m) => m.compact)) {
+    for (const [w, h] of [
+      [1068, 828],
+      [390, 462],
+      [320, 370],
+    ]) {
+      const frame = boardFrame(m, w, h)
+      const layout = getLayout(m, w, h, [], [], 1)
+      for (const name of m.exits) {
+        const p = layout.positions[name],
+          screen = m.stations[name]
+        assert.ok(Math.abs(p.y - frame.y - (frame.h * screen[1]) / 740) < 0.001)
+        const label = layout.labels[name]
+        assert.ok(label)
+        assert.ok(
+          label.y >= (w < 680 ? 40 : 60) && label.y + label.h <= h - (w < 680 ? 39 : 59) && p.x < w - 30,
+          m.id + ' ' + name,
+        )
+      }
+    }
+  }
+})
+
+test('小图相邻的棋子标签避开彼此和公共目标，优先保留自己的名字', async () => {
+  const { pawnTags } = await import('../src/ui/layout')
+  const m = fullMaps.find((b) => b.name === '石家庄')!
+  const players = createGame(m, m.settings, 111).players.slice(0, 2)
+  const [a, b] = players
+  const screen = {
+    [a.station]: { x: 250, y: 252 },
+    [b.station]: { x: 293, y: 252 },
+    goal: { x: 293, y: 177 },
+  }
+  const tags = pawnTags(players, screen, a.id, true, 0.75, 640, 480, ['goal'], () => '角色')
+  assert.equal(tags[0].p, a)
+  assert.equal(tags.length, 2)
+  assert.ok(tags[1].left > tags[0].left + 60)
+})

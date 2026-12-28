@@ -114,6 +114,16 @@ export function TacticalChart({
   }, [options, map])
   const selected = new Set(options)
   const zone = area ? coverage(map, area) : []
+  const path =
+    area?.kind === 'line'
+      ? trackPath(zone.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })))
+      : ''
+  // Switching centers must reveal both ends of the selected section even
+  // when a previous preview was zoomed in. Panning afterward stays manual.
+  const spanKey = path && area?.line + '|' + area?.center + '|' + area?.radius
+  useEffect(() => {
+    if (spanKey && zone.length > 1) set(fit(map, zone))
+  }, [map, spanKey])
   const inZone = new Set(zone)
   const z = view.z
   const size = Math.max(1 / Math.sqrt(z), Math.min(1.65, 0.78 / pixel / z))
@@ -182,6 +192,7 @@ export function TacticalChart({
   const names = new Set([
     hit,
     target,
+    ...(path ? zone : []),
     ...pins.map((p) => p.station),
     ...meetings,
     ...exits,
@@ -192,15 +203,22 @@ export function TacticalChart({
     const [x0, y0] = map.stations[n]
     const w = (n.length * 12 + 4) * textUnit
     const x = bound(x0, w / 2, 1000 - w / 2)
-    const marker = target === n ? 17 : pins.some((p) => p.station === n) ? 12 : 7
-    const y = y0 + (y0 > 700 ? -marker * size - 5 * textUnit : marker * size + 13 * textUnit)
-    if (n !== target && n !== hit && overlapsStation(x, y, w)) continue
-    if (
-      !labels.some(
-        (t) => Math.abs(t.y - y) < 16 * textUnit && Math.abs(t.x - x) < (w + t.w) / 2 + 6 * textUnit,
+    const marker = target === n ? 17 : (path && inZone.has(n)) || pins.some((p) => p.station === n) ? 12 : 7
+    const below = y0 + marker * size + 13 * textUnit,
+      above = y0 - marker * size - 5 * textUnit
+    const order = y0 > 700 ? [above, below] : [below, above]
+    const tries = path && inZone.has(n) ? order : [order[0]]
+    for (const y of tries) {
+      if (n !== target && n !== hit && overlapsStation(x, y, w)) continue
+      if (
+        labels.some(
+          (t) => Math.abs(t.y - y) < 16 * textUnit && Math.abs(t.x - x) < (w + t.w) / 2 + 6 * textUnit,
+        )
       )
-    )
+        continue
       labels.push({ x, y, w, name: n })
+      break
+    }
   }
   return (
     <div className="tactical-chart">
@@ -258,6 +276,28 @@ export function TacticalChart({
         <g strokeWidth={5 * size} opacity=".56" fill="none" strokeLinejoin="round">
           {paths}
         </g>
+        {area?.kind === 'line' && zone.length > 1 && (
+          <g
+            className="listen-preview"
+            fill="none"
+            stroke={accent}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            pointerEvents="none"
+          >
+            <path strokeWidth={13 * size} opacity=".32" d={path} />
+            <path strokeWidth={4 * size} d={path} />
+            {[zone[0], zone.at(-1)!].map((n) => (
+              <circle
+                key={n}
+                cx={map.stations[n][0]}
+                cy={map.stations[n][1]}
+                r={10 * size}
+                strokeWidth={2.5 * size}
+              />
+            ))}
+          </g>
+        )}
         {area && area.kind !== 'line' && (
           <g
             className="sweep-preview"
@@ -339,7 +379,7 @@ export function TacticalChart({
             textAnchor="middle"
             fontSize={12 * textUnit}
             fontWeight="bold"
-            fill={target === name ? accent : '#cdddee'}
+            fill={target === name || (path && inZone.has(name)) ? accent : '#cdddee'}
           >
             {name}
           </text>

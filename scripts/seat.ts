@@ -180,8 +180,17 @@ export function situation(s: GameState) {
         '。隐身只能防扫描，避免停在追方可达范围。',
     )
     if (s.intel.echoes.length) context.push('己方假人 ' + s.intel.echoes.map((e) => e.station).join('/'))
-    if (s.intel.intercepted)
-      context.push('已截获 R' + s.intel.intercepted.round + '扫描中心 ' + s.intel.intercepted.center)
+    const tap = s.intel.intercepted
+    if (tap)
+      context.push(
+        '已截获 R' +
+          tap.round +
+          '扫描中心 ' +
+          tap.center +
+          (tap.kind === 'line'
+            ? ' 交路' + tap.line + ' 区间 ' + coverage(s.map, tap).join('→')
+            : ' 图上半径' + tap.radius),
+      )
   } else {
     context.push(
       '尝试拦截，不要和队友扎堆。过去目击 ' +
@@ -190,7 +199,7 @@ export function situation(s: GameState) {
           .map(([, x]) => x.station + 'R' + x.round)
           .join('/'),
     )
-    for (const r of s.intel.reports.slice(-2)) context.push(reportText(r))
+    for (const r of s.intel.reports.slice(-2)) context.push(reportText(r, s.map))
   }
   if (s.ops.shift) context.push('R' + s.ops.shift.round + '关闭' + s.ops.shift.closing.join('/'))
   return { context, foes, targets }
@@ -217,6 +226,14 @@ export function tacticsQuestion(s: GameState, previous?: string) {
   })
   const names = plans.map((d) => d.to)
   const modes = sweepKinds.filter((k) => !scanBlock(s, k))
+  const listening = modes.includes('line')
+  // Only public geometry. Append the count to each route already listed,
+  // so a short branch and a trunk at the same stop can be distinguished.
+  function routeHint(center: string, line: string) {
+    if (!listening) return line
+    const area = footprint(s, { center, kind: 'line', line })
+    return line + '#' + (area ? coverage(map, area).length : 0)
+  }
   const usable = p.hand.filter((id) => canUseCard(s, id))
   const skill = canCast(s)
   const fallback = runner
@@ -225,7 +242,7 @@ export function tacticsQuestion(s: GameState, previous?: string) {
   context.push('先做战术决策，随后另问怎么移动。' + fallback + (previous ? ' 上轮本人目标 ' + previous : ''))
   context.push(
     '目标 编号=站名(基础费用)' +
-      (modes.length ? '@横纵坐标/交路' : '') +
+      (modes.length ? '@横纵坐标/交路' + (listening ? '#可监听站数' : '') : '') +
       ' ' +
       plans
         .map(
@@ -243,7 +260,7 @@ export function tacticsQuestion(s: GameState, previous?: string) {
                 '/' +
                 network(map)
                   .lines.get(to)
-                  ?.map((l) => l.id)
+                  ?.map((l) => routeHint(to, l.id))
                   .join(',')
               : ''),
         )
@@ -267,12 +284,16 @@ export function tacticsQuestion(s: GameState, previous?: string) {
                 '耗' +
                 price(s, k) +
                 '点，' +
-                (k === 'line' ? '线路两边各' : '图上半径') +
+                (k === 'line' ? '线路两边各至多' : '图上半径') +
                 radiusFor(s, k),
             )
             .join('、') +
           '。可在任意车站放圈。以下显示各候选中心在当前范围下覆盖的站数，非信号数。',
       )
+      if (listening)
+        context.push(
+          '线路监听只覆盖选中交路中心附近一段，最多半条线。到端点不补齐，不跨线。#0 为短线或接驳，不可监听。line 只填 # 前的交路编号。',
+        )
       const circles = modes.filter((k) => k !== 'line')
       // This is the public map preview for each location. No counterfactual
       // scan is ever resolved and no private location is used for the counts.

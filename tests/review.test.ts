@@ -8,7 +8,7 @@ import { recordTrip, usableFootage, frameAt } from '../src/ui/review'
 
 test('五种赛制记录真实的扫描、截停和出口轮换，不播放未走路段', () => {
   for (const m of modeIds) {
-    const map = cityBoard('shanghai', m)
+    const map = { ...cityBoard('shanghai'), mode: m }
     const g = fresh(map, map.settings, [], 4493)
     const raw = g.s
     raw.round = 3
@@ -46,7 +46,7 @@ test('五种赛制记录真实的扫描、截停和出口轮换，不播放未�
 })
 
 test('事件抉择结算一次，重开不继承任何复盘路径', () => {
-  const map = cityBoard('shanghai', 'full')
+  const map = cityBoard('shanghai')
   const game = fresh(map, map.settings, ['runner1'], 405)
   const s = roll(game.s)
   const route = legalMoves(s).find((m) => m.path.length > 0)!

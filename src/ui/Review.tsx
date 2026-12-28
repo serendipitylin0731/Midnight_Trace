@@ -122,7 +122,7 @@ function Scene({
       className="review-map"
       viewBox={range.join(' ')}
       role="img"
-      aria-label={scan ? reportText(scan) : roles[actor.role].name + ' 从' + item.stops[0] + '到' + ends}
+      aria-label={scan ? reportText(scan, map) : roles[actor.role].name + ' 从' + item.stops[0] + '到' + ends}
     >
       <Base map={map} />
       {s.meetings.map((n) => (
@@ -140,6 +140,9 @@ function Scene({
       ))}
       {scan && (
         <g className="replay-scan" stroke="#5ff4cf" strokeWidth={1.7 * scale}>
+          {scan.kind === 'line' && (
+            <path d={trail(map, zone)} fill="none" strokeWidth={4 * scale} strokeLinecap="round" />
+          )}
           {scan.kind !== 'line' && (
             <circle
               cx={map.stations[scan.center][0]}
@@ -321,7 +324,7 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
             </b>
             <small>
               {step.scan !== undefined
-                ? reportText(s.intel.reports[step.scan])
+                ? reportText(s.intel.reports[step.scan], s.map)
                 : step.lines.length
                   ? step.lines.map((l) => lineName(l, s.map)).join(' → ')
                   : step.deposit

@@ -4,7 +4,7 @@ import { cityBoard } from '../src/maps/catalog'
 import { fresh, packSession, resumeSession } from '../src/ui/session'
 import { displayDuration, localAverage, MatchClock } from '../src/ui/matchTime'
 
-const board = cityBoard('shanghai', 'full')
+const board = cityBoard('shanghai')
 const match = () => fresh(board, board.settings, ['runner1'], 2906)
 test('暂停、交接和后台时间不进入计时，读档不会从头计时', () => {
   const game = match()

@@ -16,40 +16,38 @@ import { travelRules, segmentFare } from '../src/game/planner'
 import { rideFare, changeFare } from '../src/game/rail'
 import type { BoardMap, GameState } from '../src/game/types'
 
-test('五种赛制独立保存设置，真实线路不因星环改变，所有推荐和人数上限的部署都合法', () => {
-  assert.equal(boards.length, 80)
-  assert.equal(new Set(boards.map((e) => e.id)).size, 80)
-  for (const m of fullMaps) {
-    const group = modeIds.map((id) => cityBoard(m.name, id))
-    assert.equal(new Set(group.map((n) => n.settings)).size, 5)
-    for (const b of group) {
-      assert.deepEqual(b.lines.slice(0, m.lines.length), m.lines)
-      const ring = b.lines.filter((l) => l.service === 'orbit')
-      assert.equal(ring.length, b.mode === 'orbit' ? 1 : 0)
-      if (ring.length) {
-        assert.equal(ring[0].stops.length, 8)
-        assert.ok(ring[0].loop)
-      }
-      for (const cfg of [b.settings, { ...b.settings, runners: 4, hunters: 7, gates: 12 }]) {
-        const s = createGame(b, cfg, 9172)
-        assert.ok(s.exits.length > s.players.length)
-        assert.equal(
-          new Set([...s.exits, ...s.players.map((p) => p.station)]).size,
-          s.players.length + s.exits.length,
-        )
-        assert.equal(!!s.ops.checkpoints.length, b.mode === 'relay')
-        if (b.mode === 'relay') {
-          assert.ok(s.ops.checkpoints.length >= 8)
-          assert.ok(
-            s.ops.checkpoints.every(
-              (n) => !b.exits.includes(n) && !s.chances.includes(n) && !b.runnerStarts.includes(n),
-            ),
-          )
-        }
-        assert.equal(!!s.ops.shift, b.mode === 'night')
-      }
+test('一城一套规则，优惠环线必须真实存在，全部验票点和改道均有对应城市', () => {
+  assert.equal(boards.length, 21)
+  assert.equal(new Set(boards.map((e) => e.board.name)).size, boards.length)
+  assert.equal(new Set(boards.map((e) => e.mode)).size, modeIds.length)
+  const signatures = new Set()
+  for (const b of fullMaps) {
+    assert.equal(cityBoard(b.name), b)
+    assert.equal(cityBoard(b.id), b)
+    const { runnerRoles, hunterRoles, abilities, ...numeric } = b.settings
+    signatures.add(JSON.stringify([b.mode, numeric, b.deployment]))
+    const ring = b.lines.filter((l) => l.service === 'orbit')
+    assert.equal(ring.length, b.mode === 'orbit' ? 1 : 0)
+    assert.ok(ring.every((l) => l.loop && ['7', '环', '12'].includes(l.id)))
+    assert.ok(!b.lines.some((l) => l.id === '星环'))
+    const s = createGame(b, b.settings, 9172)
+    assert.equal(s.exits.length, b.settings.gates)
+    assert.equal(!!s.ops.checkpoints.length, b.mode === 'relay')
+    if (b.mode === 'relay') {
+      assert.ok(s.ops.checkpoints.length >= 8)
+      assert.ok(
+        s.ops.checkpoints.every(
+          (n) =>
+            !b.exits.includes(n) &&
+            !s.meetings.includes(n) &&
+            !s.chances.includes(n) &&
+            !b.runnerStarts.includes(n),
+        ),
+      )
     }
+    assert.equal(!!s.ops.shift, b.mode === 'night')
   }
+  assert.equal(signatures.size, boards.length)
   assert.deepEqual(
     [1, 2, 3, 4, 5, 6, 7].map((i) => rideFare('orbit', i)),
     [1, 1, 1, 2, 2, 2, 3],
@@ -118,7 +116,7 @@ test('全城事件的费用、雷达、护盾、刷新及到站奖励都进实�
   assert.equal(radiusFor(make('fog', true), 'line'), radiusFor(make('wash', true), 'line') - 1)
 })
 test('末班改道先预告，使用排定关闭的出口取消对应新口，不重开，不重叠机会站', () => {
-  const m = cityBoard('上海', 'night')
+  const m = cityBoard('广州')
   const s = createGame(m, { ...m.settings, interval: 0 }, 8942)
   const first = s.ops.shift!
   assert.equal(first.round, 4)

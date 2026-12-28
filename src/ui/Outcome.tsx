@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { roles } from '../game/roles'
 import { score } from '../game/score'
-import { modes, modeIds } from '../maps/catalog'
+import { modes } from '../maps/catalog'
 import { fullMaps } from '../maps/full'
 import { badges, type Passport } from './passport'
 import { Dialog, Face, pad, teamName, teamColor } from './shared'
@@ -259,9 +259,9 @@ export function PassportBook({
           <div>
             <strong>
               {record.boards.length}
-              <span> / 80</span>
+              <span> / {fullMaps.length}</span>
             </strong>
-            种对局
+            座城市
           </div>
         </section>
         <div className="book-switch segments">
@@ -277,27 +277,22 @@ export function PassportBook({
         </div>
         {tab === 0 ? (
           <>
-            <p>
-              完成一场有本地玩家的对局即可盖章。印章里每个点代表一种赛制，双圈金印代表这一城五种赛制已集齐。
-            </p>
+            <p>完成一场有本地玩家的对局即可盖章。同一座城市以双方身份各胜一局，获得双圈金印。</p>
             <div className="city-stamps">
               {fullMaps.map((m) => {
-                const collected = modeIds.map((k) => record.boards.includes(m.id.slice(0, -4) + k))
-                const wins = (side: string) =>
-                  record.wins.some((k) => k.startsWith(m.id.slice(0, -4)) && k.endsWith(':' + side))
+                const collected = record.boards.includes(m.id)
+                const wins = (side: string) => record.wins.includes(m.id + ':' + side)
                 return (
                   <article
                     key={m.id}
                     className={
-                      collected.every(Boolean) ? 'visited master' : collected.some(Boolean) ? 'visited' : ''
+                      wins('hunter') && wins('runner') ? 'visited master' : collected ? 'visited' : ''
                     }
                   >
                     <small>{m.title}</small>
                     <b>{m.name}</b>
                     <div>
-                      {modeIds.map((k, i) => (
-                        <i key={k} title={modes[k].name} className={collected[i] ? 'visited' : ''} />
-                      ))}
+                      <i title={modes[m.mode!].name} className={collected ? 'visited' : ''} />
                     </div>
                     <span>
                       {(['runner', 'hunter'] as const).map((side) => (
@@ -310,7 +305,7 @@ export function PassportBook({
                 )
               })}
             </div>
-            <small>印章下方依次是全网、换乘、末班、接力、星环。逃 / 追亮起表示对应阵营曾获胜。</small>
+            <small>逃 / 追亮起表示对应阵营曾获胜。</small>
           </>
         ) : tab === 2 ? (
           <Commissions collected={record.tickets} play={play} />

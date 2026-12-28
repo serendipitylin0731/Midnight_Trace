@@ -156,4 +156,4 @@
 npm run sizes -- --games 6000 --guard 2000 --seed 896531354 --report docs/sizes.md --resume
 ```
 
-每张棋盘按小队、大队顺序，各有推荐、随机、就近、中心四组。从序号 320 起，种子串和步长见 [balance.ts](../scripts/balance.ts) 与 [sample.ts](../scripts/sample.ts)。这些测试用于比较规则对既定程序策略的影响，不能直接预测真人的表现。
+每张棋盘按小队、大队顺序，各有推荐、随机、就近、中心四组。从序号 320 起，种子串和步长见 Git 版本 `3240cef` 中的 `scripts/balance.ts` 与 `scripts/sample.ts`。这些测试用于比较规则对既定程序策略的影响，不能直接预测真人的表现。

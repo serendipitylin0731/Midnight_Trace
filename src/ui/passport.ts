@@ -1,3 +1,4 @@
+import { boards } from '../maps/catalog'
 import { score } from '../game/score'
 import { roles } from '../game/roles'
 import type { Session } from './session'
@@ -85,19 +86,19 @@ export const badges: Badge[] = [
     test: (_, __, r) => new Set(r.roles.map((k) => roles[k].org)).size === 10,
   },
   {
-    name: '一城五夜',
-    description: '完成同城五种赛制',
-    test: ({ s }, _, r) => r.boards.filter((k) => k.startsWith(s.map.id.split('-')[0] + '-')).length === 5,
+    name: '五城夜游',
+    description: '在五座不同城市完成对局',
+    test: (_, __, r) => r.boards.length >= 5,
   },
   {
     name: '城市旅行家',
-    description: '走遍 16 座城市',
-    test: (_, __, r) => new Set(r.boards.map((k) => k.split('-')[0])).size >= 16,
+    description: '走遍 ' + boards.length + ' 座城市',
+    test: (_, __, r) => boards.every(({ id }) => r.boards.includes(id)),
   },
   { name: '全员出动', description: '亲自操作过 50 位角色', test: (_, __, r) => r.roles.length === 50 },
   {
     name: '两面高手',
-    description: '在同一城市的同一赛制中分别以两方获胜',
+    description: '在同一城市中分别以两方获胜',
     test: (_, __, r) =>
       r.boards.some((b) => r.wins.includes(b + ':runner') && r.wins.includes(b + ':hunter')),
   },
@@ -147,5 +148,29 @@ export function checkedPassport(saved: Passport): Passport {
     .filter((c) => Array.isArray(saved.tickets) && saved.tickets.includes(c.id))
     .map((c) => c.id)
   const newTickets = tickets.filter((id) => Array.isArray(saved.newTickets) && saved.newTickets.includes(id))
-  return { ...saved, roles: saved.roles.filter((id) => Object.hasOwn(roles, id)), tickets, newTickets }
+  const migrate = (s: string) => boards.find((e) => e.id.split('-')[0] === s.split('-')[0])?.id
+  const stamps = merge([], ...saved.boards.flatMap((s) => migrate(s) ?? []))
+  const wins = merge(
+    [],
+    ...saved.wins.flatMap((s) => {
+      const [old, side] = s.split(':')
+      const id = migrate(old)
+      return id && ['runner', 'hunter'].includes(side) ? [id + ':' + side] : []
+    }),
+  )
+  const awards = (xs: string[]) =>
+    merge(
+      [],
+      ...xs.map((x) => (x === '一城五夜' ? '五城夜游' : x)).filter((x) => badges.some((b) => b.name === x)),
+    )
+  return {
+    ...saved,
+    boards: stamps,
+    wins,
+    badges: awards(saved.badges),
+    latest: awards(saved.latest),
+    roles: saved.roles.filter((id) => Object.hasOwn(roles, id)),
+    tickets,
+    newTickets,
+  }
 }

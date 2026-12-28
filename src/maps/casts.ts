@@ -4,6 +4,11 @@ import type { Settings, Side } from '../game/types'
 // Each roster is a starting suggestion. All characters remain available on
 // every board. Extra names keep selections valid when a group adds seats.
 const rosters: Record<string, [string, string]> = {
+  shijiazhuang: ['swift tide lamp rime', 'sonar helm copper ace lens judge falcon'],
+  xuzhou: ['guide ink swallow lucky', 'engineer radar ace matrix guard heart hound'],
+  wuxi: ['skater ferry pilot crane', 'fox dispatch hound heart ram lynx nova'],
+  nanning: ['bridge comet tide lamp', 'outpost lens sonar ace judge helm engineer'],
+  nanchang: ['dealer clock mint lucky', 'dispatch vanguard infra bastion fox hound guard'],
   shanghai: ['swift guide crane lucky scout', 'hound dispatch ace falcon radar guard matrix'],
   guangzhou: ['scout compass medic kite', 'lens helm guard lynx doctor dispatch nova'],
   beijing: ['guide moon dealer amber', 'ace sonar engineer ram judge guard infra'],

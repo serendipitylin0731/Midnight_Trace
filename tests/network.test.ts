@@ -1,3 +1,4 @@
+import { teamOptions } from '../src/teamSizes'
 import { boards, cityBoard } from '../src/maps/catalog'
 import { passages } from '../src/maps/passages'
 import test from 'node:test'
@@ -6,50 +7,21 @@ import { fullMaps } from '../src/maps/full'
 import { plan, destinations } from '../src/game/planner'
 import { bearing, distances, changeFare, baseLine, network, fast } from '../src/game/rail'
 import { createGame } from '../src/game/engine'
-import { opening, deployment, deploymentZone, eligibleExits } from '../src/game/setup'
+import { opening, deployment } from '../src/game/setup'
 
-test('青岛大队与标准局使用各自的集结区，来回切换不污染出生站', () => {
-  const map = cityBoard('qingdao', 'full')
-  const main = map.settings
-  const large = { ...main, runners: 4, hunters: 6, gates: 11 }
-  assert.equal(deploymentZone(map, main), map.deployment)
-  assert.deepEqual(deploymentZone(map, large), {
-    min: 17,
-    max: 23,
-    buffer: 5,
-    near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
-  })
-  const range = distances(map, map.runnerStarts[0])
-  const mainSet = eligibleExits(map, main),
-    bigSet = eligibleExits(map, large),
-    near = deploymentZone(map, large)!.near!
-  assert.ok(bigSet.includes('四川路(轮渡)') && !mainSet.includes('四川路(轮渡)'))
-  assert.deepEqual(bigSet, eligibleExits(map))
-  const options = new Set<string>()
-  for (let seed = 0; seed < 10; seed++) {
-    const first = deployment(map, large, seed)
-    const second = deployment(map, main, seed)
-    assert.deepEqual(first, deployment(map, large, seed))
-    assert.equal(first.hunters.length, 6)
-    const group = first.exits.filter((n) => near.pool.includes(n))
-    assert.equal(group.length, 2)
-    options.add(group.sort().join(' '))
-    assert.ok(first.exits.every((n) => bigSet.includes(n)))
-    assert.ok(!second.exits.includes('四川路(轮渡)'))
-    assert.equal(new Set([...first.exits, ...first.hunters, ...first.runners]).size, 21)
-    assert.ok(new Set(first.exits.map((n) => bearing(map, map.runnerStarts[0], n))).size >= 4)
-    assert.ok(first.hunters.every((n) => range.get(n)! >= 17 && !first.exits.includes(n)))
-    assert.ok(second.hunters.every((n) => range.get(n)! >= 8))
-    assert.ok(first.runners.every((n) => opening(map, large, seed).runners.includes(n)))
-  }
-  assert.equal(options.size, 3)
-  for (const { board, mode } of boards) {
-    if (board !== map || mode !== 'full') assert.equal(deploymentZone(board, large), board.deployment)
+test('青岛的公开终点池和外围区域不随人数切换', () => {
+  const m = cityBoard('qingdao')
+  assert.ok(!m.exits.includes('四川路(轮渡)'))
+  const base = opening(m, m.settings, 8452)
+  for (const counts of teamOptions(m)) {
+    const other = opening(m, { ...m.settings, ...counts }, 8452)
+    assert.deepEqual(other.exits, base.exits)
+    assert.deepEqual(other.runners, base.runners)
+    assert.deepEqual(other.hunters, base.hunters)
   }
 })
-
 test('地图按系统划分，上海与苏州均到花桥但不会跨网', () => {
-  assert.equal(fullMaps.length, 16)
+  assert.equal(fullMaps.length, 21)
   const [sh, gz, bj, sz] = fullMaps
   const su = fullMaps.find((m) => m.name === '苏州')!
   assert.equal(Object.keys(sh.stations).length, 465)
@@ -113,7 +85,7 @@ for (const map of fullMaps)
   })
 
 test('城市补充交通按本地网络算，地面接驳与真实线路分开标注', () => {
-  const [tj, qd, nb] = fullMaps.slice(-3)
+  const [tj, qd, nb] = ['天津', '青岛', '宁波'].map(cityBoard)
   assert.ok(tj.lines.some((l) => l.id === 'Z4' && l.stops.includes('北塘')))
   assert.equal(plan(tj, '东海路', '9', '北塘', 0)?.cost, 3)
   assert.equal(qd.lines.find((l) => l.service === 'tram')?.stops.length, 12)
@@ -122,11 +94,11 @@ test('城市补充交通按本地网络算，地面接驳与真实线路分开�
   assert.equal(nb.stations['杭州南站'], undefined)
   assert.equal(
     fullMaps.reduce((n, m) => n + Object.keys(m.stations).length, 0),
-    4840,
+    5276,
   )
   assert.equal(
     fullMaps.reduce((n, m) => n + m.lines.length, 0),
-    297,
+    318,
   )
 })
 
@@ -147,8 +119,14 @@ test('同站有不同的换乘通道，支线共用通道，附加费只在换�
         const from = ids.find((x) => baseLine(x) === a),
           to = ids.find((x) => baseLine(x) === b)
         assert.ok(from && to, city + n)
-        assert.equal(changeFare(m, n, from, to), fee + Number(fast(network(m).services.get(to))))
-        assert.equal(changeFare(m, n, to, from), fee + Number(fast(network(m).services.get(from))))
+        assert.equal(
+          changeFare(m, n, from, to),
+          fee + Number(fast(network(m).services.get(to))) - Number(m.mode === 'express'),
+        )
+        assert.equal(
+          changeFare(m, n, to, from),
+          fee + Number(fast(network(m).services.get(from))) - Number(m.mode === 'express'),
+        )
       }
   }
   const m = fullMaps[0]
@@ -178,11 +156,11 @@ test('逐赛制推荐技能可直接装备，最大人数开局也有足够的�
     const { settings } = m
     const cast = createGame(m, settings, 5127).players
     for (const p of cast) assert.equal(p.ability, settings.abilities?.[p.id] ?? p.role, m.id + ' ' + p.id)
-    const largest = { ...settings, runners: 4, hunters: 7, gates: 12 }
+    const largest = { ...settings, ...teamOptions(m).at(-1)! }
     assert.ok(m.exits.length > largest.gates)
     for (const opts of [settings, largest]) {
       const sets = new Set<string>()
-      for (let seed = 705; seed < 708; seed++) {
+      for (let seed = 705; seed < 715; seed++) {
         const { exits, hunters, runners } = deployment(m, opts, seed)
         assert.equal(hunters.length, opts.hunters, m.id)
         assert.equal(runners.length, opts.runners, m.id)
@@ -192,11 +170,82 @@ test('逐赛制推荐技能可直接装备，最大人数开局也有足够的�
           opts.hunters + opts.runners + opts.gates,
           m.id,
         )
-        assert.ok(exits.length > runners.length + hunters.length, m.id)
+        assert.ok(exits.length >= runners.length + hunters.length, m.id)
         assert.ok(new Set(exits.map((n) => bearing(m, m.runnerStarts[0], n))).size >= 4, m.id)
         sets.add([...exits].sort().join('/'))
       }
       assert.ok(sets.size >= 2, m.id)
     }
   }
+})
+
+test('五座小城分别保留本地完整交路、站数和两端，城市规则只出现一次', () => {
+  const names = new Set(boards.map((b) => b.board.name))
+  assert.equal(names.size, boards.length)
+  assert.equal(boards.filter((e) => e.board.compact).length, 5)
+  for (const [city, n, details] of [
+    ['石家庄', 64, ['1 槐安西路 东洋 30', '2 柳辛庄 嘉华路 15', '3 西三庄 乐乡 22']],
+    [
+      '徐州',
+      70,
+      ['1 路窝 徐州东站 18', '2 客运北站 新城区东 20', '3 振兴大道 银山 22', '6 徐州东站 铜山中医院 16'],
+    ],
+    [
+      '无锡',
+      94,
+      [
+        'S1 堰桥 江阴外滩 10',
+        '1 堰桥 南方泉 27',
+        '2 无锡东站 梅园开原寺 21',
+        '3 苏庙 硕放机场 21',
+        '4 刘潭 锡士路 24',
+      ],
+    ],
+    [
+      '南宁',
+      95,
+      [
+        '1 火车东站 石埠 25',
+        '2 西津 坛泽 23',
+        '3 科园大道 平良立交 23',
+        '4 洪运路 龙岗 18',
+        '5 国凯大道 金桥客运站 17',
+      ],
+    ],
+    [
+      '南昌',
+      113,
+      ['1 昌北机场 麻丘 34', '2 南路 南昌东站 37', '3 京东大道 银三角北 22', '4 白马山 鱼尾洲 29'],
+    ],
+  ] as const) {
+    const m = cityBoard(city)
+    assert.ok(m.compact)
+    assert.equal(Object.keys(m.stations).length, n)
+    assert.deepEqual(
+      m.lines.map((l) => [l.id, l.stops[0], l.stops.at(-1), l.stops.length].join(' ')),
+      details,
+    )
+  }
+  assert.equal(cityBoard('无锡').lines.find((l) => l.id === 'S1')?.service, 'regional')
+  assert.throws(() => cityBoard('shanghai-orbit'), RangeError)
+})
+test('各城候选末端都能入选也能轮休，环线优惠只落到现有环线', () => {
+  const loops: string[] = []
+  for (const { board: b } of boards) {
+    const picked = new Set<string>(),
+      spare = new Set<string>()
+    for (let seed = 0; seed < 128; seed++) {
+      const { exits } = opening(b, b.settings, seed)
+      for (const n of b.exits) (exits.includes(n) ? picked : spare).add(n)
+      if (picked.size === b.exits.length && spare.size === picked.size) break
+    }
+    assert.equal(picked.size, b.exits.length, b.name + ' 有无法抽取的出口')
+    assert.equal(spare.size, b.exits.length, b.name + ' 有每局必开的出口')
+    for (const l of b.lines)
+      if (l.service === 'orbit') {
+        assert.ok(l.loop)
+        loops.push(b.name + l.id)
+      }
+  }
+  assert.deepEqual(loops.sort(), ['成都7', '重庆环', '武汉12'].sort())
 })

@@ -1,6 +1,7 @@
+import { allowedTeam, resizeTeams } from '../teamSizes'
 import type { Positions } from '../game/setup'
 import { usableFootage, type Footage } from './review'
-import { validSave, validSettings } from './saves'
+import { validSave } from './saves'
 import type { BoardMap, GameState, Settings } from '../game/types'
 import { createGame, visibleLogs } from '../game/engine'
 import { boards, entry } from '../maps/catalog'
@@ -54,10 +55,12 @@ export function personalLogs(s: GameState, id: string) {
       (!peers.some((p) => l.text.includes(p.name)) && !l.text.startsWith('重掷得到')),
   )
 }
-function storageKey(key: string) {
-  return (
-    (['current', 'recent'].includes(key) || key.startsWith('settings:') ? 'metro:3.0:' : 'metro:2.0:') + key
-  )
+// This rules revision cannot safely replay old whole-line reports or
+// restore retired map variants. Leave 3.0 records untouched for older builds.
+// Cosmetic preferences, passports and loadouts remain shared.
+export function storageKey(key: string) {
+  const matchData = ['current', 'recent'].includes(key) || key.startsWith('settings:')
+  return (matchData ? 'metro:3.1:' : 'metro:2.0:') + key
 }
 export function save(key: string, value: unknown) {
   try {
@@ -105,8 +108,13 @@ export function restore(): Session {
   )
 }
 export function settingsFor(map: BoardMap) {
-  const value = read<Settings>('settings:' + entry(map).id, map.settings)
-  return validSettings(value, map) ? value : map.settings
+  // Old knob values and secret lineups must never override a city's rule.
+  const value = read<Pick<Settings, 'runners' | 'hunters'> | null>('settings:' + entry(map).id, null)
+  return value &&
+    (value.runners !== map.settings.runners || value.hunters !== map.settings.hunters) &&
+    allowedTeam(map, value.runners, value.hunters)
+    ? resizeTeams(map, map.settings, { runners: value.runners, hunters: value.hunters })
+    : map.settings
 }
 export function seats(settings: Settings) {
   return (['runner', 'hunter'] as const).flatMap((side) => {

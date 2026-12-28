@@ -144,7 +144,9 @@ test('强化探测必须在探测前使用，满级也不会看穿隐身。对�
   runner.hidden = true
   const t = roll(s)
   const enhanced = castSkill(t)
-  assert.equal(radiusFor(enhanced, 'line'), radiusFor(t, 'line') + 3)
+  assert.equal(enhanced.mods.radar, (t.mods.radar ?? 0) + 3)
+  assert.equal(radiusFor(enhanced, 'line'), 5)
+  assert.ok(radiusFor(enhanced, 'focus') > radiusFor(t, 'focus'))
   enhanced.players.filter((p) => p.side === 'runner').forEach((p) => (p.hidden = true))
   const sensed = probe(enhanced, { kind: 'focus', center: '人民广场' })
   assert.equal(sensed.intel.reports[0].count, 0)

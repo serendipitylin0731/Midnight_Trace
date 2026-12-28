@@ -8,13 +8,13 @@ import { contracts, directions, localContract, progress } from '../src/ui/contra
 import { emptyPassport, stamp, checkedPassport, type Passport } from '../src/ui/passport'
 
 test('每城两份唯一委托，所有线路提示都能匹配真实可达的沿线站', () => {
-  assert.equal(contracts.length, 32)
-  assert.equal(new Set(contracts.map((c) => c.id)).size, 32)
-  assert.equal(new Set(contracts.map((c) => c.name)).size, 32)
+  assert.equal(contracts.length, 42)
+  assert.equal(new Set(contracts.map((c) => c.id)).size, 42)
+  assert.equal(new Set(contracts.map((c) => c.name)).size, 42)
   for (const m of fullMaps) {
     for (const side of ['runner', 'hunter'] as const) {
       const c = localContract(m, side)!
-      const map = cityBoard(c.city, c.mode ?? 'full')
+      const map = cityBoard(c.city)
       const { s, history } = fresh(map, map.settings, [side + '1'], 6831)
       const p = s.players.find((p) => p.side === side)!
       const initial = progress(c, s, p, history)
@@ -42,7 +42,7 @@ test('每城两份唯一委托，所有线路提示都能匹配真实可达的�
 })
 
 test('同一席位完成两项才盖章，末程计入，多人完成只发一张，全 AI 不发', () => {
-  const map = cityBoard('shanghai', 'full')
+  const map = cityBoard('shanghai')
   const g = fresh(map, map.settings, ['runner1', 'runner2'], 13)
   const book = emptyPassport()
   g.s.winner = 'runner'
@@ -62,17 +62,19 @@ test('同一席位完成两项才盖章，末程计入，多人完成只发一�
   assert.deepEqual(stamp(book, { ...g, history: undefined }).tickets, [])
 })
 
-test('星环委托接受沿途经过，换乘委托不接受只换站台或同一线路换支线', () => {
-  const m = cityBoard('chengdu', 'orbit')
+test('成都环线委托接受沿途经过，换乘委托不接受只换站台或同一线路换支线', () => {
+  const m = cityBoard('chengdu')
   const g = fresh(m, m.settings, ['runner1'], 15)
   g.s.winner = 'hunter'
   g.s.players[0].escaped = true
-  const star = m.lines.find((l) => l.id === '星环')!.stops[0]
-  const l = m.lines.find((l) => l.id !== '星环' && l.stops.includes(star))!
+  const star = m.lines
+    .find((l) => l.id === '7')!
+    .stops.find((n) => m.lines.some((l) => l.id !== '7' && l.stops.includes(n)))!
+  const l = m.lines.find((l) => l.id !== '7' && l.stops.includes(star))!
   const from = l.stops[l.stops.indexOf(star) - 1] ?? l.stops[1]
   g.history!.steps.push({ turn: 0, round: 2, stops: [from, star], lines: [l.id] })
   assert.deepEqual(stamp(emptyPassport(), g).tickets, ['chengdu-runner'])
-  const b = cityBoard('shanghai', 'full')
+  const b = cityBoard('shanghai')
   const h = fresh(b, b.settings, ['runner1', 'hunter1'], 33)
   h.s.winner = 'runner'
   h.s.players[0].escaped = true
@@ -84,14 +86,15 @@ test('星环委托接受沿途经过，换乘委托不接受只换站台或同�
   assert.deepEqual(stamp(emptyPassport(), h).tickets, [])
 })
 
-test('限定赛制不可跨赛制领票，旧版护照升级保留里程并过滤无效收藏', () => {
-  const m = cityBoard('beijing', 'full')
+test('城市委托只在对应棋盘领取，旧版护照升级保留里程并过滤无效收藏', () => {
+  const m = cityBoard('beijing')
   const g = fresh(m, m.settings, ['hunter1'], 8)
   g.s.winner = 'hunter'
   const p = g.s.players[m.settings.runners]
   p.stats.locks = 2
   p.stats.changes = 4
-  assert.deepEqual(stamp(emptyPassport(), g).tickets, [])
+  assert.deepEqual(stamp(emptyPassport(), g).tickets, ['beijing-hunter'])
+  assert.ok(!progress(localContract(cityBoard('南京'), 'hunter')!, g.s, p, g.history).active)
   const { tickets, newTickets, ...old } = emptyPassport()
   assert.deepEqual(checkedPassport({ ...old, miles: 50 } as Passport), { ...emptyPassport(), miles: 50 })
   const restored = checkedPassport({

@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { fullMaps } from '../src/maps/full'
-import { cityBoard } from '../src/maps/catalog'
+import { modes } from '../src/maps/catalog'
 import { lineName, network, tariffs } from '../src/game/rail'
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0).toLocaleString('en-US')
@@ -17,14 +17,14 @@ const lines = [
     total +
     ' 条基础交路与站外连接。在游戏中打开「线路筛选 → 全网站序」可逐站查看、切换方向和估算费用。收录依据与实际运营的区别见[线路说明](maps.md)。',
   '',
-  '一条线路若存在 A / B 两种交路，分两行列出。个别贯通运营区段按一条交路处理。车站数按游戏内合并换乘后的站点统计，每座城市单独计数。加总各线路的沿线站数则会重复计算。每张图还列出全网追逃的中心参考站与候选出口，以及仅供星环专列赛制使用的虚构环线。实际可选的出生站按本局出口和安全间距计算，详见[开局规则](rules.md)。',
+  '一条线路若存在 A / B 两种交路，分两行列出。个别贯通运营区段按一条交路处理。车站数按游戏内合并换乘后的站点统计，每座城市单独计数。加总各线路的沿线站数则会重复计算。每城只保留一种规则。环线快车使用真实环线，站序不变。实际可选的出生站按本局出口和安全间距计算，详见[开局规则](rules.md)。',
   '',
   fullMaps.map((m) => '[' + m.name + '](#' + m.name + ')').join(' · '),
   '',
 ]
 for (const m of fullMaps) {
   const graph = network(m)
-  const orbit = cityBoard(m.name, 'orbit').lines.find((l) => l.service === 'orbit')!
+
   lines.push(
     '## ' + m.name,
     '',
@@ -42,21 +42,7 @@ for (const m of fullMaps) {
     '',
     '**候选出口**（' + m.exits.length + ' 选 ' + m.settings.gates + '）　' + m.exits.join('、'),
     '',
-    ...Object.entries(m.teamZones ?? {}).flatMap(([size, zone]) =>
-      zone?.near
-        ? [
-            '**' +
-              size +
-              ' 近端轮换**　' +
-              zone.near.pool.join('、') +
-              ' 中开 ' +
-              zone.near.count +
-              ' 处，其余名额从其他候选出口抽取。',
-            '',
-          ]
-        : [],
-    ),
-    '**虚构星环**　' + orbit.stops.join(' → ') + ' → ' + orbit.stops[0],
+    '**本城规则**　' + modes[m.mode!].name + ' · ' + modes[m.mode!].desc,
     '',
     '|标记|交路|类型|站数|起讫或环线沿途站|',
     '|---|---|---|---:|---|',

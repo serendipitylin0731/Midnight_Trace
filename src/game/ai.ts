@@ -1,4 +1,3 @@
-import { eligibleExits } from './setup'
 import { intelView, scanBlock, type ScanOrder } from './intel'
 import { needsMeeting, needsStamp, objectives, willEscape } from './operations'
 import { decide } from './engine'
@@ -45,7 +44,7 @@ function network(state: GameState, side: Side): Network {
 
   // Compile numbered vertices once per timetable. Each edge corresponds to
   // one physical hop, optionally preceded by a transfer at the source.
-  const gates = eligibleExits(map)
+  const gates = map.exits
   const indices = new Map<string, Map<string | null, number>>()
   const nodes: Array<Position & { edges: { to: number; weight: number }[] }> = []
   const linesAt: Record<string, typeof map.lines> = {}
@@ -496,7 +495,7 @@ function preference(map: BoardMap, role: string): Preference {
     case 'scout':
       return (m) => (hubs.has(m.to) ? 0 : 0.06)
     case 'guard': {
-      const termini = eligibleExits(map)
+      const termini = map.exits
       return (m) => (termini.includes(m.to) ? 0.08 : 0)
     }
     case 'radar':

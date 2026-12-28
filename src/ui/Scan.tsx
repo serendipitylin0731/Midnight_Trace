@@ -4,6 +4,10 @@ import {
   coverage,
   footprint,
   intelView,
+  listenLimit,
+  listenRoute,
+  maxListenRadius,
+  type Footprint,
   price,
   reportText,
   scanBlock,
@@ -17,10 +21,38 @@ import { visibleChances, visiblePlayers } from '../game/engine'
 import { lineName, network } from '../game/rail'
 import { roles } from '../game/roles'
 import { cards } from '../game/cards'
-import type { GameState, Player } from '../game/types'
+import type { BoardMap, GameState, Player } from '../game/types'
 import { Dialog, teamColor } from './shared'
 import { TacticalChart } from './TacticalChart'
 import './scan.css'
+
+// This strip only consumes the public window, never the signal count or
+// any player's position. Intercepted windows use it unchanged.
+function ListeningSection({ map, area, stations }: { map: BoardMap; area: Footprint; stations: string[] }) {
+  const route = listenRoute(map, area)
+  if (!route || !stations.length) return null
+  const i = stations.indexOf(area.center)
+  return (
+    <section className="listen-section" aria-label="监听区间">
+      <div>
+        <strong>{lineName(route.id, map)}</strong>
+        <span>
+          覆盖 {stations.length} / {route.stops.length} 站
+        </span>
+      </div>
+      <ol>
+        {stations.map((n) => (
+          <li key={n} aria-current={n === area.center ? 'location' : undefined}>
+            {n}
+          </li>
+        ))}
+      </ol>
+      <small>
+        {route.loop ? '环线连续区间' : '从所选站向两侧延伸'} · {i} 站 + 中心 + {stations.length - i - 1} 站
+      </small>
+    </section>
+  )
+}
 
 interface Control {
   s: GameState
@@ -38,13 +70,13 @@ export function Scan({ s, p, close, choose, send }: Control) {
   const [line, follow] = useState('')
   const [verify, arm] = useState(false)
   const lines = network(map).lines.get(center) ?? []
-  const route = lines.find((l) => l.id === line) ?? lines[0]
+  const route = lines.find((l) => l.id === line) ?? lines.find((l) => listenLimit(l) > 0) ?? lines[0]
   const order: ScanOrder = kind === 'line' ? { center, kind, line: route?.id } : { kind, center }
   const old = history !== null ? intel.reports[history] : undefined
   const preview = active ? s : { ...s, turn: s.players.indexOf(p), mods: { radar: p.signal } }
   const area = old ?? footprint(preview, order)
   const stations = area ? coverage(map, area) : []
-  const block = active ? scanBlock(s, kind) : '等待本人回合'
+  const block = !area ? '请改选可监听的线路' : active ? scanBlock(s, kind) : '等待本人回合'
   const cost = price(s, kind)
   const all = useMemo(() => Object.keys(map.stations), [map])
   const pins = visiblePlayers(s, 'hunter').map((q) => ({
@@ -59,10 +91,15 @@ export function Scan({ s, p, close, choose, send }: Control) {
   const locate = (n: string) => {
     reset()
     select(n)
-    follow('')
+    follow((prev) =>
+      network(map)
+        .lines.get(n)
+        ?.some((l) => l.id === prev)
+        ? prev
+        : '',
+    )
   }
-  const radius =
-    area?.kind === 'line' ? '沿线两侧各 ' + area.radius + ' 站' : '覆盖 ' + stations.length + ' 站'
+  const radius = area ? '覆盖 ' + stations.length + ' 站' : '此处无可用区间'
   return (
     <Dialog
       title="区域扫描"
@@ -95,7 +132,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
           <div className="scope-footer">
             <b>
               <Crosshair size={16} />
-              {area?.center} {area?.line && ' · ' + lineName(area.line, map)}
+              {area?.center ?? center} {area?.line && ' · ' + lineName(area.line, map)}
             </b>
             <span>{old ? '第 ' + old.round + ' 轮记录' : radius}</span>
           </div>
@@ -106,13 +143,22 @@ export function Scan({ s, p, close, choose, send }: Control) {
               <button onClick={reset} className="link-btn">
                 返回落圈
               </button>
-              <h3>{reportText(old)}</h3>
+              <h3>{reportText(old, map)}</h3>
+              {old.kind === 'line' && <ListeningSection map={map} area={old} stations={stations} />}
               <p>
                 由{roles[s.players.find((x) => x.id === old.hunterId)!.role].name}发起，消耗 {old.cost}{' '}
                 点。历史信号只反映扫描当时的区域。
               </p>
-              <button className="secondary" onClick={() => locate(old.center)}>
-                用此站重新落圈
+              <button
+                className="secondary"
+                onClick={() => {
+                  reset()
+                  select(old.center)
+                  set(old.kind)
+                  follow(old.line ?? '')
+                }}
+              >
+                用此站重新预览
               </button>
             </div>
           ) : (
@@ -144,11 +190,28 @@ export function Scan({ s, p, close, choose, send }: Control) {
                   {lines.map((l) => (
                     <option key={l.id} value={l.id}>
                       {lineName(l.id, map)}
+                      {listenLimit(l) ? '' : ' · 不可监听'}
                     </option>
                   ))}
                 </select>
               )}
-              <p>点任意车站落圈，可反复预览。只返回区域信号总数。每个假信号计 1，隐身者不计。</p>
+              {kind === 'line' ? (
+                <>
+                  {area ? (
+                    <ListeningSection map={map} area={area} stations={stations} />
+                  ) : (
+                    <div className="listen-blocked">
+                      不足 6 站的交路和站外接驳不能监听。可切换线路、改选其他车站或用小圈扫描。
+                    </div>
+                  )}
+                  <p>
+                    只听所选交路的连续区间，最多覆盖半条线，强化后每侧也不超过 {maxListenRadius}{' '}
+                    站。到终点即止，换乘站不延伸到其他线。
+                  </p>
+                </>
+              ) : (
+                <p>点任意车站落圈，可反复预览。只返回区域信号总数。每个假信号计 1，隐身者不计。</p>
+              )}
               {p.filter && (
                 <div className="active-filter">
                   {p.filter === 'heat'
@@ -163,6 +226,12 @@ export function Scan({ s, p, close, choose, send }: Control) {
                     <p>
                       <AlertTriangle size={15} />
                       {sweeps[kind].name} · {area?.center} · {stations.length} 站<br />
+                      {area?.line && (
+                        <>
+                          {lineName(area.line, map)} · {stations[0]} 至 {stations.at(-1)}
+                          <br />
+                        </>
+                      )}
                       本次 {s.points} 点移动全部放弃，情报 {intel.energy} → {intel.energy - cost}。全队第{' '}
                       {s.round + 2} 轮、本人第 {s.round + 3} 轮起可再扫。
                     </p>
@@ -212,7 +281,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
                       arm(false)
                     }}
                   >
-                    {reportText(r)} <ChevronRight size={13} />
+                    {reportText(r, map)} <ChevronRight size={13} />
                   </button>
                 ))
                 .reverse()
@@ -225,7 +294,8 @@ export function Scan({ s, p, close, choose, send }: Control) {
 }
 
 export function Receipt({ report, s, close }: { report: ScanReport; s: GameState; close: () => void }) {
-  const n = coverage(s.map, report).length
+  const stops = coverage(s.map, report)
+  const n = stops.length
   return (
     <div className="handover scan-receipt">
       <div className="pulse-stamp">
@@ -239,7 +309,9 @@ export function Receipt({ report, s, close }: { report: ScanReport; s: GameState
       </h1>
       <h3>
         {report.center}
-        {report.line ? ' · ' + lineName(report.line, s.map) : ''} · {n} 站
+        {report.line
+          ? ' · ' + lineName(report.line, s.map) + ' · ' + stops[0] + ' 至 ' + stops.at(-1)
+          : ''} · {n} 站
       </h3>
       <p>
         {report.heat !== undefined
@@ -317,6 +389,7 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
         <div className="scan-controls">
           <div className="scan-old">
             <h3>{area ? '第 ' + area.round + ' 轮 · ' + sweeps[area.kind].name : '尚未截获扫描'}</h3>
+            {area?.kind === 'line' && <ListeningSection map={map} area={area} stations={stations} />}
             {area ? (
               <p>
                 中心为{area.center}

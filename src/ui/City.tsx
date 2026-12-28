@@ -1,3 +1,4 @@
+import { boardFrame } from './layout'
 import { districts } from './districts'
 import { Landmarks, CityBridges } from './Landmarks'
 import { Skyline } from './Skyline'
@@ -26,11 +27,12 @@ export const City = memo(function City({
 }) {
   const district = districts[map.name] ?? districts.上海
   const { water, branch, inlet, span, light } = district
-  const shift = w < 680 ? 26 : 0,
-    base = w < 680 ? h - 50 : h
+  const frame = boardFrame(map, w, h)
   return (
     <g
-      transform={'translate(0 ' + shift + ') scale(' + w / 1000 + ' ' + base / 740 + ')'}
+      transform={
+        'translate(' + frame.x + ' ' + frame.y + ') scale(' + frame.w / 1000 + ' ' + frame.h / 740 + ')'
+      }
       pointerEvents="none"
     >
       <defs>

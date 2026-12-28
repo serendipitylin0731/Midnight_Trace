@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { teamSetup } from '../src/teamSizes'
+import { teamOptions } from '../src/teamSizes'
 import { fullMaps } from '../src/maps/full'
 import { network, changeFare, connector, sameLine } from '../src/game/rail'
 import { createGame, roll, legalMoves, move } from '../src/game/engine'
@@ -8,11 +8,11 @@ import { recordTrip } from '../src/ui/review'
 import { actionFacts } from '../src/ui/actionFacts'
 import { transferCost } from '../src/game/planner'
 
-test('所有城市和三种人数，单掷超出双方任意一方骰面上限的通道都可以分轮付清', () => {
+test('所有城市和可选逃方人数，单掷超出双方任意一方骰面上限的通道都可以分轮付清', () => {
   let pairs = 0
   for (const map of fullMaps)
-    for (const count of [2, 3, 4] as const) {
-      const settings = { ...map.settings, ...teamSetup(map, count) }
+    for (const count of new Set(teamOptions(map).map((t) => t.runners))) {
+      const settings = { ...map.settings, ...teamOptions(map).find((t) => t.runners === count)! }
       const net = network(map)
       const base = roll(createGame(map, settings, 131))
       const actor = base.players[0]

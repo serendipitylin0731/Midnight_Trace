@@ -1,6 +1,6 @@
-import { sweepKinds, type Footprint } from '../game/intel'
+import { allowedTeam } from '../teamSizes'
+import { listenRoute, listenLimit, sweepKinds, type Footprint } from '../game/intel'
 import { distance } from '../game/rail'
-import { eligibleExits } from '../game/setup'
 import type { Settings, BoardMap } from '../game/types'
 import type { Session } from './session'
 import { roles } from '../game/roles'
@@ -10,33 +10,20 @@ import { devices } from '../game/devices'
 import { cards } from '../game/cards'
 import { stories } from '../game/stories'
 
-type Values =
-  | 'runners'
-  | 'hunters'
-  | 'rounds'
-  | 'runnerDie'
-  | 'hunterDie'
-  | 'chances'
-  | 'refresh'
-  | 'radius'
-  | 'gates'
-  | 'transfer'
-  | 'contacts'
-  | 'interval'
-export const knobs: [Values, string, number, number][] = [
-  ['runners', '逃跑者', 2, 4],
-  ['hunters', '追踪者', 3, 7],
-  ['runnerDie', '逃方骰面', 2, 8],
-  ['hunterDie', '追方骰面', 2, 8],
-  ['rounds', '回合上限', 5, 30],
-  ['gates', '撤离点数', 6, 22],
-  ['contacts', '每人联络站数', 0, 2],
-  ['radius', '扫描基础范围', 1, 4],
-  ['transfer', '换乘修正', -1, 1],
-  ['chances', '机会站数', 0, 70],
-  ['refresh', '机会刷新间隔', 1, 6],
-  ['interval', '全城事件间隔', 0, 5],
-]
+// Team sizes, characters and equipment can be chosen at the table. All
+// other rules are part of this version of the city, including in resumes.
+export const cityRules = [
+  'rounds',
+  'runnerDie',
+  'hunterDie',
+  'chances',
+  'refresh',
+  'radius',
+  'gates',
+  'transfer',
+  'contacts',
+  'interval',
+] as const satisfies readonly (keyof Settings)[]
 // The offline edition can outlive the data snapshot that created a save.
 // Reject references to missing stations, lines, characters or cards before
 // they reach the renderer. Invalid settings affect only their own board.
@@ -45,9 +32,8 @@ const stringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((v) => typeof v === 'string')
 const isRecord = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x)
 export function validSettings(x: Settings, map: BoardMap) {
-  if (!isRecord(x) || !knobs.every(([k, , lo, hi]) => whole(x[k]!, lo, hi))) return false
-  if (x.hunters <= x.runners || x.gates < x.runners + x.hunters + 1 || x.gates >= map.exits.length)
-    return false
+  if (!isRecord(x) || !allowedTeam(map, x.runners, x.hunters)) return false
+  if (!cityRules.every((key) => x[key] === map.settings[key])) return false
   for (const team of ['runner', 'hunter'] as const) {
     const order = team === 'runner' ? x.runnerRoles : x.hunterRoles
     if (
@@ -124,7 +110,7 @@ export function validSave(match: Session, map: BoardMap) {
   )
     return false
   const active = s.players[s.turn].id
-  const candidates = eligibleExits(map, s.settings)
+  const candidates = map.exits
   if (s.phase !== 'end' && humans.includes(active) && active !== viewer) return false
   if (
     !['roll', 'move', 'choice', 'end'].includes(s.phase) ||
@@ -160,13 +146,17 @@ export function validSave(match: Session, map: BoardMap) {
   )
     return false
   const intel = s.intel
+  function validWindow(a: Footprint) {
+    const route = listenRoute(map, a)
+    return !!route && a.radius <= listenLimit(route)
+  }
   const area = (a: Footprint) =>
     a &&
     station(a.center) &&
     sweepKinds.includes(a.kind) &&
     whole(a.round, 1, s.round) &&
     whole(a.radius, 1, 300) &&
-    (a.kind === 'line' ? !!a.line && line(a.line, a.center) : a.line === undefined)
+    (a.kind === 'line' ? validWindow(a) : a.line === undefined)
   const officer = (id: string) => ids.has(id) && id.startsWith('hunter')
   if (
     !isRecord(intel) ||

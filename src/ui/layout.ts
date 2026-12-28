@@ -32,6 +32,46 @@ function overlap(a: Rect, b: Rect) {
     Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
   )
 }
+// Character names are HTML overlays with a fixed font size. Avoid other
+// pawns and public objectives in screen space, preferring the active seat.
+// Callers pass visible occupants only so fog cannot move a name tag.
+export function pawnTags(
+  units: Player[],
+  screen: Record<string, Point>,
+  focus: string,
+  human: boolean,
+  scale: number,
+  w: number,
+  h: number,
+  objectives: string[],
+  name: (p: Player) => string,
+) {
+  const reserved: Rect[] = objectives.map((n) => ({ x: screen[n].x - 12, y: screen[n].y - 12, w: 24, h: 24 }))
+  for (const p of units) {
+    const pt = screen[p.station]
+    reserved.push({ x: pt.x - 23 * scale, y: pt.y - 65 * scale, w: 46 * scale, h: 78 * scale })
+  }
+  const tags: { p: Player; left: number; top: number; side: -1 | 0 | 1 }[] = []
+  const order = units.slice().sort((a, b) => Number(b.id === focus) - Number(a.id === focus))
+  for (const p of order) {
+    const { x, y } = screen[p.station]
+    if (x < 12 || x > w - 12 || y < 15 || y > h) continue
+    const own = p.id === focus
+    const width = 22 + name(p).length * 12 + (human && own ? 22 : 0),
+      height = 25
+    for (const side of [0, 1, -1] as const) {
+      const left = x + side * (30 * scale + width / 2)
+      const top = y - (side ? 28 : own ? 82 : 71) * scale
+      const rect = { x: left - width / 2, y: top - height, w: width, h: height }
+      if (rect.x < 2 || rect.x + width > w - 2 || rect.y < 2 || reserved.some((b) => overlap(b, rect) > 0))
+        continue
+      tags.push({ p, left, top, side })
+      reserved.push(rect)
+      break
+    }
+  }
+  return tags
+}
 function lineDistance({ x, y }: Point, a: Point, b: Point) {
   const u = b.x - a.x,
     v = b.y - a.y
@@ -70,12 +110,23 @@ const cache = new WeakMap<BoardMap, ReturnType<typeof geometry>>()
 export function clearLayout(map: BoardMap) {
   cache.delete(map)
 }
+// Reserve the toolbar and legend at overview scale on small networks.
+// Buildings, sprites, hit targets and the minimap use the same projection.
+export function boardFrame(map: BoardMap, w: number, h: number) {
+  const narrow = w < 680
+  if (!map.compact) return { x: 0, y: narrow ? 26 : 0, w, h: narrow ? h - 50 : h }
+  const top = Math.min(h * 0.136, narrow ? 50 : 66)
+  const bottom = Math.min(h * 0.131, narrow ? 49 : 66)
+  const right = Math.min(w * 0.075, narrow ? 26 : 46)
+  return { x: 0, y: top, w: w - right, h: h - top - bottom }
+}
 function geometry(map: BoardMap, w: number, h: number) {
   const positions: Record<string, Point> = {}
   const stops = Object.keys(map.stations)
+  const frame = boardFrame(map, w, h)
   for (const name of stops) {
     const [x, y] = map.stations[name]
-    positions[name] = { x: (x * w) / 1000, y: w < 680 ? 26 + (y * (h - 50)) / 740 : (y * h) / 740 }
+    positions[name] = { x: frame.x + (x * frame.w) / 1000, y: frame.y + (y * frame.h) / 740 }
   }
   const segments: Segment[] = []
   const index = new TileIndex<Segment>()
@@ -108,8 +159,10 @@ export function getLayout(
   activeLine = '',
 ) {
   const size = Math.min(1.2, Math.max(0.76, Math.min(w / 960, h / 710)))
-  const full = !!map.deployment
-  const k = (size * (full ? Math.min(0.93, 0.52 + z * 0.153) : 1)) / Math.pow(z, full ? 0.87 : 0.76)
+  const full = !!map.deployment && !map.compact
+  const k =
+    (size * (full ? Math.min(0.93, 0.52 + z * 0.153) : map.compact ? Math.min(0.98, 0.765 + z * 0.095) : 1)) /
+    Math.pow(z, full ? 0.87 : map.compact ? 0.88 : 0.76)
   let page = cache.get(map)
   if (!page || page.w !== w || page.h !== h) {
     page = geometry(map, w, h)

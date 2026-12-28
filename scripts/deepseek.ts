@@ -3,7 +3,7 @@
 import { parseArgs } from 'node:util'
 import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
 import { boards } from '../src/maps/catalog'
-import { teamSetup,resizeTeams,hunterCounts } from '../src/teamSizes'
+import { resizeTeams } from '../src/teamSizes'
 import { skillChoices, canCast, abilities } from '../src/game/abilities'
 import { canUseCard, castSkill, createGame, decide, move, probe, roll, useCard } from '../src/game/engine'
 import { footprint, scanBlock, sweepKinds, type ScanOrder } from '../src/game/intel'
@@ -19,17 +19,16 @@ const { values: v } = parseArgs({
   options: {
     map: { type: 'string', default: 'shanghai-full' },
     games: { type: 'string', default: '1' },
-    size: { type: 'string', default: '3' },
-    hunters:{type:'string'},
+    size: { type: 'string' },
+    hunters: { type: 'string' },
     seed: { type: 'string', default: '33800276' },
     play: { type: 'boolean' },
     resume: { type: 'boolean' },
   },
 })
 const count = Number(v.games),
-  size = Number(v.size),
   base = Number(v.seed)
-const m = boards.find((e) => e.id === v.map)?.board
+const m = boards.find((e) => e.id === v.map || e.id.split('-')[0] === v.map || e.board.name === v.map)?.board
 if (
   !m ||
   !Number.isSafeInteger(base) ||
@@ -37,14 +36,15 @@ if (
   base > 0xffffffff ||
   !Number.isSafeInteger(count) ||
   count < 1 ||
-  count > 5 ||
-  (size !== 2 && size !== 3 && size !== 4) ||
-  (v.hunters!==undefined && (!hunterCounts.some(n=>n===Number(v.hunters))||Number(v.hunters)<=size))
+  count > 5
 )
-  throw Error('请选择真实棋盘、1–5 局及有效队伍规模')
+  throw Error('请选择真实棋盘、1–5 局及有效地图种子')
 const map = m
-const preset=size===3?map.settings:map.mode==='full'?teamSetup(map,size):{runners:size,hunters:size===2?3:6}
-const defaults = resizeTeams(map.settings, {...preset,hunters:v.hunters===undefined?preset.hunters:Number(v.hunters)})
+const defaults = resizeTeams(map, map.settings, {
+  runners: v.size === undefined ? undefined : Number(v.size),
+  hunters: v.hunters === undefined ? undefined : Number(v.hunters),
+})
+const size = defaults.runners
 if (!v.play) {
   console.log(
     '未调用 API。' +

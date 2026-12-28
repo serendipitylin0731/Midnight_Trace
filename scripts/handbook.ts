@@ -147,12 +147,12 @@ out.push(
   '选择一名本地操控的角色，在同一局中完成对应的两项目标。委托只用于收集纪念车票，不影响对局属性。',
 )
 table(
-  ['城市', '阵营', '车票', '赛制', '目标一', '目标二'],
+  ['城市', '阵营', '车票', '本城规则', '目标一', '目标二'],
   contracts.map((r) => [
-    cityBoard(r.city, 'full').name,
+    cityBoard(r.city).name,
     names[r.side],
     r.name,
-    r.mode ? modes[r.mode].name : '任意',
+    modes[cityBoard(r.city).mode!].name,
     ...r.goals.map((g) => g.text.trim()),
   ]),
 )

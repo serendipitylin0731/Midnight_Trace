@@ -94,6 +94,32 @@ export const passages: Record<string, Passage[]> = {
     ['王家港', '1', '6', 1],
   ],
   宁波: [['小洋江', '7', '12', 1]],
+  // Compact boards mainly contain two-line interchanges. Treat walking
+  // through a passage as a distinct cost even at a two-line station.
+  石家庄: [
+    ['新百广场', '1', '3', 1],
+    ['石家庄站', '2', '3', 2],
+  ],
+  徐州: [
+    ['彭城广场', '1', '2', 1],
+    ['徐州火车站', '1', '3', 2],
+    ['徐州东站', '1', '6', 2],
+  ],
+  无锡: [
+    ['三阳广场', '1', '2', 1],
+    ['无锡火车站', '1', '3', 2],
+    ['无锡新区站', '3', '4', 2],
+  ],
+  南宁: [
+    ['火车站 朝阳广场', '1', '2', 1],
+    ['金湖广场', '1', '3', 2],
+    ['明秀路', '2', '5', 2],
+  ],
+  南昌: [
+    ['丁公路北', '1', '4', 2],
+    ['丁公路南', '2', '4', 2],
+    ['八一广场', '1', '2', 1],
+  ],
 }
 
 const pairs = new Map<string, Map<string, Map<string, number>>>()

@@ -34,9 +34,19 @@ CITIES = dict(
     tianjin=1200,
     qingdao=3702,
     ningbo=3302,
+    shijiazhuang=1301,
+    xuzhou=3203,
+    wuxi=3202,
+    nanning=4501,
+    nanchang=3601,
 )
 # Stable short identifiers follow the corresponding lines in each snapshot.
 IDS = {
+    "shijiazhuang": "1 2 3",
+    "xuzhou": "1 2 3 6",
+    "wuxi": "S1 1 2 3 4",
+    "nanning": "1 2 3 4 5",
+    "nanchang": "1 2 3 4",
     "tianjin": "1 2 3 Z4 4A 4B 5 6 7 8 9 10 11 津静",
     "qingdao": "1 2 3 4 6 8 11 13",
     "ningbo": "1 2 3 4 5 6 7 8 10 12",
@@ -57,6 +67,7 @@ IDS = {
 # Services are gameplay classes. Ordinary metro trains which happen to call
 # at an airport retain their urban fare unless explicitly listed here.
 CLASSES = {
+    "wuxi": {"S1": "regional"},
     "tianjin": {"9":"regional", "Z4":"regional", "津静":"regional"},
     "qingdao": {"8":"airport","11":"regional","13":"regional"},
     "ningbo": {"10":"regional","12":"regional"},
@@ -679,6 +690,26 @@ def ningbo():
     return b
 
 
+def shijiazhuang():
+    return Board("shijiazhuang").urban("shijiazhuang")
+
+
+def xuzhou():
+    return Board("xuzhou").urban("xuzhou")
+
+
+def wuxi():
+    return Board("wuxi").urban("wuxi")
+
+
+def nanning():
+    return Board("nanning").urban("nanning")
+
+
+def nanchang():
+    return Board("nanchang").urban("nanchang")
+
+
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--download", action="store_true")
@@ -708,6 +739,11 @@ if __name__ == "__main__":
         tianjin,
         qingdao,
         ningbo,
+        shijiazhuang,
+        xuzhou,
+        wuxi,
+        nanning,
+        nanchang,
     ]
     results = {make.__name__ + "-full": make().export() for make in maps}
     (ROOT / "src/maps/networks.json").write_text(

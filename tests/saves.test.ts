@@ -2,7 +2,7 @@ import { highlight } from '../src/ui/alerts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { fresh, restore, save, settingsFor, type Session } from '../src/ui/session'
-import { validSave, validSettings } from '../src/ui/saves'
+import { cityRules, validSave, validSettings } from '../src/ui/saves'
 import { checkedPassport, emptyPassport } from '../src/ui/passport'
 import { boards, cityBoard } from '../src/maps/catalog'
 import { probe, roll } from '../src/game/engine'
@@ -47,7 +47,7 @@ test('broken saves fall back independently and local multiplayer always resumes 
     configurable: true,
   })
   try {
-    const m = cityBoard('chengdu', 'night')
+    const m = cityBoard('chengdu')
     const game = fresh(m, m.settings, ['runner1', 'hunter2'], 72)
     game.pass = false
     save('current', persisted(game))
@@ -104,4 +104,14 @@ test('board notifications exclude hidden routes, unannounced cards and other pla
     ],
   }
   for (const viewer of s.players) assert.equal(highlight(s, publicEvent, viewer)?.text, '飞影 撤离')
+})
+
+test('同城读档不会继承其他规则，调整人数和技能仍可恢复', () => {
+  for (const { board } of boards) {
+    const s = draftLineup(board.settings, 85)
+    assert.ok(validSettings(s, board))
+    for (const field of cityRules) {
+      assert.equal(validSettings({ ...s, [field]: s[field]! + 1 }, board), false, board.name + field)
+    }
+  }
 })

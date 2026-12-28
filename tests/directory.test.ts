@@ -6,7 +6,7 @@ import { fullMaps } from '../src/maps/full'
 import { frameStops } from '../src/ui/camera'
 
 test('station search recognizes abbreviations, branch numbers and local network boundaries', () => {
-  const m = cityBoard('上海', 'full')
+  const m = cityBoard('上海')
   assert.deepEqual(
     findLines(m, '花桥').map((l) => l.id),
     ['11B'],
@@ -25,10 +25,10 @@ test('station search recognizes abbreviations, branch numbers and local network 
   assert.equal(findStops(m, '新天地')[0], '一大会址·新天地')
   assert.equal(findStops(m, '  ').length, 0)
   assert.equal(findStops(m, '唯亭').length, 0)
-  assert.equal(findLines(cityBoard('苏州', 'full'), '花桥')[0].id, '11')
+  assert.equal(findLines(cityBoard('苏州'), '花桥')[0].id, '11')
 })
 test('a directory ride follows the chosen direction and applies whole-leg service tariffs', () => {
-  const m = cityBoard('上海', 'full')
+  const m = cityBoard('上海')
   const loop = m.lines.find((l) => l.id === '4')!
   const forward = routeRows(loop, '世纪大道', false)
   const back = routeRows(loop, '世纪大道', true)

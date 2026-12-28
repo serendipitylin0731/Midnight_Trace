@@ -3,14 +3,14 @@ import { strict as assert } from 'node:assert'
 import { formationCard, stageFormation, readCards, collectionLimit, cardKey } from '../src/ui/teams'
 import { draftLineup } from '../src/game/lineup'
 import { cityBoard } from '../src/maps/catalog'
-import { teamSetup } from '../src/teamSizes'
+import { resizeTeams } from '../src/teamSizes'
 import { validSettings } from '../src/ui/saves'
 import { createGame } from '../src/game/engine'
 
-const sh = cityBoard('shanghai', 'full')
-const gz = cityBoard('guangzhou', 'full')
-const small = draftLineup({ ...sh.settings, ...teamSetup(sh, 2) }, 891)
-const large = draftLineup({ ...gz.settings, ...teamSetup(gz, 4) }, 14819)
+const sh = cityBoard('shanghai')
+const gz = cityBoard('guangzhou')
+const small = draftLineup(resizeTeams(sh, sh.settings, { runners: 2, hunters: 3 }), 891)
+const large = draftLineup(resizeTeams(gz, gz.settings, { runners: 4, hunters: 5 }), 14819)
 test('常用阵容跨城只搬本队技能与顺序，对方配置、人数和费用保留', () => {
   const before = structuredClone(large)
   for (const side of ['runner', 'hunter'] as const) {

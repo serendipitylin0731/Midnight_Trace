@@ -7,7 +7,7 @@ import { score } from '../game/score'
 // stations and the initial die avoids randomness. Everything the player tests
 // below (a pass, a journey, a paid scan and scoring) goes through game rules.
 export function practiceBoard() {
-  const map = cityBoard('shanghai', 'full')
+  const map = cityBoard('shanghai')
   const game = createGame(
     map,
     {

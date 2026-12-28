@@ -26,7 +26,7 @@ export function DispatchButton({ s, open }: { s: GameState; open: () => void }) 
       className={'hud dispatch-button' + (s.ops.now ? ' live' : '')}
       aria-label="行车通告"
       onClick={open}
-      title={text?.desc ?? '查看赛制与线路动态'}
+      title={text?.desc ?? '查看本城规则与线路动态'}
     >
       <Radio size={17} />
       <span key={s.round}>

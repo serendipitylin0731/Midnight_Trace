@@ -1,3 +1,4 @@
+import { allowedTeam } from '../teamSizes'
 import { restock } from './supplies'
 import {
   startOperations,
@@ -114,7 +115,7 @@ export function probe(state: GameState, order: ScanOrder): GameState {
     scanned: true,
     locked: report.count > 0,
   }
-  log(s, 'system', actor.name + ' · ' + reportText(report), 'hunter', 'hunter')
+  log(s, 'system', actor.name + ' · ' + reportText(report, s.map), 'hunter', 'hunter')
   return complete(s)
 }
 
@@ -160,9 +161,7 @@ export function createGame(
     (settings.contacts !== undefined && ![0, 1, 2].includes(settings.contacts)) ||
     (settings.interval !== undefined && (!Number.isInteger(settings.interval) || settings.interval < 0)) ||
     runners > map.runnerStarts.length ||
-    (map.deployment
-      ? hunters <= runners || runners < 2 || hunters > 7 || runners > 4
-      : hunters > map.hunterStarts.length)
+    (map.deployment ? !allowedTeam(map, runners, hunters) : hunters > map.hunterStarts.length)
   ) {
     throw new RangeError('人数、骰面、回合或刷新参数与地图不匹配')
   }

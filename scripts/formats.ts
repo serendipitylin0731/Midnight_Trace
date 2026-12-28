@@ -1,41 +1,104 @@
+import { typicalScans, scanRadius } from '../src/game/intel'
 import { readFile, writeFile } from 'node:fs/promises'
-import { boards, modeIds, modes } from '../src/maps/catalog'
+import { boards, modeIds, modes, scaleOf } from '../src/maps/catalog'
+import { teamOptions, runnerCounts } from '../src/teamSizes'
 import { roles } from '../src/game/roles'
 import { abilities, equipped } from '../src/game/abilities'
-import type { Mode, Settings, Side } from '../src/game/types'
+import type { BoardMap, Settings, Side } from '../src/game/types'
 
-const tips: Record<Mode, string[]> = {
-  full: [
-    '第一次玩可以从这里开始。全网追逃支持小队、标准和大队三套人数预设。偶数逃方可能打平。小队为 2 逃 3 追，大队为 4 逃 6 追。下表为标准规模。',
-    '开局先把地图缩到全网，分别看几个出口的方向。只盯着最近的一站，可能和队友争同一个一次性出口。追方分散到相邻的换乘站，可以从不同方向缩小候选范围。',
-  ],
-  express: [
-    '每次换线的基础费用减 1，最低 0。原本要 1 点的换乘可以把点数全用在乘车上。免费换乘不会消耗免票次数。一次行动中真正切换两次或以上线路，技能冷却缩短 1 轮。游戏按线路计算换线，同号线的支线不刷次数。',
-    '机会站约为全网追逃的 1.24 倍，每两轮刷新。选择终点后查看不同的到达线路。两条同价走法，下一轮接出的方向也可能不同。',
-  ],
-  night: [
-    '第 4 轮开始，每隔 3 轮换一次出口，通常替换两处，候补不足时减少。可提前看到要关闭和将开放的站。如果先从即将关闭的出口撤离，该出口配对的候补也会被取消。使用过的出口永久退出抽签。',
-    '每轮确认目标前先看改道时间。即将关闭的站若赶不上，可以先向两条路线共用的换乘站移动。追方出动前也要看新开的出口。',
-  ],
-  relay: [
-    '验票站从距棋盘中心 3–7 站的候选站抽出，优先分散在换乘站和各出生区附近，目标数量为 10–15 个。验票站经过即可领证，联络站仍需停靠。若已完成联络，可以在同一次行动中经由验票站抵达黄色出口。',
-    '每名逃跑者都要独立验票。首次验票会给仍在场的下一位队友一次换乘优惠。具体领证情况只有本队知道。提前到达出口但未验票不会撤离，追方可以在这里抓人。',
-  ],
-  orbit: [
-    '在各城线网外叠加一条明示为虚构的双向环线。按多个方位挑选彼此分散、适合换乘的车站。一次连续乘坐 1–3 站需 1 点，4–6 站需 2 点。换入星环仍须支付该站的换乘费。',
-    '推荐每人完成两处联络，选点时留意最短间距。星环可以跨越大片城区。追方可借此转向另一侧的扫描区，逃方也可转向无人看守的支线。乘坐和途经是两种条件，个人委托若要求乘坐，必须至少跨过一站。具体环线站序见[棋盘交路总表](full-regions.md)。',
-  ],
+function range(map: BoardMap, runners: number) {
+  const list = teamOptions(map)
+    .filter((s) => s.runners === runners)
+    .map((s) => s.hunters)
+  if (!list.length) return '—'
+  return list.length === 1 ? String(list[0]) : list[0] + '–' + list.at(-1)
 }
+const combinations = boards.reduce((n, { board }) => n + teamOptions(board).length, 0)
 const out = [
-  '# 五种赛制和开局参数',
+  '# 每座城市的玩法和人数',
   '',
-  '在「新对局 → 地图与赛制」切换。每个城市与赛制组合均单独保存参数，可恢复推荐值。所有赛制沿用[同一套情报、费用和结算规则](rules.md)，有差异的地方列在各表前。上海的五局外部模型试验见[实测记录](playtest.md)。',
+  '在「新对局 → 城市地图」选一座城市，再到「人数与席位」配队。「本城规则」展示当地的固定参数，可输入地图种子。同一城市和种子的出口、联络站与出生候选范围在调整人数后保持不变。角色、主动技能与实际落点由双方盲选。',
   '',
-  '下表按出厂推荐值列出。骰面是每次掷骰的最大值，范围从 1 开始。扫描基准结合各地图站点密度决定圆圈大小。联络按每名逃方各自停靠的站数计算。追方优先区按距中心参考首站的线网最短站数划分。系统会过滤距离逃方候选区、出口和联络站过近的位置，必要时向外扩展。机会站列同时标注数量和刷新间隔。',
+  '共 ' +
+    boards.length +
+    ' 座城市，按城市分别计数有 ' +
+    combinations +
+    ' 种人数搭配。下表的「2 逃」「3 逃」「4 逃」列给出相应的追方人数。横线表示这座城市没有足够的出口或不支持该规模。追方人数超过逃方两倍会标为挑战组合，配队建议只用于开局参考。过半数撤离才算逃方胜，恰好一半平局。',
   '',
-  '盲选时，己方推荐阵容中每名角色默认用自己的主动技能。改带组织技能或通用技能时，名称附在括号中。点击角色头像可以自行替换。角色被动和联动见[随车图鉴](handbook.md)。',
+  '每名逃方都要亲自停靠联络站，且每处开放出口只能使用一次。表中「出口」按候选末端总数和开局抽取数列出。每城有独立的线网、推荐阵容和数值，五类规则会在不同城市出现。',
   '',
 ]
+for (const size of ['小型', '中型', '大型']) {
+  const rows = boards.map((e) => e.board).filter((m) => scaleOf(m) === size)
+  out.push(
+    '## ' + size + '城市 · ' + rows.length + ' 座',
+    '',
+    '|城市|站数|固定规则|默认逃 / 追|2 逃配追方|3 逃配追方|4 逃配追方|出口|轮数上限|',
+    '|---|---:|---|---:|---:|---:|---:|---:|---:|',
+  )
+  for (const m of rows) {
+    const s = m.settings
+    out.push(
+      '|' +
+        [
+          '[' + m.name + '](full-regions.md#' + m.name + ')',
+          Object.keys(m.stations).length,
+          modes[m.mode!].name,
+          s.runners + ' / ' + s.hunters,
+          ...runnerCounts.map((n) => range(m, n)),
+          m.exits.length + ' 选 ' + s.gates,
+          s.rounds,
+        ].join('|') +
+        '|',
+    )
+  }
+  out.push('')
+  for (const m of rows) out.push('- **' + m.name + ' · ' + m.title + '**　' + m.description)
+  out.push('')
+}
+out.push('## 五类城市规则', '')
+for (const mode of modeIds) {
+  const group = boards.filter((b) => b.mode === mode).map((b) => b.board.name)
+  out.push('- **' + modes[mode].name + '**（' + group.join('、') + '）　' + modes[mode].desc)
+}
+out.push(
+  '',
+  '环线快车只作用于成都 7 号线、重庆环线和武汉 12 号线。末班改道每次最多换两处，石家庄只有一个候补，通常每次换一处。提前使用待关闭的出口会取消对应的替换。',
+  '',
+  '## 各地规则数值',
+  '',
+  '骰面为从 1 开始的最大掷骰值。扫描列表示以各站为圆心，小圈、区域和广域分别覆盖多少站，取中位数。监听列是沿所选交路从中心站向单侧延伸的基础上限。强化后每侧至多 5 站，含中心站合计不超过该交路的一半，不足 6 站的交路不能监听。两者均未计技能、道具和事件。追方优先区以第一座参考站为中心，按线网最短站数计算，排除与出生区、出口距离过近的站，必要时向外扩展。机会站数量与刷新间隔合列。全城事件从第 2 轮起按表中间隔发生。',
+  '',
+  '|城市|骰面 逃 / 追|每人联络|扫描覆盖站数|监听 / 侧|追方优先区|机会站 / 间隔|全城事件间隔|',
+  '|---|---:|---:|---:|---:|---|---:|---:|',
+)
+for (const { board: m } of boards) {
+  const s = m.settings,
+    d = m.deployment!
+  out.push(
+    '|' +
+      [
+        m.name,
+        s.runnerDie + ' / ' + s.hunterDie,
+        s.contacts,
+        typicalScans(m).join(' / '),
+        scanRadius(m, 'line'),
+        m.runnerStarts[0] + ' ' + d.min + '–' + d.max + ' 站',
+        s.chances + ' / ' + s.refresh + ' 轮',
+        s.interval + ' 轮',
+      ].join('|') +
+      '|',
+  )
+}
+out.push(
+  '',
+  '## 推荐阵容和技能',
+  '',
+  '以下为本城默认人数下的初始推荐。括号表示改带的组织或通用主动技能，其余角色携带个人主动。盲选时可替换。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[上海五局实测](playtest.md)。',
+  '',
+  '|城市|逃方|追方|',
+  '|---|---|---|',
+)
 function line(s: Settings, side: Side) {
   const slots = side === 'runner' ? s.runnerRoles : s.hunterRoles
   const n = side === 'runner' ? s.runners : s.hunters
@@ -48,46 +111,13 @@ function line(s: Settings, side: Side) {
     })
     .join('、')
 }
-for (const mode of modeIds) {
-  const rows = boards.filter((b) => b.mode === mode).map((b) => b.board)
-  out.push(
-    '## ' + modes[mode].name,
-    '',
-    ...tips[mode].flatMap((t) => [t, '']),
-    '|城市|逃 / 追|骰面 逃 / 追|每人联络|扫描基准|追方优先区|出口|机会站 / 间隔|轮数上限|',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---:|',
-  )
-  for (const { name, settings: s, deployment: d } of rows) {
-    out.push(
-      '|' +
-        [
-          name,
-          s.runners + ' / ' + s.hunters,
-          s.runnerDie + ' / ' + s.hunterDie,
-          s.contacts ?? 1,
-          s.radius,
-          d!.min + '–' + d!.max,
-          s.gates,
-          s.chances + ' / ' + s.refresh,
-          s.rounds,
-        ].join('|') +
-        '|',
-    )
-  }
-  out.push(
-    '',
-    '<details><summary>展开' + modes[mode].name + '推荐阵容与技能</summary>',
-    '',
-    '|城市|逃跑者|追踪者|',
-    '|---|---|---|',
-  )
-  for (const { name, settings } of rows)
-    out.push('|' + name + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
-  out.push('', '</details>', '')
-}
-out.push('本页由游戏配置生成。修改推荐参数、角色或技能后运行 `npm run formats`。', '')
+for (const {
+  board: { name, settings },
+} of boards)
+  out.push('|' + name + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
+out.push('', '本页由游戏配置生成。修改规则、角色或技能后运行 `npm run formats`。', '')
 const file = 'docs/variants.md',
   body = out.join('\n')
 if (process.argv.includes('--check')) {
-  if ((await readFile(file, 'utf8')) !== body) throw Error('赛制表已过期，请运行 npm run formats')
+  if ((await readFile(file, 'utf8')) !== body) throw Error('城市规则表已过期，请运行 npm run formats')
 } else await writeFile(file, body)

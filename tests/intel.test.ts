@@ -3,10 +3,10 @@ import assert from 'node:assert/strict'
 import { cityBoard } from '../src/maps/catalog'
 import { createGame, roll, move, probe, useCard, visiblePlayers, legalMoves } from '../src/game/engine'
 import { coverage, footprint, intelView, price, scanBlock, tickIntel } from '../src/game/intel'
-import { decisionQuestion, draftQuestion, placementQuestion } from '../scripts/seat'
+import { decisionQuestion, draftQuestion, placementQuestion, tacticsQuestion } from '../scripts/seat'
 import { opening } from '../src/game/setup'
 import { distance } from '../src/game/rail'
-const map = cityBoard('shanghai', 'full')
+const map = cityBoard('shanghai')
 const order = { center: '人民广场', kind: 'district' } as const
 function scanStage() {
   const s = createGame(map, map.settings, 4823)
@@ -160,4 +160,126 @@ test('双盲选角和选点问题均不受对方选择影响，出生区有安�
     assert.ok(o.runners.every((m) => distance(map, m, n) >= 4))
     assert.ok(o.exits.every((m) => distance(map, m, n) >= 3))
   }
+})
+
+test('小图独立校准圈与监听半径，开局提示使用实际公共覆盖量', async () => {
+  const { scanRadius, typicalScans } = await import('../src/game/intel')
+  const { boards } = await import('../src/maps/catalog')
+  assert.deepEqual(typicalScans(map), [19, 45, 89])
+  assert.equal(scanRadius(map, 'line'), 3)
+  for (const { board } of boards.filter((b) => b.board.compact)) {
+    const [small, area, wide] = typicalScans(board)
+    assert.ok(
+      small >= 3 && small < area && area < wide && wide < Object.keys(board.stations).length * 0.26,
+      board.name,
+    )
+    assert.ok([2, 3].includes(scanRadius(board, 'line')))
+    for (const center of Object.keys(board.stations)) {
+      const rings = (['focus', 'district', 'wide'] as const).map((kind) =>
+        coverage(board, { kind, center, radius: scanRadius(board, kind), round: 2 }),
+      )
+      assert.ok(rings[0].includes(center))
+      assert.ok(rings[0].every((n) => rings[1].includes(n)) && rings[1].every((n) => rings[2].includes(n)))
+    }
+  }
+})
+
+test('逐站检查每条交路的监听极限，任何中心或增幅都不能听完整条线路', async () => {
+  const { listenLimit, maxListenRadius } = await import('../src/game/intel')
+  const { boards } = await import('../src/maps/catalog')
+  let total = 0,
+    allowed = 0,
+    centers = 0
+  for (const { board: b } of boards)
+    for (const line of b.lines) {
+      total++
+      const count = line.stops.length,
+        cap = listenLimit(line)
+      if (cap) allowed++
+      assert.equal(cap > 0, count >= 6 && !['walk', 'shuttle'].includes(line.service ?? 'urban'))
+      for (const [index, center] of line.stops.entries()) {
+        centers++
+        const zone = coverage(b, { center, round: 2, radius: 300, kind: 'line', line: line.id })
+        const note = b.name + ' ' + line.id + ' ' + center
+        if (!cap) {
+          assert.deepEqual(zone, [], note)
+          continue
+        }
+        assert.ok(zone.length * 2 <= count && zone.length <= 2 * maxListenRadius + 1, note)
+        assert.equal(new Set(zone).size, zone.length, note)
+        const backward = line.loop ? cap : Math.min(cap, index)
+        const forward = line.loop ? cap : Math.min(cap, count - 1 - index)
+        assert.equal(zone.length, backward + 1 + forward, note)
+        assert.equal(zone[backward], center, note)
+        zone.forEach((name, i) =>
+          assert.equal(name, line.stops[(index - backward + i + count) % count], note),
+        )
+      }
+    }
+  assert.deepEqual({ total, allowed, centers }, { total: 318, allowed: 283, centers: 6542 })
+})
+test('短线禁止付费监听，线路区间按真实站序截断，换乘站不跨线', () => {
+  const s = scanStage()
+  const route = (line: string, center: string) => footprint(s, { kind: 'line', line, center })
+  const invalid = { kind: 'line' as const, line: '磁浮', center: '龙阳路' }
+  assert.equal(footprint(s, invalid), null)
+  assert.equal(probe(s, invalid), s)
+  assert.equal(route('2', '花桥'), null)
+  assert.deepEqual(coverage(map, route('2', '人民广场')!), [
+    '浦东南路',
+    '陆家嘴',
+    '南京东路',
+    '人民广场',
+    '南京西路',
+    '静安寺',
+    '江苏路',
+  ])
+  assert.deepEqual(coverage(map, route('2', '浦东1号2号航站楼')!), [
+    '浦东1号2号航站楼',
+    '海天三路',
+    '远东大道',
+    '凌空路',
+  ])
+  s.mods.radar = 5
+  assert.equal(route('2', '人民广场')?.radius, 5)
+  assert.deepEqual(coverage(map, route('机场', '三林南')!), ['景洪路', '三林南', '康桥东'])
+  assert.deepEqual(coverage(map, route('机场', '虹桥2号航站楼')!), ['虹桥2号航站楼', '中春路'])
+  assert.deepEqual(coverage(map, route('5A', '东川路')!), ['北桥', '剑川路', '东川路', '金平路', '华宁路'])
+})
+test('分席提问标明可监听站数，反向监听只交付截获的区间', () => {
+  const s = scanStage()
+  s.meetings = ['人民广场', '龙阳路', '三林南', '浦东1号2号航站楼']
+  const { prompt } = tacticsQuestion(s)
+  assert.match(prompt, /人民广场\([^ ]*2#7/)
+  assert.match(prompt, /龙阳路\([^ ]*磁浮#0/)
+  assert.match(prompt, /三林南\([^ ]*机场#3/)
+  assert.match(prompt, /浦东1号2号航站楼\([^ ]*2#4/)
+  const after = probe(s, { kind: 'line', center: '人民广场', line: '2' })
+  assert.match(tacticsQuestion(after).prompt, /人民广场 · 2 号线监听 · 1 个信号/)
+  const runner = roll({ ...after, turn: 0 })
+  runner.players[0].hand = ['listen']
+  const intercepted = useCard(runner, 'listen')
+  const tap = tacticsQuestion(intercepted).prompt
+  assert.match(tap, /交路2 区间 浦东南路→陆家嘴→南京东路→人民广场→南京西路→静安寺→江苏路/)
+  assert.doesNotMatch(tap, /个信号|#可监听站数|团队情报/)
+  intercepted.intel.reports[0].count = 11
+  assert.equal(tacticsQuestion(intercepted).prompt, tap)
+})
+test('监听只计选中区间内的可见信号与假人，区域外同线信号和换乘支路不计', () => {
+  const s = scanStage()
+  s.intel.echoes = [
+    { station: '静安寺', kind: 'decoy', through: 3, path: [] },
+    { station: '中山公园', kind: 'double', through: 2, path: [] },
+    { station: '大世界', kind: 'handoff', through: 3, path: [] },
+  ]
+  s.players[0].station = '江苏路'
+  s.players[1].station = '中山公园'
+  const before = s.players[s.turn].station
+  const r = probe(s, { center: '人民广场', kind: 'line', line: '2' })
+  assert.equal(r.intel.reports[0].count, 2)
+  assert.equal(r.intel.reports[0].radius, 3)
+  assert.equal(r.intel.energy, 0)
+  assert.equal(r.players[s.turn].station, before)
+  assert.equal(r.intel.next, 4)
+  assert.equal(r.intel.ready.hunter1, 5)
 })

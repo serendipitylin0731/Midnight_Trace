@@ -4,7 +4,7 @@ import { cityBoard } from '../src/maps/catalog'
 import { roll, move, legalMoves } from '../src/game/engine'
 import { recordTrip, usableFootage } from '../src/ui/review'
 import { park, saveRecent, readRecent, slots, type Recent } from '../src/ui/recent'
-import { fresh, packSession, read, resumeSession, save } from '../src/ui/session'
+import { fresh, packSession, read, resumeSession, save, storageKey } from '../src/ui/session'
 import { stories } from '../src/game/stories'
 
 function onDevice(run: (disk: Map<string, string>) => void) {
@@ -25,7 +25,7 @@ function onDevice(run: (disk: Map<string, string>) => void) {
   }
 }
 
-const map = cityBoard('shanghai', 'full')
+const map = cityBoard('shanghai')
 function ongoing(seed: number) {
   const game = fresh(map, map.settings, ['runner1', 'hunter1'], seed)
   game.s = roll(game.s)
@@ -104,7 +104,7 @@ test('档案逐局校验，损坏时间戳和无效站点不影响其他存档�
     assert.deepEqual(valid[0].match.s, p.s)
     save('recent', {})
     assert.deepEqual(readRecent(), [])
-    disk.set('metro:3.0:recent', '{broken')
+    disk.set(storageKey('recent'), '{broken')
     assert.deepEqual(readRecent(), [])
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,
@@ -115,5 +115,24 @@ test('档案逐局校验，损坏时间戳和无效站点不影响其他存档�
     assert.equal(saveRecent(valid), false)
     assert.equal(save('current', match), false)
     assert.deepEqual(readRecent(), [])
+  })
+})
+
+test('单城固定规则与旧局分开写入，护照和常用阵容仍可读取', () => {
+  onDevice((disk) => {
+    const previous = JSON.stringify({ s: { settings: { contacts: 0 } } })
+    disk.set('metro:3.0:current', previous)
+    disk.set('metro:3.0:recent', '[{}]')
+    disk.set('metro:2.0:passport', '{"miles":27}')
+    disk.set('metro:2.0:formations-runner', '[1]')
+    assert.equal(read('current', null), null)
+    assert.deepEqual(readRecent(), [])
+    assert.deepEqual(read('passport', null), { miles: 27 })
+    assert.deepEqual(read('formations-runner', null), [1])
+    assert.ok(save('current', packSession(fresh(map, map.settings))))
+    assert.ok(saveRecent([]))
+    assert.equal(disk.get('metro:3.0:current'), previous)
+    assert.equal(disk.get('metro:3.0:recent'), '[{}]')
+    assert.ok(disk.get(storageKey('current')))
   })
 })

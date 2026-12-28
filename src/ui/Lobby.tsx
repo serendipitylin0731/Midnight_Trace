@@ -7,7 +7,7 @@ import {
   Settings2,
   TrainFront,
 } from 'lucide-react'
-import { boards, modeIds } from '../maps/catalog'
+import { boards } from '../maps/catalog'
 import { asset } from './assets'
 import './lobby.css'
 
@@ -70,7 +70,7 @@ export function Lobby({ show, suspended }: { show: (s: string) => void; suspende
       <div className="terminal-status">
         <span>
           <i />
-          {boards.length / modeIds.length} 城 · {boards.length} 张棋盘
+          {boards.length} 座城市 · 一城一图
         </span>
         <span>单人对战 / 同屏轮流</span>
       </div>

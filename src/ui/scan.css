@@ -252,3 +252,70 @@
     font-size: 11px;
   }
 }
+.listen-section,
+.listen-blocked {
+  margin-top: 10px;
+  padding: 11px;
+  border-radius: 10px;
+  background: linear-gradient(115deg, #113637, #132938);
+  border: 1px solid #2e595e;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #d2e8ef;
+}
+.listen-section > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.listen-section strong {
+  color: #67f4d4;
+}
+.listen-section ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  list-style: none;
+  gap: 6px 4px;
+  padding: 0;
+  margin: 9px 0;
+}
+.listen-section li {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.listen-section li:not(:last-child)::after {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 2px;
+  background: #4e8082;
+}
+.listen-section li[aria-current] {
+  font-weight: 750;
+  color: #67f4d4;
+}
+.listen-section small {
+  font-size: 11px;
+  color: #a9c4d2;
+}
+.listen-blocked {
+  background: #302823;
+  border-color: #6d5234;
+  color: #ffce8e;
+}
+
+@media (max-width: 760px) {
+  .scan-room:has(.listen-section) .scan-plot {
+    height: clamp(215px, 32dvh, 280px);
+  }
+  .listen-section {
+    padding: 8px 10px;
+  }
+  .listen-section ol {
+    margin: 6px 0;
+  }
+}

@@ -6,7 +6,6 @@ import { read, save } from './session'
 import { TrainFront, CloudSun } from 'lucide-react'
 import type { Clip } from './motion'
 import { Arrival } from './Arrival'
-import { eligibleExits } from '../game/setup'
 import { Passages } from './Passages'
 import {
   meetingGoal,
@@ -43,7 +42,7 @@ import { visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
-import { getLayout, trackPath, type Point } from './layout'
+import { boardFrame, getLayout, pawnTags, trackPath, type Point } from './layout'
 import { City } from './City'
 import { matchMove } from '../game/planner'
 import { suggestions } from './advice'
@@ -156,7 +155,18 @@ export function Board({
   const root = useRef<HTMLDivElement>(null)
   const [dim, setDim] = useState({ w: 1000, h: 740 })
   const { w, h } = dim
-  const full = !!map.deployment
+  const full = !!map.deployment && !map.compact
+  const frame = boardFrame(map, w, h)
+  const miniProjection =
+    'translate(' +
+    (frame.x * 1000) / w +
+    ' ' +
+    (frame.y * 740) / h +
+    ') scale(' +
+    frame.w / w +
+    ' ' +
+    frame.h / h +
+    ')'
   const maxZoom = full ? 10 : 5
   const [fallback, setFallback] = useState(false)
   const [search, setSearch] = useState(false)
@@ -257,13 +267,24 @@ export function Board({
       prevW = w
       prevH = h
       let [x, y] = map.stations[focus.station]
-      let z = full ? Math.min(4.9, Math.max(2.18, 2260 / w)) : 1
+      let z = full
+        ? Math.min(4.9, Math.max(2.18, 2260 / w))
+        : map.compact && w < 760
+          ? Math.min(3.4, Math.max(1, 900 / w))
+          : 1
       if (full && map.name === '上海' && w >= 740 && h >= 558 && s.round === 1 && focus.id === 'runner1') {
         x = 581
         y = 390
         z = 1.86
       }
-      setView(clamp({ x: (0.5 - x / 1000) * w * z, y: (0.5 - y / 740) * h * z, z }, w, h))
+      const area = boardFrame(map, w, h)
+      setView(
+        clamp(
+          { x: (w / 2 - area.x - (x * area.w) / 1000) * z, y: (h / 2 - area.y - (y * area.h) / 740) * z, z },
+          w,
+          h,
+        ),
+      )
     })
     ro.observe(el)
     return () => ro.disconnect()
@@ -299,9 +320,10 @@ export function Board({
     if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
     if (human)
       fly((v) => {
-        if (full && s.phase === 'move' && (v.z < 1.6 || v.z * w < 2050)) {
+        const needsDetail = full ? v.z < 1.6 || v.z * w < 2050 : map.compact && v.z * w < 1350
+        if (needsDetail && s.phase === 'move') {
           const pt = pos[focus.station],
-            z = Math.min(maxZoom, Math.max(2.55, 2100 / w))
+            z = Math.min(maxZoom, full ? Math.max(2.55, 2100 / w) : 1420 / w)
           return clamp({ x: (w / 2 - pt.x) * z, y: (h / 2 - pt.y) * z, z }, w, h)
         }
         const p = pos[focus.station]
@@ -330,7 +352,7 @@ export function Board({
     setMenu(false)
     setInspect('')
     setLine(id)
-    if (selected && full)
+    if (selected)
       fly(
         frameStops(
           selected.stops.map((n) => pos[n]),
@@ -342,7 +364,7 @@ export function Board({
   }
   function jump(name: string) {
     const p = pos[name],
-      z = Math.max(full ? 3.3 : 1.65, view.z)
+      z = Math.max(full ? 3.3 : Math.min(maxZoom, Math.max(1.65, 1250 / w)), view.z)
     fly(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
     setSearch(false)
     setQuery('')
@@ -351,7 +373,7 @@ export function Board({
   }
   function locate() {
     const p = pos[focus.station],
-      z = full ? Math.min(maxZoom, Math.max(2.75, 2100 / w)) : Math.max(1.55, view.z)
+      z = full ? Math.min(maxZoom, Math.max(2.75, 2100 / w)) : Math.min(maxZoom, Math.max(1.65, 1250 / w))
     fly(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
   }
   useEffect(() => {
@@ -431,13 +453,15 @@ export function Board({
   }
   const stationNames = Object.keys(map.stations)
   const results = (query.trim() ? findStops(map, query) : stopsToFind).slice(0, 60)
-  const modelScale = Math.min(1.26, k * z) * (full && z < 1.48 ? 0.53 : 1) * (moves.length ? 0.71 : 1)
-  const compact = full && z < 1.48
-  const showPawnName = (u: Player) => {
-    const { x, y } = screen[u.station]
-    const top = y - (u.id === focus.id ? 82 : 71) * modelScale
-    return !compact && !moves.length && top > 21 && y < h && x > 25 && x < w - 25
-  }
+  const modelScale =
+    Math.min(1.26, k * z) *
+    (full && z < 1.48 ? 0.53 : map.compact ? Math.min(1, 0.5 + z * 0.25) : 1) *
+    (moves.length ? 0.71 : 1)
+  const compact = full ? z < 1.48 : w * z < 830
+  const tags =
+    compact || moves.length || fallback
+      ? []
+      : pawnTags(units, screen, focus.id, human, modelScale, w, h, stopsToFind, (p) => roles[p.role].name)
   const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
   const report = side === 'hunter' ? s.intel.reports.at(-1) : s.intel.intercepted
   const lastZone = useMemo(
@@ -559,6 +583,18 @@ export function Board({
                 })()}
               {trains && !suspended && (!canMove || !!line) && (
                 <Traffic paths={paths} selected={line} k={trackK} />
+              )}
+              {report?.kind === 'line' && lastZone.size > 1 && (
+                <path
+                  d={trackPath([...lastZone].map((n) => pos[n]))}
+                  fill="none"
+                  stroke="#5ff4cf"
+                  strokeOpacity=".86"
+                  strokeWidth={4 * k}
+                  strokeDasharray={7 * k + ' ' + 4 * k}
+                  strokeLinecap="round"
+                  pointerEvents="none"
+                />
               )}
               {advice && (
                 <path
@@ -979,8 +1015,8 @@ export function Board({
                     className="pin-hit"
                     data-stop={u.station}
                     cx={pos[u.station].x}
-                    cy={pos[u.station].y - 30 * k}
-                    r={18 * k}
+                    cy={pos[u.station].y - (30 * modelScale) / z}
+                    r={Math.max(10, 18 * modelScale) / z}
                     fill="transparent"
                     onPointerEnter={(e) => {
                       if (e.pointerType === 'mouse') setHover(u.station)
@@ -1004,40 +1040,31 @@ export function Board({
             />
           )}
           {clip && <Arrival key={clip.number} clip={clip} screen={screen} scale={modelScale} />}
-          {!fallback &&
-            units.filter(showPawnName).map((p) => {
-              const pt = screen[p.station]
-              const incoming = clip?.id === p.id
-              const sideTag = units.some(
-                (v) =>
-                  v.id !== p.id &&
-                  Math.abs(screen[v.station].x - pt.x) < 64 &&
-                  screen[v.station].y < pt.y &&
-                  screen[v.station].y > pt.y - 122 * modelScale,
-              )
-              return (
-                <span
-                  key={p.id}
-                  className={
-                    'pawn-name ' +
-                    p.side +
-                    (p === focus ? ' own' : '') +
-                    (sideTag ? ' side-tag' : '') +
-                    (incoming ? ' incoming' : '')
-                  }
-                  style={{
-                    animationDelay: incoming
-                      ? clip.duration * 0.85 + (clip.signal ? 320 : 0) + 'ms'
-                      : undefined,
-                    left: pt.x + (sideTag ? 54 : 0) * modelScale,
-                    top: pt.y - (sideTag ? 40 : p === focus ? 82 : 71) * modelScale,
-                  }}
-                >
-                  {roles[p.role].name}
-                  {human && p.id === focus.id ? ' · 你' : ''}
-                </span>
-              )
-            })}
+          {tags.map(({ p, left, top, side: offset }) => {
+            const incoming = clip?.id === p.id
+            return (
+              <span
+                key={p.id}
+                className={
+                  'pawn-name ' +
+                  p.side +
+                  (p.id === focus.id ? ' own' : '') +
+                  (offset > 0 ? ' side-tag' : offset < 0 ? ' left-tag' : '') +
+                  (incoming ? ' incoming' : '')
+                }
+                style={{
+                  animationDelay: incoming
+                    ? clip.duration * 0.85 + (clip.signal ? 320 : 0) + 'ms'
+                    : undefined,
+                  left,
+                  top,
+                }}
+              >
+                {roles[p.role].name}
+                {human && p.id === focus.id ? ' · 你' : ''}
+              </span>
+            )
+          })}
         </div>
       </div>
       {place && inspect && place.x > -6 && place.x < w + 6 && place.y > -6 && place.y < h + 6 && (
@@ -1184,7 +1211,7 @@ export function Board({
           {shift?.closing.includes(tracked) && (
             <small className="blocked-route">第 {shift.round} 轮起关闭</small>
           )}
-          {eligibleExits(map, s.settings).includes(tracked) && !s.exits.includes(tracked) && (
+          {map.exits.includes(tracked) && !s.exits.includes(tracked) && (
             <small className="blocked-route">此站当前不开放撤离</small>
           )}
           {nextLeg && (
@@ -1342,7 +1369,7 @@ export function Board({
           </div>
         )}
       </div>
-      {full && z > 1.04 && (
+      {!!map.deployment && z > 1.04 && (
         <div className="mini-overview hud">
           <svg
             viewBox="0 0 1000 740"
@@ -1363,51 +1390,53 @@ export function Board({
               setInspect('')
             }}
           >
-            {paths.map((l) => (
-              <path
-                key={l.id}
-                fill="none"
-                strokeWidth="8"
-                stroke={l.color}
-                opacity=".58"
-                d={trackPath(
-                  l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })),
-                  l.loop,
-                )}
-              />
-            ))}
-            {advice && (
-              <path
-                d={trackPath(advice.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })))}
-                fill="none"
-                stroke="#ffeb89"
-                strokeWidth="13"
-              />
-            )}
-            {[...lastZone].map((n) => (
-              <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
-            ))}
-            {s.meetings.map((n) => (
-              <path
-                key={n}
-                d="M0 -12L12 0 0 12 -12 0Z"
-                fill="#62dcff"
-                transform={'translate(' + map.stations[n][0] + ' ' + map.stations[n][1] + ')'}
-              />
-            ))}
-            {s.ops.checkpoints.map((n) => (
-              <rect
-                key={n}
-                x={map.stations[n][0] - 9}
-                y={map.stations[n][1] - 9}
-                width="18"
-                height="18"
-                fill="#75deff"
-              />
-            ))}
-            {s.exits.map((n) => (
-              <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
-            ))}
+            <g transform={miniProjection}>
+              {paths.map((l) => (
+                <path
+                  key={l.id}
+                  fill="none"
+                  strokeWidth="8"
+                  stroke={l.color}
+                  opacity=".58"
+                  d={trackPath(
+                    l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })),
+                    l.loop,
+                  )}
+                />
+              ))}
+              {advice && (
+                <path
+                  d={trackPath(advice.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })))}
+                  fill="none"
+                  stroke="#ffeb89"
+                  strokeWidth="13"
+                />
+              )}
+              {[...lastZone].map((n) => (
+                <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
+              ))}
+              {s.meetings.map((n) => (
+                <path
+                  key={n}
+                  d="M0 -12L12 0 0 12 -12 0Z"
+                  fill="#62dcff"
+                  transform={'translate(' + map.stations[n][0] + ' ' + map.stations[n][1] + ')'}
+                />
+              ))}
+              {s.ops.checkpoints.map((n) => (
+                <rect
+                  key={n}
+                  x={map.stations[n][0] - 9}
+                  y={map.stations[n][1] - 9}
+                  width="18"
+                  height="18"
+                  fill="#75deff"
+                />
+              ))}
+              {s.exits.map((n) => (
+                <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
+              ))}
+            </g>
             <rect
               ref={mini}
               {...windowRect(view, w, h)}
@@ -1416,17 +1445,19 @@ export function Board({
               strokeWidth="7"
               rx="10"
             />
-            {units.map((u) => (
-              <circle
-                key={u.id}
-                cx={map.stations[u.station][0]}
-                cy={map.stations[u.station][1]}
-                r="22"
-                fill={teamColor[u.side]}
-                stroke="#051528"
-                strokeWidth="6"
-              />
-            ))}
+            <g transform={miniProjection}>
+              {units.map((u) => (
+                <circle
+                  key={u.id}
+                  cx={map.stations[u.station][0]}
+                  cy={map.stations[u.station][1]}
+                  r="22"
+                  fill={teamColor[u.side]}
+                  stroke="#051528"
+                  strokeWidth="6"
+                />
+              ))}
+            </g>
           </svg>
           <button
             onClick={() => {

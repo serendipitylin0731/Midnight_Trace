@@ -59,7 +59,7 @@ function Lamp({ x = 0, y = 0, r = 1 }: { x?: number; y?: number; r?: number }) {
 }
 function Pagoda({ kind }: { kind: Silhouette }) {
   const small = kind === 'gate' || kind === 'bell'
-  const floors = small ? 2 : kind === 'pagoda' ? 6 : 4
+  const floors = small ? 2 : kind === 'stupa' ? 7 : kind === 'pagoda' ? 6 : 4
   const height = (small ? 66 : 75) / floors
   return (
     <>
@@ -149,6 +149,135 @@ function Shape({ kind }: { kind: Silhouette }) {
           <Lamp y={-100} />
         </>
       )
+    case 'clock':
+      return (
+        <>
+          <Tower
+            sides={4}
+            rings={[
+              [0, 48],
+              [13, 48],
+              [17, 52],
+              [21, 43],
+            ]}
+          />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={'scale(' + d + ' 1)'}>
+              <path d="M0 -12L48 -32V-17L0 4Z" fill={d > 0 ? '#132139' : '#264768'} />
+              {[11, 21, 31, 41].map((x) => (
+                <path
+                  key={x}
+                  d={'M' + x + ' ' + (-x * 0.42 - 9) + 'v9'}
+                  stroke="#f0c587"
+                  strokeWidth="3"
+                  opacity=".7"
+                />
+              ))}
+            </g>
+          ))}
+          <Tower
+            sides={4}
+            rings={[
+              [14, 15],
+              [62, 15],
+              [68, 18],
+              [72, 14],
+              [87, 4],
+              [100, 0],
+            ]}
+          />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={'scale(' + d + ' 1) translate(7 -51) skewY(-20)'}>
+              <ellipse rx={6.4} ry={7} fill="#e9c38d" />
+              <path d="M0 -6V0L4 1" fill="none" stroke="#36475c" strokeWidth={1.6} />
+            </g>
+          ))}
+          <Lamp y={-100} />
+        </>
+      )
+    case 'shell':
+      return (
+        <>
+          <Tower
+            sides={12}
+            rings={[
+              [0, 52],
+              [10, 48],
+              [20, 39],
+            ]}
+          />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={'scale(' + d + ' 1)'}>
+              <path
+                d="M0 7Q-15 -63 67 -66Q62 -25 0 7"
+                fill={d > 0 ? '#29435f' : '#406382'}
+                stroke="#77a5c4"
+              />
+              {[0, 1, 2, 3, 4].map((i) => (
+                <path
+                  key={i}
+                  d={'M0 6Q' + (i * 10 - 8) + ' ' + (-60 + i * 8) + ' 65 -65'}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={0.95}
+                />
+              ))}
+              <Lamp x={66} y={-65} />
+            </g>
+          ))}
+        </>
+      )
+    case 'lotus':
+      return (
+        <>
+          <Tower
+            sides={12}
+            rings={[
+              [0, 58],
+              [9, 48],
+              [13, 57],
+            ]}
+          />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={'scale(' + d + ' 1)'}>
+              {[-17, -1, 21].map((a, i) => (
+                <g key={a} transform={'rotate(' + a + ' 0 -8) scale(' + (1 - i * 0.09) + ')'}>
+                  <path
+                    d="M0 -3Q-15 -54 31 -82Q41 -22 0 -3Z"
+                    fill={['#215675', '#347381', '#357f8e'][i]}
+                    stroke="#a8e2ce"
+                    strokeWidth="1.5"
+                  />
+                  <path d="M1 -3Q21 -51 31 -82" stroke="currentColor" strokeWidth="1" fill="none" />
+                  <Lamp x={31} y={-81} />
+                </g>
+              ))}
+            </g>
+          ))}
+        </>
+      )
+    case 'terrace':
+      return (
+        <>
+          <Tower
+            sides={4}
+            rings={[
+              [0, 70],
+              [9, 65],
+              [14, 72],
+            ]}
+          />
+          {[-1, 1].map((d) => (
+            <g key={d} transform={'translate(' + d * 44 + ' -12) scale(.42 .36)'}>
+              <Pagoda kind="bell" />
+            </g>
+          ))}
+          <g transform="translate(0 -6) scale(1 .95)">
+            <Pagoda kind="pavilion" />
+          </g>
+        </>
+      )
+    case 'stupa':
     case 'gate':
     case 'bell':
     case 'pagoda':

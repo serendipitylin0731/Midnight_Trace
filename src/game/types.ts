@@ -45,9 +45,6 @@ export interface DeploymentZone {
   min: number
   max: number
   buffer?: number
-  // Rotate a fixed number of relatively easy termini independently of the
-  // long-haul draw. May reopen an otherwise excluded short branch.
-  near?: { pool: string[]; count: number }
 }
 export interface BoardMap {
   id: string
@@ -65,7 +62,8 @@ export interface BoardMap {
   mode?: Mode
   // Hand-made test boards can specify their own fixed start positions.
   deployment?: DeploymentZone
-  teamZones?: Partial<Record<string, DeploymentZone>>
+  // A complete, short network may have only six independent termini.
+  compact?: { starts: number; meetings: number; hunters: number; scanStops: number }
 }
 export type CardId =
   | 'boost'

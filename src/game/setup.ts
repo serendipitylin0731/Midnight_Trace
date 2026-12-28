@@ -1,3 +1,4 @@
+import { requiredGates } from '../teamSizes'
 import type { BoardMap, Settings, DeploymentZone } from './types'
 import { bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
@@ -6,23 +7,6 @@ type Seed = { seed: number }
 type Location = { station: string; sector: number; range: number; hub: boolean }
 const sectorDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 8 - Math.abs(a - b))
 
-export function deploymentZone(map: BoardMap, settings: Pick<Settings, 'runners' | 'hunters'>) {
-  const size = settings.runners + 'v' + settings.hunters
-  return (map.mode === 'full' ? map.teamZones?.[size] : undefined) ?? map.deployment
-}
-function includeNear(exits: string[], area?: DeploymentZone) {
-  return area?.near ? [...new Set([...exits, ...area.near.pool])] : exits
-}
-// With explicit settings this is the current draw's pool. Topology tables
-// use the union so switching team sizes can reuse station paths.
-export function eligibleExits(map: BoardMap, settings?: Pick<Settings, 'runners' | 'hunters'>) {
-  if (settings) return includeNear(map.exits, deploymentZone(map, settings))
-  if (map.mode !== 'full' || !map.teamZones) return includeNear(map.exits, map.deployment)
-  return Object.values(map.teamZones).reduce<string[]>(
-    (list, area) => includeNear(list, area),
-    includeNear(map.exits, map.deployment),
-  )
-}
 function location(map: BoardMap, station: string): Location {
   const center = map.runnerStarts[0]
   return {
@@ -65,8 +49,10 @@ function contactSites(map: BoardMap, settings: Settings, seed: number, starts: s
   const near = gaps(map, starts),
     gate = gaps(map, exits)
   const spots = Object.keys(map.stations)
-  const count = Math.min(18, Math.max(12, settings.hunters + 7, Math.round(spots.length / 28)))
-  const excluded = new Set(eligibleExits(map, settings))
+  const count =
+    map.compact?.meetings ??
+    Math.min(18, Math.max(12, map.settings.hunters + 7, Math.round(spots.length / 28)))
+  const excluded = new Set(map.exits)
   const options = shuffled(stream, spots)
     .filter((n) => !excluded.has(n) && near(n) >= 2 && gate(n) >= 3)
     .map((n) => ({
@@ -106,7 +92,7 @@ function contactSites(map: BoardMap, settings: Settings, seed: number, starts: s
 }
 
 export function opening(map: BoardMap, settings: Settings, seed: number): Opening {
-  const area = deploymentZone(map, settings)
+  const area = map.deployment
   if (!area)
     return {
       runners: map.runnerStarts.slice(),
@@ -116,22 +102,21 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
       gap: 0,
     }
   const count = Math.min(
-    eligibleExits(map, settings).length,
-    Math.max(settings.gates, settings.runners + settings.hunters + 1),
+    map.exits.length,
+    Math.max(settings.gates, requiredGates(map, settings.runners, settings.hunters)),
   )
   const exits = drawGates(
     map,
     { seed: (seed ^ 0x58b45991) >>> 0 },
-    eligibleExits(map, settings).map((n) => location(map, n)),
+    map.exits.map((n) => location(map, n)),
     count,
-    area.near,
   )
   const gate = gaps(map, exits)
   const centers = gaps(map, map.runnerStarts)
   const core = distances(map, map.runnerStarts[0])
   const spots = Object.keys(map.stations)
   const rng = { seed: (seed ^ 0xa15a83c2) >>> 0 }
-  const target = Math.min(36, Math.max(24, Math.round(spots.length / 13)))
+  const target = map.compact?.starts ?? Math.min(36, Math.max(24, Math.round(spots.length / 13)))
   const candidates = shuffled(rng, spots)
     .filter((n) => gate(n) >= 5 && core.get(n)! <= Math.max(6, area.min - 1))
     .sort((a, b) => centers(a) - centers(b) || core.get(a)! - core.get(b)!)
@@ -167,7 +152,7 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
   if (
     hunters.length < settings.hunters ||
     runners.length < settings.runners ||
-    exits.length <= settings.hunters + settings.runners
+    exits.length < requiredGates(map, settings.runners, settings.hunters)
   )
     throw Error(map.name + ' 缺少安全出生站或撤离点')
   return { runners, hunters, exits, meetings, gap }
@@ -209,7 +194,9 @@ export function termini(map: BoardMap) {
         if (rideFare(line.service, Math.abs(i - j)) < 5) short.add(line.stops[j])
     }
   }
-  const byDistance = all.filter((n) => gap(n) >= 6 && !short.has(n)).sort((a, b) => gap(b) - gap(a))
+  const byDistance = all
+    .filter((n) => gap(n) >= (map.compact ? 5 : 6) && !short.has(n))
+    .sort((a, b) => gap(b) - gap(a))
   const threshold = Math.min(9, gap(byDistance[15] ?? byDistance.at(-1)!))
   return byDistance.filter((n) => gap(n) >= threshold)
 }
@@ -217,25 +204,12 @@ export function termini(map: BoardMap) {
 // Rejection sampling keeps a lone endpoint in a sparse sector from being
 // selected every game. Prefer sets spanning four bearings, with few pairs
 // closer than three stops. Bound the work even on a tightly constrained map.
-function drawGates(
-  map: BoardMap,
-  stream: Seed,
-  pool: Location[],
-  count: number,
-  near?: DeploymentZone['near'],
-) {
-  let fixed: Location[] = []
-  if (near && near.count <= count && count - near.count < pool.length - near.pool.length) {
-    const options = pool.filter((s) => near.pool.includes(s.station))
-    fixed = shuffled(stream, options).slice(0, near.count)
-    pool = pool.filter((s) => !options.includes(s))
-  }
-  const target = Math.min(4, count, new Set([...fixed, ...pool].map((g) => g.sector)).size)
+function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number) {
+  const target = Math.min(4, count, new Set(pool.map((g) => g.sector)).size)
   let best: Location[] = []
   let penalty = Infinity
   for (let attempt = 0; attempt < 16; attempt++) {
-    const candidates = shuffled(stream, pool).slice(0, count - fixed.length)
-    const options = fixed.length ? [...fixed, ...candidates] : candidates
+    const options = shuffled(stream, pool).slice(0, count)
     if (new Set(options.map((g) => g.sector)).size < target) continue
     // In a dense draw, rejecting close pairs would make isolated ends
     // virtually permanent. Keep angular coverage and let all pairs compete.
@@ -252,7 +226,6 @@ function drawGates(
     if (closePairs <= Math.floor(count / 6)) break
   }
   if (!best.length) {
-    best.push(...fixed)
     const retry = shuffled(stream, pool)
     for (const spot of retry) {
       if (best.length === target) break
@@ -297,7 +270,7 @@ export function deployment(
   privateSeed = seed,
 ) {
   const o = opening(map, settings, seed)
-  const area = deploymentZone(map, settings)
+  const area = map.deployment
   if (chosen) {
     checkPositions(o, settings, chosen)
     return { ...o, runners: [...chosen.runners], hunters: [...chosen.hunters] }

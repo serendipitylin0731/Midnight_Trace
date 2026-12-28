@@ -3,8 +3,8 @@ import type { BoardMap, Line, Service } from './types'
 export const tariffs: Record<Service, { name: string; desc: string; tint: string }> = {
   urban: { name: '地铁', desc: '每站 1 点。', tint: '#b6d0ed' },
   orbit: {
-    name: '星环专列',
-    desc: '仅限幻想赛制。每连续乘坐 1 至 3 站花费 1 点，4 至 6 站花费 2 点。',
+    name: '环线快车',
+    desc: '本城环线享受游戏折扣。每连续乘坐 1 至 3 站花费 1 点，4 至 6 站花费 2 点。',
     tint: '#d58bff',
   },
   regional: { name: '市域快线', desc: '同一段每第 3 站免费。', tint: '#62dfb6' },

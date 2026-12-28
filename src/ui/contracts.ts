@@ -1,3 +1,4 @@
+import { cityBoard } from '../maps/catalog'
 import type { BoardMap, GameState, Mode, Player, Side } from '../game/types'
 import { baseLine } from '../game/rail'
 import { destinations } from '../game/planner'
@@ -60,51 +61,60 @@ const ride = (text: string, ...ids: string[]): Goal => ({
   ...check('乘坐' + text, ({ lines }) => ids.some((id) => lines.has(id))),
   services: ids,
 })
-const orbit = ride('星环专列', '星环')
 const star: Goal = {
-  ...check('经过一座星环站', ({ map, trips }) => {
-    const stops = map.lines.find((l) => l.id === '星环')?.stops ?? []
+  ...check('经过一座 7 号线环线站', ({ map, trips }) => {
+    const stops = map.lines.find((l) => l.service === 'orbit')?.stops ?? []
     return trips.some((t) => t.stops.slice(1).some((n) => stops.includes(n)))
   }),
-  services: ['星环'],
+  services: ['7'],
 }
-function request(city: string, side: Side, name: string, a: Goal, b: Goal, mode?: Mode): Contract {
-  return { city, id: city + '-' + side, side, name, goals: [a, b], mode }
+function request(city: string, side: Side, name: string, a: Goal, b: Goal): Contract {
+  return { city, id: city + '-' + side, side, name, goals: [a, b], mode: cityBoard(city).mode }
 }
 
 export const contracts: Contract[] = [
   request('shanghai', 'runner', '浦江跳板', transfer, escape),
   request('shanghai', 'hunter', '环线收网', ride(' 4 号线', '4'), catchOne),
-  request('guangzhou', 'runner', '珠江夜渡', changes(1), late, 'night'),
+  request('guangzhou', 'runner', '珠江夜渡', changes(1), late),
   request('guangzhou', 'hunter', '羊城回声', ride(' 3 或 11 号线', '3', '11'), lock(1)),
   request('beijing', 'runner', '双环信使', ride(' 2 或 10 号线', '2', '10'), win),
-  request('beijing', 'hunter', '京城调度', changes(3), lock(1), 'express'),
+  request('beijing', 'hunter', '京城调度', changes(3), lock(1)),
   request('shenzhen', 'runner', '湾岸快递', ride(' 2/8 或 11 号线', '2/8', '11'), travel(10)),
   request('shenzhen', 'hunter', '疾行坐标', sprint(5), lock(1)),
-  request('chengdu', 'runner', '天府摘星', star, escape, 'orbit'),
+  request('chengdu', 'runner', '天府绕城', star, escape),
   request('chengdu', 'hunter', '蓉城哨兵', ride(' 7、18 或 19 号线', '7', '18', '19'), skills(2)),
   request('chongqing', 'runner', '穿楼过江', ride(' 2 或 3 号线', '2', '3'), escape),
   request('chongqing', 'hunter', '山城折返', changes(2), catchOne),
-  request('hangzhou', 'runner', '钱塘通票', ride(' 3 或 19 号线', '3', '19'), stamps, 'relay'),
-  request('hangzhou', 'hunter', '西湖暗号', cards(2), lock(1), 'night'),
+  request('hangzhou', 'runner', '钱塘通票', ride(' 3 或 19 号线', '3', '19'), stamps),
+  request('hangzhou', 'hunter', '西湖暗号', cards(2), lock(1)),
   request('wuhan', 'runner', '三镇奇遇', gifts(2), cards(2)),
   request('wuhan', 'hunter', '江城巡线', ride(' 2、4 或 12 号线', '2', '4', '12'), win),
   request('nanjing', 'runner', '金陵远道', sprint(5), escape),
-  request('nanjing', 'hunter', '换乘密令', transfer, skills(2), 'express'),
+  request('nanjing', 'hunter', '换乘密令', transfer, skills(2)),
   request('xian', 'runner', '城郭留影', ride(' 8 号线', '8'), gifts(1)),
-  request('xian', 'hunter', '长安夜巡', travel(12), win, 'night'),
+  request('xian', 'hunter', '长安夜巡', travel(12), win),
   request('changsha', 'runner', '橘洲来信', ride(' 2 号线或长株潭城际', '2', '长株潭'), skills(2)),
-  request('changsha', 'hunter', '湘江逐星', orbit, lock(1), 'orbit'),
-  request('zhengzhou', 'runner', '中原交汇', variety(3), escape, 'express'),
-  request('zhengzhou', 'hunter', '枢纽接应', gifts(1), catchOne, 'relay'),
-  request('suzhou', 'runner', '姑苏借道', stamps, variety(3), 'relay'),
-  request('suzhou', 'hunter', '园林伏线', ride(' 1 或 5 号线', '1', '5'), lock(2)),
+  request('changsha', 'hunter', '湘江磁迹', ride('长沙磁浮快线', 'S2'), lock(1)),
+  request('zhengzhou', 'runner', '中原交汇', variety(3), escape),
+  request('zhengzhou', 'hunter', '枢纽接应', gifts(1), catchOne),
+  request('suzhou', 'runner', '姑苏借道', stamps, variety(3)),
+  request('suzhou', 'hunter', '园林伏线', ride(' 1 或 5 号线', '1', '5'), lock(1)),
   request('tianjin', 'runner', '津门补给', cards(3), win),
-  request('tianjin', 'hunter', '海河听潮', lock(2), skills(2)),
+  request('tianjin', 'hunter', '海河听潮', lock(1), skills(2)),
   request('qingdao', 'runner', '海湾跳岛', sprint(6), win),
   request('qingdao', 'hunter', '岛城望灯', ride(' 1 或 3 号线', '1', '3'), catchOne),
-  request('ningbo', 'runner', '甬江星轨', star, travel(12), 'orbit'),
+  request('ningbo', 'runner', '甬江市域', ride(' 10 或 12 号线', '10', '12'), travel(12)),
   request('ningbo', 'hunter', '港城追缉', variety(3), catchOne),
+  request('shijiazhuang', 'runner', '解放广场来客', ride(' 1 号线', '1'), escape),
+  request('shijiazhuang', 'hunter', '三角布防', variety(2), win),
+  request('xuzhou', 'runner', '彭城接驳', transfer, escape),
+  request('xuzhou', 'hunter', '东站回转', ride(' 1 或 6 号线', '1', '6'), skills(1)),
+  request('wuxi', 'runner', '锡澄旅客', ride(' 1 号线或市域 S1', '1', 'S1'), travel(8)),
+  request('wuxi', 'hunter', '蠡湖追影', ride(' 4 号线', '4'), cards(2)),
+  request('nanning', 'runner', '邕江两岸', changes(1), escape),
+  request('nanning', 'hunter', '绿城守望', variety(2), gifts(1)),
+  request('nanchang', 'runner', '赣江通票', stamps, escape),
+  request('nanchang', 'hunter', '豫章信使', ride(' 1 或 2 号线', '1', '2'), win),
 ]
 export function localContract(map: BoardMap, side: Side) {
   return contracts.find((c) => c.side === side && map.id === c.city + '-' + (map.mode ?? 'full'))

@@ -1,12 +1,12 @@
-import { network } from './rail'
+import { connector, lineName, network } from './rail'
 import { onBoard } from './score'
-import type { BoardMap, GameState, Player, Side } from './types'
+import type { BoardMap, GameState, Line, Player, Side, Station } from './types'
 
 export const sweeps = {
   focus: { name: '小圈扫描', price: 3, reach: 6 },
   district: { name: '区域扫描', price: 5, reach: 11 },
   wide: { name: '广域扫描', price: 7, reach: 17 },
-  line: { name: '线路监听', price: 6, reach: 7 },
+  line: { name: '线路监听', price: 6, reach: 1 },
 } as const
 export type SweepKind = keyof typeof sweeps
 export const sweepKinds = Object.keys(sweeps) as SweepKind[]
@@ -85,28 +85,86 @@ export function emitEcho(s: GameState, p: Player, kind: EchoKind) {
 }
 // A circle lives in the same 1000 x 740 world coordinates on every device.
 // SVG and miniatures project that geometry, never the other way around.
-// Fix the scale once per board. The median distance to the nearest 4%
-// of stations gives the default small circle its size (eight units).
+// Fix the scale once per board. Use a neighborhood of 4% on metro-size
+// networks and a locally chosen number of stops on smaller rail systems.
+// A single stop at the edge of a line can still be isolated.
 // The radius is independent of the chosen center and every hidden signal.
+function squared(a: Station, b: Station) {
+  return (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2
+}
 const scales = new WeakMap<BoardMap, number>()
 export function stepLength(map: BoardMap) {
   let scale = scales.get(map)
   if (scale !== undefined) return scale
   const pts = Object.values(map.stations)
-  const rank = Math.max(0, Math.ceil(pts.length * 0.04) - 1)
+  const rank = Math.max(0, (map.compact?.scanStops ?? Math.ceil(pts.length * 0.04)) - 1)
+  // Only the nearest 4–19 entries are needed. Reuse this short buffer
+  // instead of allocating and sorting a full distance row per center.
+  const closest = new Float64Array(rank + 1)
   const spans = pts
-    .map(([x, y]) => pts.map(([a, b]) => (a - x) ** 2 + (b - y) ** 2).sort((a, b) => a - b)[rank])
+    .map((p) => {
+      closest.fill(Infinity)
+      for (const q of pts) {
+        const d = squared(p, q)
+        if (d >= closest[rank]) continue
+        let j = rank
+        while (j > 0 && d < closest[j - 1]) {
+          closest[j] = closest[j - 1]
+          j--
+        }
+        closest[j] = d
+      }
+      return closest[rank]
+    })
     .sort((a, b) => a - b)
   scale = Math.max(1, Math.sqrt(spans[Math.floor(pts.length / 2)]) / 8)
   scales.set(map, scale)
   return scale
 }
+// A corridor is centered on a stop. A symmetric window of radius r holds
+// 2r+1 stops, so 4r+2 <= line length keeps at least half the route outside.
+// A terminus truncates the window. Never transfer its slack to the other end.
+export const maxListenRadius = 5
+export function listenLimit(line: Line) {
+  if (connector(line.service)) return 0
+  return Math.min(maxListenRadius, Math.max(0, Math.floor((line.stops.length - 2) / 4)))
+}
+export function listenRoute(map: BoardMap, order: ScanOrder) {
+  return network(map)
+    .lines.get(order.center)
+    ?.find((l) => l.id === order.line)
+}
+export function scanRadius(map: BoardMap, kind: SweepKind, base = map.settings.radius) {
+  const span = base + sweeps[kind].reach
+  if (kind === 'line') return Math.min(maxListenRadius, span)
+  return Math.min(300, Math.round(stepLength(map) * span))
+}
 export function radiusFor(s: GameState, kind: SweepKind) {
   const p = s.players[s.turn]
   const extra = Math.min(5, (s.mods.radar ?? 0) + (p.role === 'radar' && s.round % 2 === 0 ? 1 : 0))
   const base = Math.max(1, s.settings.radius + extra - Number(s.ops.now?.id === 'fog'))
-  const span = base + sweeps[kind].reach
-  return kind === 'line' ? span : Math.min(300, Math.round(stepLength(s.map) * span))
+  return scanRadius(s.map, kind, base)
+}
+// Read-only public geometry for the lobby. The referee uses exactly the
+// same rounded radii and coverage test as the legend shown to both teams.
+const medians = new WeakMap<BoardMap, readonly number[]>()
+export function typicalScans(map: BoardMap) {
+  let result = medians.get(map)
+  if (result) return result
+  const stops = Object.values(map.stations)
+  result = (['focus', 'district', 'wide'] as const).map((kind) => {
+    const radius = scanRadius(map, kind)
+    const sizes = stops
+      .map((center) => {
+        let count = 0
+        for (const p of stops) if (squared(p, center) <= radius * radius) count++
+        return count
+      })
+      .sort((a, b) => a - b)
+    return sizes[Math.floor(sizes.length / 2)]
+  })
+  medians.set(map, result)
+  return result
 }
 export function price(s: GameState, kind: SweepKind) {
   return sweeps[kind].price + s.intel.noise
@@ -133,30 +191,32 @@ export function footprint(s: GameState, order: ScanOrder): Footprint | null {
   const { center, kind } = order
   const radius = radiusFor(s, kind)
   if (kind === 'line') {
-    const route = network(s.map)
-      .lines.get(center)
-      ?.find((l) => l.id === order.line)
-    return route ? { center, kind, round: s.round, radius, line: route.id } : null
+    const route = listenRoute(s.map, order)
+    if (!route) return null
+    const span = Math.min(radius, listenLimit(route))
+    return span ? { center, kind, round: s.round, radius: span, line: route.id } : null
   }
   return { center, kind, round: s.round, radius }
 }
 export function coverage(map: BoardMap, area: Footprint) {
   const { center, radius } = area
   if (area.kind === 'line') {
-    const line = map.lines.find((l) => l.id === area.line)
-    if (!line) return []
-    const pivot = line.stops.indexOf(center)
-    if (pivot < 0) return []
-    return line.stops.filter((_, i) => {
-      const delta = Math.abs(i - pivot)
-      return (line.loop ? Math.min(delta, line.stops.length - delta) : delta) <= radius
-    })
+    const line = listenRoute(map, area)
+    if (!line || !Number.isInteger(radius) || radius < 1) return []
+    const span = Math.min(radius, listenLimit(line))
+    if (!span) return []
+    const n = line.stops.length
+    const pivot = network(map).indices.get(line)!.get(center)!
+    const result: string[] = []
+    // Keep the returned list in actual travel order, including across
+    // a loop's seam. Previews and replays can draw this as an open path.
+    for (let i = pivot - span; i <= pivot + span; i++) {
+      if (line.loop || (i >= 0 && i < n)) result.push(line.stops[(i + n) % n])
+    }
+    return result
   }
-  const [cx, cy] = map.stations[center]
-  return Object.keys(map.stations).filter((n) => {
-    const [x, y] = map.stations[n]
-    return (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
-  })
+  const origin = map.stations[center]
+  return Object.keys(map.stations).filter((n) => squared(map.stations[n], origin) <= radius * radius)
 }
 // Private referee data. Keep this aggregate in the local post-game replay
 // only. It must never travel with a report, a preview or a player prompt.
@@ -192,7 +252,7 @@ export function resolveSweep(s: GameState, area: Footprint) {
   issuer.signal = 0
   return report
 }
-export function reportText(r: ScanReport) {
+export function reportText(r: ScanReport, map: BoardMap) {
   const check =
     r.heat !== undefined
       ? r.heat
@@ -203,5 +263,6 @@ export function reportText(r: ScanReport) {
           ? ' · 含假信号'
           : ' · 无假信号'
         : ''
-  return 'R' + r.round + ' ' + r.center + ' · ' + sweeps[r.kind].name + ' · ' + r.count + ' 个信号' + check
+  const method = r.kind === 'line' && r.line ? lineName(r.line, map) + '监听' : sweeps[r.kind].name
+  return 'R' + r.round + ' ' + r.center + ' · ' + method + ' · ' + r.count + ' 个信号' + check
 }

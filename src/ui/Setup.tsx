@@ -1,6 +1,6 @@
-import { sizePresets, runnerCounts, hunterCounts, matchup, resizeTeams } from '../teamSizes'
+import { typicalScans, scanRadius } from '../game/intel'
+import { teamOptions, runnerCounts, hunterCounts, matchup, resizeTeams } from '../teamSizes'
 import { Archive, type ArchiveControls } from './Archive'
-import { deploymentZone } from '../game/setup'
 import './setup.css'
 import {
   Shuffle,
@@ -19,11 +19,10 @@ import { useState } from 'react'
 import { ChevronRight, Bot, UserRound, SlidersHorizontal, RotateCcw, ArrowRight } from 'lucide-react'
 import { Dialog, teamName, teamColor } from './shared'
 import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
-import { boards, entry, cityBoard, modes, modeIds, type Mode } from '../maps/catalog'
+import { boards, entry, cityBoard, modes, scaleOf } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
 import { trackPath } from './layout'
 
-import { knobs } from './saves'
 import { PreviewCommission } from './Commissions'
 import type { Contract } from './contracts'
 
@@ -47,9 +46,9 @@ function MiniMap({ map }: { map: BoardMap }) {
 }
 
 const tabs = [
-  ['地图与赛制', MapIcon],
+  ['城市地图', MapIcon],
   ['人数与席位', UsersRound],
-  ['对局参数', SlidersHorizontal],
+  ['本城规则', SlidersHorizontal],
 ] as const
 const modeIcons = { full: Route, express: ArrowLeftRight, night: MoonStar, relay: TicketCheck, orbit: Orbit }
 function today() {
@@ -72,23 +71,26 @@ export function Setup({
   request?: Contract
   tickets: string[]
 }) {
-  const initial = request ? cityBoard(request.city, request.mode ?? 'full') : session.s.map
+  const initial = request ? cityBoard(request.city) : session.s.map
   const [city, setCity] = useState(initial.name)
-  const [mode, setMode] = useState<Mode>(initial.mode ?? 'full')
+  const [scale, setScale] = useState('全部')
   const [tab, setTab] = useState(0)
   const [seed, setSeed] = useState('')
   const ok = seed === '' || (/^\d{1,10}$/.test(seed) && Number(seed) < 4294967296)
-  const maps = boards.filter((e) => e.mode === mode).map((e) => e.board)
-  const map = maps.find((m) => m.name === city)!
+  const maps = boards.filter((e) => scale === '全部' || scaleOf(e.board) === scale).map((e) => e.board)
+  const map = cityBoard(city)
+  const mode = map.mode!
+  const ModeIcon = modeIcons[mode]
   const key = entry(map).id
   const [draft, setDraft] = useState<Record<string, Settings>>(() =>
     Object.fromEntries(boards.map((e) => [e.id, settingsFor(e.board)])),
   )
   const settings = draft[key],
     list = seats(settings)
-  const zone = deploymentZone(map, settings)
-  const ratio=matchup(settings)
-  const suggestion=settings.runners===2?3:settings.runners===4?6:map.settings.hunters
+  const zone = map.deployment
+  const ratio = matchup(map, settings)
+  const suggestion = ratio.suggested
+  const combinations = teamOptions(map)
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [browsing, browse] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
@@ -98,15 +100,16 @@ export function Setup({
     else if (valid.length && !seats(next).some((p) => humans.includes(p.id)))
       setHumans([valid[0].startsWith('runner') ? 'runner1' : 'hunter1'])
   }
-  function change(patch: Partial<Settings>) {
-    const next=resizeTeams(settings,patch)
+  function change(patch: Partial<Pick<Settings, 'runners' | 'hunters'>>) {
+    const next = resizeTeams(map, settings, patch)
     adjust(next)
     setDraft({ ...draft, [key]: next })
     if (!touched.includes(key)) setTouched([...touched, key])
   }
   function create() {
     if (!ok) return
-    for (const id of touched) save('settings:' + id, draft[id])
+    for (const id of touched)
+      save('settings:' + id, { runners: draft[id].runners, hunters: draft[id].hunters })
     go({ map, settings, humans: valid, seed: seed === '' ? newSeed() : Number(seed) })
   }
   if (browsing) return <Archive {...history} close={() => browse(false)} />
@@ -139,26 +142,39 @@ export function Setup({
         {request && <PreviewCommission map={map} tickets={tickets} humans={valid} request={request} />}
         {tab === 0 && (
           <>
-            <div className="mode-options">
-              {modeIds.map((id) => {
-                const Icon = modeIcons[id]
+            <div className="city-filters" role="group" aria-label="筛选城市规模">
+              {['全部', '小型', '中型', '大型'].map((id) => {
+                const group = boards.filter((e) => id === '全部' || scaleOf(e.board) === id)
                 return (
                   <button
                     key={id}
-                    className={id === mode ? 'on' : ''}
-                    aria-pressed={id === mode}
+                    aria-pressed={id === scale}
                     onClick={() => {
-                      adjust(draft[cityBoard(city, id).id])
-                      setMode(id)
+                      if (!group.some((e) => e.id === key)) {
+                        const chosen = group[0]
+                        adjust(draft[chosen.id])
+                        setCity(chosen.board.name)
+                      }
+                      setScale(id)
                     }}
                   >
-                    <Icon size={18} />
-                    {modes[id].name}
+                    {id} <small>{group.length}</small>
                   </button>
                 )
               })}
             </div>
-            <p className="mode-desc">{modes[mode].desc}</p>
+            <div className="city-signature" aria-live="polite">
+              <div>
+                <ModeIcon size={17} />
+                <b>
+                  {map.name} · {modes[mode].name}
+                </b>
+                <span>
+                  {settings.runners} 逃 {settings.hunters} 追 · {settings.rounds} 轮
+                </span>
+              </div>
+              <p>{modes[mode].desc}</p>
+            </div>
             <div className="row setup-heading">
               <h3>选择城市</h3>
               <button
@@ -205,7 +221,7 @@ export function Setup({
                 · 每人联络 {settings.contacts} 站 · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
               </div>
               <button className="link-btn" onClick={() => setTab(2)}>
-                调整参数 <ChevronRight size={14} />
+                查看规则 <ChevronRight size={14} />
               </button>
             </div>
             {!request && <PreviewCommission map={map} tickets={tickets} humans={valid} />}
@@ -239,24 +255,73 @@ export function Setup({
               <div className="count-tools">
                 <div role="group" aria-label="逃方人数">
                   <span>逃方</span>
-                  {runnerCounts.map(n=><button key={n} aria-label={n+' 名逃方'} aria-pressed={settings.runners===n} onClick={()=>change({runners:n})}>{n}</button>)}
+                  {runnerCounts.map((n) => (
+                    <button
+                      key={n}
+                      aria-label={n + ' 名逃方'}
+                      aria-pressed={settings.runners === n}
+                      disabled={!combinations.some((c) => c.runners === n)}
+                      onClick={() => change({ runners: n })}
+                    >
+                      {n}
+                    </button>
+                  ))}
                 </div>
                 <div role="group" aria-label="追方人数">
                   <span>追方</span>
-                  {hunterCounts.map(n=><button key={n} aria-label={n+' 名追方'} aria-pressed={settings.hunters===n} disabled={n<ratio.min} onClick={()=>change({hunters:n})}>{n}</button>)}
+                  {hunterCounts.map((n) => (
+                    <button
+                      key={n}
+                      aria-label={n + ' 名追方'}
+                      aria-pressed={settings.hunters === n}
+                      disabled={!ratio.choices.includes(n)}
+                      onClick={() => change({ hunters: n })}
+                    >
+                      {n}
+                    </button>
+                  ))}
                 </div>
               </div>
               <div className="count-advice" aria-live="polite">
-                <strong>{settings.runners} 逃 {settings.hunters} 追</strong>
-                <span>撤离 {ratio.win} 人获胜{ratio.draw?'，'+ratio.draw+' 人平局':''}</span>
+                <strong>
+                  {settings.runners} 逃 {settings.hunters} 追
+                </strong>
+                <span>
+                  撤离 {ratio.win} 人获胜{ratio.draw ? '，' + ratio.draw + ' 人平局' : ''}
+                </span>
                 <span>{settings.gates} 个出口</span>
-                <span>建议配 {ratio.min}–{ratio.max} 名追方</span>
+                <span>
+                  {combinations.length === 1
+                    ? '本城固定人数'
+                    : '建议配 ' +
+                      (ratio.min === ratio.max ? ratio.min : ratio.min + '–' + ratio.max) +
+                      ' 名追方'}
+                </span>
               </div>
-              {ratio.challenge&&<div className="count-warning" role="status">
-                <span>挑战组合 · 追方有更多人手封路，扫描次数仍由全队共享。</span>
-                <button className="link-btn" onClick={()=>change({hunters:suggestion})}>改为 {suggestion} 追</button>
-              </div>}
+              {ratio.challenge && (
+                <div className="count-warning" role="status">
+                  <span>挑战组合 · 追方有更多人手封路，扫描次数仍由全队共享。</span>
+                  <button className="link-btn" onClick={() => change({ hunters: suggestion })}>
+                    改为 {suggestion} 追
+                  </button>
+                </div>
+              )}
             </div>
+            {combinations.length > 1 && (
+              <div className="crew-restore">
+                <span>
+                  {map.name}推荐 {map.settings.runners} 逃 {map.settings.hunters} 追 · 本城有{' '}
+                  {combinations.length} 种人数搭配
+                </span>
+                <button
+                  className="link-btn"
+                  onClick={() => change({ runners: map.settings.runners, hunters: map.settings.hunters })}
+                >
+                  <RotateCcw size={13} />
+                  推荐人数
+                </button>
+              </div>
+            )}
             <p className="note">
               点席位切换玩家和电脑。双方分别盲选角色、技能与出生站。锁定后公开阵容，逃方起点保密。
             </p>
@@ -298,90 +363,50 @@ export function Setup({
         )}
         {tab === 2 && (
           <div className="params">
-            <div className="row setup-heading">
-              <h3>
-                {map.name} · {modes[mode].name}
-              </h3>
-              <button
-                className="link-btn"
-                onClick={() => {
-                  adjust(map.settings)
-                  if (!touched.includes(key)) setTouched([...touched, key])
-                  setDraft({ ...draft, [key]: map.settings })
-                }}
-              >
-                <RotateCcw size={13} />
-                恢复推荐参数
-              </button>
+            <div className="city-signature">
+              <div>
+                <ModeIcon size={17} />
+                <b>
+                  {map.name} · {map.title}
+                </b>
+                <span>{modes[mode].name}</span>
+              </div>
+              <p>{map.description}</p>
+              <p>{modes[mode].desc}</p>
             </div>
-            {mode === 'full' && (
-              <>
-                <div className="team-presets" role="group" aria-label="对局规模">
-                  {sizePresets(map, settings).map(({ name, patch, active }) => (
-                    <button key={name} aria-pressed={active} onClick={() => change(patch)}>
-                      {name}
-                      <strong>
-                        {patch.runners} 对 {patch.hunters}
-                      </strong>
-                    </button>
-                  ))}
+            <div className="city-facts">
+              {[
+                ['逃方 / 追方', settings.runners + ' / ' + settings.hunters + ' 人'],
+                ['骰面上限 · 逃 / 追', settings.runnerDie + ' / ' + settings.hunterDie + ' 点'],
+                ['回合上限', settings.rounds + ' 轮'],
+                ['末端抽签', map.exits.length + ' 选 ' + settings.gates],
+                ['每人停靠联络', settings.contacts + ' 站'],
+                ['小圈 / 区域 / 广域', typicalScans(map).join(' / ') + ' 站'],
+                ['机会站', settings.chances + ' 站'],
+                ['机会刷新', '每 ' + settings.refresh + ' 轮'],
+                ['全城事件', '每 ' + settings.interval + ' 轮'],
+              ].map(([n, t]) => (
+                <div key={n}>
+                  <small>{n}</small>
+                  <b>{t}</b>
                 </div>
-                <p className="note">
-                  切换规模会调整人数、骰面、探测与出口。进入盲选后可自行选择角色、技能及站位。
-                </p>
-              </>
-            )}
-            <p className="note win-threshold" aria-live="polite">
-              逃方 {settings.runners} 人中，至少 {ratio.win} 人撤离获胜。
-              {!!ratio.draw && <>恰好 {ratio.draw} 人撤离则平局。</>}
-              建议配 {ratio.min}–{ratio.max} 名追方。{ratio.challenge && '当前为挑战组合，追方有更多人手封路。'}
-              {zone && (
-                <>
-                  <br />
-                  {zone !== map.deployment && '海湾通道狭窄，大队扩大集结区。'}追方优先从距
-                  {map.runnerStarts[0]} {zone.min}–{zone.max} 站的区域出发，候选不足时向外扩展。
-                  {zone.near && (
-                    <>
-                      近端从{zone.near.pool.join('、')}中开{zone.near.count}处。
-                    </>
-                  )}
-                </>
-              )}
-            </p>
-            <div className="knobs">
-              {knobs.map(([key, name, lo, hi]) => (
-                <label key={key}>
-                  {name}
-                  <select
-                    aria-label={name}
-                    value={settings[key]}
-                    onChange={(e) => change({ [key]: Number(e.target.value) })}
-                  >
-                    {Array.from(
-                      { length: (key === 'gates' ? Math.min(hi, map.exits.length - 1) : hi) - lo + 1 },
-                      (_, i) => lo + i,
-                    ).map((n) => (
-                      <option
-                        value={n}
-                        key={n}
-                        disabled={
-                          key === 'gates'
-                            ? n <= settings.runners + settings.hunters
-                            : key === 'hunters' && n <= settings.runners
-                        }
-                      >
-                        {(key === 'interval' || key === 'contacts') && n === 0 ? '关闭' : n}
-                      </option>
-                    ))}
-                  </select>
-                </label>
               ))}
             </div>
             <p className="note">
-              骰面从 1 到上限等概率掷出。第 2
-              轮起可用情报点和本次全部移动扫描一个区域。全队至少隔一轮才能再次使用。出口至少比总人数多 1
-              个。联络站数设为 0 可直接前往撤离点，设为 2 须在两处相距足够远的站停靠。全城事件从第 2
-              轮开始，间隔设为 0 可关闭。
+              三种圈的站数是用全图各站作圆心时的覆盖中位数。线路监听从选中站沿线向两侧各延伸最多{' '}
+              {scanRadius(map, 'line')} 站，至多覆盖半条线。以上均未计技能、道具和事件。
+            </p>
+            <p className="note win-threshold">
+              逃方至少 {ratio.win} 人撤离获胜。{!!ratio.draw && <>恰好 {ratio.draw} 人撤离则平局。</>}
+              {zone && (
+                <>
+                  追方优先从距{map.runnerStarts[0]} {zone.min}–{zone.max} 站的区域出发，候选不足时向外扩展。
+                </>
+              )}
+            </p>
+            <p className="note">
+              每座城市有一套固定规则。可在「人数与席位」查看本城支持的人数。联络站必须停靠，途中换线支付本站通道费。第
+              2 轮起可用团队情报和本次全部移动扫描一个区域。
             </p>
             <div className="seed-pick">
               <label>
@@ -406,7 +431,7 @@ export function Setup({
             </div>
             <p className="note" role="status">
               {ok
-                ? '配置按城市和赛制分别保存。相同种子可复现公共站点和可选区域，私密部署单独决定。'
+                ? '人数按城市保存。相同种子可复现公共站点和可选区域，私密部署单独决定。'
                 : '请输入 0 到 4294967295 的整数。'}
             </p>
           </div>

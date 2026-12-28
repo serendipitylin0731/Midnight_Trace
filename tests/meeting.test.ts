@@ -7,7 +7,7 @@ import { availableMeetings, needsMeeting, willEscape, meetingRule } from '../src
 import { validSave } from '../src/ui/saves'
 import { fresh } from '../src/ui/session'
 
-const map = cityBoard('shanghai', 'full')
+const map = cityBoard('shanghai')
 const seed = 421
 function stage(contacts: number) {
   const s = createGame(map, { ...map.settings, contacts, chances: 0 }, seed)
@@ -24,10 +24,10 @@ function stage(contacts: number) {
   s.exits = ['陆家嘴']
   return s
 }
-test('0/1/2 联络要求按地图独立保存。未完成时可到出口但不能撤离', () => {
+test('只恢复本城要求的联络次数。未完成时可到出口但不能撤离', () => {
   for (const contacts of [0, 1, 2]) {
     const session = fresh(map, { ...map.settings, contacts }, ['runner1'], seed)
-    assert.ok(validSave(session, map))
+    assert.equal(validSave(session, map), contacts === map.settings.contacts)
     assert.equal(!!session.s.meetings.length, contacts > 0)
     assert.match(meetingRule(session.s), /联络/)
     const s = stage(contacts)
@@ -40,7 +40,7 @@ test('0/1/2 联络要求按地图独立保存。未完成时可到出口但不�
   }
   assert.throws(() => createGame(map, { ...map.settings, contacts: 3 }, seed), RangeError)
   assert.equal(map.settings.contacts, 1)
-  assert.equal(cityBoard('shanghai', 'orbit').settings.contacts, 2)
+  assert.equal(cityBoard('chengdu').settings.contacts, 2)
 })
 test('必须停靠才登记，不能原地领、重复领，也不能通过日志偷看进度', () => {
   const s = stage(2)

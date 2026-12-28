@@ -1,6 +1,6 @@
 import type { Recent } from './recent'
 import type { Session } from './session'
-import { knobs } from './saves'
+import { cityRules } from './saves'
 
 // This clock belongs to the local UI. Neither the referee nor an AI receives
 // a time value. An older save with no stopwatch must stay unmeasured.
@@ -36,7 +36,12 @@ export function localAverage(game: Session, recent: Recent[]) {
   for (const { match } of recent) {
     if (match.board !== game.board || !match.s.winner || !match.elapsedMs) continue
     if ([...match.humans].sort().join('/') !== seats) continue
-    if (knobs.some(([field]) => match.s.settings[field] !== game.s.settings[field])) continue
+    if (
+      match.s.settings.runners !== game.s.settings.runners ||
+      match.s.settings.hunters !== game.s.settings.hunters
+    )
+      continue
+    if (cityRules.some((field) => match.s.settings[field] !== game.s.settings[field])) continue
     times.push(match.elapsedMs)
   }
   if (times.length > 1) return { n: times.length, ms: times.reduce((x, y) => x + y, 0) / times.length }
