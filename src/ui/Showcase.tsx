@@ -4,14 +4,14 @@ import * as THREE from 'three'
 import { roles } from '../game/roles'
 import { createFigure } from './figures'
 import { createRenderer, lightStage, releaseModel } from './stage'
-import { teamColor } from './shared'
+import { Face, teamColor } from './shared'
 import './showcase.css'
 
 // Both sizes use the exact same rig and walking cycle as the board.
-export function Showcase({ role }: { role: string }) {
+export function Showcase({ role, display = false }: { role: string; display?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [unavailable, fail] = useState(false)
-  const [large, enlarge] = useState(false)
+  const [large, enlarge] = useState(display)
   const [moving, run] = useState(false)
   const input = useRef({ role, moving, large, angle: -0.3, touched: 0, left: 0, drag: false })
   const state = input.current
@@ -103,7 +103,13 @@ export function Showcase({ role }: { role: string }) {
       renderer.forceContextLoss()
     }
   }, [])
-  if (unavailable) return null
+  if (unavailable)
+    return display ? (
+      <div className="no-3d">
+        <Face id={role} />
+        <small>此设备无法显示 3D，已切换为角色画像。</small>
+      </div>
+    ) : null
   const name = roles[role].name
   return (
     <div className={'showcase' + (large ? ' enlarged' : '')} style={{ color }}>
@@ -127,21 +133,23 @@ export function Showcase({ role }: { role: string }) {
           state.drag = false
         }}
       />
-      <button
-        className="showcase-expand"
-        aria-expanded={large}
-        title={large ? '收起模型' : '查看 3D 模型'}
-        aria-label={large ? '收起模型' : '查看 3D 模型'}
-        onClick={() => {
-          enlarge(!large)
-          run(false)
-        }}
-      >
-        {large ? <Minimize size={15} /> : <Expand size={14} />}
-      </button>
+      {!display && (
+        <button
+          className="showcase-expand"
+          aria-expanded={large}
+          title={large ? '收起模型' : '查看 3D 模型'}
+          aria-label={large ? '收起模型' : '查看 3D 模型'}
+          onClick={() => {
+            enlarge(!large)
+            run(false)
+          }}
+        >
+          {large ? <Minimize size={15} /> : <Expand size={14} />}
+        </button>
+      )}
       {large && (
         <>
-          <b>{name}</b>
+          {!display && <b>{name}</b>}
           <div className="showcase-controls">
             <button
               title="向右旋转 45 度，或拖动模型"

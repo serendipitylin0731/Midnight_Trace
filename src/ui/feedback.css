@@ -75,13 +75,13 @@
   display: grid;
   place-items: center;
   border-radius: 16%;
-  background: linear-gradient(145deg, #fff4a8, #ffd931 64%, #f5a421);
+  background: linear-gradient(145deg, var(--shine), var(--enamel) 64%, var(--depth));
   box-shadow:
-    inset 0 2px 2px #fffad6,
-    inset 0 -3px 0 #eb9a05,
-    0 0 0 1px #925011;
-  color: #30200c;
-  text-shadow: 0 2px 0 #ffffff8c;
+    inset 0 2px 2px var(--shine),
+    inset 0 -3px 0 var(--depth),
+    0 0 0 1px var(--depth);
+  color: var(--pip);
+  text-shadow: 0 1px 0 #ffffff24;
   font:
     1000 calc(var(--edge) * 0.68) / 1 ui-rounded,
     system-ui,
@@ -93,7 +93,7 @@
   content: '';
   position: absolute;
   inset: 5%;
-  border: 1px solid #b47b0044;
+  border: 1px solid color-mix(in srgb, var(--pip) 22%, transparent);
   border-radius: 14%;
 }
 .die-cube b:nth-child(2) {
@@ -128,7 +128,12 @@
 .roll-light {
   position: absolute;
   inset: -130%;
-  background: radial-gradient(circle, #ffe582b0, #ffb41654 21%, transparent 68%);
+  background: radial-gradient(
+    circle,
+    var(--shine),
+    color-mix(in srgb, var(--enamel) 45%, transparent) 21%,
+    transparent 68%
+  );
   opacity: 0.55;
 }
 .toss.settled {
@@ -235,4 +240,22 @@
   to {
     transform: translate(0, 0) rotate(0) scale(1);
   }
+}
+
+.rolled-face {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.46em;
+  aspect-ratio: 1;
+  border: 1px solid var(--shine);
+  border-radius: 22%;
+  color: var(--pip);
+  background: linear-gradient(145deg, var(--shine), var(--enamel) 59%, var(--depth));
+  box-shadow:
+    0 2px var(--depth),
+    0 3px 6px #0007;
+  font:
+    900 1.11em/1 Arial,
+    sans-serif;
 }

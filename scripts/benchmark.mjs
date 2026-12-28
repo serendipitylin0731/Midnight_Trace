@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { launchBrowser } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
-import { fresh, storageKey } from '../src/ui/session.ts'
+import { fresh, storageKey, viewKey } from '../src/ui/session.ts'
 import { incidents } from '../src/game/operations.ts'
 
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
@@ -78,7 +78,13 @@ try {
     })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [key, save])
+    await page.addInitScript(
+      ([key, value, view]) => {
+        localStorage.setItem(key, value)
+        sessionStorage.setItem(view, '1')
+      },
+      [key, save, viewKey],
+    )
     await page.goto(url)
     await page.locator('canvas.figures').first().waitFor({ timeout: 10000 })
     if (id) await page.locator('.atmosphere').waitFor({ state: 'attached', timeout: 10000 })

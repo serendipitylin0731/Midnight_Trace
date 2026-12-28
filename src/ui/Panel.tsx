@@ -1,3 +1,5 @@
+import type { Collectible } from './hub/collection'
+import { dieStyle } from './Feedback'
 import { price, scanBlock } from '../game/intel'
 import { TurnDetails } from './TurnDetails'
 import { Departures, noteForMove } from './Departures'
@@ -35,6 +37,7 @@ import { cardBlock, canUseCard, visiblePlayers } from '../game/engine'
 import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
+  dieSkin: Collectible
   s: GameState
   player: Player
   human: boolean
@@ -57,6 +60,7 @@ interface Props {
 }
 
 export function Panel({
+  dieSkin,
   s,
   player: p,
   human,
@@ -166,9 +170,11 @@ export function Panel({
                   title="查看行动点、换乘与状态"
                 >
                   <span>
-                    <Dices size={19} />
                     <i>骰面</i>
-                    {s.die} 点
+                    <strong className="rolled-face" data-skin={dieSkin.id} style={dieStyle(dieSkin)}>
+                      {s.die}
+                    </strong>{' '}
+                    点
                   </span>
                   <span>
                     可用 <b>{s.points}</b> 点

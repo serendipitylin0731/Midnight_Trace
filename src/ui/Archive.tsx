@@ -20,7 +20,14 @@ const calendar = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-export function Archive({ recent, saved, resume, remove, close }: ArchiveControls & { close: () => void }) {
+export function Archive({
+  recent,
+  saved,
+  resume,
+  remove,
+  close,
+  backLabel = '返回新对局',
+}: ArchiveControls & { close: () => void; backLabel?: string }) {
   const [deleting, ask] = useState<Recent | null>(null)
   const [review, watch] = useState<Recent | null>(null)
   if (review?.match.s.winner && review.match.history)
@@ -141,7 +148,7 @@ export function Archive({ recent, saved, resume, remove, close }: ArchiveControl
       <div className="dialog-foot">
         <button className="link-btn" onClick={close}>
           <ArrowLeft size={15} />
-          返回新对局
+          {backLabel}
         </button>
       </div>
     </Dialog>

@@ -1,0 +1,2013 @@
+@media (max-width: 1120px) {
+  .terminal {
+    --margin-x: 3vw;
+  }
+  .hub-top {
+    gap: 8px;
+    grid-template-columns: auto 1fr auto;
+  }
+  .hub-brand img {
+    width: 36px;
+  }
+  .hub-brand span {
+    font-size: 20px;
+  }
+  .hub-tabs {
+    justify-content: center;
+  }
+  .hub-tabs button {
+    min-width: 7.95vw;
+    font-size: 14px;
+    gap: 6px;
+  }
+  .hub-tools {
+    gap: 12px;
+  }
+  .hub-tools .bank {
+    min-width: 57px;
+    font-size: 13px;
+  }
+  .hub-tool {
+    margin: 0;
+    width: 28px;
+    min-width: 28px;
+  }
+  .hall-aside {
+    width: 22vw;
+    min-width: 198px;
+  }
+  .hall-promo {
+    aspect-ratio: 2;
+  }
+  .promo-body strong {
+    font-size: 1.7em;
+  }
+  .embark {
+    width: 28vw;
+    min-width: 267px;
+  }
+  .embark-city button {
+    padding: 0 3px;
+  }
+  .station-preview b {
+    font-size: 15px;
+  }
+  .embark .launch-game {
+    font-size: 23px;
+    height: 64px;
+  }
+  .actor-tag p {
+    max-width: 34vw;
+  }
+  .actor-tag {
+    bottom: calc(var(--margin-y) + 50px);
+  }
+  .hub-screen {
+    padding-left: var(--margin-x);
+    padding-right: var(--margin-x);
+  }
+  .wish-select {
+    width: 20vw;
+  }
+  .wish-select h3 {
+    font-size: 0.95em;
+  }
+  .wish-options button span {
+    font-size: 12px;
+  }
+  .wish-poster img {
+    top: auto;
+    bottom: -7%;
+    left: 51%;
+  }
+  .wish-caption p {
+    max-width: 24vw;
+  }
+  .wish-caption h2 {
+    font-size: 4.3vw;
+  }
+  .ticket-actions .pull-buttons button {
+    width: 15vw;
+  }
+  .pull-buttons button.pull-ten {
+    width: 18vw;
+  }
+  .usage-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tally-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .closet-workspace {
+    grid-template-columns: 1.3fr 1fr;
+  }
+  .career-main {
+    grid-template-columns: 44% 1fr;
+  }
+  .career-totals {
+    padding: 0 3%;
+  }
+  .shelf-avatar {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .shelf-die,
+  .shelf-frame {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .shelf-star button,
+  .shelf-scene button {
+    aspect-ratio: 1.24;
+  }
+  .shelf-frame .id-face {
+    --side: 7.4vw;
+  }
+  .mini-art .display-die {
+    --dice-side: 5.5vw;
+  }
+}
+@media (max-width: 920px) {
+  .terminal {
+    --bar: 60px;
+  }
+  .hub-tools .bank {
+    min-width: 48px;
+    gap: 6px;
+    padding-right: 8px;
+  }
+  .hub-tabs button {
+    min-width: 8.75vw;
+  }
+  .hub-brand {
+    gap: 6px;
+  }
+  .hub-brand img {
+    width: 32px;
+  }
+  .hub-brand span {
+    font-size: 18px;
+  }
+  .hub-cutout {
+    left: 47%;
+  }
+  .hall-id {
+    gap: 9px;
+    padding-right: 15px;
+  }
+  .hall-id .hub-identify {
+    min-width: 113px;
+  }
+  .hall-id .id-face {
+    --side: 47px;
+  }
+  .hall-quick {
+    gap: 19px;
+    top: 42%;
+  }
+  .hall-quick button {
+    font-size: 13px;
+    gap: 11px;
+  }
+  .hall-quick button span {
+    width: 40px;
+  }
+  .checkin {
+    padding: 7px 9px;
+    gap: 7px;
+  }
+  .checkin em {
+    font-size: 12px;
+    padding: 4px 11px;
+  }
+  .actor-label {
+    gap: 8px;
+  }
+  .actor-label h1 {
+    font-size: 45px;
+  }
+  .actor-label b {
+    font-size: 15px;
+  }
+  .actor-tag p {
+    max-width: 39vw;
+  }
+  .actor-label button {
+    height: 31px;
+    padding: 0 5px;
+  }
+  .actor-code {
+    font-size: 12px;
+  }
+  .work-grid {
+    grid-template-columns: 190px 1fr;
+  }
+  .quest {
+    padding: 10px 14px;
+    min-height: 89px;
+  }
+  .quest-info > b {
+    font-size: 15px;
+  }
+  .quest-info > span {
+    font-size: 12px;
+  }
+  .quest button {
+    min-width: 6em;
+    padding: 0 1em !important;
+  }
+  .quest-loot {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+  }
+  .quest-loot em {
+    text-align: center;
+  }
+  .task-scroll .job-list {
+    grid-template-columns: 1fr;
+  }
+  .career-main {
+    grid-template-columns: 1fr;
+  }
+  .pass-card {
+    min-height: 200px;
+  }
+  .pass-hero {
+    right: 2%;
+  }
+  .career-totals {
+    min-height: 150px;
+  }
+  .book-link {
+    font-size: 13px;
+  }
+  .profile-identity .hub-identify {
+    max-width: 32vw;
+  }
+  .wish-select {
+    width: 22vw;
+    right: 2.5%;
+  }
+  .wish-select h3 small {
+    font-size: 10px;
+  }
+  .wish-select h3 {
+    gap: 5px;
+  }
+  .hub-screen {
+    font-size: 13px;
+  }
+  .hub-screen h1 {
+    font-size: 26px;
+  }
+  .wish-caption {
+    top: 30%;
+    left: 2.5%;
+  }
+  .wish-caption p {
+    font-size: 12px;
+  }
+  .wish-pity {
+    left: 2.5%;
+  }
+  .drop-card > span {
+    font-size: 12px;
+  }
+}
+@media (max-height: 670px) and (orientation: landscape) {
+  .terminal {
+    --bar: 55px;
+    --margin-y: 17px;
+  }
+  .hall-id .id-face {
+    --side: 43px;
+  }
+  .hall-id .hub-identify {
+    font-size: 11px;
+    gap: 3px;
+  }
+  .hall-quick {
+    top: 44%;
+    gap: 14px;
+  }
+  .hall-quick button span {
+    width: 38px;
+  }
+  .hall-aside {
+    width: 210px;
+    gap: 9px;
+  }
+  .actor-label h1 {
+    font-size: 42px;
+  }
+  .actor-label {
+    margin: 4px 0;
+  }
+  .actor-label b {
+    font-size: 14px;
+  }
+  .hall-promo {
+    aspect-ratio: 2.07;
+  }
+  .promo-body strong {
+    font-size: 1.7em;
+  }
+  .checkin {
+    padding: 7px;
+  }
+  .embark {
+    width: 270px;
+    gap: 6px;
+  }
+  .embark .launch-game {
+    height: 59px;
+    font-size: 22px;
+  }
+  .embark-city {
+    height: 56px;
+  }
+  .station-preview b {
+    font-size: 15px;
+  }
+  .station-preview small {
+    margin-top: 3px;
+  }
+  .hub-screen {
+    padding-top: 12px;
+    padding-bottom: 16px;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .wish-select {
+    width: min(34dvh, 21vw);
+  }
+  .wish-caption {
+    top: 17%;
+  }
+  .wish-caption h2 {
+    font-size: min(7.5dvh, 4.5vw);
+  }
+  .wish-caption p {
+    font-size: 12px;
+  }
+  .wish-poster img {
+    height: 123%;
+    top: 0;
+  }
+  .wish-pity {
+    bottom: 6%;
+  }
+  .wish-options button span {
+    font-size: 11px;
+  }
+  .wish-select h3 {
+    font-size: 12px;
+  }
+  .wish-select h3 small {
+    display: none;
+  }
+  .ticket-actions .pull-buttons button {
+    height: 54px;
+  }
+  .fitting-label {
+    padding: 4em 5% 4%;
+    gap: 0.36em;
+  }
+  .fitting-label h2 {
+    font-size: 1.58em;
+  }
+  .pull-result {
+    padding: 14px 4%;
+  }
+  .pull-result .pull-summary {
+    margin: 0.9em 0;
+  }
+  .drop-grid button {
+    height: 25dvh;
+  }
+  .drop-grid {
+    gap: 11px;
+  }
+  .drop-grid.single {
+    grid-template-columns: min(42vw, 34dvh);
+  }
+  .drop-card > span {
+    font-size: 0.83em;
+  }
+}
+@media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .terminal {
+    --bar: calc(56px + env(safe-area-inset-top));
+    --dock: calc(63px + env(safe-area-inset-bottom));
+    --margin-x: 4vw;
+    --margin-y: 15px;
+  }
+  .hub-top {
+    padding: env(safe-area-inset-top) var(--margin-x) 0;
+    grid-template-columns: 1fr auto;
+  }
+  .hub-tools {
+    gap: 10px;
+  }
+  .hub-tools .bank {
+    font-size: 13px;
+    min-width: 44px;
+  }
+  .hub-brand img {
+    width: 31px;
+  }
+  .hub-brand span {
+    font-size: 17px;
+  }
+  .hub-tool {
+    min-width: 32px;
+    width: 32px;
+    margin-left: -5px;
+  }
+  .hub-tool svg {
+    width: 20px;
+  }
+  .hub-tabs {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: var(--dock);
+    padding: 0 1vw env(safe-area-inset-bottom);
+    border-top: 1px solid var(--stroke);
+    background: linear-gradient(180deg, #0e1d32, #051122);
+    box-shadow: 0 -8px 16px #07122333;
+    z-index: 5;
+  }
+  .hub-tabs button {
+    flex: 1;
+    gap: 4px;
+    font-size: 12px;
+    flex-direction: column;
+    letter-spacing: 0;
+    min-width: 0;
+  }
+  .hub-tabs button svg {
+    width: 20px;
+    height: 20px;
+  }
+  .hub-tabs button:before {
+    background: linear-gradient(180deg, #ffce372e, transparent);
+    transform: none;
+    border-top: 2px solid;
+    border-bottom: 0;
+  }
+  .hub-tabs button:after {
+    display: none;
+  }
+  .hub-tabs .reward-dot {
+    right: 22%;
+    top: 13%;
+    width: 7px;
+    height: 7px;
+  }
+  .hub-page {
+    bottom: var(--dock);
+  }
+  .hub-vignette {
+    background:
+      linear-gradient(90deg, #02122983, transparent 60%),
+      linear-gradient(180deg, #041629b3, transparent 42%, #061224bb 68%, #020b19);
+  }
+  .terminal-art {
+    object-position: 34% center;
+  }
+  .concourse.petal .terminal-art,
+  .concourse.tide .terminal-art {
+    object-position: 66% center;
+  }
+  .hub-cutout {
+    left: 54%;
+    height: min(83dvh, 154vw);
+    top: calc(var(--bar) + min(10.8dvh, 120px));
+    bottom: auto;
+    mask-image: linear-gradient(black 72%, transparent 100%);
+  }
+  .hub-fade {
+    background:
+      linear-gradient(0deg, #030d1f 8%, #06142bec 16%, transparent 45%),
+      linear-gradient(30deg, #081325 4%, transparent 40%);
+  }
+  .hall-id {
+    padding: 3px 5px 3px 3px;
+    gap: 8px;
+    background: linear-gradient(90deg, #071527ee 0, #07152770 80%, transparent);
+  }
+  .hall-id .hub-identify {
+    min-width: 0;
+    width: clamp(87px, 24vw, 140px);
+    max-width: none;
+    font-size: 10px;
+    gap: 3px;
+  }
+  .hall-id .hub-identify b {
+    font-size: 14px;
+  }
+  .hall-id .hub-identify svg {
+    margin-left: 2px;
+    width: 12px;
+  }
+  .hall-id .hub-identify em {
+    margin-right: 4px;
+  }
+  .hall-id .id-face {
+    --side: 43px;
+  }
+  .hall-aside {
+    min-width: 0;
+    max-width: 202px;
+    width: 41.5vw;
+    gap: 8px;
+  }
+  .hall-promo {
+    aspect-ratio: 2.27;
+  }
+  .promo-body {
+    gap: 3px;
+  }
+  .promo-body strong {
+    font-size: clamp(15px, 4.2vw, 20px);
+  }
+  .promo-body small,
+  .promo-body > span {
+    font-size: 10px;
+    gap: 4px;
+  }
+  .promo-body small b {
+    font-size: 9px;
+    padding: 2px 3px;
+  }
+  .hall-promo > svg {
+    display: none;
+  }
+  .checkin {
+    justify-self: end;
+    padding: 6px 9px 6px 6px;
+    gap: 7px;
+  }
+  .checkin span:first-child {
+    width: 21px;
+  }
+  .checkin b {
+    font-size: 11px;
+  }
+  .checkin small {
+    display: none;
+  }
+  .checkin em {
+    padding: 3px 5px;
+    font-size: 11px;
+  }
+  .checkin svg {
+    width: 17px;
+    height: 17px;
+  }
+  .hall-quick {
+    top: 40%;
+    gap: 17px;
+  }
+  .hall-quick button {
+    flex-direction: column;
+    font-size: 11px;
+    gap: 5px;
+  }
+  .hall-quick button span {
+    width: 42px;
+  }
+  .hall-quick button:hover {
+    transform: none;
+  }
+  .actor-tag {
+    bottom: calc(91px + 1.5dvh);
+    left: var(--margin-x);
+  }
+  .actor-code {
+    font-size: 11px;
+  }
+  .actor-code i {
+    height: 11px;
+  }
+  .actor-label {
+    margin: 5px 0;
+    gap: 10px;
+  }
+  .actor-label h1 {
+    font-size: clamp(39px, 11vw, 65px);
+  }
+  .actor-label b {
+    font-size: 15px;
+  }
+  .actor-tag p {
+    font-size: 12px;
+    max-width: 90vw;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .actor-label button {
+    height: 28px;
+    gap: 0;
+    margin-bottom: 5px;
+  }
+  .actor-label button svg {
+    width: 16px;
+  }
+  .place-tag {
+    left: auto;
+    right: var(--margin-x);
+    bottom: calc(122px + 1.5dvh);
+  }
+  .place-tag button {
+    font-size: 0;
+    width: 35px;
+    gap: 0;
+    padding: 0;
+  }
+  .place-tag button svg:last-child:not(:only-child) {
+    display: none;
+  }
+  .embark {
+    width: auto;
+    left: var(--margin-x);
+    grid-template-columns: 1.14fr 1fr;
+    display: grid;
+    min-width: 0;
+    gap: 7px;
+    align-items: stretch;
+  }
+  .embark .launch-game {
+    height: clamp(60px, 7.7dvh, 77px);
+    font-size: clamp(18px, 4.95vw, 24px);
+    letter-spacing: 0;
+  }
+  .embark .launch-game span {
+    gap: 5px;
+  }
+  .embark .launch-game > svg {
+    width: 0.95em;
+    right: 3%;
+  }
+  .embark-city {
+    height: auto;
+    min-width: 0;
+  }
+  .station-preview {
+    justify-content: center;
+  }
+  .station-preview svg.mini-map {
+    opacity: 0.16;
+    width: 70%;
+    right: 0;
+  }
+  .station-preview b {
+    font-size: clamp(13px, 3.5vw, 19px);
+    gap: 0.45em;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .station-preview small {
+    font-size: 11px;
+    letter-spacing: 0.01em;
+    margin-top: 4px;
+    white-space: nowrap;
+  }
+  .embark-city button {
+    padding: 0;
+  }
+  .embark-city button:not(.station-preview) {
+    width: 14%;
+    height: 100%;
+    flex: none;
+  }
+  .embark-city button:not(.station-preview) svg {
+    width: 19px;
+  }
+  .continue-trip {
+    grid-column: 1/-1;
+    padding: 9px 14px;
+  }
+  .hub-page:has(.continue-trip) .actor-tag,
+  .hub-page:has(.continue-trip) .place-tag {
+    transform: translateY(-50px);
+  }
+  .hub-toast {
+    top: calc(var(--bar) + 3px);
+    font-size: 12px;
+    padding: 9px 14px;
+  }
+  .hub-save-alert {
+    bottom: calc(var(--dock) + 8px);
+  }
+  .hub-screen {
+    padding: 14px var(--margin-x) 12px;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .hub-heading {
+    gap: 9px;
+    min-height: 36px;
+  }
+  .hub-heading h1 {
+    font-size: clamp(20px, 5.2vw, 27px);
+  }
+  .hub-heading > button:first-child {
+    height: 33px;
+    width: 33px;
+    flex: none;
+  }
+  .hub-heading > span {
+    display: none;
+  }
+  .hub-heading button.signal-btn,
+  .hub-heading button.metal-btn {
+    padding: 0 12px;
+    font-size: 12px;
+    gap: 5px;
+    height: 35px;
+  }
+  .pool-help {
+    gap: 5px;
+  }
+  .pool-help button.metal-btn {
+    padding: 0 9px;
+  }
+  .work-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .task-rail {
+    flex: none;
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  .task-sections {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1px;
+  }
+  .task-sections button {
+    background: #182e48fc;
+    justify-content: center;
+    padding: 0;
+    height: 40px;
+    font-size: clamp(11px, 3.15vw, 15px);
+    letter-spacing: 0;
+  }
+  .task-sections .reward-dot {
+    right: 7px;
+    top: 6px;
+    width: 6px;
+    height: 6px;
+  }
+  .task-sections button[aria-pressed='true'] {
+    clip-path: none;
+  }
+  .task-fineprint,
+  .task-sections button svg,
+  .task-art {
+    display: none;
+  }
+  .task-right {
+    flex: 1;
+    overflow: hidden;
+    padding: 0 8px;
+  }
+  .page-caption {
+    height: 42px;
+    padding: 0 4px;
+  }
+  .page-caption h2 {
+    font-size: 15px;
+  }
+  .task-scroll {
+    padding-top: 9px;
+  }
+  .quest {
+    min-height: 87px;
+    gap: 5px;
+    padding: 9px;
+  }
+  .quest-info > b {
+    font-size: 14px;
+  }
+  .quest-info > span {
+    font-size: 11px;
+    margin: 0.4em 0;
+  }
+  .quest-loot {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .quest button.metal-btn,
+  .quest button.signal-btn {
+    height: 35px;
+    min-width: 59px;
+    padding: 0 6px !important;
+    gap: 2px;
+    font-size: 12px;
+  }
+  .quest .metal-btn svg {
+    width: 11px;
+  }
+  .quest-info > div {
+    gap: 6px;
+  }
+  .quest-info > div > span {
+    max-width: 100px;
+  }
+  .task-mobile-tip {
+    display: block;
+    font-size: 11px;
+    color: #afc3d8;
+    line-height: 1.7;
+    margin: 1em 0.3em 0;
+  }
+  .bonus-note {
+    padding: 0.75em;
+    font-size: 12px;
+  }
+  .task-scroll .job-intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+  .task-scroll .job-list {
+    grid-template-columns: 1fr;
+  }
+  .career-flow {
+    gap: 12px;
+    padding-right: 0;
+  }
+  .pass-card {
+    min-height: 157px;
+  }
+  .pass-hero {
+    height: 172%;
+    right: -6%;
+  }
+  .profile-identity {
+    gap: 8px;
+  }
+  .profile-identity .hub-identify {
+    font-size: 11px;
+    min-width: 85px;
+    max-width: 29vw;
+  }
+  .profile-identity .id-face {
+    --side: 42px;
+  }
+  .profile-line {
+    margin-bottom: 5px;
+    gap: 3px;
+  }
+  .edit-name {
+    height: 26px;
+    width: 26px;
+  }
+  .career-totals {
+    min-height: 127px;
+  }
+  .career-totals b {
+    font-size: 21px;
+  }
+  .career-totals b i {
+    margin: 0 0.08em;
+  }
+  .career-totals small {
+    font-size: 10px;
+  }
+  .book-link {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .book-link span {
+    font-size: 11px;
+  }
+  .book-link span + span {
+    margin-left: 5px;
+  }
+  .career-data {
+    padding: 0 12px 12px;
+  }
+  .career-note {
+    font-size: 11px;
+  }
+  .switch-track {
+    gap: 1.9em;
+  }
+  .switch-track button {
+    font-size: 13px;
+  }
+  .tally-grid {
+    gap: 7px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .empty-log {
+    min-height: 158px;
+  }
+  .log-strip {
+    min-height: 56px;
+    padding: 0.75em 8px;
+    gap: 2.5%;
+    font-size: 12px;
+  }
+  .log-strip strong {
+    font-size: 14px;
+  }
+  .log-strip > span:nth-child(2) {
+    line-height: 1.5;
+  }
+  .log-strip > span small {
+    font-size: 10px;
+  }
+  .log-actors,
+  .log-gain {
+    display: none !important;
+  }
+  .usage-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .closet-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) clamp(153px, 24dvh, 240px);
+    gap: 10px;
+  }
+  .wardrobe .switch-track {
+    gap: 3px;
+  }
+  .wardrobe .switch-track button {
+    font-size: clamp(12px, 3.4vw, 16px);
+    padding: 0.7em 0;
+  }
+  .closet-filter {
+    height: 2.8em;
+  }
+  .shelf {
+    gap: 9px;
+    scrollbar-gutter: auto;
+  }
+  .shelf-avatar,
+  .shelf-die,
+  .shelf-frame {
+    grid-template-columns: repeat(auto-fill, minmax(clamp(63px, 18vw, 114px), 1fr));
+  }
+  .shelf .mini-art .display-die {
+    --dice-side: min(9.5vw, 60px);
+  }
+  .shelf-frame .id-face {
+    --side: min(12.3vw, 72px);
+  }
+  .shelf-star button,
+  .shelf-scene button {
+    aspect-ratio: 1.48;
+  }
+  .shelf .equipped-chip,
+  .shelf .locked-chip {
+    font-size: 10px;
+  }
+  .shelf button > b {
+    font-size: clamp(11px, 2.95vw, 15px);
+    padding-bottom: 0.36em;
+  }
+  .shelf .mini-rank {
+    font-size: 11px;
+  }
+  .fitting {
+    justify-content: center;
+    align-items: flex-end;
+  }
+  .fitting .fitting-art {
+    inset: 0 63% 0 0;
+  }
+  .fitting-art .asset-star {
+    object-position: center 0;
+  }
+  .fitting-art .display-die {
+    --dice-side: min(17vw, 13dvh);
+  }
+  .fitting-art .id-face {
+    --side: min(24vw, 16dvh);
+  }
+  .view-scene .fitting-art {
+    right: 36%;
+  }
+  .fitting-label {
+    height: 100%;
+    width: 68%;
+    padding: 6px 3% 6px 6%;
+    gap: 5px;
+    justify-content: center;
+    background: linear-gradient(90deg, transparent, #081627e8 11%, #081627 75%);
+  }
+  .fitting-label small {
+    font-size: 11px;
+  }
+  .fitting-label h2 {
+    font-size: clamp(16px, 4.2vw, 23px);
+    letter-spacing: 0;
+  }
+  .fitting-label p {
+    font-size: clamp(11px, 2.9vw, 14px);
+    line-height: 1.48;
+  }
+  .wear-actions {
+    gap: 6px;
+    margin: 3px 0 0;
+  }
+  .wear-actions button.metal-btn,
+  .wear-actions button.signal-btn {
+    font-size: clamp(11px, 2.95vw, 15px);
+    padding: 0 0.25em !important;
+    gap: 3px;
+    letter-spacing: 0;
+  }
+  .wear-actions svg {
+    width: 13px;
+  }
+  .wear-actions .hub-coin {
+    width: 1.3em;
+  }
+  .fitting .cost-hint {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .wish-room {
+    overflow: auto;
+  }
+  .wish-stage {
+    --inner: 4%;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    padding: 0 var(--inner) 12px;
+    gap: clamp(9px, 1.54dvh, 23px);
+    min-height: 389px;
+  }
+  .wish-poster img {
+    height: min(83%, 134vw);
+    top: 0;
+    bottom: auto;
+    left: 55%;
+  }
+  .wish-orbit {
+    top: 27%;
+    left: 53%;
+    height: min(52%, 74vw);
+  }
+  .wish-ink,
+  .show-scene .wish-ink {
+    background:
+      linear-gradient(90deg, #07112858, transparent 62%),
+      linear-gradient(0deg, #061126 0, #071329f0 25%, #06122699 51%, transparent 75%);
+  }
+  .show-scene .wish-set {
+    background-position: 68% 0;
+    background-size: auto 80%;
+    background-repeat: no-repeat;
+  }
+  .wish-stage .wish-caption,
+  .wish-select,
+  .wish-pity,
+  .ticket-actions {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    max-width: none;
+  }
+  .wish-caption {
+    font-size: 12px;
+  }
+  .wish-caption h2 {
+    font-size: clamp(32px, 9vw, 64px);
+    margin: 0.14em 0;
+  }
+  .wish-caption p {
+    display: none;
+  }
+  .featured-name {
+    font-size: 1em;
+  }
+  .wish-options {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .wish-select h3 {
+    font-size: 13px;
+  }
+  .wish-select h3 small {
+    font-size: 11px;
+  }
+  .wish-options button {
+    height: clamp(50px, 8.4dvh, 110px);
+    aspect-ratio: auto;
+  }
+  .wish-options button span {
+    font-size: clamp(10px, 2.78vw, 15px);
+    line-height: 1.18;
+    padding: 1.6em 0 0.48em;
+  }
+  .wish-options button svg {
+    top: 4px;
+    right: 4px;
+    width: 12px;
+  }
+  .wish-pity {
+    font-size: 12px;
+  }
+  .wish-pity > div {
+    margin: 6px 0 4px;
+  }
+  .ticket-actions {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    padding: 0 3px;
+  }
+  .dupe-line,
+  .earn-route {
+    font-size: 11px;
+    margin-bottom: 8px;
+    text-align: left;
+    line-height: 1.35;
+  }
+  .earn-route {
+    justify-self: end;
+    white-space: nowrap;
+  }
+  .pull-buttons {
+    gap: 11px;
+    display: grid;
+    grid-template-columns: 1fr 1.18fr;
+    grid-column: 1/-1;
+  }
+  .ticket-actions .pull-buttons button {
+    width: 100%;
+    height: clamp(51px, 7dvh, 70px);
+    gap: 3px;
+  }
+  .pull-buttons button b {
+    font-size: 1.24em;
+  }
+  .pull-buttons button span {
+    font-size: 12px;
+  }
+  .pull-buttons button.pull-one {
+    background: #243953;
+  }
+  .pull-result {
+    padding: 13px;
+  }
+  .drop-grid:not(.single) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  .drop-grid:not(.single) button {
+    height: clamp(62px, 10.5dvh, 126px);
+    aspect-ratio: auto;
+  }
+  .drop-grid:not(.single) .drop-art {
+    inset: 0 50% 0 0;
+  }
+  .drop-grid:not(.single) .drop-art .id-portrait {
+    width: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .drop-grid:not(.single) .drop-art .asset-star {
+    width: 120%;
+    object-position: top center;
+  }
+  .drop-grid:not(.single) .drop-art .asset-scene {
+    width: 155%;
+  }
+  .drop-grid:not(.single) .drop-art .display-die {
+    --dice-side: min(9vw, 7dvh);
+    margin: 0;
+  }
+  .drop-grid:not(.single) .drop-art .id-face {
+    --side: min(12vw, 7dvh);
+    margin: 0;
+  }
+  .drop-grid:not(.single) .drop-card > span {
+    height: 100%;
+    width: 59%;
+    left: auto;
+    right: 0;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    font-size: clamp(11px, 3.1vw, 16px);
+    line-height: 1.4;
+    gap: 0.1em;
+    padding: 0 1% 0 7%;
+    background: linear-gradient(90deg, transparent, #0b1a2bed 26%, #0b1929);
+  }
+  .drop-grid:not(.single) .drop-card > b {
+    font-size: 12px;
+    z-index: 1;
+    left: 5px;
+    top: 4px;
+  }
+  .drop-grid.single {
+    grid-template-columns: min(55vw, 36dvh);
+  }
+  .single .drop-art .id-face {
+    --side: min(28vw, 16dvh);
+  }
+  .single .drop-art .display-die {
+    --dice-side: min(18vw, 12dvh);
+  }
+  .pull-result .pull-summary {
+    font-size: 12px;
+    margin: 0.85em 0;
+  }
+  .pull-actions button.metal-btn,
+  .pull-actions button.signal-btn {
+    min-width: 0;
+    flex: 1;
+    gap: 6px;
+    font-size: 13px;
+    padding: 0 10px;
+  }
+  .rate-table {
+    font-size: 11.5px;
+    padding: 10px 0;
+  }
+  .journal-row {
+    font-size: 12px;
+    gap: 4px;
+  }
+}
+@media (max-height: 696px) and (orientation: portrait) {
+  .hub-cutout {
+    left: 55%;
+    height: 76dvh;
+  }
+  .hall-quick {
+    gap: 9px;
+    top: 37%;
+  }
+  .hall-quick button {
+    gap: 3px;
+  }
+  .hall-quick button span {
+    width: 35px;
+  }
+  .actor-tag p {
+    display: none;
+  }
+  .actor-code {
+    font-size: 10px;
+  }
+  .actor-label {
+    margin: 4px 0 0;
+    gap: 6px;
+  }
+  .actor-label h1 {
+    font-size: 34px;
+  }
+  .actor-label b {
+    font-size: 13px;
+  }
+  .place-tag {
+    bottom: calc(92px + 1.5dvh);
+  }
+  .hub-screen {
+    padding: 9px 3vw;
+    gap: 8px;
+  }
+  .fitting-label {
+    gap: 4px;
+  }
+  .wish-stage {
+    gap: 8px;
+  }
+  .wish-caption h2 {
+    font-size: 26px;
+    margin: 4px 0 0;
+  }
+  .wish-caption .featured-name {
+    display: none;
+  }
+  .wish-select h3 {
+    padding-bottom: 5px;
+  }
+  .wish-poster img {
+    left: 59%;
+    height: 77%;
+  }
+  .wish-options button {
+    height: 49px;
+  }
+  .wish-pity > div {
+    height: 3px;
+    margin: 4px 0;
+  }
+  .drop-grid:not(.single) {
+    gap: 6px;
+  }
+  .drop-grid:not(.single) button {
+    height: 10.1dvh;
+  }
+  .drop-grid:not(.single) .drop-card > span {
+    font-size: 10px;
+  }
+  .pull-result {
+    padding: 9px;
+  }
+  .pull-result .pull-summary {
+    font-size: 11px;
+  }
+}
+@media (max-height: 630px) and (orientation: portrait) {
+  .fitting-label p {
+    display: none;
+  }
+  .terminal {
+    --bar: calc(48px + env(safe-area-inset-top));
+    --dock: calc(55px + env(safe-area-inset-bottom));
+    --margin-y: 11px;
+  }
+  .hall-id .id-face {
+    --side: 38px;
+  }
+  .hall-promo {
+    aspect-ratio: 2.46;
+  }
+  .hall-quick button span {
+    width: 30px;
+  }
+  .hall-quick {
+    top: 39%;
+  }
+  .hall-quick button svg {
+    width: 18px;
+  }
+  .hub-page:has(.continue-trip) .actor-code {
+    display: none;
+  }
+}
+
+@media (max-height: 650px) and (orientation: landscape) {
+  .task-art {
+    min-height: min(18dvh, 90px);
+  }
+  .task-art strong {
+    font-size: 26px;
+  }
+  .task-rail {
+    overflow-y: auto;
+  }
+  .task-rail .task-fineprint {
+    display: none;
+  }
+  .task-mobile-tip {
+    display: block;
+    color: #a9c4d9;
+    font-size: 11px;
+    margin-top: 12px;
+  }
+  .task-sections button {
+    height: min(9dvh, 49px);
+  }
+  .wish-caption p {
+    margin-top: 0.7em;
+  }
+  .wish-select h3 small {
+    display: none;
+  }
+  .fitting-label .wear-actions {
+    margin-top: 2px;
+  }
+  .dupe-line,
+  .earn-route {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .hub-screen {
+    padding-bottom: 13px;
+  }
+  .wish-stage:has(.dupe-line):has(.earn-route) .wish-select {
+    width: min(27dvh, 21vw);
+  }
+  .hub-page .dialog.wide:has(.pull-result) {
+    width: min(100%, 148dvh);
+    max-height: 95dvh;
+  }
+  .hub-page .dialog-head {
+    padding: 8px 15px;
+  }
+  .hub-page .dialog-head h2 {
+    font-size: 17px;
+  }
+  .pull-result {
+    padding: 11px 3%;
+  }
+  .pull-result .pull-summary {
+    font-size: 12px;
+  }
+  .pull-actions button.metal-btn,
+  .pull-actions button.signal-btn {
+    height: 34px;
+    font-size: 13px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .terminal {
+    --bar: 46px;
+    --margin-y: 10px;
+    --margin-x: 2.8vw;
+  }
+  .hub-top {
+    padding-left: var(--margin-x);
+    padding-right: var(--margin-x);
+  }
+  .hub-brand img {
+    width: 29px;
+  }
+  .hub-brand span {
+    font-size: 16px;
+  }
+  .hub-tabs button {
+    font-size: 13px;
+  }
+  .hub-tools {
+    gap: 9px;
+  }
+  .hub-tools .bank {
+    font-size: 12px;
+    min-width: 42px;
+  }
+  .hub-cutout {
+    height: 84dvh;
+  }
+  .hall-id {
+    gap: 7px;
+    padding: 3px 16px 3px 3px;
+  }
+  .hall-id .id-face {
+    --side: 38px;
+  }
+  .hall-id .hub-identify {
+    min-width: 95px;
+    font-size: 10px;
+  }
+  .hall-quick {
+    flex-direction: row;
+    gap: 16px;
+    top: 39%;
+    transform: translateY(-50%);
+  }
+  .hall-quick button {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .hall-quick button span {
+    width: 33px;
+  }
+  .hall-quick button:hover {
+    transform: none;
+  }
+  .actor-tag {
+    bottom: calc(var(--margin-y) + 43px);
+  }
+  .actor-tag p {
+    display: none;
+  }
+  .actor-label {
+    gap: 8px;
+    margin: 3px 0;
+  }
+  .actor-label h1 {
+    font-size: 36px;
+  }
+  .actor-label b {
+    font-size: 13px;
+  }
+  .actor-label button {
+    height: 27px;
+    gap: 0;
+    margin-bottom: 6px;
+  }
+  .actor-code {
+    font-size: 11px;
+  }
+  .place-tag button {
+    font-size: 12px;
+    height: 30px;
+    padding: 0 8px;
+  }
+  .place-tag button svg {
+    width: 14px;
+  }
+  .hall-aside {
+    width: clamp(161px, 23vw, 218px);
+    min-width: 0;
+    gap: 7px;
+  }
+  .hall-promo {
+    aspect-ratio: 2.65;
+  }
+  .promo-body {
+    gap: 3px;
+  }
+  .promo-body small,
+  .promo-body > span {
+    font-size: 10.5px;
+  }
+  .promo-body strong {
+    font-size: 17px;
+  }
+  .promo-body small b {
+    font-size: 10px;
+  }
+  .hall-promo > svg,
+  .checkin small {
+    display: none;
+  }
+  .checkin {
+    padding: 4px 7px;
+  }
+  .checkin span:first-child {
+    width: 22px;
+  }
+  .checkin b {
+    font-size: 12px;
+  }
+  .checkin em {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  .checkin svg {
+    width: 17px;
+    height: 17px;
+  }
+  .embark {
+    width: clamp(206px, 30vw, 280px);
+    min-width: 0;
+    gap: 5px;
+  }
+  .embark-city {
+    height: 48px;
+  }
+  .embark-city button {
+    padding: 0;
+  }
+  .station-preview b {
+    font-size: 14px;
+    gap: 6px;
+    white-space: nowrap;
+  }
+  .station-preview small {
+    font-size: 10px;
+    margin-top: 3px;
+  }
+  .embark .launch-game {
+    font-size: 19px;
+    height: 46px;
+  }
+  .launch-game span {
+    gap: 6px;
+  }
+  .launch-game span svg {
+    width: 22px;
+  }
+  .continue-trip {
+    font-size: 12px;
+    padding: 6px 9px;
+  }
+  .hub-screen {
+    padding: 7px var(--margin-x) 9px;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .hub-heading h1 {
+    font-size: 22px;
+  }
+  .hub-heading > button:first-child {
+    width: 31px;
+    height: 31px;
+  }
+  .hub-heading > span {
+    font-size: 11px;
+  }
+  .hub-heading button.metal-btn,
+  .hub-heading button.signal-btn {
+    height: 31px;
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  .work-grid {
+    grid-template-columns: 21% minmax(0, 1fr);
+  }
+  .task-rail .task-art {
+    min-height: 52px;
+    margin-bottom: 8px;
+  }
+  .task-art > span {
+    gap: 0;
+  }
+  .task-art strong {
+    font-size: 22px;
+  }
+  .task-sections button {
+    font-size: 12px;
+    height: 9.2dvh;
+    gap: 9px;
+  }
+  .task-right {
+    padding: 0 10px;
+  }
+  .quest {
+    min-height: 72px;
+    padding: 7px 10px;
+  }
+  .quest-info > b {
+    font-size: 13px;
+  }
+  .quest-info > span {
+    margin: 0.3em 0;
+    font-size: 11px;
+  }
+  .quest-loot {
+    font-size: 11px;
+  }
+  .quest button.metal-btn,
+  .quest button.signal-btn {
+    height: 33px;
+    min-width: 60px;
+    font-size: 11px;
+  }
+  .task-scroll {
+    padding-top: 8px;
+  }
+  .page-caption {
+    height: 37px;
+  }
+  .page-caption h2 {
+    font-size: 14px;
+  }
+  .pass-card {
+    min-height: 145px;
+  }
+  .career-main {
+    grid-template-columns: 44% 1fr;
+  }
+  .pass-hero {
+    right: -14%;
+  }
+  .profile-identity .hub-identify {
+    min-width: 95px;
+    max-width: 14vw;
+    font-size: 10px;
+  }
+  .profile-identity .id-face {
+    --side: 37px;
+  }
+  .profile-identity {
+    gap: 6px;
+  }
+  .profile-line {
+    gap: 3px;
+  }
+  .career-totals {
+    min-height: 120px;
+  }
+  .career-totals b {
+    font-size: 19px;
+  }
+  .book-link,
+  .book-link span {
+    font-size: 11px;
+  }
+  .book-link span + span {
+    margin-left: 5px;
+  }
+  .career-totals small {
+    font-size: 10px;
+  }
+  .career-data {
+    padding: 0 12px 12px;
+  }
+  .log-strip {
+    font-size: 11px;
+    min-height: 58px;
+  }
+  .log-actors,
+  .log-gain {
+    display: none !important;
+  }
+  .switch-track button {
+    padding: 0.7em 0;
+  }
+  .wardrobe .switch-track {
+    gap: 3px;
+  }
+  .closet-filter {
+    height: 2.9em;
+  }
+  .shelf {
+    gap: 8px;
+  }
+  .shelf-die,
+  .shelf-frame,
+  .shelf-avatar {
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  }
+  .shelf button > b {
+    font-size: 11px;
+    padding-bottom: 0.37em;
+  }
+  .shelf-star button,
+  .shelf-scene button {
+    aspect-ratio: 1.7;
+  }
+  .shelf-frame .id-face {
+    --side: min(7.5vw, 50px);
+  }
+  .shelf .mini-art .display-die {
+    --dice-side: min(6vw, 43px);
+  }
+  .fitting-label {
+    gap: 0.36em;
+    padding: 3.2em 4% 3%;
+  }
+  .fitting-label h2 {
+    font-size: 16px;
+  }
+  .fitting-label p {
+    font-size: 11px;
+    line-height: 1.43;
+  }
+  .fitting-label .wear-actions button {
+    height: 31px;
+    font-size: 11px;
+  }
+  .fitting .fitting-art {
+    bottom: 32%;
+  }
+  .view-star .fitting-art,
+  .view-scene .fitting-art {
+    bottom: 12%;
+  }
+  .fitting-art .asset-star {
+    width: 76%;
+    object-position: center top;
+  }
+  .fitting-art .display-die {
+    --dice-side: 15dvh;
+  }
+  .wish-caption {
+    top: 17%;
+    font-size: 11px;
+  }
+  .wish-caption p {
+    display: none;
+  }
+  .wish-caption h2 {
+    font-size: clamp(24px, 7.6dvh, 41px);
+  }
+  .wish-caption .featured-name {
+    font-size: 12px;
+  }
+  .wish-pity {
+    width: 31vw;
+    min-width: 226px;
+    max-width: 330px;
+    font-size: 11px;
+    bottom: 8%;
+  }
+  .wish-pity > div {
+    margin: 6px 0;
+  }
+  .wish-pity small {
+    font-size: 10.5px;
+  }
+  .wish-select,
+  .wish-stage:has(.dupe-line):has(.earn-route) .wish-select {
+    width: clamp(197px, 31vw, 376px);
+  }
+  .wish-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .wish-options button {
+    height: clamp(52px, 16dvh, 81px);
+    aspect-ratio: auto;
+  }
+  .wish-options button span {
+    font-size: 10px;
+  }
+  .wish-options button svg {
+    top: 3px;
+    right: 3px;
+    width: 11px;
+  }
+  .wish-select h3 small {
+    display: block;
+    font-size: 10px;
+  }
+  .pull-buttons {
+    gap: 9px;
+  }
+  .ticket-actions .pull-buttons button {
+    height: 46px;
+    width: clamp(95px, 14vw, 143px);
+    padding: 0 10px;
+  }
+  .pull-buttons button.pull-ten {
+    width: clamp(107px, 17vw, 188px);
+  }
+  .pull-buttons button b {
+    font-size: 16px;
+  }
+  .pull-buttons button span {
+    font-size: 11px;
+  }
+  .dupe-line,
+  .earn-route {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .pull-result {
+    padding: 7px 3%;
+  }
+  .drop-grid {
+    gap: 7px;
+  }
+  .drop-card > b {
+    font-size: 11px;
+  }
+  .drop-grid button {
+    height: 26dvh;
+  }
+  .drop-card > span {
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 1em 0.1em 0.42em;
+  }
+  .pull-result .pull-summary {
+    margin: 0.6em 0;
+    font-size: 11px;
+  }
+  .pull-actions button.signal-btn,
+  .pull-actions button.metal-btn {
+    height: 30px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 730px) and (orientation: landscape) {
+  .hub-brand span {
+    display: none;
+  }
+  .hub-brand img {
+    width: 34px;
+  }
+  .hub-tabs button {
+    min-width: 10vw;
+  }
+  .hub-tools {
+    gap: 7px;
+  }
+  .hub-tools .bank {
+    font-size: 11px;
+    min-width: 40px;
+  }
+  .actor-label h1 {
+    font-size: 35px;
+  }
+  .hall-aside {
+    width: 164px;
+  }
+  .hall-quick {
+    gap: 10px;
+  }
+  .wish-options button {
+    height: 58px;
+  }
+  .wish-options button span {
+    font-size: 9px;
+  }
+  .hub-page .hub-screen {
+    font-size: 12px;
+  }
+  .wardrobe .switch-track button {
+    font-size: 11px;
+  }
+  .fitting-label p {
+    display: none;
+  }
+  .wish-poster img {
+    left: 48%;
+  }
+  .wish-pity {
+    min-width: 198px;
+  }
+  .wish-pity small {
+    font-size: 10px;
+  }
+  .wish-pity b {
+    gap: 4px;
+  }
+  .hub-screen .hub-heading > span {
+    display: none;
+  }
+  .career-main {
+    grid-template-columns: 1fr;
+  }
+  .profile-identity .hub-identify {
+    max-width: 32vw;
+  }
+  .pass-hero {
+    right: 3%;
+  }
+  .shelf .mini-rank {
+    font-size: 10px;
+  }
+  .quest {
+    gap: 6px;
+  }
+  .quest-info > div > span {
+    max-width: 9em;
+  }
+}
+@media (max-height: 359px) and (orientation: landscape) {
+  .terminal {
+    --bar: 41px;
+    --margin-y: 7px;
+  }
+  .actor-code {
+    display: none;
+  }
+  .actor-tag {
+    bottom: 42px;
+  }
+  .hall-promo {
+    height: 57px;
+    aspect-ratio: auto;
+  }
+  .promo-body small {
+    display: none;
+  }
+  .hall-aside {
+    gap: 5px;
+  }
+  .embark-city {
+    height: 42px;
+  }
+  .embark .launch-game {
+    height: 41px;
+  }
+  .hub-page:has(.continue-trip) .hall-promo {
+    height: 43px;
+  }
+  .hub-page:has(.continue-trip) .promo-body > span {
+    display: none;
+  }
+  .hall-quick {
+    top: 43%;
+  }
+  .hub-page .dialog.wide:has(.pull-result) {
+    width: min(100%, 150dvh);
+  }
+  .hub-page .dialog-head {
+    padding: 4px 10px;
+  }
+  .drop-grid button {
+    height: 24dvh;
+  }
+  .drop-card > span {
+    font-size: 10px;
+  }
+  .wish-options button {
+    height: 51px;
+  }
+  .ticket-actions {
+    bottom: 4%;
+  }
+  .wish-pity {
+    bottom: 4%;
+  }
+  .wish-pity > div {
+    margin: 4px 0;
+  }
+  .task-rail .task-art {
+    margin-bottom: 5px;
+  }
+  .fitting .cost-hint {
+    font-size: 9px;
+  }
+  .fitting-label p {
+    display: none;
+  }
+}

@@ -1,4 +1,6 @@
 import { displayDuration, localAverage } from './matchTime'
+import type { Entry } from './hub/progress'
+import { House } from 'lucide-react'
 import type { Recent } from './recent'
 import { Review } from './Review'
 import { Commissions, EarnedTickets } from './Commissions'
@@ -34,6 +36,10 @@ import type { Session } from './session'
 import './outcome.css'
 
 export function Result({
+  reward,
+  ready,
+  home,
+  tasks,
   recent,
   session,
   passport,
@@ -42,6 +48,10 @@ export function Result({
   setup,
   openBook,
 }: {
+  reward?: Entry
+  ready: number
+  home: () => void
+  tasks: () => void
   recent: Recent[]
   session: Session
   passport: Passport
@@ -53,13 +63,25 @@ export function Result({
   const { s, humans, seed } = session
   const average = localAverage(session, recent)
   const r = score(s)
+  const earned = reward?.badges ?? passport.latest
+  const tickets = reward?.tickets ?? passport.newTickets
   const winner = s.winner!
   const [details, change] = useState(false)
   const [replay, view] = useState(false)
   if (replay && s.winner && session.history?.steps.length)
     return <Review s={s} history={session.history} back={() => view(false)} />
   return (
-    <Dialog title="对局结算" wide close={close}>
+    <Dialog
+      title="对局结算"
+      wide
+      close={close}
+      actions={
+        <button className="link-btn" onClick={home}>
+          <House size={16} />
+          返回大厅
+        </button>
+      }
+    >
       <div className="scroll-inner outcome">
         <div className={'final-pass ' + winner}>
           <div className="arrival-count" style={{ '--percent': r.percent + '%' } as React.CSSProperties}>
@@ -104,6 +126,17 @@ export function Result({
             城市护照 <ChevronsRight size={14} />
           </button>
         </div>
+        {reward && (
+          <button className="match-gains" onClick={ready ? tasks : home}>
+            <TicketCheck size={21} />
+            <span>
+              <b>生涯经验 +{reward.xp}</b>　寻访券 +{reward.passes}
+            </span>
+            <small>
+              {ready ? '领取任务奖励 · ' + ready : '返回大厅'} <ChevronsRight size={14} />
+            </small>
+          </button>
+        )}
         {!!session.elapsedMs && (
           <p className="match-time">
             <span>
@@ -116,10 +149,10 @@ export function Result({
             )}
           </p>
         )}
-        {humans.length > 0 && <EarnedTickets tickets={passport.newTickets} />}
-        {humans.length > 0 && passport.latest.length > 0 && (
+        {humans.length > 0 && <EarnedTickets tickets={tickets} />}
+        {humans.length > 0 && earned.length > 0 && (
           <div className="unlocks">
-            {passport.latest.map((name) => (
+            {earned.map((name) => (
               <span key={name}>
                 <Medal size={14} />
                 {name}

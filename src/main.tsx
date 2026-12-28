@@ -8,7 +8,9 @@ import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
-import { emptyPassport, stamp, checkedPassport } from './ui/passport'
+import { useProfile } from './ui/hub/useProfile'
+import { byId } from './ui/hub/collection'
+import { unclaimed } from './ui/hub/progress'
 import { contracts } from './ui/contracts'
 import { Scan, Receipt, CounterIntel } from './ui/Scan'
 import { Blind, spectate } from './ui/Blind'
@@ -34,6 +36,7 @@ import {
   BookOpen,
   ArrowRight,
   LockKeyhole,
+  House,
 } from 'lucide-react'
 import { probe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
@@ -59,22 +62,29 @@ import {
   personalLogs,
   packSession,
   resumeSession,
+  boardVisible,
+  markBoard,
 } from './ui/session'
 import { hasStarted, park, readRecent, saveRecent, type Recent } from './ui/recent'
 import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
+import './ui/hub/chrome.css'
 
 function App() {
   const [session, setSession] = useState(restore)
+  const [home, setHome] = useState(() => Boolean(session.waiting) || !boardVisible())
+  const [nextCity, chooseCity] = useState(session.board)
+  const [landing, land] = useState<'hall' | 'tasks'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
   const [receipt, setReceipt] = useState<ScanReport | null>(null)
   const [recent, setRecent] = useState(readRecent)
   const [recentSaved, setRecentSaved] = useState(true)
   const [currentSaved, setCurrentSaved] = useState(true)
   const { s, humans, viewer, pass } = session
-  const [modal, show] = useState(s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
-  const [record, setRecord] = useState(() => checkedPassport(read('passport', emptyPassport())))
+  const [modal, show] = useState(home ? '' : s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
+  const { profile, saved: profileSaved, apply } = useProfile()
+  const record = profile.record
   const [enabled, setEnabled] = useState(() => read<boolean>('audio', true) !== false)
   const [paused, setPaused] = useState(false)
   const [speed, setSpeed] = useState(() => {
@@ -105,7 +115,7 @@ function App() {
   const watch = humans.length === 0,
     human = !s.winner && humans.includes(active.id)
   const clock = useMemo(() => new MatchClock(session.elapsedMs), [revision])
-  const blocked = !!(session.waiting || brief || receipt)
+  const blocked = !!(home || brief || receipt)
   const timing =
     !blocked &&
     (hasStarted(session) || rolling || !human) &&
@@ -126,6 +136,30 @@ function App() {
   const visible = visiblePlayers(s, player.side)
   const timer = useRef<number>(0)
   const close = () => show('')
+  const returnHome = () => leaveBoard('hall')
+  function leaveBoard(destination: 'hall' | 'tasks') {
+    if (rolling) return
+    close()
+    clearTimeout(timer.current)
+    playClip(null)
+    setReceipt(null)
+    tell(null)
+    spot(false)
+    const suspended = { ...clock.capture(session, performance.now()), pass: humans.length > 1 && !s.winner }
+    setSession(suspended)
+    setCurrentSaved(save('current', packSession(suspended)))
+    chooseCity(session.board)
+    markBoard(false)
+    land(destination)
+    setHome(true)
+    apply({ type: 'refresh' })
+  }
+  function returnToGame() {
+    if (session.waiting) return
+    markBoard(true)
+    setHome(false)
+    show(s.winner ? 'end' : s.pending ? 'event' : '')
+  }
   function storeRecent(entries: Recent[]) {
     if (entries === recent) return
     setRecent(entries)
@@ -146,6 +180,9 @@ function App() {
     setRolling(false)
   }
   function start(next: Session, taking?: Recent) {
+    markBoard(true)
+    setHome(false)
+    chooseCity(next.board)
     setBrief(null)
     setReceipt(null)
     storeRecent(park(recent, clock.capture(session, performance.now()), taking))
@@ -191,21 +228,18 @@ function App() {
     if (handover) tell(null)
     else if (event) tell(event)
     const history = recordTrip(session.history, s, next, step)
-    setSession({
+    const finished = {
       ...clock.capture(session, performance.now()),
       s: next,
       viewer: id,
       pass: handover,
       history,
-    })
+    }
+    setSession(finished)
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
     if (next.winner) {
-      const result = stamp(record, { ...session, s: next, history })
-      if (result !== record) {
-        setRecord(result)
-        save('passport', result)
-      }
+      if (!watch) apply({ type: 'settle', match: finished })
       show(action && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'finishing' : 'end')
     } else if (next.pending) show('event')
   }
@@ -238,13 +272,13 @@ function App() {
     transition(move(s, m), m)
   }
   useEffect(() => {
-    if (session.waiting) return
+    if (session.waiting || home) return
     const persist = () => save('current', packSession(clock.capture(session, performance.now())))
     setCurrentSaved(persist())
     if (!timing) return
     window.addEventListener('pagehide', persist)
     return () => window.removeEventListener('pagehide', persist)
-  }, [session, clock, timing])
+  }, [session, clock, timing, home])
   useEffect(() => {
     if (modal !== 'finishing') return
     const delay = window.setTimeout(() => show('end'), (clip?.duration ?? 0) + 320)
@@ -327,7 +361,7 @@ function App() {
       />
     )
   if (receipt) return <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
-  if (pass)
+  if (!home && pass)
     return (
       <div className="handover">
         <LockKeyhole size={24} />
@@ -340,21 +374,50 @@ function App() {
         <button className="primary" onClick={() => setSession({ ...session, pass: false })}>
           进入我的回合 <ArrowRight size={17} />
         </button>
+        <button className="link-btn" onClick={returnHome}>
+          返回大厅
+        </button>
       </div>
     )
   return (
     <div className="game">
-      {session.waiting ? (
-        <Lobby show={show} suspended={overlay || away} />
+      {home ? (
+        <Lobby
+          landing={landing}
+          show={show}
+          suspended={overlay || away}
+          enabled={enabled}
+          profile={profile}
+          saved={profileSaved && recentSaved && currentSaved}
+          apply={apply}
+          board={nextCity}
+          chooseCity={chooseCity}
+          active={session.waiting ? undefined : { city: s.map.name, round: s.round, ended: !!s.winner }}
+          replays={[session, ...recent.map((e) => e.match)].filter(
+            (g) => g.s.winner && g.history?.steps.length,
+          )}
+          resume={returnToGame}
+        />
       ) : (
         <>
           <header>
-            <div className="brand">
+            <button
+              type="button"
+              className="brand home-brand"
+              disabled={rolling}
+              onClick={returnHome}
+              aria-label="返回大厅"
+              title="保存进度并返回大厅"
+            >
               <img src={asset('mark.svg')} alt="" />
+              <span className="back-symbol">
+                <House size={17} />
+                大厅
+              </span>
               <div>
-                地铁追逃<small>METRO CHASE</small>
+                地铁追逃<small>‹ 返回大厅</small>
               </div>
-            </div>
+            </button>
             <span className="divider" />
             <button className="city" onClick={() => show('setup')} title="切换地图">
               <MapIcon size={17} />
@@ -439,6 +502,7 @@ function App() {
             >
               {spotlight && human && !overlay && !chosen && !s.usedCard && (
                 <DieThrow
+                  skin={byId[profile.items.equipped.die]}
                   die={rolling ? 0 : s.die}
                   max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
                 />
@@ -446,6 +510,7 @@ function App() {
               {notice && !s.winner && !overlay && <Announcement info={notice} key={notice.text} />}
             </Board>
             <Panel
+              dieSkin={byId[profile.items.equipped.die]}
               key={revision + viewer + s.turn}
               speed={speed}
               faster={() => {
@@ -525,9 +590,11 @@ function App() {
           }}
         />
       )}
-      {(modal === 'setup' || modal.startsWith('contract:')) && (
+      {(modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:')) && (
         <Setup
           session={session}
+          initialCity={home ? nextCity : undefined}
+          initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
           history={{
             recent,
             saved: recentSaved && currentSaved,
@@ -542,6 +609,7 @@ function App() {
       )}
       {modal === 'archive' && (
         <Archive
+          backLabel="返回大厅"
           recent={recent}
           saved={recentSaved && currentSaved}
           remove={(entry) => storeRecent(recent.filter((t) => t !== entry))}
@@ -550,7 +618,7 @@ function App() {
         />
       )}
       {(modal === 'guide' || modal === 'atlas') && (
-        <Guide atlas={modal === 'atlas'} state={s} close={close} />
+        <Guide atlas={modal === 'atlas'} state={s} preview={home ? nextCity : undefined} close={close} />
       )}
       {modal === 'sound' && (
         <Mixer
@@ -645,11 +713,15 @@ function App() {
         <PassportBook
           record={record}
           play={(id) => show('contract:' + id)}
-          close={() => show(s.winner ? 'end' : '')}
+          close={() => show(s.winner && !home ? 'end' : '')}
         />
       )}
       {modal === 'end' && s.winner && (
         <Result
+          home={returnHome}
+          tasks={() => leaveBoard('tasks')}
+          reward={profile.matches.find((m) => m.id === session.runId)}
+          ready={unclaimed(profile).length}
           recent={recent}
           session={session}
           passport={record}

@@ -26,7 +26,7 @@ import { trackPath } from './layout'
 import { PreviewCommission } from './Commissions'
 import type { Contract } from './contracts'
 
-function MiniMap({ map }: { map: BoardMap }) {
+export function MiniMap({ map }: { map: BoardMap }) {
   return (
     <svg className="mini-map" viewBox="0 0 1000 740" aria-hidden="true">
       {map.lines.map((l) => (
@@ -58,6 +58,8 @@ function today() {
 
 export function Setup({
   session,
+  initialCity,
+  initialSide,
   history,
   go,
   close,
@@ -65,13 +67,15 @@ export function Setup({
   tickets,
 }: {
   session: Session
+  initialCity?: string
+  initialSide?: 'hunter' | 'runner'
   history: ArchiveControls
   go: (game: Preparation) => void
   close: () => void
   request?: Contract
   tickets: string[]
 }) {
-  const initial = request ? cityBoard(request.city) : session.s.map
+  const initial = request ? cityBoard(request.city) : initialCity ? cityBoard(initialCity) : session.s.map
   const [city, setCity] = useState(initial.name)
   const [scale, setScale] = useState('全部')
   const [tab, setTab] = useState(0)
@@ -91,7 +95,15 @@ export function Setup({
   const ratio = matchup(map, settings)
   const suggestion = ratio.suggested
   const combinations = teamOptions(map)
-  const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
+  const [humans, setHumans] = useState(() => {
+    const preferred = request?.side ?? initialSide
+    if (preferred) return [preferred + '1']
+    if (session.humans.length === session.s.players.length) return list.map((p) => p.id)
+    const valid = session.humans.filter((id) => list.some((p) => p.id === id))
+    if (session.humans.length && !valid.length)
+      return [session.humans[0].startsWith('runner') ? 'runner1' : 'hunter1']
+    return valid
+  })
   const [browsing, browse] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
   const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)

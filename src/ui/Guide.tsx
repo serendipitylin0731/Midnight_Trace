@@ -13,7 +13,8 @@ import {
   X,
 } from 'lucide-react'
 import { tariffs, lineName } from '../game/rail'
-import { modes } from '../maps/catalog'
+import { cityBoard, modes } from '../maps/catalog'
+import { settingsFor } from './session'
 import { sites, events, stories } from '../game/stories'
 import { IncidentArt } from './Illustrations'
 import { meetingRule, incidents, type IncidentId } from '../game/operations'
@@ -27,7 +28,8 @@ import { Stock } from './Loadout'
 import { Drills } from './Drills'
 import './guide.css'
 
-function Intro({ s, practice }: { s: GameState; practice: () => void }) {
+type GuideInfo = Pick<GameState, 'map' | 'settings'> & { live?: GameState }
+function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
   const v = s.settings
   const mode = modes[s.map.mode ?? 'full']
   return (
@@ -43,7 +45,7 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
           <p>{mode.desc}</p>
         </div>
         <div className="book-stat">
-          <b>{s.initialExits.length}</b>撤离点
+          <b>{s.live?.initialExits.length ?? v.gates}</b>撤离点
         </div>
         <div className="book-stat">
           <b>{v.rounds}</b>轮上限
@@ -56,7 +58,15 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
         <article className="runner">
           <h4>逃跑者 · 从中心出发</h4>
           <p>
-            你能看见所有追方。{meetingRule(s)}满足条件后停在黄色出口 <ExitIcon /> 即撤离，已用出口永久关闭。
+            你能看见所有追方。
+            {s.live
+              ? meetingRule(s.live)
+              : v.contacts === 2
+                ? '每名逃方须停靠两处相隔足够远的蓝色联络站。'
+                : v.contacts === 0
+                  ? '本城无需联络。'
+                  : '每名逃方须停靠一处蓝色联络站。'}
+            满足条件后停在黄色出口 <ExitIcon /> 即撤离，已用出口永久关闭。
             {s.map.mode === 'relay' && '必须先验票。'}全队至少撤出{' '}
             <strong>{Math.floor(v.runners / 2) + 1} 人</strong>就能赢。
           </p>
@@ -116,7 +126,7 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
     </>
   )
 }
-function Atlas({ s }: { s: GameState }) {
+function Atlas({ s }: { s: GuideInfo }) {
   const v = s.settings
   return (
     <>
@@ -236,7 +246,7 @@ function Atlas({ s }: { s: GameState }) {
         手牌上限 3 张，额外补给一般转为下次行动点
         +1。下家指下一位在场队友，只剩自己时给自己。护盾挡一次负面事件或干扰，无法抵消抓捕。
       </p>
-      {s.ops.checkpoints.length > 0 && (
+      {s.map.mode === 'relay' && (
         <p className="stamp-ticket">
           <TicketCheck size={15} /> 蓝票是验票站，逃方经过即可领证，进度保密。
         </p>
@@ -246,7 +256,13 @@ function Atlas({ s }: { s: GameState }) {
         {s.map.name} · {Object.keys(s.map.stations).length} 站，{s.map.lines.length} 条交路。
         {s.map.description} 站点位置、方向和费用按棋盘抽象，实际出行请以运营方公告为准。
       </p>
-      <p>本轮开放的撤离点有{s.exits.join('、')}。</p>
+      {s.live ? (
+        <p>本轮开放的撤离点有{s.live.exits.join('、')}。</p>
+      ) : (
+        <p>
+          每局从 {s.map.exits.length} 个候选站随机开放 {v.gates} 个撤离点，开局后在地图上公布。
+        </p>
+      )}
     </>
   )
 }
@@ -465,7 +481,21 @@ function Library({ tab }: { tab: number }) {
     </>
   )
 }
-export function Guide({ state: s, close, atlas }: { state: GameState; close: () => void; atlas?: boolean }) {
+export function Guide({
+  state,
+  close,
+  atlas,
+  preview,
+}: {
+  state: GameState
+  close: () => void
+  atlas?: boolean
+  preview?: string
+}) {
+  const map = preview ? cityBoard(preview) : state.map
+  const s: GuideInfo = preview
+    ? { map, settings: settingsFor(map) }
+    : { map, settings: state.settings, live: state }
   const [tab, setTab] = useState(atlas ? 1 : 0)
   return (
     <Dialog title="玩法指南" close={close} wide>

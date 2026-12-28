@@ -1,0 +1,272 @@
+.hub-identify > span:nth-child(2) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pass-card .profile-links {
+  display: flex;
+  gap: 1.4em;
+  margin-top: auto;
+}
+.pass-card .profile-edit {
+  margin-top: 0;
+  gap: 0.2em;
+  line-height: 1.5;
+}
+button.log-strip {
+  width: 100%;
+  border-radius: 3px;
+  text-align: left;
+}
+button.log-strip > svg {
+  color: #b2cbe8;
+  flex: none;
+}
+button.log-strip:hover {
+  box-shadow: inset 0 0 0 1px var(--mark);
+}
+.titles h3,
+.recap h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  margin: 1.25em 0 0.6em;
+  color: #ecf4ff;
+}
+.titles h3 small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.titles p {
+  margin-bottom: 12px;
+}
+.title-list,
+.recap-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.title-choice {
+  width: 100%;
+  color: #e3efff;
+  border: 1px solid #47648c66;
+  text-align: left;
+  gap: 0.7em;
+  background: linear-gradient(120deg, #204365, #102238);
+  padding: 1em 0.9em;
+  border-radius: 4px;
+  min-height: 69px;
+}
+.title-choice[aria-pressed='true'] {
+  background: linear-gradient(120deg, #655120, #262a37);
+  border-color: var(--rail-gold);
+}
+.title-choice > span,
+.recap-info > span {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.title-choice:disabled {
+  background: #102032;
+  opacity: 1;
+  color: #a5b9ce;
+}
+.title-choice:not(:disabled) > svg,
+.recap h3 svg,
+.recap p svg {
+  color: var(--rail-gold);
+}
+.title-choice small,
+.recap small {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.recap-info {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  background: linear-gradient(115deg, color-mix(in srgb, var(--mark, #7acdeb) 29%, #0f203b), #152640);
+  padding: 1.1em;
+  border-left: 3px solid var(--mark, #7acdeb);
+  border-radius: 4px;
+}
+.recap-info strong {
+  font-size: 1.7em;
+  font-style: italic;
+  color: var(--mark, #7acdeb);
+}
+.recap-team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.recap-team > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: #72ebd5;
+  font-size: 13px;
+}
+.recap-team > span.hunter {
+  color: #ff8993;
+}
+.recap-team .face {
+  width: 31px;
+}
+.recap-stats {
+  margin-top: 14px;
+}
+.recap-stats > span {
+  padding: 0.7em 0.9em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  border-radius: 4px;
+  background: #1f385397;
+}
+.recap-stats b {
+  font: italic bold 18px Arial;
+}
+.dialog .recap p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.9;
+}
+.dialog .recap button.signal-btn {
+  width: 100%;
+  margin-top: 19px;
+}
+.footage-note {
+  display: block;
+  margin-top: 1.1em;
+  color: #b4cde9;
+}
+@media (max-width: 680px) {
+  .title-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .title-choice {
+    font-size: 13px;
+    gap: 6px;
+    padding: 0.73em;
+    min-height: 54px;
+  }
+  .title-choice small {
+    font-size: 11px;
+  }
+  .title-choice > svg:first-child {
+    display: none;
+  }
+  .pass-card .profile-links {
+    gap: 1em;
+  }
+  .recap h3 {
+    font-size: 13px;
+  }
+  .recap-stats {
+    gap: 6px;
+  }
+  .recap-stats > span {
+    padding: 0.59em 0.35em;
+    display: grid;
+    justify-content: center;
+    text-align: center;
+  }
+  .recap-stats small {
+    font-size: 11px;
+  }
+  .recap-info {
+    font-size: 13px;
+    gap: 9px;
+    padding: 10px;
+  }
+  .recap-info strong {
+    font-size: 19px;
+  }
+  .recap-info small {
+    font-size: 11px;
+  }
+  .log-strip > svg {
+    width: 12px;
+  }
+}
+@media (max-height: 550px) and (orientation: landscape) {
+  .titles .title-choice {
+    min-height: 50px;
+    padding: 8px;
+  }
+  .title-list .title-choice svg:first-child {
+    display: none;
+  }
+}
+
+.profile-actions,
+.backup-actions {
+  display: flex;
+  gap: 0.65em;
+}
+.backup {
+  display: grid;
+  gap: 14px;
+}
+.backup > small {
+  line-height: 1.65;
+}
+.backup-card {
+  display: grid;
+  gap: 6px;
+  border-left: 3px solid #54c4ff;
+  padding: 13px 16px;
+  background: #182f4c;
+}
+.backup-card:nth-of-type(3) {
+  border-color: #55f0cf;
+}
+.backup-card b {
+  font-size: 17px;
+}
+.backup-card span {
+  font-size: 13px;
+  color: #bed3e6;
+  line-height: 1.6;
+}
+.backup-actions button.metal-btn,
+.backup-actions button.signal-btn {
+  flex: 1;
+  gap: 7px;
+  min-width: 0;
+  padding: 0 9px;
+}
+.dialog .backup p[role='alert'],
+.dialog .backup p.overwrite {
+  color: #ffda64;
+  line-height: 1.65;
+}
+.overwrite svg {
+  vertical-align: middle;
+  margin-right: 5px;
+}
+@media (max-width: 520px) {
+  .profile-actions {
+    gap: 5px;
+  }
+  .profile-actions button.metal-btn {
+    padding: 0 7px;
+  }
+  .backup .backup-card span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 359px) {
+  .hub-heading .profile-actions button.metal-btn {
+    padding: 0 6px;
+  }
+  .profile-actions button svg {
+    display: none;
+  }
+}
