@@ -153,8 +153,8 @@ export function Board({
   const map = s.map,
     active = s.players[s.turn]
   const root = useRef<HTMLDivElement>(null)
-  const [dim, setDim] = useState({ w: 1000, h: 740 })
-  const { w, h } = dim
+  const [dim, setDim] = useState({ w: 1000, h: 740, measured: false })
+  const { w, h, measured } = dim
   const full = !!map.deployment && !map.compact
   const frame = boardFrame(map, w, h)
   const miniProjection =
@@ -250,18 +250,32 @@ export function Board({
     const el = root.current!
     let prevW = 0,
       prevH = 0
-    const ro = new ResizeObserver(() => {
+    const measure = () => {
       const w = el.clientWidth,
         h = el.clientHeight
       if (!w || !h) return
       if (w === prevW && h === prevH) return
-      setDim({ w, h })
+      setDim({ w, h, measured: true })
       if (prevW && prevH) {
-        const scaleX = w / prevW,
-          scaleY = h / prevH
+        // Keep the same station in the center when rotation changes the
+        // mobile margins, which are fixed in pixels rather than map units.
+        const before = boardFrame(map, prevW, prevH)
+        const after = boardFrame(map, w, h)
+        const cx = prevW / 2 - before.x,
+          cy = prevH / 2 - before.y
         prevW = w
         prevH = h
-        setView((old) => clamp({ ...old, x: old.x * scaleX, y: old.y * scaleY }, w, h))
+        setView(({ x, y, z }) =>
+          clamp(
+            {
+              x: (w / 2 - after.x - ((cx - x / z) * after.w) / before.w) * z,
+              y: (h / 2 - after.y - ((cy - y / z) * after.h) / before.h) * z,
+              z,
+            },
+            w,
+            h,
+          ),
+        )
         return
       }
       prevW = w
@@ -285,7 +299,9 @@ export function Board({
           h,
         ),
       )
-    })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -312,6 +328,8 @@ export function Board({
     return () => el.removeEventListener('wheel', wheel)
   }, [w, h, preview, maxZoom])
   useEffect(() => {
+    // Never re-center the real camera using the initial 1000×740 placeholder.
+    if (!measured) return
     setInspect('')
     setHover('')
     setLine('')
@@ -331,7 +349,7 @@ export function Board({
           return v
         return clamp({ x: (w / 2 - p.x) * v.z, y: (h / 2 - p.y) * v.z, z: v.z }, w, h)
       })
-  }, [s.turn, s.phase, s.usedCard])
+  }, [measured, s.turn, s.phase, s.usedCard])
   useEffect(() => {
     if (chosen) setInspect(chosen.to)
     else if (inspect && moves.some((m) => m.to === inspect)) setInspect('')
@@ -377,12 +395,12 @@ export function Board({
     fly(clamp({ x: (w / 2 - p.x) * z, y: (h / 2 - p.y) * z, z }, w, h))
   }
   useEffect(() => {
-    if (goal) {
+    if (measured && goal) {
       setInspect('')
       setLine('')
       locate()
     }
-  }, [goal])
+  }, [measured, goal])
   function spread() {
     const [a, b] = [...pointers.current.values()]
     return b
@@ -495,6 +513,7 @@ export function Board({
           : interchange.has(hit)
             ? '换乘站'
             : '普通站'
+  if (!measured) return <main className="board" ref={root} />
   return (
     <main
       className={'board' + (canMove ? ' picking' : '') + (suspended ? ' suspended' : '')}

@@ -30,6 +30,9 @@ const tw = 112,
 function makePawn(p: Player, dpr: number) {
   const { model, animate } = createFigure(p.role)
   const root = new THREE.Group()
+  // New off-screen units must stay out of the first occupied atlas tile.
+  // draw() will enable each root after assigning it a tile for this frame.
+  root.visible = false
   const color = teamColor[p.side]
   const pad = (top: number, bot: number, height: number, y: number, color: string, lit = false) => {
     const obj = new THREE.Mesh(
