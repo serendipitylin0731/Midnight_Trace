@@ -158,7 +158,7 @@ for (const role of [...roleIds('runner'), ...roleIds('hunter')]) {
     kind: 'avatar',
     grade: ['swift', 'hound'].includes(role) ? '基础' : 'R',
     name: agent.name,
-    text: '用于乘客头像。招募英雄请前往「抽卡」的阵营卡池。',
+    text: '用于乘客头像。招募特员请前往「抽卡」的阵营卡池。',
     accent,
     high: '#fff',
     low: accent,

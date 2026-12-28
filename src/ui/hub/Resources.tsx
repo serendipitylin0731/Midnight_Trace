@@ -13,7 +13,7 @@ export function Loot({
   return (
     <span className="resource-row">
       {!!value.copies && (
-        <span title="同名英雄卡">
+        <span title="同名特员卡">
           <Layers3 />
           {labels && '同名卡 '}×{value.copies}
         </span>

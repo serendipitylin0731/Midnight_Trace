@@ -41,14 +41,14 @@ export function TrainingGuide({ close, go }: { close: () => void; go: HubState['
   return (
     <Dialog title="招募与培养" close={close}>
       <div className="scroll-inner pull-notes training-guide">
-        <h3>从哪获得英雄卡</h3>
+        <h3>从哪获得特员卡</h3>
         <p>
-          在逃跑者或追踪者池中指定一名英雄，最多 5 抽必得。同名卡只能给该英雄升级。未拥有的英雄首次获得时以 1
-          级加入。主线每关首通也送一张指定英雄卡。
+          在逃跑者或追踪者池中指定一名特员，最多 5 抽必得。同名卡只能给该特员升级。未拥有的特员首次获得时以 1
+          级加入。主线每关首通也送一张指定特员卡。
         </p>
         <h3>逐级解锁主动技能</h3>
         <p>
-          所有英雄从 1
+          所有特员从 1
           级起拥有被动和专属主动。升级只增加可选技能，每局可带一项。设为默认后，下次盲选时仍可以更换。
         </p>
         {prices.map((price, i) => (
@@ -263,17 +263,17 @@ function RecordCard({
         )}
         {expanded && cycle && (
           <div className="dossier-nav">
-            <button onClick={() => cycle(-1)} aria-label="上一位英雄">
+            <button onClick={() => cycle(-1)} aria-label="上一位特员">
               <ChevronLeft size={22} />
             </button>
-            <button onClick={() => cycle(1)} aria-label="下一位英雄">
+            <button onClick={() => cycle(1)} aria-label="下一位特员">
               <ChevronRight size={22} />
             </button>
           </div>
         )}
         <button className="reader-return" onClick={back}>
           <ChevronLeft size={15} />
-          英雄列表
+          特员列表
         </button>
         <button className="gallery-access" onClick={() => hub.preview(id)}>
           <Box size={15} />
@@ -281,7 +281,7 @@ function RecordCard({
         </button>
       </div>
       {expanded && (
-        <div className="dossier-tabs" role="group" aria-label="英雄数据面板">
+        <div className="dossier-tabs" role="group" aria-label="特员数据面板">
           {panels.map((name) => (
             <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
               {name}
@@ -411,7 +411,7 @@ function RecordCard({
       {startStory && (
         <Dialog title="主线掉落" close={() => play(false)}>
           <p className="scroll-inner">
-            首次完成「{cardSource}」将获得一张{hero.name}英雄卡。主线需要按章节顺序推进。
+            首次完成「{cardSource}」将获得一张{hero.name}特员卡。主线需要按章节顺序推进。
           </p>
           <div className="dialog-foot">
             <button className="link-btn" onClick={() => play(false)}>
@@ -454,7 +454,7 @@ function RecordCard({
             </b>
             <h2>新技能 · {current.name}</h2>
             <p>{current.desc}</p>
-            <small>默认技能可随时在英雄页或本局盲选时更换。</small>
+            <small>默认技能可随时在特员页或本局盲选时更换。</small>
           </div>
           <div className="dialog-foot">
             <button className="link-btn" onClick={() => announce(undefined)}>
@@ -534,7 +534,7 @@ export function Barracks({
   }
   return (
     <section className={'hub-screen barracks' + (opened ? ' open-record' : '')}>
-      <HubTitle title={opened ? '英雄数据' : '英雄档案'} caption={opened ? 'PROFILE' : 'HEROES'} go={hub.go}>
+      <HubTitle title={opened ? '特员数据' : '特员档案'} caption={opened ? 'PROFILE' : 'HEROES'} go={hub.go}>
         <button
           onClick={() => show(true)}
           className="supply-counter"
@@ -588,8 +588,8 @@ export function Barracks({
               <Search size={15} />
               <input
                 type="search"
-                placeholder="英雄 / 技能"
-                aria-label="搜索英雄或技能"
+                placeholder="特员 / 技能"
+                aria-label="搜索特员或技能"
                 value={text}
                 onChange={(e) => filtering(() => search(e.target.value))}
               />
@@ -607,8 +607,8 @@ export function Barracks({
                 <Search />
                 <p>
                   {own === '可升级' && !filters[3][1]
-                    ? '还没有材料齐备的英雄，完成主线或任务可以获得材料。'
-                    : '没有符合条件的英雄'}
+                    ? '还没有材料齐备的特员，完成主线或任务可以获得材料。'
+                    : '没有符合条件的特员'}
                 </p>
                 <button className="metal-btn" onClick={reset}>
                   查看全部

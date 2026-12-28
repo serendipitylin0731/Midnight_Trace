@@ -178,7 +178,7 @@ export function Loadout({
                     key={id}
                     className={id === role ? 'on' : ''}
                     disabled={!units[id]}
-                    title={units[id] ? 'Lv.' + units[id]!.level : '前往英雄池招募'}
+                    title={units[id] ? 'Lv.' + units[id]!.level : '前往特员池招募'}
                     aria-label={(units[id] ? '选择' : '未招募') + roles[id].name}
                     onClick={() => choose(id)}
                     aria-pressed={id === role}

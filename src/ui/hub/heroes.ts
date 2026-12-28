@@ -121,7 +121,7 @@ function deposit(h: Heroes, id: string): CardResult {
   return 'copy'
 }
 export function grantHero(h: Heroes, id: string) {
-  if (!isHero(id)) throw Error('未知的英雄奖励')
+  if (!isHero(id)) throw Error('未知的特员奖励')
   const next = { ...h, units: { ...h.units } }
   const result = deposit(next, id)
   return { next, result }

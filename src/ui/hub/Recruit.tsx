@@ -28,7 +28,7 @@ import { PoolHeading, type Pool, type PoolChoice } from './PoolHeading'
 import { HeroTile, tone, Costs } from './Barracks'
 import { type RecruitDrop, type Heroes, guarantee, focusChance, readyUpgrade, bonus } from './heroes'
 
-const results = { new: '新英雄', copy: '同名卡 +1', recycled: '转为材料' }
+const results = { new: '新特员', copy: '同名卡 +1', recycled: '转为材料' }
 
 function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void }) {
   const target = h.target[side]
@@ -39,7 +39,7 @@ function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void 
       <div className="scroll-inner pull-notes hero-odds">
         <p>
           每次消耗 1 张招募券，获得 1 张{teamName[side]}
-          英雄卡。十连逐张结算，概率与单抽一致。外观寻访使用独立的寻访券。
+          特员卡。十连逐张结算，概率与单抽一致。外观寻访使用独立的寻访券。
         </p>
         <h3>下一抽</h3>
         <div className="rate-table">
@@ -51,12 +51,12 @@ function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void 
         <h3>定向招募</h3>
         <p>
           普通抽取中目标概率为 {focusChance}%。连续 {guarantee - 1}{' '}
-          抽未获得指定英雄，下一抽必得。抽到后重新计数。两个阵营单独累计，更换目标保留进度。再抽 {left}{' '}
+          抽未获得指定特员，下一抽必得。抽到后重新计数。两个阵营单独累计，更换目标保留进度。再抽 {left}{' '}
           次内必得{roles[target].name}。
         </p>
-        <h3>英雄与同名卡</h3>
+        <h3>特员与同名卡</h3>
         <p>
-          首次获得英雄可立即上阵。重复卡用于该英雄升级，持有数量足够升至满级后，多出的每张卡自动兑换{' '}
+          首次获得特员可立即上阵。重复卡用于该特员升级，持有数量足够升至满级后，多出的每张卡自动兑换{' '}
           {bonus.manuals} 本训练手册。进阶芯片通过每日前两局真人对局与第零章首通获得。
         </p>
         <h3>招募券来源</h3>
@@ -68,7 +68,7 @@ function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void 
 
 function HistoryLog({ h, close }: { h: Heroes; close: () => void }) {
   return (
-    <Dialog title="英雄招募记录" close={close}>
+    <Dialog title="特员招募记录" close={close}>
       <div className="scroll-inner pull-notes">
         <p>累计招募 {h.total} 次，保留最近 50 次两个阵营的记录。</p>
         {!h.journal.length && (
@@ -117,7 +117,7 @@ function Picker({
             <input
               aria-label="搜索招募目标"
               value={text}
-              placeholder="英雄名或组织"
+              placeholder="特员名或组织"
               onChange={(e) => search(e.target.value)}
             />
           </label>
@@ -127,7 +127,7 @@ function Picker({
             <HeroTile key={id} id={id} heroes={h} onClick={() => set(id)} selected={h.target[side] === id} />
           ))}
         </div>
-        {!list.length && <div className="empty-log">未找到匹配的英雄</div>}
+        {!list.length && <div className="empty-log">未找到匹配的特员</div>}
       </div>
     </Dialog>
   )
@@ -163,7 +163,7 @@ function Recruited({
       actions={
         open ? (
           <div className="review-line">
-            <b className="lucky-label">{fresh.length} 名新英雄</b>
+            <b className="lucky-label">{fresh.length} 名新特员</b>
             <button className="review-ticket" onClick={() => show('review')}>
               <GalleryHorizontalEnd size={15} />
               回看
@@ -211,7 +211,7 @@ function Recruited({
               </button>
             )}
             <button className="signal-btn" onClick={() => hub.go('heroes', primary)}>
-              {readyUpgrade(h, primary) ? '前往升级' : '英雄档案'}
+              {readyUpgrade(h, primary) ? '前往升级' : '特员档案'}
               <ArrowRight size={16} />
             </button>
           </div>
@@ -317,13 +317,13 @@ function Recruit(hub: HubState & PoolChoice & { side: Side }) {
             <p>{abilities[target].desc}</p>
           </div>
           <button className="target-more" onClick={() => go('heroes', target)}>
-            查看英雄档案 <ChevronRight size={16} />
+            查看特员档案 <ChevronRight size={16} />
           </button>
         </div>
         <div className="recruit-panel">
           <div className="recruit-status">
             <span>
-              本池仅出 {others.length + 1} 名{teamName[side]}英雄
+              本池仅出 {others.length + 1} 名{teamName[side]}特员
             </span>
             <div className="recruit-progress">
               再抽 <b>{left}</b> 次内必得 <strong>{hero.name}</strong>

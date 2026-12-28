@@ -247,7 +247,7 @@ async function lifecycle(width, height, motion = false) {
   assert.deepEqual(await q('.hub-tabs button').allInnerTexts(), [
     '大厅',
     '主线',
-    '英雄',
+    '特员',
     '任务',
     '生涯',
     '抽卡',
@@ -555,9 +555,9 @@ async function measureHub(width, height, phone = false) {
   await closeDialog(page)
   await q('[data-page=draw]').click()
   await q('[data-pool=runner]').click()
-  await sample('英雄招募')
+  await sample('特员招募')
   await q('.recruit-buttons .pull-ten').click()
-  await sample('英雄十连', 5100, 0)
+  await sample('特员十连', 5100, 0)
   await q('.arrival-card').first().waitFor()
   await q('.arrival-footer .metal-btn').first().click()
   await q('[data-pool=cosmetic]').click()

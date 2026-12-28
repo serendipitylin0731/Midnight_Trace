@@ -156,7 +156,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
                 '　' +
                   roles[t.reward].name +
                   ' · ' +
-                  ({ new: '新英雄', copy: '同名卡 +1', recycled: '已转为材料' } as const)[m.challenge.hero]}
+                  ({ new: '新特员', copy: '同名卡 +1', recycled: '已转为材料' } as const)[m.challenge.hero]}
             </small>
           </div>
         )}

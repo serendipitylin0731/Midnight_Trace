@@ -98,7 +98,7 @@ function sheet(i = 0) {
   g.stage = stage.id
   return g
 }
-test('主线 7 章横跨 21 幅完整地图，每关三目标可判定，阵营、英雄和背景均有效', () => {
+test('主线 7 章横跨 21 幅完整地图，每关三目标可判定，阵营、特员和背景均有效', () => {
   assert.equal(chapters.length, 8)
   assert.equal(stages.length, 21)
   assert.equal(new Set(stages.map((t) => t.reward)).size, 21)
@@ -266,7 +266,7 @@ test('每级材料累计准确，招募保底和已得卡折抵，不能靠反�
   assert.equal(progress.cap, 67)
 })
 
-test('每章具有不同的开场和尾声，通信使用现有英雄，文字中不添加真实城名', () => {
+test('每章具有不同的开场和尾声，通信使用现有特员，文字中不添加真实城名', () => {
   assert.equal(transmissions.length, chapters.length)
   const seen = new Set<string>()
   for (const chat of transmissions.flat()) {

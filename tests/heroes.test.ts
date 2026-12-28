@@ -34,7 +34,7 @@ function single(h: Heroes, side: 'runner' | 'hunter', chance = 0.8) {
     () => chance,
   )
 }
-test('新档案含 13 名起始英雄，所有地图和人数选项的私密阵容都能填满', () => {
+test('新档案含 13 名起始特员，所有地图和人数选项的私密阵容都能填满', () => {
   const h = newHeroes()
   assert.equal(ownedCount(h), 13)
   assert.equal(pool('runner', h.units).length, 5)
@@ -75,7 +75,7 @@ test('两池保底独立，更换目标不丢次数，保底命中后重计', ()
   assert.equal(start.journal.length, 0)
   assert.equal(start.tickets, 10)
 })
-test('英雄池只出对应阵营英雄，外观池和招募券完全分开，拦截重复请求', () => {
+test('特员池只出对应阵营特员，外观池和招募券完全分开，拦截重复请求', () => {
   const start = newProfile(at)
   for (const side of ['runner', 'hunter'] as const) {
     const target = start.heroes.target[side]
@@ -107,7 +107,7 @@ test('英雄池只出对应阵营英雄，外观池和招募券完全分开，�
     assert.equal(dressed.items.passes, 0)
   }
 })
-test('全部 50 名英雄逐级消耗自己的同名卡，手册和芯片，每一级多开放一项技能', () => {
+test('全部 50 名特员逐级消耗自己的同名卡，手册和芯片，每一级多开放一项技能', () => {
   for (const id of heroIds) {
     let h = supply(newHeroes([id]), { chips: 35, manuals: 203 })
     const keys = skillChoices(id)
@@ -166,7 +166,7 @@ test('多余同名卡转换材料，招募记录仅保留 50 张，旧阵容不�
   assert.equal(config.abilities?.runner1, choice[1])
   assert.deepEqual(checkedHeroes(h), h)
 })
-test('旧存档和导出包迁移已用英雄，损坏字段不会越级开技能或改变保底', () => {
+test('旧存档和导出包迁移已用特员，损坏字段不会越级开技能或改变保底', () => {
   const profile = newProfile(at)
   profile.record.roles = ['crane', 'moon', 'infra']
   const { heroes, story, ...rest } = profile
@@ -196,7 +196,7 @@ test('旧存档和导出包迁移已用英雄，损坏字段不会越级开技�
   assert.deepEqual(parseBackup(backupData(next, at))?.profile, checkedProfile(next, emptyPassport(), at))
 })
 
-test('每名英雄都有独立编号、定位、登场台词和实战建议', () => {
+test('每名特员都有独立编号、定位、登场台词和实战建议', () => {
   assert.deepEqual(Object.keys(profiles).sort(), [...heroIds].sort())
   assert.equal(new Set(heroIds.map(badgeCode)).size, heroIds.length)
   for (const i of [0, 1, 2]) {

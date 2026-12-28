@@ -369,7 +369,7 @@ export function Development({ profile, id, help }: Props & { help: () => void })
                   '并持续在同一池招募，最多 ' +
                   cap +
                   ' 抽凑齐' +
-                  (unit ? '同名卡。' : '首张英雄卡及同名卡。')
+                  (unit ? '同名卡。' : '首张特员卡及同名卡。')
                 : '所需同名卡已集齐。'}{' '}
               持有 {h.tickets} 张招募券。
             </p>

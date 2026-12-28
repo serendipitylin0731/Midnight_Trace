@@ -100,7 +100,7 @@ async function dossier() {
       Number(await q('[data-stat=静态视野] strong').innerText()),
       reachFor(id, boards[0].board).sight,
     )
-    await click('[aria-label=下一位英雄]')
+    await click('[aria-label=下一位特员]')
   }
   await click('.reader-return')
   await click('[data-hero=radar]')

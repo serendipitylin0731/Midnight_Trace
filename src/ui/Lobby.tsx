@@ -77,7 +77,7 @@ interface LobbyProps extends Controls {
 const pages = [
   ['hall', '大厅', House],
   ['story', '主线', Route],
-  ['heroes', '英雄', Users],
+  ['heroes', '特员', Users],
   ['tasks', '任务', ClipboardList],
   ['career', '生涯', Award],
   ['draw', '抽卡', Layers3],
@@ -384,7 +384,7 @@ export function Lobby({
                   <Icon size={18} />
                   <span>{text}</span>
                   {id === 'heroes' && training > 0 && (
-                    <i className="reward-dot green" title={training + ' 名英雄可升级'} />
+                    <i className="reward-dot green" title={training + ' 名特员可升级'} />
                   )}
                   {id === 'tasks' && pending > 0 && (
                     <i className="reward-dot" title={pending + ' 个奖励待领'} />
@@ -396,7 +396,7 @@ export function Lobby({
               <button
                 className="bank bank-recruit"
                 onClick={() => go('draw')}
-                title="招募券可在英雄池中招募"
+                title="招募券可在特员池中招募"
                 aria-label={'招募券 ' + profile.heroes.tickets + ' · 前往招募'}
               >
                 <PassIcon />

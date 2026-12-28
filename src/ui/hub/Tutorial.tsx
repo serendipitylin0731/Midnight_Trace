@@ -410,7 +410,7 @@ function Lesson({
             {done && part === tutorialParts - 1 && won && (
               <div className="academy-gift">
                 <TicketCheck size={17} />
-                飞影英雄卡 ×1
+                飞影特员卡 ×1
                 <Loot value={trainingPrize} />
               </div>
             )}

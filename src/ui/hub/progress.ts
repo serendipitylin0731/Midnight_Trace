@@ -222,13 +222,13 @@ export function quests(p: Profile, group: Group): Quest[] {
   } else {
     task('draw', '第一张票', '完成 1 次抽卡', p.items.total + p.heroes.total, 1, 1, 30, 'draw')
     task('wear', '换装出发', '更换 1 次大厅角色或其他外观', p.wearCount, 1, 1, 30, 'closet')
-    task('promote', '新星上场', '为英雄升 1 次级', trained(p.heroes), 1, 1, 50, 'heroes')
+    task('promote', '新星上场', '为特员升 1 次级', trained(p.heroes), 1, 1, 50, 'heroes')
     task('academy', '末班车学员', '完成主线第零章', p.story.lesson, tutorialParts, 2, 60, 'story')
     task('trip', '踏上旅途', '通关 3 个主线关卡', passed(p.story), 3, 3, 90, 'story')
     task(
       'master',
       '王牌乘客',
-      '将任一英雄升至 5 级',
+      '将任一特员升至 5 级',
       Math.max(0, ...Object.values(p.heroes.units).map((u) => u?.level ?? 0)),
       5,
       5,

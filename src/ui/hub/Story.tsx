@@ -94,7 +94,7 @@ export function StageTracker({ session, close }: { session: Session; close: () =
         <p>对局结束后判定。达成主目标可通关，另外两颗星可以分多局收集，每次都要同时达成主目标。</p>
         <div className="first-loot">
           <Face id={t.reward} />
-          首次通关 · {roles[t.reward].name} 英雄卡
+          首次通关 · {roles[t.reward].name} 特员卡
         </div>
       </div>
     </Dialog>
@@ -127,7 +127,7 @@ export function StoryResult({
           <span className="first-loot">
             <Face id={t.reward} />
             {roles[t.reward].name} ·{' '}
-            {report.hero === 'new' ? '新英雄' : report.hero === 'copy' ? '同名卡 +1' : '已转为材料'}
+            {report.hero === 'new' ? '新特员' : report.hero === 'copy' ? '同名卡 +1' : '已转为材料'}
           </span>
         ) : (
           <small>
@@ -367,7 +367,7 @@ export function StoryPage({
                 <span>
                   <small>
                     <Ticket size={14} />
-                    {claimed ? '已领取' : choice ? '首通英雄卡' : '第零章通关奖励'}
+                    {claimed ? '已领取' : choice ? '首通特员卡' : '第零章通关奖励'}
                   </small>
                   <b>{roles[reward].name} × 1</b>
                 </span>
@@ -417,7 +417,7 @@ export function StoryPage({
             </p>
             <h3>通关条件</h3>
             <p>
-              完成整局且达成主目标就能解锁下一关。加分目标须在达成主目标的同一局完成，可以多局补星。每颗星的奖励和每关的英雄卡仅领取一次。对局中点击顶部的主线标志查看进度。
+              完成整局且达成主目标就能解锁下一关。加分目标须在达成主目标的同一局完成，可以多局补星。每颗星的奖励和每关的特员卡仅领取一次。对局中点击顶部的主线标志查看进度。
             </p>
             <div className="training-line">
               通关星

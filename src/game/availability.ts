@@ -34,7 +34,7 @@ export function allowedLineup(s: Settings, roster: Roster): Settings {
     const available = pool(side, roster)
     const original = s[key] ?? roleIds(side)
     const lineup = [...new Set([...original.filter((id) => available.includes(id)), ...available])]
-    if (lineup.length < count) throw Error('初始英雄不足以填满队伍')
+    if (lineup.length < count) throw Error('初始特员不足以填满队伍')
     // Keep the normal reserve list for the referee and saved games.
     result[key] = [...lineup, ...roleIds(side).filter((id) => !lineup.includes(id))]
     lineup.slice(0, count).forEach((id, i) => {

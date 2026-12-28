@@ -98,8 +98,8 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
     ['双方同屏', stats.mixed, '局'],
     ['主线通关', passed(p.story), '关'],
     ['主线星数', storyStars(p.story), '星'],
-    ['拥有英雄', ownedCount(p.heroes), '名'],
-    ['英雄升级', trained(p.heroes), '次'],
+    ['拥有特员', ownedCount(p.heroes), '名'],
+    ['特员升级', trained(p.heroes), '次'],
   ]
   return (
     <section className="hub-screen career-page">

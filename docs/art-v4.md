@@ -123,9 +123,9 @@ Create an original, premium hand-painted anime environment artwork for an urban 
 [public/city-ningbo.webp](../public/city-ningbo.webp)
 
 Create an original, premium hand-painted anime environment artwork for an urban rail strategy game's home screen. A SINGLE landscape illustration in widescreen 16:9 format, edge to edge. Ningbo at twilight, an elegant sweep of the Yong River joining two tributaries on the right. The iconic modern bridge with a large tilted white arch of harp-shaped cables lights up over the water, the gently curving silvery lily-like opera house and the old Bund's warm brick warehouses, small illuminated cargo boats, dark red gabled church with a sharp spire in the middle distance, contemporary downtown on the horizon. Luminous azure and amber, dramatic clouds. At left, a clean cobalt-striped metro train at a dockside station with riveted arches. Cinematic fantasy vista inspired by the real city, imagined near-future station. Eye-level camera from on the empty metro platform. Strong perspective leading to open space in the middle third where a foreground hero will later stand. Put the recognizable landmark fully in view, on the RIGHT at approximately 76% from left and 46% from top. The metro and platform edge recede diagonally from the left. Immersive fine ink outlines, gorgeous atmospheric depth, detailed cel shading, painterly cinematic lighting on glass and steel, nuanced clouds, warm pinlights. A wet navy tiled platform with a tactile yellow safety strip and colored reflections in the lower quarter. No characters, no crowds, no text, no writing, no numbers, no logos, no UI, no collage, no borders. Fill the landscape canvas.
-## 英雄招募原画
+## 特员招募原画
 
-两张招募背景使用内置 ImageGen 独立生成，按 WebP 品质 86 编码。界面中的车票、检票动作、英雄头像和结果单由游戏单独绘制。
+两张招募背景使用内置 ImageGen 独立生成，按 WebP 品质 86 编码。界面中的车票、检票动作、特员头像和结果单由游戏单独绘制。
 
 ### 逃跑者 · 高架快线
 

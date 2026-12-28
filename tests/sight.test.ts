@@ -29,7 +29,7 @@ function frame() {
   s.intel.energy = 10
   return roll(s)
 }
-test('每名英雄有视野值，三个规模的地图分别调整投放距离和近距上限', () => {
+test('每名特员有视野值，三个规模的地图分别调整投放距离和近距上限', () => {
   const ids = Object.keys(roles)
   assert.equal(ids.length, 50)
   for (const id of ids) {

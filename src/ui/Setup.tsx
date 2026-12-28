@@ -341,7 +341,7 @@ export function Setup({
               </div>
             )}
             <p className="note">
-              点席位切换玩家和电脑。双方从已拥有的英雄和已解锁的技能中盲选，再各自部署。锁定后公开阵容，逃方起点保密。
+              点席位切换玩家和电脑。双方从已拥有的特员和已解锁的技能中盲选，再各自部署。锁定后公开阵容，逃方起点保密。
             </p>
             <div className="public-seats">
               {(['runner', 'hunter'] as const).map((side) => (
