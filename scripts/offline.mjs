@@ -1,16 +1,18 @@
 // Embed Vite's single-entry production build without keeping a second asset tree.
 import { build } from 'vite'
-import { readFile, writeFile, readdir } from 'node:fs/promises'
-const { output } = await build({ build: { write: false, chunkSizeWarningLimit: 1100 } })
+import { writeFile } from 'node:fs/promises'
+const { output } = await build({ mode: 'standalone', build: { write: false } })
 const js = output.find((a) => a.type === 'chunk' && a.isEntry)?.code
 const css = output.find((a) => a.fileName.endsWith('.css'))?.source
 const html = output.find((a) => a.fileName === 'index.html')?.source
 if (!js || !css || !html || output.filter((a) => a.type === 'chunk').length !== 1)
   throw Error('Expected a single-entry build.')
 const images = {}
-for (const file of (await readdir('public')).filter((file) => /\.(webp|svg|mp3)$/.test(file)).sort()) {
+for (const asset of output) {
+  const file = asset.fileName
+  if (asset.type !== 'asset' || !/\.(webp|svg|mp3)$/.test(file)) continue
   const mime = file.endsWith('mp3') ? 'audio/mpeg' : file.endsWith('webp') ? 'image/webp' : 'image/svg+xml'
-  images[file] = 'data:' + mime + ';base64,' + (await readFile('public/' + file)).toString('base64')
+  images[file] = 'data:' + mime + ';base64,' + Buffer.from(asset.source).toString('base64')
 }
 const boot = 'window.metroImages=' + JSON.stringify(images) + ';'
 const result = html

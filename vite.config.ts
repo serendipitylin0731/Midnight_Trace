@@ -1,7 +1,24 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-export default defineConfig({
-  plugins: [react()],
+import { publicAssets } from './scripts/publicAssets'
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), publicAssets()],
+  build: {
+    copyPublicDir: false,
+    cssCodeSplit: false,
+    rollupOptions: {
+      output:
+        mode === 'standalone'
+          ? { inlineDynamicImports: true }
+          : {
+              manualChunks(id) {
+                if (id.includes('/node_modules/three/')) return 'three'
+                if (id.includes('/node_modules/')) return 'runtime'
+                if (id.endsWith('/maps/networks.json')) return 'networks'
+              },
+            },
+    },
+  },
   base: './',
   server: {
     fs: {
@@ -9,4 +26,4 @@ export default defineConfig({
       deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/seat-run/**'],
     },
   },
-})
+}))
