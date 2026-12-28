@@ -6,6 +6,7 @@ import { asset } from '../assets'
 import { pad } from '../shared'
 import { sound } from '../sfx'
 import { Loot } from './Resources'
+import { todayChips, dailyChips } from './heroes'
 import { quests, ready, taskSupplies, unclaimed, type Quest, type Group } from './progress'
 import { Coin, HubTitle, type HubState } from './Kit'
 
@@ -22,6 +23,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
   const completed = group === 'jobs' ? p.record.tickets.length : list.filter((q) => q.value >= q.goal).length
   const total = group === 'jobs' ? contracts.length : list.length
   const available = unclaimed(p)
+  const chips = todayChips(p.day.stats.games)
   const row = (q: Quest) => {
     const done = q.value >= q.goal
     function handle() {
@@ -157,6 +159,15 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
               </>
             ) : (
               <>
+                {group === 'day' && (
+                  <div className="chip-bonus">
+                    <b>
+                      进阶芯片　{chips.collected} / {dailyChips}
+                    </b>
+                    <span>{chips.next ? '下一局结算 +' + chips.next : '今日已领完'}</span>
+                    <small>首局 2 枚 · 次局 1 枚</small>
+                  </div>
+                )}
                 {list
                   .slice()
                   .sort(

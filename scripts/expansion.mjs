@@ -7,6 +7,7 @@ import { launchBrowser } from './browser.mjs'
 import { boards, cityBoard } from '../src/maps/catalog.ts'
 import { cityScene } from '../src/ui/hub/cities.ts'
 import { roles } from '../src/game/roles.ts'
+import { reachFor, withinStops } from '../src/game/sight.ts'
 import { network } from '../src/game/rail.ts'
 import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
@@ -86,6 +87,56 @@ async function maps() {
   await page.close()
   console.log('Verified 21 loaded backgrounds, title-only labels and map persistence')
 }
+async function dossier() {
+  const { q, page, click } = await open()
+  await click('[data-page=heroes]')
+  await click('[data-hero=swift]')
+  for (const id of heroIds) {
+    const owner = q('.hero-reader')
+    assert.equal(await owner.getAttribute('data-reader'), id)
+    assert.equal(await q('.vital-stats > div').count(), 4)
+    assert.equal(
+      Number(await q('[data-stat=静态视野] strong').innerText()),
+      reachFor(id, boards[0].board).sight,
+    )
+    await click('[aria-label=下一位英雄]')
+  }
+  await click('.reader-return')
+  await click('[data-hero=radar]')
+  for (const { board: map } of boards) {
+    const view = reachFor('radar', map)
+    await q('select[aria-label=预览地图]').selectOption(map.id)
+    assert.equal(await q('select[aria-label=预览地图] option:checked').innerText(), map.title)
+    assert.equal(Number(await q('[data-stat=投放上限] strong').innerText()), view.cast)
+    const origin = map.exits[0]
+    await q('select[aria-label=视野演示站]').selectOption(origin)
+    const cells = await q('.reach-numbers strong').allInnerTexts()
+    assert.deepEqual(
+      cells.map(Number),
+      [view.sight, view.cast].map((r) => withinStops(map, origin, r).size),
+    )
+  }
+  await click('.dossier-tabs button:nth-child(3)')
+  assert.equal(await q('.bond-options button').count(), 5)
+  await click('.bond-options button:last-child')
+  assert.equal(await q('.bond-partners button').count(), 4)
+  await click('.bond-partners button:first-child')
+  assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
+  await click('.dossier-tabs button:last-child')
+  assert.match(await q('.growth-plan').innerText(), /缺 23/)
+  assert.match(await q('.chip-calendar').innerText(), /11 个参战日/)
+  assert.match(await q('.supply-note').first().innerText(), /120 抽/)
+  await click('.grade-goals button:nth-child(2)')
+  assert.match(await q('.chip-calendar').innerText(), /今天/)
+  assert.match(await q('.growth-plan').innerText(), /缺 2/)
+  await click('[data-page=tasks]')
+  assert.match(await q('.chip-bonus').innerText(), /下一局结算 \+2/)
+  await page.close()
+  console.log(
+    'Verified data for 50 dossiers, graph projection on 21 maps, organization links and material plans',
+  )
+}
+
 async function recruitment() {
   const { page, q, click, read } = await open()
   await click('[data-page=heroes]')
@@ -139,6 +190,7 @@ async function upgrade({ page, click, read, q }) {
   await click('[data-page=heroes]')
   await click('[data-hero=crane]')
   assert.equal((await read()).heroes.units.crane.ability, roles.crane.org)
+  await click('.dossier-tabs button:nth-child(2)')
   assert.equal(await q('.skill-track button').count(), 5)
   assert.ok(await q('.make-default').isDisabled())
   await click('.skill-track button:last-child')
@@ -272,6 +324,17 @@ async function landscape(short, long, full) {
   await q('.hero-grid').waitFor()
   await click('[data-hero=swift]')
   await q('.hero-info').waitFor()
+  await click('.dossier-tabs button:last-child')
+  await click('.grade-goals button:nth-child(2)')
+  await q('.chip-calendar').scrollIntoViewIfNeeded()
+  assert.match(await q('.chip-calendar').innerText(), /今天/)
+  await click('.dossier-tabs button:first-child')
+  const area = await q('.hero-info').evaluate((el) => ({
+    bottom:
+      el.querySelector('.reach-model').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+    overflow: el.scrollWidth - el.clientWidth,
+  }))
+  assert.ok(area.bottom <= 1 && area.overflow <= 1, JSON.stringify(area))
   await click('[data-page=story]')
   await click('.begin-stage')
   await click('.guided')
@@ -386,6 +449,7 @@ try {
   await landscape(320, 568, false)
   await landscape(430, 932, false)
   await maps()
+  await dossier()
   await recruitment()
   await tutorial()
   await stageResult()

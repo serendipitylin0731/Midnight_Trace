@@ -1,0 +1,859 @@
+/* An expanded personnel record shares the roster's actions and modifiers. */
+.chip-bonus,
+.chip-bonus span,
+.data-toolbar,
+.data-toolbar b,
+.data-toolbar label,
+.dossier-tabs,
+.reach-numbers label,
+.vital-stats span,
+.reach-numbers b,
+.file-traits b,
+.supply-note b,
+.growth-plan strong,
+.grade-goals strong {
+  display: flex;
+  gap: 0.51em;
+  align-items: center;
+}
+.chip-bonus {
+  padding: 0.65em 1em;
+  border: 1px solid #af9bff44;
+  background: linear-gradient(115deg, #4630688a, #16203a8c);
+  color: #d6c3ff;
+  flex-wrap: wrap;
+  font-size: 0.96em;
+}
+.chip-bonus span {
+  margin-left: auto;
+  color: #edf4ff;
+}
+.hero-id-banner .open-dossier {
+  right: 9.45em;
+  color: var(--hue);
+}
+.open-record .roster-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.open-record .roster-shelf {
+  display: none;
+}
+.barracks.open-record .hero-reader {
+  display: grid;
+  position: relative;
+  max-width: none;
+  grid-template-columns: minmax(0, 41%) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  background: linear-gradient(128deg, #142c45ed, #0b1728f5 78%);
+  overflow: hidden;
+}
+.open-record .hero-id-banner {
+  height: auto;
+  min-height: 0;
+  grid-row: 1/4;
+  border: none;
+  border-radius: 0;
+  background:
+    linear-gradient(120deg, transparent 50%, #0716226b),
+    linear-gradient(12deg, #07182a 8%, color-mix(in srgb, var(--group) 42%, #09152a) 75%);
+  border-right: 1px solid #a4dcf04f;
+  isolation: isolate;
+}
+.open-record .hero-id-banner > .face {
+  position: absolute;
+  width: 100%;
+  aspect-ratio: 1;
+  left: 0;
+  top: 0;
+  mask-image: linear-gradient(#000 58%, transparent);
+  transform: none;
+  z-index: -1;
+  animation: dossier-in 0.24s ease-out both;
+}
+@keyframes dossier-in {
+  from {
+    opacity: 0.23;
+    transform: translateX(-3%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.open-record .reader-lines {
+  mask-image: none;
+  background:
+    linear-gradient(180deg, #08142283, transparent 17%, transparent 45%, #07172aa6 73%, #06111ef2),
+    repeating-linear-gradient(-55deg, transparent 0 27px, #d4ffff0a 27px 28px);
+}
+.open-record .hero-id-copy {
+  transform: none;
+  left: 7.5%;
+  top: auto;
+  bottom: 6%;
+  width: 86%;
+  text-shadow: 0 2px 7px #00101f;
+}
+.open-record .hero-id-copy > span {
+  color: var(--group);
+  font-size: 1.12em;
+}
+.open-record .hero-id-copy h2 {
+  font: 900 italic clamp(31px, min(5vw, 7dvh), 88px) / 1.18 var(--display);
+  margin: 0.12em 0;
+}
+.open-record .hero-id-copy p {
+  color: #f0f6ff;
+  font-size: 1.07em;
+  line-height: 1.55;
+  margin: 0.35em 0 1.1em;
+}
+.open-record .hero-id-copy strong {
+  font:
+    900 italic 1.53em/1.2 Arial,
+    sans-serif;
+}
+.dossier-code {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  top: 1.4em;
+  right: 1.55em;
+  color: white;
+  font: 800 italic 0.93em Arial;
+  background: #071624ce;
+  gap: 0.9em;
+  padding-left: 1em;
+  letter-spacing: 0.04em;
+}
+.dossier-code strong {
+  color: #041828;
+  background: var(--hue);
+  padding: 0.57em 0.95em;
+  font-style: normal;
+}
+.open-record .hero-id-banner .reader-return {
+  display: flex;
+  left: 1.3em;
+  top: 1.25em;
+  right: auto;
+  bottom: auto;
+  background: #05111edb;
+  color: #fff;
+  padding: 0.72em 0.9em;
+  font-weight: 700;
+}
+.open-record .hero-id-banner .gallery-access {
+  right: 6%;
+  bottom: 6%;
+  border-color: var(--hue);
+  padding: 0.7em 0.92em;
+}
+.dossier-nav button {
+  width: 2.6em;
+  height: 3.85em;
+  color: #e3effe;
+  background: #041322b8;
+  padding: 0;
+  top: 40%;
+  right: 1em;
+  border: 1px solid #bddbee44;
+}
+.dossier-nav button:first-child {
+  left: 1em;
+}
+.hero-id-banner button:hover {
+  background-color: #193d59;
+  color: #fff;
+}
+.dossier-tabs {
+  padding: 0 4.3%;
+  background: #0511238a;
+  gap: 2%;
+  border-bottom: 1px solid #bde5ff30;
+}
+.dossier-tabs button {
+  flex: 1;
+  color: #9eb5d1;
+  white-space: nowrap;
+  padding: 1.26em 0;
+  font-size: 1.06em;
+  font-weight: 750;
+  border-bottom: 3px solid transparent;
+}
+.dossier-tabs button:hover {
+  color: white;
+}
+.dossier-tabs button[aria-pressed='true'] {
+  color: #ffe16d;
+  background: linear-gradient(0deg, #fac7461b, transparent);
+  border-color: #ffda52;
+}
+.open-record .hero-info {
+  padding: 1.15em 4.3% 0.75em;
+  scrollbar-width: thin;
+}
+.open-record .reader-actions {
+  border-top: 1px solid #a8c4e335;
+  padding: 0.94em 4.3%;
+  justify-content: flex-end;
+  background: #081629c2;
+}
+.open-record .reader-actions button {
+  flex: 0 1 auto !important;
+  min-width: 12.6em;
+}
+.open-record .skill-heading {
+  font-size: 1.16em;
+}
+.open-record .skill-track button {
+  font-size: 1em;
+  padding: 1.05em 0;
+}
+.open-record .tech-detail {
+  padding: 1.23em;
+}
+.open-record .training-costs {
+  gap: 2em;
+}
+.open-record .training-costs span {
+  font-size: 1.07em;
+}
+.data-toolbar {
+  margin: 0.1em 0 0.72em;
+  gap: 0.95em;
+  min-height: 2em;
+}
+.data-toolbar b {
+  font-size: 1.08em;
+  color: #edf6ff;
+}
+.data-toolbar b svg,
+.file-traits b svg {
+  color: var(--hue);
+}
+.data-toolbar span,
+.data-toolbar button {
+  margin-left: auto;
+  color: #c2d4e8;
+  font-size: 0.92em;
+}
+.data-toolbar button {
+  color: #99cfff;
+}
+.data-toolbar label,
+.reach-numbers label {
+  border: 1px solid #91aec960;
+  background: #10233b;
+  border-radius: 3px;
+  padding: 0 0.64em;
+  min-width: 0;
+  color: #b8d4f6;
+}
+.data-toolbar select,
+.reach-numbers select {
+  background: #10233b;
+  font: inherit;
+  font-size: 0.93em;
+  min-width: 0;
+  border: 0;
+  padding: 0.42em 0.2em;
+  color: white;
+  cursor: pointer;
+}
+.vital-stats,
+.service-record {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.56em;
+}
+.vital-stats > div,
+.service-record > div {
+  background: #88b7ec10;
+  padding: 0.67em 0.85em;
+  color: #aec5e0;
+  border-left: 2px solid #88bff350;
+}
+.vital-stats span {
+  font-weight: 600;
+  font-size: 0.91em;
+  color: #d0def1;
+  white-space: nowrap;
+}
+.vital-stats span svg {
+  color: var(--hue);
+}
+.vital-stats strong {
+  display: inline-block;
+  margin-top: 0.22em;
+  font: 850 italic 1.65em/1 Arial;
+  color: #f4faff;
+  margin-right: 0.2em;
+}
+.vital-stats small {
+  font-size: 0.8em;
+  margin-left: 0.6em;
+}
+.reach-model {
+  margin: 0.7em 0;
+  display: grid;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  border: 1px solid #5f8cb644;
+  background: #061428bf;
+}
+.range-grid {
+  width: 100%;
+  height: 100%;
+  min-height: 8em;
+  max-height: 12.5em;
+  align-self: center;
+  background:
+    linear-gradient(#5495c21a 1px, transparent 1px), linear-gradient(90deg, #5495c21a 1px, transparent 1px),
+    radial-gradient(ellipse, #144a635c, transparent 78%);
+  background-size:
+    1.52em 1.52em,
+    1.52em 1.52em,
+    auto;
+}
+.reach-numbers {
+  display: grid;
+  padding: 0.8em 1.08em;
+  align-content: center;
+  gap: 0.53em;
+  min-width: 0;
+}
+.reach-numbers label span {
+  flex: none;
+}
+.reach-numbers select {
+  flex: 1;
+  width: 0;
+}
+.reach-numbers b {
+  font-size: 0.94em;
+  color: #d7e5f5;
+}
+.reach-numbers b i {
+  width: 0.57em;
+  height: 0.57em;
+  border-radius: 100%;
+  background: var(--hue);
+}
+.reach-numbers b + b i {
+  background: #89bdff;
+}
+.reach-numbers b strong {
+  color: white;
+  font-size: 1.15em;
+}
+.reach-numbers small {
+  line-height: 1.6;
+}
+.file-traits {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.77em;
+}
+.file-traits > div {
+  padding: 0.63em 0.94em;
+  background: #8cb6ed0d;
+}
+.file-traits small {
+  margin-left: auto;
+  font-weight: 500;
+}
+.hero-info .file-traits p {
+  margin: 0.3em 0 0;
+}
+.hero-info .field-note {
+  margin: 0.84em 0 1.25em;
+  border-left: 3px solid var(--group);
+  background: linear-gradient(115deg, color-mix(in srgb, var(--group) 11%, transparent), transparent);
+  color: #e8f2ff;
+  padding: 0.65em 1em;
+}
+.service-record {
+  grid-template-columns: repeat(5, 1fr);
+}
+.service-record > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+.service-record strong {
+  color: white;
+  font: 800 1.33em Arial;
+}
+.bond-options,
+.growth-plan {
+  display: grid;
+  gap: 0.54em;
+  margin-bottom: 1.25em;
+}
+.bond-options button {
+  display: grid;
+  grid-template-columns: 6em 5.25em minmax(0, 1fr) 1.3em;
+  gap: 0.8em;
+  text-align: left;
+  padding: 0.85em 1em;
+  font-size: 0.94em;
+  color: #aec6e4;
+  background: #9dcaff0c;
+  border: 1px solid #88c2fb28;
+  line-height: 1.55;
+}
+.bond-options button span:first-child,
+.bond-options b {
+  font-weight: 760;
+  color: white;
+}
+.bond-options button[aria-pressed='true'],
+.bond-partners button:hover {
+  background: #8fc1ff19;
+  border-color: #fadd6d;
+}
+.bond-options button[aria-pressed='true'] svg {
+  color: #ffdd6b;
+}
+.bond-partners {
+  display: flex;
+  gap: 0.84em;
+  flex-wrap: wrap;
+}
+.bond-partners button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  text-align: left;
+  padding: 0.36em 0.75em 0.36em 0.36em;
+  gap: 0.15em 0.6em;
+  background: #08162782;
+  border: 1px solid #a1c9ef38;
+}
+.bond-partners .face {
+  grid-row: 1/3;
+  width: 3em;
+  height: 3em;
+}
+.grade-goals {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.55em;
+  margin-bottom: 1.15em;
+}
+.grade-goals button {
+  display: grid;
+  gap: 0.5em;
+  place-items: center;
+  padding: 0.9em 0.14em;
+  font-size: 0.96em;
+  color: #dbedff;
+  background: #1c344d;
+  border: 1px solid #b4dbff3b;
+}
+.grade-goals button strong {
+  font: 900 italic 1.05em Arial;
+  color: var(--group);
+}
+.grade-goals button[aria-pressed='true'] {
+  border-color: #ffe493;
+  background: #ffd7491c;
+  color: #ffe493;
+}
+.growth-plan > div {
+  display: grid;
+  grid-template-columns: 9em 1fr 5em;
+  gap: 1.2em;
+  align-items: center;
+  padding: 0.83em 1.15em;
+  background: #adc9f310;
+}
+.growth-plan strong svg,
+.supply-note b svg {
+  color: #bca1ff;
+}
+.growth-plan > div > div {
+  display: grid;
+  gap: 0.43em;
+}
+.growth-plan b {
+  font: 700 0.95em Arial;
+}
+.growth-plan > div > div > div {
+  background: #87acd046;
+  height: 4px;
+  overflow: hidden;
+}
+.growth-plan i {
+  display: block;
+  height: 100%;
+  background: #59ead4;
+}
+.growth-plan span {
+  text-align: right;
+  font-size: 0.93em;
+}
+.growth-plan .shortage {
+  color: #ff958c;
+}
+.growth-plan .enough {
+  color: #81edc5;
+}
+.supply-note {
+  padding: 0.91em 1em 0.82em;
+  border-left: 2px solid #9abef35e;
+  background: #061729a3;
+  margin: 0.68em 0;
+}
+.hero-info .supply-note p {
+  margin: 0.36em 0 0.08em;
+}
+.hero-info .supply-note .chip-calendar {
+  color: #ffda63;
+}
+@media (min-width: 991px) and (max-height: 800px) {
+  .open-record .hero-info {
+    padding-top: 0.8em;
+  }
+  .dossier-tabs button {
+    padding: 0.94em 0;
+  }
+  .range-grid {
+    max-height: 10.6em;
+  }
+  .reach-numbers {
+    gap: 0.4em;
+  }
+}
+@media (min-width: 751px) and (max-width: 1100px) {
+  .barracks.open-record .hero-reader {
+    grid-template-columns: minmax(0, 35%) minmax(0, 1fr);
+  }
+  .data-toolbar {
+    gap: 0.6em;
+  }
+  .vital-stats small {
+    display: block;
+    margin: 0.35em 0 0;
+  }
+  .open-record .hero-info {
+    font-size: 13px;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .barracks.open-record .hero-reader {
+    grid-template-columns: 32% minmax(0, 1fr);
+    font-size: 12px;
+  }
+  .open-record .hero-id-copy {
+    left: 5%;
+    bottom: 6%;
+  }
+  .open-record .hero-id-copy h2 {
+    font-size: 2.2em;
+  }
+  .open-record .hero-id-copy strong {
+    font-size: 1.15em;
+  }
+  .open-record .hero-id-copy p {
+    display: none;
+  }
+  .open-record .hero-id-copy > span {
+    font-size: 1.03em;
+  }
+  .open-record .hero-id-banner .reader-return {
+    left: 0.5em;
+    top: 0.57em;
+    padding: 0.6em 0.4em;
+  }
+  .dossier-nav button {
+    width: 2.45em;
+    height: 3.4em;
+    right: 0.5em;
+    top: 37%;
+  }
+  .dossier-nav button:first-child {
+    left: 0.5em;
+  }
+  .dossier-code {
+    font-size: 0.84em;
+    right: 0.6em;
+    top: 0.61em;
+    gap: 0.52em;
+    padding-left: 0.56em;
+  }
+  .open-record .hero-id-banner .gallery-access {
+    padding: 0.47em;
+    right: 5%;
+  }
+  .open-record .hero-info {
+    padding: 0.6em 2.8%;
+    font-size: 12px;
+  }
+  .open-record .reader-actions {
+    padding: 0.43em 2.8%;
+  }
+  .open-record .reader-actions button {
+    font-size: 1em;
+    height: 2.85em;
+    min-width: 10.35em;
+  }
+  .dossier-tabs button {
+    padding: 0.65em 0;
+  }
+  .data-toolbar {
+    margin: 0 0 0.43em;
+    gap: 0.74em;
+  }
+  .vital-stats > div {
+    padding: 0.4em 0.56em;
+  }
+  .vital-stats strong {
+    font-size: 1.35em;
+  }
+  .vital-stats small {
+    display: inline;
+    margin-left: 0.3em;
+  }
+  .reach-numbers {
+    gap: 0.4em;
+    padding: 0.58em 0.85em;
+  }
+  .open-record .skill-track button {
+    padding: 0.56em 0;
+  }
+  .open-record .training-costs {
+    gap: 1em;
+  }
+  .bond-options button {
+    padding: 0.57em 0.8em;
+  }
+}
+@media (max-width: 750px) and (orientation: portrait), (max-width: 990px) and (orientation: portrait) {
+  .barracks.open-record .hero-reader {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: clamp(105px, 23dvh, 275px) auto minmax(0, 1fr) auto;
+  }
+  .open-record .hero-id-banner {
+    grid-row: 1;
+  }
+  .open-record .hero-id-banner > .face {
+    left: auto;
+    right: 0;
+    width: 62%;
+    top: 50%;
+    transform: translateY(-50%);
+    animation: none;
+    mask-image: linear-gradient(95deg, transparent, black 54%);
+  }
+  .open-record .hero-id-copy {
+    font-size: 12px;
+    left: 4%;
+    bottom: 9%;
+  }
+  .open-record .hero-id-copy h2 {
+    font-size: 2.25em;
+  }
+  .open-record .hero-id-copy p,
+  .open-record .rank-meter {
+    display: none;
+  }
+  .open-record .hero-id-banner .reader-return {
+    top: 0.6em;
+    left: 5%;
+    padding: 0.31em 0.49em;
+    font-size: 11px;
+  }
+  .dossier-nav,
+  .dossier-code {
+    display: none;
+  }
+  .open-record .hero-info {
+    padding: 0.81em 3%;
+    font-size: clamp(11.4px, 3.15vw, 15px);
+  }
+  .open-record .reader-actions {
+    gap: 0.55em;
+  }
+  .open-record .reader-actions button {
+    min-width: 0;
+    flex: 1 !important;
+    padding: 0 0.52em !important;
+  }
+  .dossier-tabs {
+    gap: 0;
+    padding: 0 1.1%;
+    font-size: 0.86em;
+  }
+  .dossier-tabs button {
+    padding: 0.95em 0.25em;
+  }
+  .vital-stats > div {
+    padding: 0.48em 0.34em;
+  }
+  .vital-stats small {
+    display: block;
+    margin: 0.3em 0 0;
+  }
+  .vital-stats span {
+    gap: 0.22em;
+  }
+  .vital-stats span svg {
+    width: 1em;
+  }
+  .reach-model,
+  .file-traits {
+    grid-template-columns: 1fr;
+  }
+  .open-record .training-costs {
+    gap: 0.63em;
+  }
+  .open-record .training-costs span,
+  .open-record .skill-track button,
+  .grade-goals button {
+    font-size: 0.9em;
+  }
+  .growth-plan > div {
+    gap: 0.45em;
+    padding: 0.71em 0.6em;
+    grid-template-columns: 8.7em 1fr 4.1em;
+  }
+  .bond-options button {
+    grid-template-columns: 6em minmax(0, 1fr) 1.4em;
+    padding: 0.6em;
+  }
+  .bond-options button span:nth-child(3) {
+    grid-column: 1/3;
+  }
+  .bond-options svg {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  .bond-partners {
+    gap: 0.55em;
+  }
+  .chip-bonus small {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .open-record .hero-id-banner > .face {
+    animation: none;
+  }
+}
+
+.service-record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+.service-record > div {
+  flex-direction: row;
+  background: none;
+  border: 0;
+  align-items: center;
+  padding: 0.42em 0;
+}
+.service-record strong {
+  font-size: 1.14em;
+}
+@media (min-width: 991px) {
+  .barracks.open-record {
+    padding-top: 2.25dvh;
+    gap: 1.65dvh;
+  }
+  .open-record .hero-info {
+    font-size: clamp(13px, min(1.02vw, 1.58dvh), 18px);
+  }
+  .open-record .dossier-tabs button {
+    padding: 0.96em 0;
+  }
+  .range-grid {
+    max-height: 10.85em;
+  }
+  .reach-numbers {
+    padding: 0.58em 1em;
+    gap: 0.3em;
+  }
+  .hero-info .field-note {
+    margin: 0.7em 0;
+  }
+  .open-record .reader-actions {
+    padding: 0.67em 4.3%;
+  }
+  .grade-goals button {
+    padding: 0.66em 0;
+  }
+  .growth-plan > div {
+    padding: 0.68em 1em;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .barracks.open-record > .hub-heading {
+    display: none;
+  }
+  .open-record .hero-info {
+    padding-top: 0.35em;
+  }
+  .open-record .data-toolbar select,
+  .open-record .reach-numbers select {
+    font-size: 12px;
+    height: 2.55em;
+  }
+  .open-record .reach-numbers {
+    padding: 0.4em 0.84em;
+    gap: 0.25em;
+  }
+  .reach-numbers small {
+    line-height: 1.36;
+  }
+  .range-grid {
+    max-height: 10.45em;
+  }
+  .open-record .grade-goals,
+  .open-record .growth-plan {
+    margin-bottom: 0.53em;
+  }
+  .grade-goals button {
+    padding: 0.48em 0;
+    gap: 0.23em;
+  }
+  .growth-plan {
+    gap: 0.27em;
+  }
+  .growth-plan > div {
+    padding: 0.39em 0.76em;
+  }
+  .hero-info .grade-goals + p {
+    margin-bottom: 0.55em;
+  }
+}
+@media (max-width: 990px) and (orientation: portrait), (max-width: 740px) {
+  .service-record {
+    flex-wrap: wrap;
+  }
+  .service-record > b {
+    width: 100%;
+  }
+  .service-record > div {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+@media (min-width: 991px) and (max-height: 850px) {
+  .supply-note {
+    padding: 0.65em 0.86em;
+  }
+  .growth-plan {
+    margin-bottom: 0.72em;
+  }
+  .grade-goals {
+    margin-bottom: 0.67em;
+  }
+  .grade-goals + p {
+    margin-bottom: 0.67em;
+  }
+}

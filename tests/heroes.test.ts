@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { roles } from '../src/game/roles'
+import { badgeCode, profiles } from '../src/ui/hub/profiles'
 import { skillChoices } from '../src/game/abilities'
 import { allowedLineup, knownSkills, pool } from '../src/game/availability'
 import { draftLineup } from '../src/game/lineup'
@@ -193,4 +194,13 @@ test('旧存档和导出包迁移已用英雄，损坏字段不会越级开技�
     () => 0.9,
   )
   assert.deepEqual(parseBackup(backupData(next, at))?.profile, checkedProfile(next, emptyPassport(), at))
+})
+
+test('每名英雄都有独立编号、定位、登场台词和实战建议', () => {
+  assert.deepEqual(Object.keys(profiles).sort(), [...heroIds].sort())
+  assert.equal(new Set(heroIds.map(badgeCode)).size, heroIds.length)
+  for (const i of [0, 1, 2]) {
+    assert.equal(new Set(heroIds.map((id) => profiles[id][i])).size, heroIds.length)
+    assert.ok(heroIds.every((id) => profiles[id][i].trim()))
+  }
 })

@@ -1,3 +1,6 @@
+import { Activity } from 'lucide-react'
+import { TacticalData, TeamLinks, Development, panels, type PanelName } from './Dossier'
+import { profiles, badgeCode } from './profiles'
 import { reachLabel } from '../../game/sight'
 import { useRef, useState, type CSSProperties } from 'react'
 import {
@@ -157,11 +160,29 @@ function RecordCard({
   id,
   back,
   help,
+  expanded,
+  visit,
+  page,
+  change,
+  cycle,
+  board,
+  setBoard,
+  station,
+  setStation,
 }: {
   hub: HubState
   id: string
   back: () => void
   help: () => void
+  expanded: boolean
+  page: PanelName
+  change: (page: PanelName) => void
+  visit: (id: string) => void
+  cycle?: (by: number) => void
+  board: string
+  setBoard: (board: string) => void
+  station: string
+  setStation: (s: string) => void
 }) {
   const h = hub.profile.heroes,
     unit = h.units[id],
@@ -197,6 +218,7 @@ function RecordCard({
     }
     sound('end', hub.soundOn)
     announce(after)
+    if (expanded) change('技能配置')
     select(options[after - 1])
   }
   function equip() {
@@ -208,16 +230,22 @@ function RecordCard({
     announce(undefined)
   }
   return (
-    <article className="hero-reader" style={tone(id)}>
+    <article className="hero-reader" data-reader={id} style={tone(id)}>
       <div className="hero-id-banner">
         <Face id={id} />
         <span className="reader-lines" />
+        {expanded && (
+          <div className="dossier-code">
+            {badgeCode(id)} <strong>{profiles[id][0]}</strong>
+          </div>
+        )}
         <div className="hero-id-copy">
           <span>
             <i />
             {teamName[hero.side]}　/　{organizations[hero.org].name}
           </span>
           <h2>{hero.name}</h2>
+          {expanded && <p>“{profiles[id][1]}”</p>}
           <strong>{level ? 'Lv.' + pad(level) + ' / 05' : '未拥有'}</strong>
           {level > 0 && (
             <div className="rank-meter">
@@ -227,6 +255,22 @@ function RecordCard({
             </div>
           )}
         </div>
+        {!expanded && (
+          <button className="open-dossier" onClick={() => visit(id)}>
+            <Activity size={16} />
+            数据面板
+          </button>
+        )}
+        {expanded && cycle && (
+          <div className="dossier-nav">
+            <button onClick={() => cycle(-1)} aria-label="上一位英雄">
+              <ChevronLeft size={22} />
+            </button>
+            <button onClick={() => cycle(1)} aria-label="下一位英雄">
+              <ChevronRight size={22} />
+            </button>
+          </div>
+        )}
         <button className="reader-return" onClick={back}>
           <ChevronLeft size={15} />
           英雄列表
@@ -236,75 +280,101 @@ function RecordCard({
           3D 展台
         </button>
       </div>
-      <div className="hero-info">
-        <div className="skill-heading">
-          <Shield size={16} />
-          被动 · {hero.skill}
-        </div>
-        <p>{hero.desc}</p>
-        <div className="base-sight">
-          <strong>基础{reachLabel(id)}</strong> ·{' '}
-          {hero.side === 'runner' ? '近距侦察敌方陷阱' : '限制扫描与监听中心'}，以地图实值为准。
-        </div>
-        <div className="skill-heading">
-          <Zap size={16} />
-          主动技能{' '}
-          <small>
-            已解锁 {available.length} / {maxLevel}　·　每局选一项
-          </small>
-        </div>
-        <div className="skill-track">
-          {options.map((skill, i) => (
-            <button
-              aria-pressed={choice === skill}
-              data-skill={skill}
-              className={i >= level ? 'locked' : ''}
-              key={skill}
-              onClick={() => select(skill)}
-            >
-              <small>
-                {i >= level ? <LockKeyhole /> : unit?.ability === skill ? <Check /> : null}Lv.{i + 1}
-              </small>
-              <b>{abilities[skill].name}</b>
+      {expanded && (
+        <div className="dossier-tabs" role="group" aria-label="英雄数据面板">
+          {panels.map((name) => (
+            <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
+              {name}
             </button>
           ))}
         </div>
-        <div className="tech-detail">
-          <div>
-            <strong>{current.name}</strong>
-            <small>
-              {skillTypes[number - 1]} · 冷却 {current.cooldown} 轮
-            </small>
-            {unlocked ? (
-              <button className="make-default" disabled={choice === unit?.ability} onClick={equip}>
-                {choice === unit?.ability ? (
-                  <>
-                    <Check size={14} />
-                    默认
-                  </>
-                ) : (
-                  '设为默认'
-                )}
-              </button>
-            ) : (
-              <em>{level ? number + ' 级解锁' : '招募后培养'}</em>
-            )}
-          </div>
-          <p>{current.desc}</p>
-        </div>
-        {level && price ? (
+      )}
+      <div className="hero-info" key={expanded ? page : 'preview'}>
+        {expanded && page === '战术数据' ? (
+          <TacticalData
+            id={id}
+            profile={hub.profile}
+            board={board}
+            setBoard={setBoard}
+            station={station}
+            setStation={setStation}
+          />
+        ) : expanded && page === '组织搭档' ? (
+          <TeamLinks id={id} profile={hub.profile} visit={visit} />
+        ) : expanded && page === '培养计划' ? (
+          <Development id={id} profile={hub.profile} help={help} />
+        ) : (
           <>
-            <div className="skill-heading next-title">
-              <ChevronsUp size={16} />
-              升至 {level + 1} 级 · 解锁{nextSkill.name}
-              <button onClick={help}>
-                材料来源 <ChevronRight size={15} />
-              </button>
+            <div className="skill-heading">
+              <Shield size={16} />
+              被动 · {hero.skill}
             </div>
-            <Costs h={h} id={id} />
+            <p>{hero.desc}</p>
+            <div className="base-sight">
+              <strong>基础{reachLabel(id)}</strong> ·{' '}
+              {hero.side === 'runner' ? '近距侦察敌方陷阱' : '限制扫描与监听中心'}，以地图实值为准。
+            </div>
+            <div className="skill-heading">
+              <Zap size={16} />
+              主动技能{' '}
+              <small>
+                已解锁 {available.length} / {maxLevel}　·　每局选一项
+              </small>
+            </div>
+            <div className="skill-track">
+              {options.map((skill, i) => (
+                <button
+                  aria-pressed={choice === skill}
+                  data-skill={skill}
+                  className={i >= level ? 'locked' : ''}
+                  key={skill}
+                  onClick={() => select(skill)}
+                >
+                  <small>
+                    {i >= level ? <LockKeyhole /> : unit?.ability === skill ? <Check /> : null}Lv.{i + 1}
+                  </small>
+                  <b>{abilities[skill].name}</b>
+                </button>
+              ))}
+            </div>
+            <div className="tech-detail">
+              <div>
+                <strong>{current.name}</strong>
+                <small>
+                  {skillTypes[number - 1]} · 冷却 {current.cooldown} 轮
+                </small>
+                {unlocked ? (
+                  <button className="make-default" disabled={choice === unit?.ability} onClick={equip}>
+                    {choice === unit?.ability ? (
+                      <>
+                        <Check size={14} />
+                        默认
+                      </>
+                    ) : (
+                      '设为默认'
+                    )}
+                  </button>
+                ) : (
+                  <em>{level ? number + ' 级解锁' : '招募后培养'}</em>
+                )}
+              </div>
+              <p>{current.desc}</p>
+            </div>
+            {level && price ? (
+              <>
+                <div className="skill-heading next-title">
+                  <ChevronsUp size={16} />
+                  升至 {level + 1} 级 · 解锁{nextSkill.name}
+                  <button onClick={help}>
+                    材料来源 <ChevronRight size={15} />
+                  </button>
+                </div>
+                <Costs h={h} id={id} />
+              </>
+            ) : null}
           </>
-        ) : null}
-        {cardSource && (
+        )}
+        {cardSource && (!expanded || page === '培养计划' || page === '技能配置') && (
           <button className="hero-source" onClick={() => play(true)}>
             <Star size={14} />
             首通可得　{cardSource}
@@ -399,7 +469,14 @@ function RecordCard({
     </article>
   )
 }
-export function Barracks({ start, ...hub }: HubState & { start?: string }) {
+export function Barracks({
+  start,
+  initialBoard,
+  ...hub
+}: HubState & { start?: string; initialBoard: string }) {
+  const [board, setBoard] = useState(initialBoard)
+  const [station, setStation] = useState('')
+  const [page, change] = useState<PanelName>('战术数据')
   const h = hub.profile.heroes
   const [picked, select] = useState(start && isHero(start) ? start : 'swift')
   const [opened, open] = useState(!!start)
@@ -437,6 +514,11 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
       ).includes(text.trim())
     )
   })
+  function visit(id: string) {
+    change('战术数据')
+    select(id)
+    open(true)
+  }
   function reset() {
     choose('全部')
     filter('all')
@@ -452,7 +534,7 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
   }
   return (
     <section className={'hub-screen barracks' + (opened ? ' open-record' : '')}>
-      <HubTitle title="英雄档案" caption="HEROES" go={hub.go}>
+      <HubTitle title={opened ? '英雄数据' : '英雄档案'} caption={opened ? 'PROFILE' : 'HEROES'} go={hub.go}>
         <button
           onClick={() => show(true)}
           className="supply-counter"
@@ -517,16 +599,7 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
             {list.length ? (
               <div className="hero-grid">
                 {list.map((id) => (
-                  <HeroTile
-                    key={id}
-                    heroes={h}
-                    id={id}
-                    selected={display === id}
-                    onClick={() => {
-                      select(id)
-                      open(true)
-                    }}
-                  />
+                  <HeroTile key={id} heroes={h} id={id} selected={display === id} onClick={() => visit(id)} />
                 ))}
               </div>
             ) : (
@@ -546,8 +619,21 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
         </div>
         <RecordCard
           hub={hub}
-          key={display}
+          key={display + '-' + opened}
           id={display}
+          board={board}
+          setBoard={setBoard}
+          station={station}
+          setStation={setStation}
+          expanded={opened}
+          visit={visit}
+          page={page}
+          change={change}
+          cycle={
+            list.length > 1 && list.includes(display)
+              ? (by) => select(list[(list.indexOf(display) + by + list.length) % list.length])
+              : undefined
+          }
           back={() => {
             open(false)
             if (!list.length) reset()

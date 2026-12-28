@@ -463,7 +463,7 @@
 .book-link span,
 .log-strip,
 .log-actors,
-.usage-grid > div {
+.usage-grid > button {
   display: flex;
   align-items: center;
 }
@@ -652,18 +652,22 @@
   gap: 12px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.usage-grid > div {
+.usage-grid > button:hover {
+  border-color: #a0cff6;
+}
+.usage-grid > button {
   gap: 1em;
+  text-align: left;
   padding: 0.75em 1em;
   background: #1c354db3;
   border: 1px solid var(--stroke);
   border-radius: 4px;
 }
-.usage-grid > div > span {
+.usage-grid > button > span {
   display: grid;
   gap: 4px;
 }
-.usage-grid > div > span:last-child {
+.usage-grid > button > span:last-child {
   margin-left: auto;
   text-align: right;
 }

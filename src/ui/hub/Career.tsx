@@ -237,7 +237,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
           ) : (
             <div className="usage-grid">
               {rank.map(([id, e]) => (
-                <div key={id}>
+                <button key={id} onClick={() => go('heroes', id)}>
                   <Face id={id} />
                   <span>
                     <b>{roles[id].name}</b>
@@ -249,7 +249,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
                     </b>
                     <small>行进 {e.stops} 站</small>
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           )}

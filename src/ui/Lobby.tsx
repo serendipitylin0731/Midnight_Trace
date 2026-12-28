@@ -54,6 +54,7 @@ import './hub/barracks.css'
 import './hub/expansion.css'
 import './hub/recruit.css'
 import './hub/story.css'
+import './hub/dossier.css'
 
 type Controls = {
   board: string
@@ -435,7 +436,7 @@ export function Lobby({
             ) : tab === 'story' ? (
               <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
             ) : tab === 'heroes' ? (
-              <Barracks key={at} {...hub} start={at} />
+              <Barracks key={at} {...hub} start={at} initialBoard={controls.board} />
             ) : tab === 'tasks' ? (
               <Missions {...hub} />
             ) : tab === 'career' ? (
