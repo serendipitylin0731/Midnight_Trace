@@ -1,7 +1,7 @@
 import { price, scanBlock } from '../game/intel'
 import { TurnDetails } from './TurnDetails'
 import { Departures, noteForMove } from './Departures'
-import { needsStamp, needsMeeting } from '../game/operations'
+import { meetingGoal, needsStamp, needsMeeting } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
 import { useState } from 'react'
@@ -146,7 +146,7 @@ export function Panel({
                 ? needsStamp(s, p)
                   ? '先经过验票站'
                   : needsMeeting(s, p)
-                    ? '联络 ' + p.visits.length + '/2 · 选站'
+                    ? '联络 ' + p.visits.length + '/' + meetingGoal(s) + ' · 选站'
                     : '前往出口 · ' + result.majority + ' 人获胜'
                 : '阻止多数人撤离'}
               <ChevronRight size={15} />
@@ -338,9 +338,9 @@ export function Panel({
           </div>
           <LogList entries={entries.slice(-9)} state={s} />
         </section>
-        <button className="vision-bar" onClick={() => show(escape ? 'guide' : 'intel')}>
+        <button className="vision-bar" onClick={() => show('intel')}>
           <ArrowLeftRight size={15} />
-          {escape ? '非对称视野' : '扫描与情报'}
+          {escape ? '反侦察' : '扫描与情报'}
           <span>
             {escape
               ? s.intel.echoes.length

@@ -157,6 +157,7 @@ export function createGame(
   if (
     ![runners, hunters, rounds, runnerDie, hunterDie, refresh].every((n) => Number.isInteger(n) && n >= 1) ||
     ![radius, chances, gates].every((n) => Number.isInteger(n) && n >= 0) ||
+    (settings.contacts !== undefined && ![0, 1, 2].includes(settings.contacts)) ||
     (settings.interval !== undefined && (!Number.isInteger(settings.interval) || settings.interval < 0)) ||
     runners > map.runnerStarts.length ||
     (map.deployment

@@ -14,6 +14,7 @@ const base: Settings = {
   refresh: 3,
   transfer: 0,
   gates: 12,
+  contacts: 1,
   interval: 2,
 }
 type City = [
@@ -206,7 +207,7 @@ export const fullMaps: BoardMap[] = cities.map(
           near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
         },
       }
-    // Paying for changes and two compulsory stops should still leave room
+    // Paying for transfers and contact stops should still leave room
     // for multi-leg journeys on the large networks.
     if (Object.keys(map.stations).length >= 300) map.settings.runnerDie = Math.max(4, map.settings.runnerDie)
     map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))

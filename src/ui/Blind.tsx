@@ -1,3 +1,4 @@
+import { meetingRule } from '../game/operations'
 import { Illustration } from './Illustrations'
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
@@ -190,7 +191,7 @@ export function Blind({
             <span style={{ color: accent }}>
               ● {runner ? '中心' : '外围'}候选 {options.length}
             </span>
-            <span>◆ 联络站</span>
+            {!!zones.meetings.length && <span>◆ 联络站</span>}
             <span>■ 出口 {zones.exits.length}</span>
             {preview.ops.checkpoints.length > 0 && <span>◇ 验票</span>}
             <span>· 机会</span>
@@ -215,10 +216,9 @@ export function Blind({
             <ShieldCheck size={19} />
             <span>
               {runner
-                ? '每人先停靠两处蓝色联络站，间隔至少 ' +
-                  zones.gap +
-                  ' 站，再前往不同出口。你能看见全体追踪者。'
-                : '追方看不见逃方起点。可围堵联络站和出口，经过对手所在站即可抓获。第 2 轮起可消耗整次移动进行区域扫描。'}
+                ? meetingRule(preview) + '每个出口限用一次。你能看见全体追踪者。'
+                : meetingRule(preview) +
+                  '逃方起点保密。经过对手所在站即可抓获。第 2 轮起可消耗整次移动进行区域扫描。'}
               {map.mode === 'relay' && ' 逃方还需途经验票站。'}
             </span>
           </div>

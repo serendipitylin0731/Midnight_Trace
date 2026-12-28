@@ -339,7 +339,7 @@ export function unmet(s: GameState, when?: Condition): string {
 }
 export function unavailable(s: GameState, e: Effect) {
   const p = s.players[s.turn]
-  if (e.echo === 'handoff' && !p.visits.length) return '需要先完成联络'
+  if (e.echo === 'handoff' && s.meetings.length > 0 && !p.visits.length) return '需要先完成联络'
   if (e.payment === 'discard' && !p.hand.length) return '需要弃一张手牌'
   if (e.payment === 'shield' && !p.shield) return '需要先获得护盾'
   if (e.dice === 'max' && s.die >= dieSize(s)) return '骰面已达最大'

@@ -10,7 +10,7 @@ import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { emptyPassport, stamp, checkedPassport } from './ui/passport'
 import { contracts } from './ui/contracts'
-import { Scan, Receipt } from './ui/Scan'
+import { Scan, Receipt, CounterIntel } from './ui/Scan'
 import { Blind, spectate } from './ui/Blind'
 import { Lobby } from './ui/Lobby'
 import { Archive } from './ui/Archive'
@@ -93,7 +93,11 @@ function App() {
   }, [])
   const [rolling, setRolling] = useState(false)
   const [chosen, select] = useState<Move | null>(null)
-  const [goal, setGoal] = useState('')
+  // Keep one private waypoint per seat when the device changes hands.
+  const [goals, setGoals] = useState<Record<string, string>>({})
+  const goal = goals[viewer] ?? ''
+  const setGoal = (name: string) =>
+    setGoals((saved) => (saved[viewer] === name ? saved : { ...saved, [viewer]: name }))
   const [notice, tell] = useState<Alert | null>(null)
   const [spotlight, spot] = useState(false)
   const player = s.players.find((p) => p.id === viewer)!
@@ -155,7 +159,7 @@ function App() {
     }
     bump((r) => r + 1)
     playClip(null)
-    setGoal('')
+    setGoals({})
     setSession(next)
     select(null)
     show(next.s.pending ? 'event' : '')
@@ -183,7 +187,7 @@ function App() {
     playClip(action)
     const event = highlight(s, next, player)
     spot(false)
-    if (handover || goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
+    if (goal && goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
     if (handover) tell(null)
     else if (event) tell(event)
     const history = recordTrip(session.history, s, next, step)
@@ -473,6 +477,18 @@ function App() {
       {modal === 'intel' && player.side === 'hunter' && (
         <Scan
           send={scan}
+          s={s}
+          p={player}
+          close={close}
+          choose={(n) => {
+            setGoal(n)
+            select(null)
+            close()
+          }}
+        />
+      )}
+      {modal === 'intel' && player.side === 'runner' && (
+        <CounterIntel
           s={s}
           p={player}
           close={close}

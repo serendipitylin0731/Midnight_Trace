@@ -136,7 +136,8 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
     .filter((n) => gate(n) >= 5 && core.get(n)! <= Math.max(6, area.min - 1))
     .sort((a, b) => centers(a) - centers(b) || core.get(a)! - core.get(b)!)
   const runners = candidates.slice(0, target)
-  const { meetings, gap } = contactSites(map, settings, seed, runners, exits)
+  const { meetings, gap } =
+    settings.contacts === 0 ? { meetings: [], gap: 0 } : contactSites(map, settings, seed, runners, exits)
   const near = gaps(map, runners)
   const size = Math.min(108, Math.max(60, Math.round(spots.length / 3)))
   // Discounted rides (including a single free transfer) can cross the

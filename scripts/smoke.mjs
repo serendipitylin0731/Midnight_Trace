@@ -5,6 +5,9 @@ import { launchBrowser } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { fresh, packSession } from '../src/ui/session.ts'
+import { cityBoard } from '../src/maps/catalog.ts'
+import { roll } from '../src/game/engine.ts'
 const browser = await launchBrowser()
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
 const offline = url.startsWith('file:')
@@ -14,7 +17,7 @@ const sizes = [
   { width: 390, height: 844 },
   { width: 320, height: 600 },
 ]
-const key = 'metro:2.0:current'
+const key = 'metro:3.0:current'
 async function checkHeader(page) {
   const original = page.viewportSize()
   for (const width of [320, 391, 681, 744, 861, 941, 981, 1051, 1191, 1291, 1366, 1440]) {
@@ -135,544 +138,306 @@ const observe = (page) => {
   })
   page.setDefaultTimeout(12000)
 }
-try {
-  const context = await browser.newContext({ offline, viewport: sizes[0], reducedMotion: 'reduce' })
-  const page = await context.newPage()
-  observe(page)
-  const get = (s) => page.locator(s)
-  const click = async (s, i = 0) => get(s).nth(i).click()
-  const name = (value) => page.getByText(value, { exact: true }).first().click()
-  const status = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
-  const load = async () => {
-    await page.goto(url)
-    await get('.role-title').waitFor()
-  }
-  const escape = () => page.keyboard.press('Escape')
-  const tab = (i) => click('.preset-tabs button', i)
-  const open = async () => {
-    await click('.new-btn')
-    await get('.setup-foot').waitFor()
-  }
-  const start = async () => {
-    await click('.setup-foot .primary')
-    await get('.setup-foot').waitFor({ state: 'detached' })
-  }
-  const ready = async () => {
-    await click('.big')
-    await get('.roll-stats').waitFor()
-  }
-  const pause = async () => {
-    await click('.ai-turn [aria-label="暂停"]')
-    await get('.ai-turn [aria-label="继续"]').waitFor()
-  }
-  const fits = async (s) => {
-    const box = await get(s).first().boundingBox()
-    const { width, height } = page.viewportSize()
-    assert.ok(
-      box && box.x >= -1 && box.x + box.width <= width + 1 && box.y >= -1 && box.y + box.height <= height + 1,
-      s + ' is off screen: ' + JSON.stringify(box),
-    )
-    assert.equal(await page.evaluate(() => document.body.scrollWidth), width)
-  }
-  await load()
-  const initial = await status()
-  assert.equal(initial.board, 'shanghai-full')
-  assert.equal(initial.s.players.length, 8)
-  assert.equal(initial.s.map, undefined)
-  assert.equal(initial.s.settings.vision, undefined)
-  assert.equal(await get('header .portrait').count(), 8)
-  assert.ok(await get('.pawn-name.own').count())
-  assert.ok((await get('.mini-overview').textContent()).includes('465'))
-  assert.ok(await get('header img').evaluate((i) => i.naturalWidth > 0))
-  await get('canvas.figures').first().waitFor()
-  if (offline) {
-    assert.ok(await page.evaluate(() => Object.values(window.metroImages).some((v) => v.startsWith('blob:'))))
-    assert.ok(
-      await get('.portrait')
-        .first()
-        .evaluate((n) => n.style.cssText.length < 400),
-    )
-  }
-  await checkHeader(page)
-  await checkCamera(page)
-  await click('.layer-trigger')
-  await click('.directory-trigger')
-  const directoryQuery = get('.directory-search input')
-  await directoryQuery.fill('花桥')
-  assert.equal(await get('.directory-menu button').count(), 1)
-  assert.match(await get('.route-anchor .route-locate').innerText(), /花桥/)
-  await click('.reverse-route')
-  assert.match(await get('.directory-stop').first().innerText(), /花桥/)
-  await click('[aria-label^="徐家汇换乘9"]')
-  assert.match(await get('.directory-title').innerText(), /9/)
-  assert.match(await get('.route-anchor .route-locate').innerText(), /徐家汇/)
-  await click('.return-route')
-  await click('[aria-label="定位花桥"]')
-  assert.match(await get('.station-pop').innerText(), /花桥/)
-  await click('[aria-label="关闭站点"]')
-  assert.deepEqual(await status(), initial)
-  await click('.sound-btn')
-  assert.equal(await get('.record-sleeve.spinning').count(), 0)
-  await click('.song-toggle')
-  await get('.record-sleeve.spinning').waitFor()
-  await get('#bgm').fill('24')
-  await click('.fx-toggle')
-  assert.equal(await get('.fx-toggle').getAttribute('aria-checked'), 'false')
-  assert.equal(await get('.record-sleeve.spinning').count(), 1)
-  await click('.song-toggle')
-  await get('.record-sleeve.spinning').waitFor({ state: 'detached' })
-  await click('.fx-toggle')
-  await escape()
-  await click('[aria-label="城市护照"]')
-  await click('.book-switch button', 2)
-  assert.equal(await get('.job-list button').count(), 16)
-  await click('.job-intro button', 1)
-  await click('.job-list button', 2)
-  assert.match(await get('.job-strip').textContent(), /京城调度/)
-  assert.match(await get('.preset-info').textContent(), /北京 · 换乘狂潮/)
-  await tab(1)
-  assert.match(await get('.setup-heading .on').first().textContent(), /我来追/)
-  await escape()
-  assert.deepEqual(await status(), initial)
-  await click('.mission')
-  assert.match(await get('.job-progress').textContent(), /亲自撤离/)
-  await click('.destinations button')
-  await get('.trip').waitFor()
-  await click('.trip .mini')
-  await click('.find-btn')
-  await get('.search-stations input').fill('滴水湖')
-  await get('.search-stations input').press('Enter')
-  await name('规划到此站的路线')
-  await get('.trip').waitFor()
-  assert.ok((await get('.trip').textContent()).includes('滴水湖'))
-  await click('.trip .mini')
-  await click('.guide-btn')
-  const illustrated = []
-  for (const [index, selector, n] of [
-    [2, '.book-role', 50],
-    [3, '.book-record', 30],
-    [4, '.book-item', 52],
-    [5, '.book-record', 68],
-  ]) {
-    await click('.guide-tabs button', index)
-    const found = await get(selector).count()
-    assert.ok(found === n, 'Guide tab ' + index + ' has ' + found + ' entries')
-    if (index === 4 || index === 5) {
-      const cells = await get(selector + ' .painted-icon').evaluateAll(async (icons) => {
-        const sheets = new Map()
-        const frames = []
-        for (const icon of icons) {
-          const style = getComputedStyle(icon)
-          const url = style.backgroundImage.match(/^url\("(.*)"\)$/)?.[1]
-          if (!url) throw Error('No art for ' + icon.dataset.tile)
-          if (!sheets.has(url)) {
-            const img = new Image()
-            img.src = url
-            await img.decode()
-            if (img.naturalWidth * 3 !== img.naturalHeight * 4) throw Error('Wrong sprite proportions')
-            sheets.set(url, img)
-          }
-          const w = icon.clientWidth
-          if (w < 36 || w !== icon.clientHeight) throw Error('Distorted tile ' + icon.dataset.tile)
-          frames.push([Number(icon.dataset.tile), url + ' ' + style.backgroundPosition])
-        }
-        return frames
-      })
-      assert.equal(cells.length, index === 4 ? 52 : 20)
-      illustrated.push(...cells)
-    }
-  }
-  assert.deepEqual(
-    illustrated.map(([tile]) => tile).sort((a, b) => a - b),
-    Array.from({ length: 72 }, (_, i) => i),
-  )
-  assert.equal(new Set(illustrated.map(([, frame]) => frame)).size, 72)
-  const beforePractice = await status()
-  await name('练习')
-  assert.ok(await get('.trial-actions .primary').isDisabled())
-  await click('.trial-pass')
-  assert.match(await get('.trial-bill').textContent(), /2 \/ 2/)
-  await name('确认行程')
-  await name('体验探测')
-  await name('猎犬探测')
-  await name('调度员探测')
-  assert.match(await get('.trial-signals').textContent(), /车站 · 3/)
-  await click('.trial-signals button')
-  assert.match(await get('.trial-signals').textContent(), /车站 · 8/)
-  await name('王牌探测')
-  await name('体验结算')
-  await click('.trial-people button', 2)
-  assert.match(await get('.trial-result').textContent(), /多数突围/)
-  await name('完成练习')
-  assert.deepEqual(await status(), beforePractice)
-  await click('.guide-tabs button', 2)
-  const portraits = await get('.book-role .face').evaluateAll(async (nodes) => {
-    const tiles = nodes.map((node) => {
-      const css = getComputedStyle(node)
-      return [css.backgroundImage.slice(5, -2), css.backgroundPosition]
+const status = (page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
+const click = (page, name) => page.getByText(name, { exact: true }).first().click()
+async function fits(page, selector) {
+  const ok = await page
+    .locator(selector)
+    .first()
+    .evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      return (
+        r.width > 0 &&
+        r.left >= -1 &&
+        r.right <= innerWidth + 1 &&
+        r.top >= -1 &&
+        r.bottom <= innerHeight + 1 &&
+        document.body.scrollWidth <= innerWidth + 1
+      )
     })
-    const images = new Set(tiles.map(([url]) => url))
-    for (const url of images) {
-      const bitmap = new Image()
-      bitmap.src = url
-      await bitmap.decode()
-      if (bitmap.naturalWidth < 800 || Math.abs(bitmap.naturalWidth - 2 * bitmap.naturalHeight) > 2)
-        throw Error('角色图集尺寸异常')
+  assert.ok(ok, selector + ' outside ' + page.viewportSize().width + 'px')
+}
+async function graphics(page, selector) {
+  const valid = await page.locator(selector).evaluateAll(async (nodes) => {
+    const sources = new Set(
+      nodes.map((n) => getComputedStyle(n).backgroundImage.match(/^url\("(.*)"\)$/)?.[1]),
+    )
+    for (const src of sources) {
+      if (!src) return false
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      if (img.naturalWidth < 150 || img.naturalHeight < 150) return false
     }
-    return [images.size, new Set(tiles.map((pair) => pair.join('|'))).size]
+    return sources.size
   })
-  assert.deepEqual(portraits, [7, 50])
-  await get('.book-search input').fill('纸鸢')
-  assert.equal(await get('.book-role').count(), 1)
-  await escape()
-  console.log('棋盘、模型、线网规划及图鉴通过')
-  await ready()
-  const dice = (await status()).s.die
+  assert.ok(valid, 'Missing images for ' + selector)
+  return valid
+}
+async function counterFixture(page) {
+  // Runner's stored footprint must stay independent of subsequent reports.
+  const m = cityBoard('shanghai', 'full')
+  const g = fresh(m, m.settings, ['runner1'], 2702)
+  const s = g.s
+  s.round = 5
+  const saved = { round: 2, kind: 'line', line: '2', center: '人民广场', radius: 9 }
+  s.intel.intercepted = saved
+  s.intel.reports = [
+    { ...saved, count: 3, cost: 6, hunterId: 'hunter1', mixed: true },
+    {
+      round: 4,
+      kind: 'focus',
+      center: '花桥',
+      radius: 76,
+      hunterId: 'hunter2',
+      count: 2,
+      cost: 3,
+      heat: true,
+    },
+  ]
+  s.intel.echoes = [{ station: '南京东路', through: 6, path: ['陆家嘴'], kind: 'ghost' }]
+  await page.addInitScript(
+    ([k, data]) => {
+      if (sessionStorage.getItem('counter')) return
+      sessionStorage.setItem('counter', '1')
+      localStorage.setItem(k, JSON.stringify(data))
+    },
+    [key, packSession(g)],
+  )
   await page.reload()
-  await get('.roll-stats').waitFor()
-  assert.equal((await status()).s.die, dice)
-  await click('.hand .item:nth-child(2)')
-  await name('使用道具')
-  assert.equal((await status()).s.usedCard, 'cloak')
-  await get('.announcement.card [data-tile="30"]').waitFor()
-  await click('.roll-stats')
-  await get('.turn-breakdown .ticket-fact [data-tile="30"]').waitFor()
-  assert.match(await get('.turn-breakdown').textContent(), /到站后进入隐身/)
-  await name('继续选路')
-  const reachable = get('.station[aria-label$=" 可达"]')
-  const target = await reachable.first().getAttribute('data-stop')
-  await reachable.first().press('Enter')
-  await get('.station-go.chosen').first().waitFor()
-  await click('.station-go.chosen')
-  // A random first move may land on a story or a market. Finish that
-  // decision before looking for the next seat's pause control.
-  await get('.story-choice, .ai-turn').first().waitFor()
-  if ((await status()).s.pending) await click('.story-choice')
-  await pause()
-  assert.equal((await status()).s.players[0].station, target)
-  console.log('读档、使用道具和选择可达站通过')
-  await open()
-  assert.equal(await get('.mode-options button').count(), 5)
-  assert.equal(await get('.city-options button').count(), 16)
-  await tab(1)
-  await name('同屏轮流')
-  await tab(2)
-  const size = (i) => click('.team-presets button', i)
-  assert.equal(await get('.team-presets button').count(), 3)
-  for (const [i, runners, hunters] of [
-    [0, 2, 3],
-    [2, 4, 6],
-    [1, 3, 5],
-  ]) {
-    await size(i)
-    assert.equal(await get('select[aria-label="逃跑者"]').inputValue(), String(runners))
-    assert.equal(await get('select[aria-label="追踪者"]').inputValue(), String(hunters))
-    assert.match(await get('.setup-foot').innerText(), new RegExp(runners + hunters + ' 名玩家'))
-    assert.equal((await get('.win-threshold').textContent()).includes('平局'), runners % 2 === 0)
-  }
-  await get('.seed-pick input').fill('35421')
-  await start()
-  for (let i = 0; i < 8; i++) {
-    await get('.handover').waitFor()
-    assert.equal(await get('.map,.hand,canvas.figures').count(), 0)
-    await name('进入我的回合')
-    if (i === 3) assert.equal(await get('.pin-hit').count(), 5)
-    await ready()
-    if (i === 1) {
-      await page.reload()
-      await get('.handover').waitFor()
-      assert.equal(await get('.map').count(), 0)
-      await name('进入我的回合')
-    }
-    if (i >= 3) {
-      assert.equal((await status()).s.probed, false)
-      if (i === 3) assert.equal(await get('.pawn-name.runner').count(), 0)
-      await click('.probe')
-      await get('.probe-control>div').first().waitFor()
-      assert.equal((await status()).s.clues.length, (i - 2) * 3)
-      assert.equal(await get('button.probe').count(), 0)
-    }
-    await name('原地待命')
-    await click('.picked .go')
-  }
-  await get('.handover').waitFor()
-  assert.equal((await status()).s.round, 2)
-  assert.equal(
-    (await status()).s.players.reduce((t, p) => t + p.stats.probes, 0),
-    5,
+  await page.locator('.vision-bar').click()
+  await fits(page, '.dialog')
+  const text = await page.locator('.scan-controls').innerText()
+  assert.match(text, /第 2 轮 · 线路监听/)
+  assert.match(text, /幽灵乘客/)
+  assert.match(text, /下一站 陆家嘴/)
+  assert.doesNotMatch(text, /花桥|个信号|含假信号|热源|全队情报/)
+  assert.equal(await page.locator('.scan-room .sweep-preview').count(), 0)
+  assert.equal(await page.locator('.sweep-kinds').count(), 0)
+  await page.locator('.intel-log button').click()
+  assert.match(await page.locator('.scope-footer').innerText(), /南京东路/)
+  await page.locator('.scan-coverage summary').click()
+  assert.equal(await page.locator('.scan-coverage button').count(), 19)
+}
+async function reportFixture(page) {
+  // A stationary test frame, no other seat can run. One cloaked runner and
+  // one decoy at the center make a useful privacy check.
+  const m = cityBoard('shanghai', 'full')
+  const g = fresh(m, m.settings, ['hunter1', 'hunter2'], 2702)
+  const s = g.s
+  s.round = 2
+  s.turn = s.settings.runners
+  s.intel.energy = 7
+  s.players[0].station = '人民广场'
+  s.players[1].station = '花桥'
+  s.players[2].station = '南京东路'
+  s.players[2].hidden = true
+  s.intel.echoes.push({ station: '人民广场', through: 2, kind: 'decoy', path: [] })
+  g.s = roll(s)
+  // Install after pagehide. The current player's timer persists its final value
+  // during unload, so changing localStorage in the old document would race it.
+  await page.addInitScript(
+    ([k, data]) => {
+      if (sessionStorage.getItem('installed')) return
+      sessionStorage.setItem('installed', '1')
+      localStorage.setItem(k, JSON.stringify(data))
+    },
+    [key, packSession(g)],
   )
-  await name('进入我的回合')
-  console.log('八席交接、刷新遮屏、追方视野及五次独立探测通过')
-  await open()
-  await tab(1)
-  await name('我来逃')
-  await click('.duration summary')
-  assert.match(await get('.duration p').innerText(), /真人操作 30 秒/)
-  const soloDuration = await get('.duration strong').innerText()
-  await name('同屏轮流')
-  assert.notEqual(await get('.duration strong').innerText(), soloDuration)
-  await name('全 AI')
-  assert.match(await get('.duration strong').innerText(), /秒/)
-  await name('我来逃')
-  await click('.duration summary')
-  await click('.to-formation')
-  await click('.formation-schedule button', 1)
-  assert.equal(await get('.formation-schedule button[aria-pressed=true]').count(), 1)
-  await click('.pair-seat', 1)
-  await click('.pair-seat', 2)
-  await get('.pair-actor').nth(1).getByText('纸鸢').waitFor()
-  await click('.to-book')
-  await get('.team-book input').fill('换乘小队')
-  await click('.team-book form button')
-  assert.match(await get('.team-book article').first().innerText(), /换乘小队/)
-  await click('.team-book article .secondary')
-  await click('.pair-seat', 1)
-  await click('.pair-seat', 2)
-  await click('.to-book')
-  await click('.team-book article .secondary')
-  await get('.pair-actor').nth(1).getByText('纸鸢').waitFor()
-  await click('.formation-foot .primary')
-  assert.match(await get('.seat-info').nth(1).innerText(), /纸鸢/)
-  assert.equal(await get('.review-btn').count(), 0)
-  await click('.seat-info')
-  assert.equal(await get('.cast-grid button').count(), 25)
-  await get('.cast-grid button').filter({ hasText: '锦鲤' }).first().click()
-  await click('.showcase-expand')
-  await get('.showcase.enlarged canvas').waitFor()
-  await click('.showcase-controls button')
-  await click('.showcase-controls button', 1)
-  await click('.showcase-expand')
-  assert.equal(await get('.ability-options button').count(), 4)
-  await click('.ability-options button', 3)
-  await click('.dialog-foot .primary')
-  await tab(2)
-  await size(2)
-  await size(1)
-  await get('select[aria-label="逃方骰面"]').selectOption('5')
-  assert.equal(await get('.team-presets [aria-pressed=true]').count(), 0)
-  await get('.seed-pick input').fill('4294967296')
-  assert.equal(await get('.setup-foot .primary').isDisabled(), true)
-  await get('.seed-pick input').fill('1429321')
-  await start()
-  const equip = await status()
-  assert.equal(equip.seed, 1429321)
-  assert.equal(equip.s.players[0].role, 'lucky')
-  assert.equal(equip.s.players[0].ability, 'assist')
-  assert.equal(equip.s.settings.runnerDie, 5)
   await page.reload()
-  await get('.role-title').waitFor()
-  assert.equal((await status()).s.players[0].ability, 'assist')
-  await ready()
-  await click('.action-options button')
-  const waypoint = get('select.waypoint')
-  await waypoint.selectOption({ index: 1 })
-  const via = await waypoint.inputValue()
-  const viaChoice = get('.departure-list > button').first()
-  assert.ok((await viaChoice.innerText()).includes(via))
-  await viaChoice.click()
-  assert.ok((await get('.via-badge').innerText()).includes(via))
-  assert.ok((await get('.station-pop').innerText()).includes('途经 ' + via))
-  await click('.picked .small-tip')
-  console.log('角色装配、3D 预览、技能、自定义参数与途经站通过')
-  for (const size of sizes.slice(1)) {
-    await page.setViewportSize(size)
-    await fits('.new-btn')
-    await open()
-    await fits('.setup-foot .primary')
-    await tab(1)
-    await click('.seat-info')
-    await click('.cast-grid button', 3)
-    await fits('.ability-options button')
-    await click('.dialog-foot .link-btn')
-    await escape()
-  }
-  await page.setViewportSize(sizes[1])
-  await click('.layer-trigger')
-  await click('.directory-trigger')
-  await directoryQuery.fill('市域机场线')
-  await fits('.directory-controls')
-  assert.equal(await get('.directory-stop').count(), 7)
-  await click('.directory-title button')
-  await get('.layer-trigger.highlight').waitFor()
-  await open()
-  await tab(0)
-  await click('.mode-options button', 4)
-  await click('.city-options button', 1)
-  await tab(1)
-  await name('全 AI')
-  await tab(2)
-  await get('.seed-pick input').fill('8023')
-  await start()
-  await pause()
-  const watch = await status()
-  assert.equal(watch.board, 'guangzhou-orbit')
-  assert.deepEqual(watch.humans, [])
-  assert.equal(watch.seed, 8023)
-  await click('.speed-control')
-  await click('.speed-control')
-  await click('button.round')
-  await get('.roster button').last().click()
-  await name('切换观战视角')
-  assert.ok((await status()).viewer.startsWith('hunter'))
-  await click('.ai-turn [aria-label="继续"]')
-  await click('.guide-btn')
-  const frozen = await status()
-  await page.waitForTimeout(650)
-  assert.deepEqual(await status(), frozen)
-  await escape()
-  await get('.outcome').waitFor({ timeout: 100000 })
-  const final = await status()
-  assert.ok(final.s.winner)
-  assert.ok(final.elapsedMs > 500)
-  assert.match(await get('.match-time').innerText(), /本局用时/)
-  assert.equal(final.s.phase, 'end')
-  assert.equal(await page.evaluate(() => localStorage.getItem('metro:2.0:passport')), null)
-  await click('.outcome-sort .segments button', 1)
-  await click('.review-btn')
-  assert.ok(final.history.steps.length > 5)
-  await get('.replay-slider input').fill('2')
-  await click('.replay-picks button', 1)
-  await click('.change-frame')
-  await get('.review-map').waitFor()
-  await click('.replay-actions .link-btn')
-  await click('.report-foot .secondary')
-  await pause()
-  assert.deepEqual((await status()).s.initialExits, final.s.initialExits)
-  assert.equal((await status()).s.winner, null)
-  await open()
-  await click('.archive-open')
-  await click('.revisit')
-  await get('.review-map').waitFor()
-  await click('.replay-actions .link-btn')
-  assert.equal(await page.evaluate(() => localStorage.getItem('metro:2.0:passport')), null)
-  assert.equal((await status()).s.winner, null)
-  await click('.record-slot:not(.active) .remove-slot')
-  await click('.record-slot:not(.active) .slot-actions button')
-  assert.equal(await get('.revisit').count(), 1)
-  await click('.record-slot:not(.active) .remove-slot')
-  await click('.remove-yes')
-  assert.equal(await get('.revisit').count(), 0)
-  await context.close()
-  console.log('手机布局、AI 观战、弹窗暂停、赛后统计和同种重开通过')
-  const archive = await browser.newPage({ offline, viewport: sizes[2], reducedMotion: 'reduce' })
-  observe(archive)
-  const act = async (selector, index = 0) => archive.locator(selector).nth(index).click()
-  const current = () => archive.evaluate((k) => JSON.parse(localStorage.getItem(k)), key)
-  const saved = () => archive.evaluate(() => JSON.parse(localStorage.getItem('metro:2.0:recent')))
-  const begin = async () => {
-    await act('.setup-foot .primary')
-    await archive.locator('.setup-foot').waitFor({ state: 'detached' })
-  }
-  const toss = async () => {
-    await act('.big')
-    await archive.locator('.roll-stats').waitFor()
-    return current()
-  }
-  await archive.goto(url)
-  await act('.new-btn')
-  await act('.archive-open')
-  await archive.locator('.archive-empty').waitFor()
-  await archive.keyboard.press('Escape')
-  await archive.locator('.setup-foot').waitFor()
-  await archive.keyboard.press('Escape')
-  const played = await toss()
-  assert.ok(
-    await archive.locator('.roll-stats').evaluate((row) => {
-      const number = row.querySelector('b')
-      const value = number.textContent
-      number.textContent = '12'
-      const fits = row.scrollWidth <= row.clientWidth + 1 && row.clientHeight < 35
-      number.textContent = value
-      return fits
-    }),
+  await click(page, '进入我的回合')
+  assert.equal((await status(page)).viewer, 'hunter1')
+  await page.locator('.probe').click()
+  await page.getByLabel('查找站点').fill('人民广场')
+  await page.getByLabel('查找站点').press('Enter')
+  await fits(page, '.dialog')
+  assert.match(await page.locator('.scope-footer').innerText(), /人民广场/)
+  await page.locator('.sweep-kinds button').last().click()
+  await page.getByLabel('监听线路').selectOption('2')
+  assert.match(await page.locator('.scope-footer').innerText(), /2 *号线/)
+  await page.locator('.sweep-kinds button').first().click()
+  assert.equal(await page.locator('.scan-room .sweep-preview').count(), 1)
+  await page.locator('.scan-commit .primary').click()
+  assert.equal((await status(page)).s.intel.reports.length, 0)
+  await page.locator('.scan-commit .secondary').click()
+  await page.locator('.scan-commit .primary').click()
+  await page.locator('.scan-commit .primary').click()
+  await page.locator('.scan-receipt').waitFor()
+  assert.equal(await page.locator('.scan-receipt strong').innerText(), '2')
+  assert.equal(await page.locator('.game').count(), 0)
+  const read = await status(page)
+  assert.equal(read.s.turn, 4)
+  assert.equal(read.s.intel.energy, 4)
+  assert.equal(read.s.intel.next, 4)
+  assert.equal(read.history.steps[0].scan, 0)
+  assert.equal(read.s.intel.reports[0].runnerId, undefined)
+  assert.equal(read.s.intel.reports[0].debrief, undefined)
+  assert.deepEqual(read.history.steps[0].debrief, { visible: 1, cloaked: 1, decoys: 1 })
+  assert.equal(await page.locator('.replay-breakdown').count(), 0)
+  await page.locator('.scan-receipt .primary').click()
+  assert.doesNotMatch(await page.locator('body').innerText(), /信号|人民广场/)
+  await page.reload()
+  await click(page, '进入我的回合')
+  await page.locator('.intel-open').click()
+  assert.ok(await page.locator('.scan-commit .primary').isDisabled())
+  await page.locator('.intel-log button').click()
+  assert.match(await page.locator('.scan-old').innerText(), /2 个信号/)
+  assert.doesNotMatch(await page.locator('.scan-room').innerText(), /赛后还原|隐身 1 人|假信号 1 个/)
+  // Render that same recorded action in a completed save, without taking
+  // another turn. Only the post-match replay may render the breakdown.
+  read.s.phase = 'end'
+  read.s.winner = 'hunter'
+  read.s.round = read.s.settings.rounds
+  read.s.intel.echoes = []
+  read.history.origins = read.s.players.map((p) => p.station)
+  await page.addInitScript(
+    ([k, data]) => {
+      if (sessionStorage.getItem('review')) return
+      sessionStorage.setItem('review', '1')
+      localStorage.setItem(k, JSON.stringify(data))
+    },
+    [key, read],
   )
-  await act('.roll-stats')
-  await archive.locator('.turn-breakdown').waitFor()
-  assert.ok(await archive.locator('.turn-breakdown').evaluate((e) => e.scrollWidth <= e.clientWidth + 1))
-  await archive.keyboard.press('Escape')
-  await act('.new-btn')
-  await act('.city-options button', 1)
-  await begin()
-  assert.notEqual((await current()).board, played.board)
-  await archive.reload()
-  await act('.new-btn')
-  await act('.archive-open')
-  await act('.resume-game')
-  await archive.locator('.roll-stats').waitFor()
-  {
-    const resumed = await current()
-    assert.ok(resumed.elapsedMs >= played.elapsedMs)
-    assert.deepEqual({ ...resumed, elapsedMs: played.elapsedMs }, played)
-  }
-  assert.deepEqual(await saved(), [])
-  await act('.new-btn')
-  await act('.preset-tabs button', 1)
-  await archive.getByText('同屏轮流', { exact: true }).click()
-  await begin()
-  await act('.handover .primary')
-  const shared = await toss()
-  await act('.new-btn')
-  await act('.preset-tabs button', 1)
-  await archive.getByText('我来逃', { exact: true }).click()
-  await begin()
-  const solo = await toss()
-  await act('.new-btn')
-  await act('.archive-open')
-  await act('.resume-game')
-  await archive.locator('.handover').waitFor()
-  assert.equal(await archive.locator('.map,.hand,canvas.figures').count(), 0)
-  {
-    const resumed = await current()
-    assert.ok(resumed.elapsedMs >= shared.elapsedMs)
-    assert.deepEqual({ ...resumed, elapsedMs: shared.elapsedMs }, { ...shared, pass: true })
-  }
-  await act('.handover .primary')
-  {
-    const resumed = await current()
-    assert.ok(resumed.elapsedMs >= shared.elapsedMs)
-    assert.deepEqual({ ...resumed, elapsedMs: shared.elapsedMs }, shared)
-  }
-  assert.equal((await saved())[0].match.seed, solo.seed)
-  await archive.evaluate(() =>
-    Object.defineProperty(Storage.prototype, 'setItem', {
-      value() {
-        throw new Error('quota')
-      },
-    }),
-  )
-  await act('.new-btn')
-  await act('.preset-tabs button', 1)
-  await archive.getByText('我来逃', { exact: true }).click()
-  await begin()
-  await act('.new-btn')
-  await act('.archive-open')
-  await archive.locator('.archive-alert').waitFor()
-  await archive.close()
-  console.log('窄屏归档、恢复骰点、多人交接遮挡、只读复盘、删除和容量告警通过')
-  const fallback = await browser.newPage({ offline, viewport: sizes[1] })
-  observe(fallback)
-  await fallback.addInitScript((k) => {
-    localStorage.setItem(k, JSON.stringify({ board: 'shanghai-full', s: { players: {} } }))
-    localStorage.setItem('metro:2.0:passport', '{}')
-    const get = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (type, ...options) {
-      return type.startsWith('webgl') ? null : get.call(this, type, ...options)
+  await page.reload()
+  await page.locator('.review-btn').click()
+  assert.match(await page.locator('.replay-breakdown').innerText(), /隐身 1 人/)
+  assert.match(await page.locator('.replay-breakdown').innerText(), /假信号 1 个/)
+  assert.ok((await page.locator('.replay-scan circle').count()) > 1)
+}
+async function blindPick(page, phone) {
+  const q = (selector) => page.locator(selector)
+  await q('.launch-game').click()
+  await fits(page, '.setup-foot .primary')
+  assert.equal(await q('.city-options button').count(), 16)
+  await q('.preset-tabs button').nth(1).click()
+  await click(page, '同屏轮流')
+  await page.getByLabel('2 名逃方').click()
+  await page.getByLabel('7 名追方').click()
+  assert.match(await q('.count-warning').innerText(),/挑战组合/)
+  assert.match(await q('.count-advice').innerText(),/1 人平局/)
+  assert.equal(await q('.public-seats [aria-pressed=true]').count(),9)
+  await q('.count-warning button').click()
+  assert.equal(await q('.public-seats button').count(),5)
+  await page.getByLabel('4 名逃方').click()
+  assert.ok(await page.getByLabel('4 名追方').isDisabled())
+  assert.equal(await page.getByLabel('5 名追方').getAttribute('aria-pressed'),'true')
+  await page.getByLabel('7 名追方').click()
+  assert.match(await q('.count-advice').innerText(),/3 人获胜，2 人平局/)
+  assert.equal(await q('.public-seats [aria-pressed=true]').count(),11)
+  await page.getByLabel('3 名逃方').click()
+  await page.getByLabel('5 名追方').click()
+  assert.equal(await q('.count-warning').count(),0)
+  assert.equal(await q('.public-seats .face').count(), 0)
+  assert.equal(await q('.public-seats [aria-pressed=true]').count(), 8)
+  await q('.preset-tabs button').last().click()
+  await page.getByLabel('每人联络站数').selectOption('1')
+  await q('.seed-pick input').fill('17423')
+  await q('.setup-foot .primary').click()
+  for (const side of ['runner', 'hunter', 'runner', 'hunter']) {
+    const which = side === 'runner' ? '逃跑者' : '追踪者'
+    await q('.private-curtain').waitFor()
+    assert.ok((await q('.handover').innerText()).includes(which))
+    assert.equal(await q('.blind-seat,.portrait,.pin,.blind-list').count(), 0)
+    assert.equal(await status(page), null)
+    await q('.private-curtain .primary').click()
+    await q('.blind-room').waitFor()
+    assert.equal(await q('.blind-seat').count(), side === 'runner' ? 3 : 5)
+    assert.ok(
+      await q('.blind-seat').evaluateAll(
+        (seats, side) => seats.every((x) => x.ariaLabel.startsWith(side)),
+        side,
+      ),
+    )
+    if (await q('.blind-room.planning').count()) {
+      assert.ok(await q('.blind-lock .primary').isDisabled())
+      if (side === 'runner') {
+        await page.getByLabel('查找站点').fill('人民广场')
+        await page.getByLabel('查找站点').press('Enter')
+        await q('.birth-site .secondary').click()
+        assert.match(await q('.assigned').first().innerText(), /人民广场/)
+        await page.getByLabel('查找站点').fill('人民广场')
+        await page.getByLabel('查找站点').press('Enter')
+        assert.ok(await q('.birth-site .secondary').isDisabled())
+      }
+      await click(page, '一键部署')
+      assert.equal(await q('.assigned').getByText('待选出生站').count(), 0)
+    } else {
+      await q('.blind-seat').first().click()
+      assert.equal(await q('.cast-grid button').count(), 25)
+      assert.equal(await q('.ability-options button').count(), 4)
+      await graphics(page, '.cast-grid .face')
+      if (!phone) {
+        await q('.cast-grid button').last().click()
+        await q('.ability-options button').last().click()
+      }
+      await q('.dialog-foot .primary').click()
+      await click(page, '联动编排')
+      assert.equal(await q('.tactics-tools .segments').count(), 0)
+      await q('.dialog-head .icon-btn').last().click()
     }
-  }, key)
-  await fallback.goto(url)
-  await fallback.locator('.role-title').waitFor()
-  await fallback.locator('.pin image').first().waitFor()
-  assert.equal(await fallback.locator('.pin image').count(), 8)
-  assert.equal(await fallback.locator('canvas.figures').count(), 0)
-  await checkCamera(fallback)
-  await fallback.locator('.big').click()
-  await fallback.locator('.roll-stats').waitFor()
-  await fallback.close()
-  assert.deepEqual(errors, [])
-  console.log('损坏存档和 WebGL 降级通过')
-} catch (error) {
-  if (errors.length) console.error(errors.slice(0, 4))
-  throw error
+    await q('.blind-lock .primary').click()
+  }
+  await click(page, '进入我的回合')
+  await q('canvas.figures').first().waitFor()
+  const initial = await status(page)
+  assert.equal(initial.humans.length, 8)
+  assert.equal(initial.s.map, undefined)
+  assert.equal(initial.s.intel.reports.length, 0)
+  assert.equal(initial.s.meetings.length, 17)
+  assert.equal(initial.s.players.length, 8)
+  if (!phone) assert.equal(initial.s.players[0].ability, 'assist')
+  assert.equal(await q('.pin-hit').count(), 8)
+  assert.equal(await q('.pin image').count(), 0)
+  assert.ok(await q('.meeting-mark').count())
+  assert.ok((await q('.mini-overview').textContent()).includes('465'))
+  assert.ok(await q('header img').evaluate((i) => i.naturalWidth > 0))
+  if (!phone) {
+    await checkHeader(page)
+    await checkCamera(page)
+  }
+  await q('.mission').click()
+  assert.match(await q('.origin').innerText(), /联络站/)
+  await q('.dialog-head .icon-btn').last().click()
+  await q('.big').click()
+  await q('.roll-stats').waitFor()
+  assert.equal((await status(page)).s.phase, 'move')
+  await page.reload()
+  assert.equal(await q('.panel').count(), 0)
+  await click(page, '进入我的回合')
+  await q('.roll-stats').waitFor()
+  await graphics(page, '.inventory [data-tile]')
+  assert.equal((await status(page)).s.turn, 0)
+}
+try {
+  for (const size of sizes) {
+    const page = await browser.newPage({ offline, viewport: size, reducedMotion: 'reduce' })
+    observe(page)
+    await page.goto(url)
+    await page.locator('.terminal-art').evaluate((i) => i.decode())
+    await fits(page, '.terminal')
+    await fits(page, '.launch-game')
+    assert.ok(
+      await page.locator('.terminal').evaluate((el) => el.getBoundingClientRect().height === innerHeight),
+    )
+    assert.equal(await status(page), null)
+    await click(page, '玩法指南')
+    await click(page, '道具')
+    assert.equal(await page.locator('.book-item').count(), 62)
+    assert.equal(await graphics(page, '.book-item [data-tile]'), 6)
+    await click(page, '练习')
+    await page.locator('.trial-nav button').nth(1).click()
+    await click(page, '开启隐身')
+    await click(page, '放置假人')
+    await click(page, '确认扫描')
+    assert.match(await page.locator('.trial-signals').innerText(), /1 个信号/)
+    await page.locator('.dialog-head .icon-btn').last().click()
+    await blindPick(page, size.width < 700)
+    await reportFixture(page)
+    await counterFixture(page)
+    await page.close()
+    console.log('Passed', size.width, size.height)
+    assert.deepEqual(errors, [])
+  }
 } finally {
   await browser.close()
 }

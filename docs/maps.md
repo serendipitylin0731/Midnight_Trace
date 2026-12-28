@@ -41,7 +41,7 @@
 
 ## 维护
 
-游戏直接使用版本库内的 `src/maps/networks.json`。更新站序时可运行 `python3 scripts/networks.py --download`，把公开站序快照临时放在 `tmp/net`。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试和全城平衡模拟。
+游戏直接使用版本库内的 `src/maps/networks.json`。更新站序时可运行 `python3 scripts/networks.py --download`，把公开站序快照临时放在 `tmp/net`。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试和 `npm run check:docs`。
 
 ## 站内换乘
 

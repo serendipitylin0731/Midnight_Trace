@@ -8,7 +8,14 @@ import type { Clip } from './motion'
 import { Arrival } from './Arrival'
 import { eligibleExits } from '../game/setup'
 import { Passages } from './Passages'
-import { needsStamp, needsMeeting, availableMeetings, willEscape } from '../game/operations'
+import {
+  meetingGoal,
+  meetingRule,
+  needsStamp,
+  needsMeeting,
+  availableMeetings,
+  willEscape,
+} from '../game/operations'
 import { coverage } from '../game/intel'
 import { DispatchButton } from './Dispatch'
 import { TicketCheck } from 'lucide-react'
@@ -853,7 +860,7 @@ export function Board({
                       )}
                       {reach && (
                         <circle
-                          r={chance || exit || stamp ? 14 : 9}
+                          r={chance || exit || stamp || meeting ? 14 : 9}
                           stroke="#ffdf58"
                           strokeWidth="2.7"
                           fill="none"
@@ -862,7 +869,13 @@ export function Board({
                       <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
                     </g>
                     {label &&
-                      (names || exit || stamp || reach || player || selectedLine?.stops.includes(n)) && (
+                      (names ||
+                        exit ||
+                        stamp ||
+                        meeting ||
+                        reach ||
+                        player ||
+                        selectedLine?.stops.includes(n)) && (
                         <text
                           className="stop-label"
                           x={label.x + label.w / 2}
@@ -1051,18 +1064,18 @@ export function Board({
           {s.meetings.includes(hit) && (
             <div className="station-explain">
               {side === 'hunter'
-                ? '逃方需要在两处联络站停靠，进度保密'
+                ? meetingRule(s) + '进度保密。'
                 : focus.visits.includes(hit)
                   ? '此站已联络'
                   : !needsMeeting(s, focus)
-                    ? '两处联络已完成'
+                    ? '联络已完成'
                     : meetings.has(hit)
                       ? '停在这里完成第 ' + (focus.visits.length + 1) + ' 次联络，路过无效'
                       : '距首站太近，两站至少相隔 ' + s.gap + ' 站'}
             </div>
           )}
           {s.exits.includes(hit) && needsMeeting(s, focus) && (
-            <div className="station-explain">尚需停靠 {2 - focus.visits.length} 处联络站</div>
+            <div className="station-explain">尚需停靠 {meetingGoal(s) - focus.visits.length} 处联络站</div>
           )}
           {echoes
             .filter((e) => e.station === hit)
@@ -1156,7 +1169,9 @@ export function Board({
             {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（{focus.prepaid ? '已计预付' : '基础费用'}）
           </small>
           {needsMeeting(s, focus) && s.exits.includes(tracked) && (
-            <small className="blocked-route">仅预览出口 · 尚缺 {2 - focus.visits.length} 处联络</small>
+            <small className="blocked-route">
+              仅预览出口 · 尚缺 {meetingGoal(s) - focus.visits.length} 处联络
+            </small>
           )}
           {guidance?.stamp && s.exits.includes(tracked) && (
             <small className="via-route">途经{guidance.stamp}验票</small>
@@ -1241,9 +1256,8 @@ export function Board({
             <small>
               {query
                 ? '匹配车站'
-                : '联络站 ' +
-                  s.meetings.length +
-                  ' · 撤离点 ' +
+                : (s.meetings.length ? '联络站 ' + s.meetings.length + ' · ' : '') +
+                  '撤离点 ' +
                   s.exits.length +
                   (s.ops.checkpoints.length ? ' · 验票站 ' + s.ops.checkpoints.length : '')}
             </small>
@@ -1461,7 +1475,7 @@ export function Board({
           <ExitIcon />
           撤离点
         </span>
-        <span style={{ color: '#62dcff' }}>◆ 联络站</span>
+        {!!s.meetings.length && <span style={{ color: '#62dcff' }}>◆ 联络站</span>}
         {s.ops.checkpoints.length > 0 && (
           <span className="stamp-ticket">
             <TicketCheck size={16} />
@@ -1488,9 +1502,13 @@ export function Board({
         </div>
       )}
       {side === 'runner' && report && (
-        <div className="history hud">
-          <ScanLine size={15} />
-          已截获 R{report.round} · {report.center} 周边
+        <div className="history hud candidates">
+          <button onClick={intel} className="intel-open">
+            <ScanLine size={15} />
+            已截获 R{report.round} · {report.center}
+            {report.line ? ' 沿线' : ' 周边'}
+            <ArrowRight size={12} />
+          </button>
         </div>
       )}
       {!report && history.length > 0 && (
@@ -1508,6 +1526,7 @@ export function Board({
           available={Object.fromEntries(chances.map((n) => [n, s.sites[n]]))}
           exits={s.exits}
           stamps={s.ops.checkpoints}
+          meetings={s.meetings}
           close={() => setDirectory(false)}
           jump={(n) => {
             setDirectory(false)

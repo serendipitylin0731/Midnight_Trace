@@ -2,7 +2,7 @@ import { warningText } from '../game/threat'
 import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronRight, Footprints, MapPinned, ScanLine, Search, Timer } from 'lucide-react'
 import { visibleChances, visiblePlayers, legalMoves } from '../game/engine'
-import { needsStamp, needsMeeting, availableMeetings, willEscape } from '../game/operations'
+import { meetingGoal, needsStamp, needsMeeting, availableMeetings, willEscape } from '../game/operations'
 import { sites } from '../game/stories'
 import { roles } from '../game/roles'
 import { distance, lineName } from '../game/rail'
@@ -18,7 +18,7 @@ export function noteForMove(s: GameState, p: Player, m: Move) {
     else {
       if (s.exits.includes(m.to)) tags.push(needsMeeting(s, p) ? '尚缺联络' : '尚未验票')
       if (m.path.length && availableMeetings(s, p).includes(m.to))
-        tags.push('联络 ' + (p.visits.length + 1) + '/2')
+        tags.push('联络 ' + (p.visits.length + 1) + '/' + meetingGoal(s))
       const warning = warningText(s, m.to)
       if (warning) tags.push(warning)
     }

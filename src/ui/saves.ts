@@ -21,6 +21,7 @@ type Values =
   | 'radius'
   | 'gates'
   | 'transfer'
+  | 'contacts'
   | 'interval'
 export const knobs: [Values, string, number, number][] = [
   ['runners', '逃跑者', 2, 4],
@@ -29,6 +30,7 @@ export const knobs: [Values, string, number, number][] = [
   ['hunterDie', '追方骰面', 2, 8],
   ['rounds', '回合上限', 5, 30],
   ['gates', '撤离点数', 6, 22],
+  ['contacts', '每人联络站数', 0, 2],
   ['radius', '扫描基础范围', 1, 4],
   ['transfer', '换乘修正', -1, 1],
   ['chances', '机会站数', 0, 70],
@@ -71,9 +73,9 @@ export function validSave(match: Session, map: BoardMap) {
     id === null || map.lines.some((l) => l.id === id && (!at || l.stops.includes(at)))
   if (
     !stations(s.meetings) ||
-    s.meetings.length < 2 ||
+    (s.settings.contacts === 0 ? s.meetings.length !== 0 : s.meetings.length < 2) ||
     new Set(s.meetings).size !== s.meetings.length ||
-    !whole(s.gap, 1, 14) ||
+    (s.settings.contacts === 0 ? s.gap !== 0 : !whole(s.gap, 1, 14)) ||
     !Array.isArray(s.players) ||
     s.players.length !== runners + hunters ||
     !whole(s.round, 1, rounds) ||
@@ -97,7 +99,7 @@ export function validSave(match: Session, map: BoardMap) {
       !skillChoices(p.role).includes(p.ability) ||
       roles[p.partner]?.side !== side ||
       !stations(p.visits) ||
-      p.visits.length > (p.side === 'runner' ? 2 : 0) ||
+      p.visits.length > (p.side === 'runner' ? (s.settings.contacts ?? 1) : 0) ||
       p.visits.some((n) => !s.meetings.includes(n)) ||
       (p.visits.length === 2 && distance(map, p.visits[0], p.visits[1]) < s.gap) ||
       (p.filter !== undefined && (!['heat', 'audit'].includes(p.filter) || p.side !== 'hunter')) ||

@@ -1,0 +1,90 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { cityBoard } from '../src/maps/catalog'
+import { opening, deployment } from '../src/game/setup'
+import { createGame, legalMoves, move, visibleLogs, visiblePlayers } from '../src/game/engine'
+import { availableMeetings, needsMeeting, willEscape, meetingRule } from '../src/game/operations'
+import { validSave } from '../src/ui/saves'
+import { fresh } from '../src/ui/session'
+
+const map = cityBoard('shanghai', 'full')
+const seed = 421
+function stage(contacts: number) {
+  const s = createGame(map, { ...map.settings, contacts, chances: 0 }, seed)
+  s.turn = 0
+  s.phase = 'move'
+  s.points = 4
+  for (const [i, p] of s.players.entries())
+    p.station = ['人民广场', '莘庄', '富锦路', '虹桥火车站', '龙阳路', '五角场', '花桥', '东方体育中心'][i]
+  s.players[0].line = '2'
+  if (contacts) {
+    s.meetings = ['南京东路', '世纪大道', '花桥']
+    s.gap = 10
+  }
+  s.exits = ['陆家嘴']
+  return s
+}
+test('0/1/2 联络要求按地图独立保存。未完成时可到出口但不能撤离', () => {
+  for (const contacts of [0, 1, 2]) {
+    const session = fresh(map, { ...map.settings, contacts }, ['runner1'], seed)
+    assert.ok(validSave(session, map))
+    assert.equal(!!session.s.meetings.length, contacts > 0)
+    assert.match(meetingRule(session.s), /联络/)
+    const s = stage(contacts)
+    const trip = legalMoves(s).find((m) => m.to === '陆家嘴')!
+    assert.ok(trip.path.includes('南京东路'))
+    assert.equal(willEscape(s, s.players[0], trip), contacts === 0)
+    const t = move(s, trip)
+    assert.equal(t.players[0].escaped, contacts === 0)
+    assert.deepEqual(t.players[0].visits, [])
+  }
+  assert.throws(() => createGame(map, { ...map.settings, contacts: 3 }, seed), RangeError)
+  assert.equal(map.settings.contacts, 1)
+  assert.equal(cityBoard('shanghai', 'orbit').settings.contacts, 2)
+})
+test('必须停靠才登记，不能原地领、重复领，也不能通过日志偷看进度', () => {
+  const s = stage(2)
+  const n = move(s, legalMoves(s).find((m) => m.to === '南京东路')!)
+  const p = n.players[0]
+  assert.deepEqual(p.visits, ['南京东路'])
+  assert.deepEqual(s.players[0].visits, [])
+  assert.deepEqual(availableMeetings(n, p), ['花桥'])
+  assert.ok(!visibleLogs(n, 'hunter').some((e) => e.text.includes('完成联络')))
+  p.revealed = true
+  assert.deepEqual(visiblePlayers(n, 'hunter').find((q) => q.id === p.id)!.visits, [])
+  const hold = stage(2)
+  hold.players[0].station = '南京东路'
+  assert.deepEqual(move(hold, legalMoves(hold)[0]).players[0].visits, [])
+  const ready = stage(1)
+  ready.players[0].visits = ['南京东路']
+  assert.equal(needsMeeting(ready, ready.players[0]), false)
+  const left = move(ready, legalMoves(ready).find((m) => m.to === '陆家嘴')!)
+  assert.ok(left.players[0].escaped)
+  assert.equal(left.winner, null)
+  assert.equal(left.exits.length, 0)
+})
+test('出生站须在本方范围且唯一，更改一队的秘密选择不会改变公开布点', () => {
+  const cfg = map.settings
+  const o = opening(map, cfg, seed)
+  const a = deployment(map, cfg, seed)
+  const b = { runners: o.runners.slice(-cfg.runners), hunters: a.hunters }
+  const first = createGame(map, cfg, seed, a),
+    second = createGame(map, cfg, seed, b)
+  assert.deepEqual(first.exits, second.exits)
+  assert.deepEqual(first.meetings, second.meetings)
+  assert.deepEqual(first.chances, second.chances)
+  assert.deepEqual(first.ops, second.ops)
+  assert.deepEqual(first.players.slice(cfg.runners), second.players.slice(cfg.runners))
+  assert.throws(
+    () => createGame(map, cfg, seed, { ...b, runners: b.runners.map(() => o.runners[0]) }),
+    RangeError,
+  )
+  assert.throws(
+    () => createGame(map, cfg, seed, { ...b, hunters: [o.runners[0], ...a.hunters.slice(1)] }),
+    RangeError,
+  )
+  assert.equal(
+    new Set([...a.runners, ...a.hunters, ...a.exits, ...a.meetings]).size,
+    cfg.runners + cfg.hunters + cfg.gates + a.meetings.length,
+  )
+})

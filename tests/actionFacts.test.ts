@@ -2,7 +2,7 @@ import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { actionFacts, acknowledge } from '../src/ui/actionFacts'
 import { cityBoard } from '../src/maps/catalog'
-import { createGame, roll, castSkill, useCard, probe, probeRadius } from '../src/game/engine'
+import { createGame, roll, castSkill, useCard, probe } from '../src/game/engine'
 import { travelRules } from '../src/game/planner'
 
 const m = cityBoard('shanghai', 'full')
@@ -10,6 +10,7 @@ const m = cityBoard('shanghai', 'full')
 test('当前行动明细只属于操作者，队友与追方不能查牌或收取私密提示', () => {
   const fresh = createGame(m, m.settings, 678)
   assert.equal(actionFacts(fresh, 'runner1'), null)
+  fresh.players[0].hand = ['cloak']
   const s = roll(fresh)
   const next = useCard(s, 'cloak')
   assert.notEqual(s, next)
@@ -49,15 +50,17 @@ test('换乘次数、下次加减速、主动技能与计费裁判一致', () =>
 
 test('探测通知以实际返回结果为准，隐身者的车站和距离不会进入提示', () => {
   const g = createGame(m, m.settings, 1109)
+  g.round = 2
   g.turn = g.settings.runners
   for (const p of g.players) if (p.side === 'runner') p.hidden = true
   const s = roll(g)
   const p = s.players[s.turn]
-  const next = probe(s)
-  assert.equal(acknowledge(s, next, p.id)?.text, '已共享 3 条方位线索')
+  const next = probe(s, { kind: 'district', center: '人民广场' })
+  assert.equal(next.intel.reports[0].count, 0)
+  assert.equal(acknowledge(s, next, p.id), null)
   assert.equal(acknowledge(s, next, 'runner3'), null)
-  const details = actionFacts(next, p.id)!
-  assert.ok(details.status.some((v) => v.includes('半径 ' + probeRadius(next))))
+  const details = actionFacts(s, p.id)!
+  assert.ok(details.status.some((v) => v.includes('情报')))
   for (const runner of g.players.slice(0, g.settings.runners)) {
     assert.ok(!JSON.stringify(details).includes(runner.station))
   }

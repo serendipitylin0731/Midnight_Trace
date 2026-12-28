@@ -1,23 +1,13 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { boards, cityBoard } from '../src/maps/catalog'
+import { opening } from '../src/game/setup'
 import { draftLineup } from '../src/game/lineup'
 import { skillChoices, equipped } from '../src/game/abilities'
 import { score } from '../src/game/score'
-import { estimate } from '../scripts/sizeReport'
-import { sizePresets, teamSetup } from '../src/teamSizes'
+import { sizePresets, teamSetup, matchup, resizeTeams, runnerCounts,hunterCounts } from '../src/teamSizes'
 import { validSave, validSettings } from '../src/ui/saves'
 import { fresh, seats } from '../src/ui/session'
-
-test('balance estimates credit half for draws while preserving outcome variance', () => {
-  const tied = estimate({ wins: 0, draws: 100, n: 100 })
-  assert.deepEqual(tied, { score: 0.5, low: 0.5, high: 0.5 })
-  const contested = estimate({ wins: 50, draws: 0, n: 100 })
-  assert.equal(contested.score, 0.5)
-  assert.ok(contested.low < 0.41 && contested.high > 0.59)
-  assert.equal(estimate({ wins: 20, draws: 20, n: 100 }).score, 0.3)
-  assert.throws(() => estimate({ wins: 20, draws: 22, n: 40 }))
-})
 
 test('all ordinary formats support hand-picked characters and a full hotseat game', () => {
   const full = boards.filter(({ mode }) => mode === 'full')
@@ -112,4 +102,43 @@ test('draws require exactly half the runners, with no rounding for odd teams', (
       )
     }
   }
+})
+
+
+test('All 12 custom team counts fit the public starting areas of every board', () => {
+  let checked=0
+  for(const {board} of boards) {
+    for (const runners of runnerCounts) for(const hunters of hunterCounts){
+      if(hunters<=runners)continue
+      const s=resizeTeams(board.settings,{runners,hunters})
+      const {min,max,win,draw,challenge,gates}=matchup(s)
+      assert.deepEqual([min,max],runners===2?[3,4]:runners===3?[4,6]:[5,7])
+      assert.equal(challenge,hunters>max)
+      assert.equal(win,Math.floor(runners/2)+1)
+      assert.equal(draw,runners%2===0?runners/2:0)
+      assert.equal(s.hunters,hunters)
+      assert.equal(s.runners,runners)
+      assert.equal(s.gates,Math.max(board.settings.gates,gates))
+      assert.equal(s.runnerDie,board.settings.runnerDie)
+      assert.equal(s.hunterDie,board.settings.hunterDie)
+      assert.equal(s.abilities,board.settings.abilities)
+      assert.ok(validSettings(s,board),board.id+' '+runners+'v'+hunters)
+      // Inspect only the public station lists. No game or agent is created.
+      const zones=opening(board,s,33800277)
+      assert.ok(zones.runners.length>=runners)
+      assert.ok(zones.hunters.length>=hunters)
+      assert.equal(zones.exits.length,s.gates)
+      assert.ok(zones.exits.length>runners+hunters)
+      checked++
+    }
+  }
+  assert.equal(checked,boards.length*12)
+})
+test('Manual counts preserve rules and raise only the mandatory minima',()=>{
+  const current={...cityBoard('shanghai','full').settings,runners:2,hunters:3,gates:6,contacts:2}
+  const next=resizeTeams(current,{runners:4})
+  assert.deepEqual(next,{...current,runners:4,hunters:5,gates:10})
+  assert.equal(current.gates,6)
+  assert.equal(next.contacts,2)
+  assert.equal(resizeTeams(next,{hunters:7}).gates,12)
 })

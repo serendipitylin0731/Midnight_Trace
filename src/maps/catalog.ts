@@ -5,7 +5,7 @@ import type { BoardMap, Mode } from '../game/types'
 export { lineName } from '../game/rail'
 export type { Mode }
 export const modes: Record<Mode, { name: string; desc: string }> = {
-  full: { name: '全网追逃', desc: '每局重新部署，从外围出口撤离多数队员。' },
+  full: { name: '全网追逃', desc: '双方盲选角色和起点，各自完成联络，再让多数逃方从外围出口撤离。' },
   express: { name: '换乘狂潮', desc: '所有换乘少付 1 点，低至免费。换线两次还能缩短技能冷却。' },
   night: { name: '末班改道', desc: '从第 4 轮起，每 3 轮轮换一批出口，提前预告。已用出口永不重开。' },
   relay: { name: '接力验票', desc: '逃方先经过任一验票站领取通行证，再撤离。领证也会给下家送一次免费换乘。' },
@@ -54,6 +54,7 @@ export function variant(m: BoardMap, mode: Mode): BoardMap {
   } else if (mode === 'relay') {
     settings.rounds = 24
   } else if (mode === 'orbit') {
+    settings.contacts = 2
     lines = [
       ...lines,
       {

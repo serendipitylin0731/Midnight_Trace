@@ -138,3 +138,26 @@ export function sizePresets(m: BoardMap, current: Settings) {
     return { name: names[i], patch, active, custom }
   })
 }
+
+// Recommended counts are a lobby hint, not a win probability or a rule.
+// Larger hunting parties have more turns and routes to cover, but they still
+// share a single pool and a single scan cooldown.
+export const runnerCounts = [2,3,4] as const
+export const hunterCounts = [3,4,5,6,7] as const
+export function matchup({runners,hunters}:Pick<Settings,'runners'|'hunters'>) {
+  const min = runners+1
+  const max = Math.min(7,runners*2)
+  return {
+    min,max, challenge:hunters>max, gates:runners+hunters+1,
+    win:Math.floor(runners/2)+1,
+    draw:runners%2===0?runners/2:0,
+  }
+}
+// A manual size change should preserve the player's dice, classes, skills
+// and map rules. Only raise the number of pursuers and exits when required.
+export function resizeTeams(current:Settings,patch:Partial<Settings>) {
+  const next={...current,...patch}
+  next.hunters=Math.max(next.hunters,next.runners+1)
+  next.gates=Math.max(next.gates,matchup(next).gates)
+  return next
+}

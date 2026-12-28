@@ -1,4 +1,4 @@
-import { reportText } from '../game/intel'
+import { coverage, reportText } from '../game/intel'
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -102,7 +102,14 @@ function Scene({
   const item = history.steps[frame]
   const { map, players } = s
   const result = frameAt(history, s.initialExits, frame)
-  const range = bounds(map, item.stops, follow)
+  const scan = item.scan !== undefined ? s.intel.reports[item.scan] : null
+  const zone = scan ? coverage(map, scan) : []
+  const range = bounds(map, scan ? zone : item.stops, follow)
+  if (follow && scan && scan.kind !== 'line') {
+    const [x, y] = map.stations[scan.center]
+    const h = scan.radius * 2.5
+    range.splice(0, 4, x - h * 0.775, y - h * 0.5, h * 1.55, h)
+  }
   const scale = range[2] / 620
   const actor = players[item.turn]
   const ends = item.stops.at(-1)!
@@ -115,9 +122,45 @@ function Scene({
       className="review-map"
       viewBox={range.join(' ')}
       role="img"
-      aria-label={roles[actor.role].name + ' 从' + item.stops[0] + '到' + ends}
+      aria-label={scan ? reportText(scan) : roles[actor.role].name + ' 从' + item.stops[0] + '到' + ends}
     >
       <Base map={map} />
+      {s.meetings.map((n) => (
+        <rect
+          key={n}
+          transform={'translate(' + map.stations[n].slice(0, 2).join(' ') + ') rotate(45)'}
+          x={-4 * scale}
+          y={-4 * scale}
+          width={8 * scale}
+          height={8 * scale}
+          stroke="#62dcff"
+          strokeWidth={2 * scale}
+          fill="#163753"
+        />
+      ))}
+      {scan && (
+        <g className="replay-scan" stroke="#5ff4cf" strokeWidth={1.7 * scale}>
+          {scan.kind !== 'line' && (
+            <circle
+              cx={map.stations[scan.center][0]}
+              cy={map.stations[scan.center][1]}
+              r={scan.radius}
+              fill="#5ff4cf"
+              fillOpacity=".11"
+            />
+          )}
+          {zone.map((n) => (
+            <circle
+              key={n}
+              cx={map.stations[n][0]}
+              cy={map.stations[n][1]}
+              r={(n === scan.center ? 9 : 4) * scale}
+              fill="#5ff4cf"
+              fillOpacity=".3"
+            />
+          ))}
+        </g>
+      )}
       {result.gates.map((k) => (
         <rect
           key={k}
@@ -231,6 +274,7 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
   }
   const frame = frames[at],
     step = history.steps[frame]
+  const area = step.scan === undefined ? undefined : s.intel.reports[step.scan]
   const p = s.players[step.turn],
     caught = step.out === undefined ? null : s.players[step.out]
   return (
@@ -283,7 +327,9 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
                   : step.deposit
                     ? '预付换乘 ' + step.deposit + ' 点'
                     : '原地待命'}{' '}
-              · {step.stops.length - 1} 站
+              {area
+                ? ' · 覆盖 ' + coverage(s.map, area).length + ' 站 · ' + area.cost + ' 点情报'
+                : ' · ' + (step.stops.length - 1) + ' 站'}
             </small>
           </div>
           {caught ? (
@@ -296,8 +342,18 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
               <Flag size={15} />
               撤离
             </em>
+          ) : step.meeting ? (
+            <em style={{ color: '#62dcff' }}>◆ 完成联络</em>
           ) : null}
         </div>
+        {step.debrief && (
+          <div className="replay-breakdown">
+            <b>赛后还原</b>
+            <span>可见 {step.debrief.visible} 人</span>
+            <span>隐身 {step.debrief.cloaked} 人</span>
+            <span>假信号 {step.debrief.decoys} 个</span>
+          </div>
+        )}
         {step.stops.length > 2 && (
           <details className="replay-hops">
             <summary>途经 {step.stops.length - 2} 站</summary>

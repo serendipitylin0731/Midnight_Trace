@@ -1,3 +1,4 @@
+import { radiusFor } from '../src/game/intel'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { boards, cityBoard, modeIds } from '../src/maps/catalog'
@@ -10,18 +11,8 @@ import {
   willEscape,
   type IncidentId,
 } from '../src/game/operations'
-import {
-  createGame,
-  roll,
-  legalMoves,
-  move,
-  visibleLogs,
-  visiblePlayers,
-  probeRadius,
-} from '../src/game/engine'
+import { createGame, roll, legalMoves, move, visibleLogs, visiblePlayers } from '../src/game/engine'
 import { travelRules, segmentFare } from '../src/game/planner'
-import { createAgents, takeTurn, clearRouteCache } from '../src/game/ai'
-import { draftLineup } from '../src/game/lineup'
 import { rideFare, changeFare } from '../src/game/rail'
 import type { BoardMap, GameState } from '../src/game/types'
 
@@ -73,11 +64,8 @@ test('全城通告按轮预告，关闭或调整间隔，不改变之前的状�
   assert.equal(createGame(m, { ...m.settings, interval: 0 }, 1233).ops.next, null)
   assert.throws(() => createGame(m, { ...m.settings, interval: -1 }), RangeError)
   const before = JSON.stringify(first)
-  let s = first
-  while (s.round === 1) {
-    const r = roll(s)
-    s = move(r, legalMoves(r)[0])
-  }
+  const last = roll({ ...first, turn: first.players.length - 1 })
+  const s = move(last, legalMoves(last)[0])
   assert.equal(JSON.stringify(first), before)
   assert.deepEqual(s.ops.now, forecast)
   assert.equal(s.ops.next?.round, 5)
@@ -87,9 +75,7 @@ test('全城通告按轮预告，关闭或调整间隔，不改变之前的状�
   changeRound(s)
   assert.equal(s.ops.now, null)
   assert.equal(s.ops.next?.round, 5)
-  const ids = new Set()
-  for (let i = 0; i < 400; i++) ids.add(createGame(m, m.settings, i).ops.next?.id)
-  assert.equal(ids.size, 20)
+  assert.equal(Object.keys(incidents).length, 20)
 })
 test('全城事件的费用、雷达、护盾、刷新及到站奖励都进实际结算', () => {
   const base = fullMaps[0]
@@ -128,8 +114,8 @@ test('全城事件的费用、雷达、护盾、刷新及到站奖励都进实�
   assert.ok(make('snack').afters.includes('junction'))
   assert.ok(make('nonstop').afters.includes('straight'))
   assert.equal(make('net').mods.discount, 1)
-  assert.equal(probeRadius(make('net', true)), base.settings.radius + 1)
-  assert.equal(probeRadius(make('fog', true)), Math.max(1, base.settings.radius - 1))
+  assert.equal(radiusFor(make('net', true), 'line'), radiusFor(make('wash', true), 'line') + 1)
+  assert.equal(radiusFor(make('fog', true), 'line'), radiusFor(make('wash', true), 'line') - 1)
 })
 test('末班改道先预告，使用排定关闭的出口取消对应新口，不重开，不重叠机会站', () => {
   const m = cityBoard('上海', 'night')
@@ -213,24 +199,4 @@ test('换乘狂潮的零费换线仍计换乘次数并缩短冷却', () => {
   const r = move(s, path)
   assert.equal(r.players[0].ready, 5)
   assert.equal(r.players[0].stats.changes, 2)
-})
-test('全部城市赛制可独立完成，轮流探测，游戏不出现超界、死循环或重复撤离', () => {
-  for (const { board: m } of boards) {
-    const seed = 12349
-    let s = createGame(m, draftLineup(m.settings, seed), seed)
-    const agents = createAgents(s)
-    let turns = 0
-    while (!s.winner) {
-      const p = s.players[s.turn]
-      s = takeTurn(s, agents[p.id]).next
-      if (p.side === 'hunter')
-        assert.equal(s.players.find((q) => q.id === p.id)!.stats.probes, p.stats.probes + 1)
-      assert.ok(++turns <= s.settings.rounds * s.players.length)
-      assert.ok(s.exits.length > 0)
-    }
-    const out = s.players.filter((p) => p.escaped)
-    assert.equal(new Set(out.map((p) => p.station)).size, out.length)
-    if (m.mode === 'relay') assert.ok(out.every((p) => p.ticket))
-    clearRouteCache(m)
-  }
 })

@@ -1,4 +1,4 @@
-import { sizePresets } from '../teamSizes'
+import { sizePresets, runnerCounts, hunterCounts, matchup, resizeTeams } from '../teamSizes'
 import { Archive, type ArchiveControls } from './Archive'
 import { deploymentZone } from '../game/setup'
 import './setup.css'
@@ -87,6 +87,8 @@ export function Setup({
   const settings = draft[key],
     list = seats(settings)
   const zone = deploymentZone(map, settings)
+  const ratio=matchup(settings)
+  const suggestion=settings.runners===2?3:settings.runners===4?6:map.settings.hunters
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [browsing, browse] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
@@ -97,9 +99,7 @@ export function Setup({
       setHumans([valid[0].startsWith('runner') ? 'runner1' : 'hunter1'])
   }
   function change(patch: Partial<Settings>) {
-    const next = { ...settings, ...patch }
-    next.hunters = Math.max(next.hunters, next.runners + 1)
-    next.gates = Math.min(map.exits.length - 1, Math.max(next.gates, next.hunters + next.runners + 1))
+    const next=resizeTeams(settings,patch)
     adjust(next)
     setDraft({ ...draft, [key]: next })
     if (!touched.includes(key)) setTouched([...touched, key])
@@ -202,7 +202,7 @@ export function Setup({
                 <strong>
                   {settings.runners} 对 {settings.hunters}
                 </strong>{' '}
-                · 每人联络 2 站 · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
+                · 每人联络 {settings.contacts} 站 · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
               </div>
               <button className="link-btn" onClick={() => setTab(2)}>
                 调整参数 <ChevronRight size={14} />
@@ -235,8 +235,30 @@ export function Setup({
                 ))}
               </div>
             </div>
+            <div className="team-counts">
+              <div className="count-tools">
+                <div role="group" aria-label="逃方人数">
+                  <span>逃方</span>
+                  {runnerCounts.map(n=><button key={n} aria-label={n+' 名逃方'} aria-pressed={settings.runners===n} onClick={()=>change({runners:n})}>{n}</button>)}
+                </div>
+                <div role="group" aria-label="追方人数">
+                  <span>追方</span>
+                  {hunterCounts.map(n=><button key={n} aria-label={n+' 名追方'} aria-pressed={settings.hunters===n} disabled={n<ratio.min} onClick={()=>change({hunters:n})}>{n}</button>)}
+                </div>
+              </div>
+              <div className="count-advice" aria-live="polite">
+                <strong>{settings.runners} 逃 {settings.hunters} 追</strong>
+                <span>撤离 {ratio.win} 人获胜{ratio.draw?'，'+ratio.draw+' 人平局':''}</span>
+                <span>{settings.gates} 个出口</span>
+                <span>建议配 {ratio.min}–{ratio.max} 名追方</span>
+              </div>
+              {ratio.challenge&&<div className="count-warning" role="status">
+                <span>挑战组合 · 追方有更多人手封路，扫描次数仍由全队共享。</span>
+                <button className="link-btn" onClick={()=>change({hunters:suggestion})}>改为 {suggestion} 追</button>
+              </div>}
+            </div>
             <p className="note">
-              先决定各席位由谁操作。双方分开确认角色与技能，再从各自区域选择出生站。两队都锁定后才公开阵容，逃方起点仍保密。
+              点席位切换玩家和电脑。双方分别盲选角色、技能与出生站。锁定后公开阵容，逃方起点保密。
             </p>
             <div className="public-seats">
               {(['runner', 'hunter'] as const).map((side) => (
@@ -310,8 +332,9 @@ export function Setup({
               </>
             )}
             <p className="note win-threshold" aria-live="polite">
-              逃方 {settings.runners} 人中，至少 {Math.floor(settings.runners / 2) + 1} 人撤离获胜。
-              {settings.runners % 2 === 0 && <>恰好 {settings.runners / 2} 人撤离则平局。</>}
+              逃方 {settings.runners} 人中，至少 {ratio.win} 人撤离获胜。
+              {!!ratio.draw && <>恰好 {ratio.draw} 人撤离则平局。</>}
+              建议配 {ratio.min}–{ratio.max} 名追方。{ratio.challenge && '当前为挑战组合，追方有更多人手封路。'}
               {zone && (
                 <>
                   <br />
@@ -347,7 +370,7 @@ export function Setup({
                             : key === 'hunters' && n <= settings.runners
                         }
                       >
-                        {key === 'interval' && n === 0 ? '关闭' : n}
+                        {(key === 'interval' || key === 'contacts') && n === 0 ? '关闭' : n}
                       </option>
                     ))}
                   </select>
@@ -357,7 +380,8 @@ export function Setup({
             <p className="note">
               骰面从 1 到上限等概率掷出。第 2
               轮起可用情报点和本次全部移动扫描一个区域。全队至少隔一轮才能再次使用。出口至少比总人数多 1
-              个。全城事件从第 2 轮开始，间隔设为 0 可关闭。
+              个。联络站数设为 0 可直接前往撤离点，设为 2 须在两处相距足够远的站停靠。全城事件从第 2
+              轮开始，间隔设为 0 可关闭。
             </p>
             <div className="seed-pick">
               <label>

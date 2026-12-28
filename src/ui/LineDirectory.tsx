@@ -19,6 +19,7 @@ type Props = {
   available: Record<string, Site>
   exits: string[]
   stamps: string[]
+  meetings: string[]
   close: () => void
   jump: (n: string) => void
   highlight: (line: Line) => void
@@ -61,6 +62,7 @@ export function LineDirectory({
   modifier,
   exits,
   stamps,
+  meetings,
   close,
   jump,
   highlight,
@@ -206,6 +208,7 @@ export function LineDirectory({
                   )
                   const exit = exits.includes(n)
                   const stamp = stamps.includes(n)
+                  const meeting = meetings.includes(n)
                   const chance = sites[available[n]]
                   if (
                     special &&
@@ -214,6 +217,7 @@ export function LineDirectory({
                     !via.length &&
                     !exit &&
                     !stamp &&
+                    !meeting &&
                     !chance &&
                     n !== point &&
                     n !== origin
@@ -237,6 +241,7 @@ export function LineDirectory({
                             {n === origin && <em>当前站</em>}
                             {exit && <em className="route-exit">撤离</em>}
                             {stamp && <em>验票</em>}
+                            {meeting && <em style={{ color: '#62dcff' }}>联络</em>}
                             {chance && <em style={{ color: chance.color }}>{chance.name}</em>}
                           </span>
                           <small>{hops ? hops + ' 站 · ' + cost + ' 点' : '起点'}</small>

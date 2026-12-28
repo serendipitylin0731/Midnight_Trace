@@ -361,7 +361,8 @@ function hunterScore(state: GameState, enemies: Contact[]) {
   const stride = (state.settings.runnerDie + 1) / 2
   // With no fresh observation, cover public objectives. Do not reconstruct
   // trajectories from the number of unseen teammates or claimed pickups.
-  const publicSites = state.round < 7 ? state.meetings : [...state.meetings, ...state.exits]
+  const publicSites =
+    state.round < 7 && state.meetings.length ? state.meetings : [...state.meetings, ...state.exits]
   const targets = enemies.length
     ? enemies
     : publicSites.map((station) => ({
@@ -457,7 +458,7 @@ function patrolOrder(s: GameState): ScanOrder | null {
   const others = s.players.filter((x) => x.side === 'hunter' && x !== p)
   const routes = network(s, 'hunter')
   const last = s.intel.reports.at(-1)
-  const targets = s.round < 7 ? s.meetings : [...s.meetings, ...s.exits]
+  const targets = s.round < 7 && s.meetings.length ? s.meetings : [...s.meetings, ...s.exits]
   const weight = (n: string) =>
     Math.min(...others.map((x) => routes(x).cost[n])) + (n === last?.center ? -9 : 0)
   const center = targets.reduce((a, b) => (weight(a) >= weight(b) ? a : b))
@@ -516,7 +517,7 @@ function preference(map: BoardMap, role: string): Preference {
 // Project the engine state before giving it to a decision function. Unknown
 // seats remain in turn order, but have no coordinate. The real engine always
 // resolves the returned action on the authoritative, unmasked state.
-function observe(game: GameState, id: string): GameState {
+export function observe(game: GameState, id: string): GameState {
   const actor = game.players[game.turn]
   if (actor.id !== id || !onBoard(actor)) throw new Error('智能体只能在自己的行动时决策')
   const visible = visiblePlayers(game, actor.side)

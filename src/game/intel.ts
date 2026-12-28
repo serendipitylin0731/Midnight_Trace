@@ -158,16 +158,26 @@ export function coverage(map: BoardMap, area: Footprint) {
     return (x - cx) ** 2 + (y - cy) ** 2 <= radius * radius
   })
 }
+// Private referee data. Keep this aggregate in the local post-game replay
+// only. It must never travel with a report, a preview or a player prompt.
+export function scanBreakdown(s: GameState, area: Footprint) {
+  const stations = new Set(coverage(s.map, area))
+  let visible = 0,
+    cloaked = 0
+  for (const p of s.players) {
+    if (p.side !== 'runner' || !onBoard(p) || !stations.has(p.station)) continue
+    if (p.hidden) cloaked++
+    else visible++
+  }
+  const decoys = s.intel.echoes.filter((e) => stations.has(e.station)).length
+  return { visible, cloaked, decoys }
+}
 // Only the referee reads real positions here, after an irrevocable commitment.
 // No ids, per-target coordinates or exact distances appear in a report.
 export function resolveSweep(s: GameState, area: Footprint) {
   const issuer = s.players[s.turn]
   const cost = price(s, area.kind)
-  const stations = new Set(coverage(s.map, area))
-  const people = s.players.filter(
-    (p) => p.side === 'runner' && onBoard(p) && !p.hidden && stations.has(p.station),
-  ).length
-  const echoes = s.intel.echoes.filter((e) => stations.has(e.station)).length
+  const { visible: people, decoys: echoes } = scanBreakdown(s, area)
   const report: ScanReport = { ...area, cost, hunterId: issuer.id, count: people + echoes }
   if (issuer.filter === 'heat') report.heat = people > 0
   if (issuer.filter === 'audit') report.mixed = echoes > 0

@@ -5,7 +5,7 @@ import { cards } from '../src/game/cards'
 import { canUseCard, legalMoves, visibleChances, visiblePlayers } from '../src/game/engine'
 import { roles, organizations, roleIds } from '../src/game/roles'
 import { linkDetail, pairing } from '../src/game/links'
-import { objectives, needsMeeting, needsStamp, willEscape } from '../src/game/operations'
+import { meetingRule, objectives, needsMeeting, needsStamp, willEscape } from '../src/game/operations'
 import { destinations, plan } from '../src/game/planner'
 import { network, distance, bearingNames, bearing } from '../src/game/rail'
 import { coverage, footprint, price, radiusFor, reportText, scanBlock, sweepKinds } from '../src/game/intel'
@@ -16,7 +16,7 @@ import type { Opening } from '../src/game/setup'
 import type { BoardMap, GameState, Side, Settings } from '../src/game/types'
 
 export const systemRules =
-  '你是地铁追逃桌游的一名玩家。只决定本席操作，争取本队胜利。只输出一个严格 JSON 对象，无解释。逃方每人先亲自停靠两处间隔达标的联络站，再到黄色出口离场。每口限一人。全队过半逃脱胜，恰半平。追方经过逃方所在站立即抓人，逃方不能穿越追方。所有逃方先依次行动，再由追方依次行动。随时可少走，途中可换线，给出的合法选项已计换乘费用。'
+  '你是地铁追逃桌游的一名玩家。只决定本席操作，争取本队胜利。只输出一个严格 JSON 对象，无解释。逃方各自按本局要求完成联络再停在出口离场，路过不算。每口限一人。全队过半逃脱胜，恰半平。追方经过逃方所在站立即抓人，逃方不能穿越追方。所有逃方先依次行动，再由追方依次行动。随时可少走，途中可换线，给出的合法选项已计换乘费用。'
 function objective(map: BoardMap, settings: Settings, side: Side, index: number) {
   return (
     map.name +
@@ -32,7 +32,9 @@ function objective(map: BoardMap, settings: Settings, side: Side, index: number)
     settings.hunterDie +
     '，上限' +
     settings.rounds +
-    '轮。你是' +
+    '轮。每名逃方联络目标 ' +
+    (settings.contacts ?? 1) +
+    ' 站。你是' +
     (side === 'runner' ? '逃' : '追') +
     '方第' +
     (index + 1) +
@@ -116,9 +118,8 @@ export function placementQuestion(
       ability(s.abilities?.[side + (index + 1)] ?? team[index]) +
       '。本队已部署' +
       taken.map((n, i) => roles[team[i]].name + '@' + n).join('/') +
-      '。括号为相对市中心的方向和站数/交路。两处联络必须相距至少' +
-      o.gap +
-      '站。',
+      '。括号为相对市中心的方向和站数/交路。' +
+      meetingRule({ settings: s, meetings: o.meetings, gap: o.gap }),
     '出口 ' + o.exits.map((n) => location(map, n)).join(' '),
     '联络 ' + o.meetings.map((n) => location(map, n)).join(' '),
     '可选出生站，后缀>表示最近联络点和最少站数',
@@ -172,9 +173,9 @@ export function situation(s: GameState) {
     context.push(
       '已联络 ' +
         (p.visits.join('/') || '0') +
-        ' 两站相距至少' +
-        s.gap +
-        '站。当前要' +
+        '。' +
+        meetingRule(s) +
+        '当前要' +
         (needsStamp(s, p) ? '先途经验票站' : needsMeeting(s, p) ? '停靠联络站' : '停在出口') +
         '。隐身只能防扫描，避免停在追方可达范围。',
     )

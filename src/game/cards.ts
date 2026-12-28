@@ -389,7 +389,7 @@ export const cards: Record<CardId, Card> = {
     name: '远程诱饵',
     side: 'runner',
     family: '隐匿',
-    desc: '在最近完成联络的车站布置假人，持续 2 轮。',
+    desc: '在最近完成联络的车站布置假人，持续 2 轮。无需联络的地图在出发站使用。',
     effect: { echo: 'handoff' },
   },
   scramble: {

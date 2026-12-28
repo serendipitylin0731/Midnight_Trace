@@ -187,8 +187,19 @@ export function condition(s: GameState, p: Player): Effect | undefined {
 export function needsStamp(s: GameState, p: Player) {
   return s.map.mode === 'relay' && p.side === 'runner' && !p.ticket
 }
+export function meetingGoal(s: Pick<GameState, 'settings' | 'meetings'>) {
+  return s.meetings.length ? (s.settings.contacts ?? 1) : 0
+}
+export function meetingRule(s: Pick<GameState, 'settings' | 'meetings' | 'gap'>) {
+  const n = meetingGoal(s)
+  return n === 0
+    ? '本局无需联络。'
+    : n === 1
+      ? '每名逃方须停靠任意一处蓝色联络站。'
+      : '每名逃方须停靠两处蓝色联络站，两站相隔至少 ' + s.gap + ' 站。'
+}
 export function needsMeeting(s: GameState, p: Player) {
-  return p.side === 'runner' && s.meetings.length > 0 && p.visits.length < 2
+  return p.side === 'runner' && p.visits.length < meetingGoal(s)
 }
 export function availableMeetings(s: GameState, p: Player) {
   if (!needsMeeting(s, p)) return []
@@ -207,7 +218,13 @@ export function willEscape(s: GameState, p: Player, step: Move) {
 export function routeBonus(s: GameState, p: Player, step: Move, changes: number) {
   if (step.path.length && availableMeetings(s, p).includes(p.station)) {
     p.visits = [...p.visits, p.station]
-    log(s, 'skill', p.name + ' 在' + p.station + '完成联络 ' + p.visits.length + '/2', 'runner', 'runner')
+    log(
+      s,
+      'skill',
+      p.name + ' 在' + p.station + '完成联络 ' + p.visits.length + '/' + meetingGoal(s),
+      'runner',
+      'runner',
+    )
   }
   if (s.map.mode === 'express' && changes >= 2) {
     receive(s, p, { charge: 1 })

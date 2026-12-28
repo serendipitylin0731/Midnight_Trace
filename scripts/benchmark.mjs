@@ -1,4 +1,4 @@
-// Frame timing on real games, using the same UI as the offline edition.
+// Measure rendering on stationary reference scenes, without advancing turns.
 // Nothing from this benchmark is written to the player's browser profile.
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
@@ -6,30 +6,21 @@ import { pathToFileURL } from 'node:url'
 import { launchBrowser } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
 import { fresh } from '../src/ui/session.ts'
-import { createAgents, takeTurn } from '../src/game/ai.ts'
-import { recordTrip } from '../src/ui/review.ts'
 import { incidents } from '../src/game/operations.ts'
 
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
 const browser = await launchBrowser()
 const map = cityBoard('shanghai', 'full')
-const key = 'metro:2.0:current'
+const key = 'metro:3.0:current'
 function opening(id) {
-  for (let k = 0; k < 4096; k++) {
-    const game = fresh(map, map.settings, ['runner1'], 43771 + k)
-    if (!id) return game
-    if (game.s.ops.next?.id !== id) continue
-    const bots = createAgents(game.s)
-    while (!game.s.winner && game.s.round === 1) {
-      const { next, step } = takeTurn(game.s, bots[game.s.players[game.s.turn].id])
-      game.history = recordTrip(game.history, game.s, next, step)
-      game.s = next
-    }
-    if (game.s.turn === 0 && game.s.round === 2 && game.s.ops.now?.id === id) return game
+  const game = fresh(map, map.settings, ['runner1'], 43771)
+  if (id) {
+    game.s.round = 2
+    game.s.ops.now = { id, round: 2 }
+    game.s.ops.next = null
   }
-  throw new Error('No suitable opening')
+  return game
 }
-
 async function measure(page, kind) {
   if (kind === 'drag') await page.mouse.down()
   const results = await page.evaluate(async (kind) => {

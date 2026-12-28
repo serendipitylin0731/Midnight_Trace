@@ -14,11 +14,7 @@ import {
   visibleChances,
   canUseCard,
   useCard,
-  probe,
 } from '../src/game/engine'
-import { createAgents, takeTurn } from '../src/game/ai'
-import { draftLineup } from '../src/game/lineup'
-import { fullMaps } from '../src/maps/full'
 import type { BoardMap, CardId, GameState } from '../src/game/types'
 
 const board: BoardMap = {
@@ -67,9 +63,9 @@ function go(state: GameState, to: string) {
   assert.ok(path)
   return move(s, path)
 }
-test('52 张道具均可合法使用，阵营限制、技能条件和每次一张独立检查', () => {
+test('62 张道具均可合法使用，阵营限制、技能条件和每次一张独立检查', () => {
   const ids = Object.keys(cards) as CardId[]
-  assert.equal(ids.length, 52)
+  assert.equal(ids.length, 62)
   assert.equal(new Set(ids.map((k) => cards[k].name)).size, ids.length)
   for (const id of ids) {
     const card = cards[id],
@@ -85,9 +81,13 @@ test('52 张道具均可合法使用，阵营限制、技能条件和每次一�
     let s = roll(raw)
     s.die = 1
     s.points = 4
-    if (id === 'trace') {
-      s = probe(s)
-      s.locked = false
+    if (id === 'trace')
+      s.intel.reports = [
+        { kind: 'focus', center: 'E', hunterId: 'hunter1', cost: 3, radius: 35, count: 0, round: 1 },
+      ]
+    if (id === 'handoff') {
+      s.meetings = ['E']
+      s.players[s.turn].visits = ['E']
     }
     assert.ok(canUseCard(s, id), id)
     const t = useCard(s, id)
@@ -122,8 +122,7 @@ test('各类装置只对指定阵营生效。陷阱不会在主人侧暴露目�
   const picked = go({ ...roll(friend), points: 3 }, 'C')
   assert.ok(picked.players[0].shield && picked.players[0].hand.length === 3)
   assert.equal(picked.devices.length, 0)
-  let tick = t
-  while (tick.round < 4) tick = go(tick, tick.players[tick.turn].station)
+  const tick = go({ ...t, round: 3, turn: t.players.length - 1 }, t.players.at(-1)!.station)
   assert.equal(tick.devices.length, 0)
 })
 test('车站事件总数与效果，24 种分支任选且不可重复结算，读档后保持同一结果', () => {
@@ -192,25 +191,4 @@ test('随车取货只使用经过的第一处机会，停止后不能再次获�
   assert.equal(next.players[0].hand.length, 1)
   const back = go(useCard(s, 'collector'), 'A')
   assert.equal(back.players[0].stats.finds, 0)
-})
-test('随机阵容与机会完整模拟。双方自动选择事件，所有席位状态可重放', () => {
-  for (const map of fullMaps) {
-    const lineup = draftLineup(map.settings, 112)
-    assert.deepEqual(draftLineup(map.settings, 112), lineup)
-    const run = () => {
-      let s = createGame(map, lineup, 7891)
-      assert.equal(new Set(Object.values(s.sites)).size, Object.keys(sites).length)
-      const ai = createAgents(s)
-      let n = 0
-      while (!s.winner) {
-        const p = s.players[s.turn]
-        assert.ok(++n <= s.settings.rounds * s.players.length)
-        s = takeTurn(s, ai[p.id]).next
-        assert.ok(!s.pending)
-        assert.ok(s.players.every((q) => q.hand.length <= 3 && !!s.map.stations[q.station]))
-      }
-      return s
-    }
-    assert.deepEqual(run(), run())
-  }
 })

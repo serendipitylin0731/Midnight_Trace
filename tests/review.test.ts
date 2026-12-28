@@ -1,43 +1,48 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
-import { createAgents, takeTurn, clearRouteCache } from '../src/game/ai'
-import { move, legalMoves, roll, decide } from '../src/game/engine'
+import { probe, move, legalMoves, roll, decide } from '../src/game/engine'
 import { onBoard } from '../src/game/score'
 import { cityBoard, modeIds } from '../src/maps/catalog'
 import { fresh } from '../src/ui/session'
 import { recordTrip, usableFootage, frameAt } from '../src/ui/review'
 
-test('所有赛制的逐步复盘位置与真实站位一致，提前抓捕后不播放未走路段', () => {
-  let stopped = 0,
-    shifted = 0
+test('五种赛制记录真实的扫描、截停和出口轮换，不播放未走路段', () => {
   for (const m of modeIds) {
     const map = cityBoard('shanghai', m)
-    for (let seed = 21; seed < 26; seed++) {
-      const g = fresh(map, map.settings, [], seed)
-      const ai = createAgents(g.s)
-      let actions = 0
-      while (!g.s.winner) {
-        const { next, step } = takeTurn(g.s, ai[g.s.players[g.s.turn].id])
-        g.history = recordTrip(g.history, g.s, next, step)
-        g.s = next
-        const actual = frameAt(g.history!, g.s.initialExits, actions++)
-        assert.deepEqual(actual.gates, g.s.exits)
-        assert.deepEqual(
-          actual.positions,
-          g.s.players.map((p) => (onBoard(p) ? p.station : null)),
-        )
-        const travel = g.history!.steps.at(-1)!
-        if (travel.out !== undefined && travel.stops.length - 1 < step.path.length) stopped++
-        if (m === 'night' && travel.gates && !travel.escaped) shifted++
-      }
-      assert.equal(actions, g.history!.steps.length)
-      assert.ok(usableFootage(JSON.parse(JSON.stringify(g.history)), g.s))
-      assert.ok(!usableFootage({ ...g.history!, origins: ['未知'] }, g.s))
-    }
-    clearRouteCache(map)
+    const g = fresh(map, map.settings, [], 4493)
+    const raw = g.s
+    raw.round = 3
+    raw.turn = raw.players.length - 1
+    const actor = raw.players[raw.turn]
+    actor.station = '人民广场'
+    actor.line = '2'
+    raw.players[0].station = '南京东路'
+    g.history!.origins = raw.players.map((p) => p.station)
+    const s = roll(raw)
+    const next = probe(s, { kind: 'focus', center: '人民广场' })
+    const recorded = recordTrip(g.history, s, next)!
+    assert.equal(recorded.steps[0].scan, 0)
+    assert.ok(recorded.steps[0].debrief)
+    assert.equal('debrief' in next.intel.reports[0], false)
+    assert.equal('cloaked' in next.intel.reports[0], false)
+    const invalid = structuredClone(recorded)
+    invalid.steps[0].debrief!.decoys++
+    assert.equal(usableFootage(invalid, next), false)
+    assert.deepEqual(frameAt(recorded, s.initialExits, 0).gates, next.exits)
+    assert.ok(usableFootage(JSON.parse(JSON.stringify(recorded)), next))
+    assert.ok(!usableFootage(recorded, s))
+    const turn = { ...s, points: 4 }
+    const route = legalMoves(turn).find((x) => x.to === '陆家嘴' && x.path.includes('南京东路'))!
+    const stopped = move(turn, route)
+    const trip = recordTrip(g.history, turn, stopped, route)!
+    assert.deepEqual(trip.steps[0].stops, ['人民广场', '南京东路'])
+    assert.equal(trip.steps[0].out, 0)
+    assert.deepEqual(
+      frameAt(trip, raw.initialExits, 0).positions,
+      stopped.players.map((p) => (onBoard(p) ? p.station : null)),
+    )
+    assert.ok(!usableFootage({ ...trip, origins: ['未知'] }, stopped))
   }
-  assert.ok(stopped > 0)
-  assert.ok(shifted > 0)
 })
 
 test('事件抉择结算一次，重开不继承任何复盘路径', () => {

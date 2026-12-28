@@ -1,3 +1,4 @@
+import { radiusFor } from '../src/game/intel'
 import { packages } from '../src/game/supplies'
 import { cards } from '../src/game/cards'
 import test from 'node:test'
@@ -12,7 +13,6 @@ import {
   legalMoves,
   move,
   probe,
-  probeRadius,
   roll,
   useCard,
   visiblePlayers,
@@ -130,8 +130,7 @@ test('技能与道具分开计数，到期恢复。重掷不重复消耗、送�
   const card = useCard(u, 'reroll')
   assert.ok(card.cast && card.usedCard === 'reroll')
   assert.deepEqual(card.players[1].hand, hand)
-  let next = wait(card)
-  while (next.round < 3) next = wait(next)
+  const next = { ...wait(card), round: 3, turn: card.turn }
   assert.ok(!canCast(roll(next)))
   assert.ok(canCast(roll({ ...next, round: 5 })))
 })
@@ -145,11 +144,12 @@ test('强化探测必须在探测前使用，满级也不会看穿隐身。对�
   runner.hidden = true
   const t = roll(s)
   const enhanced = castSkill(t)
-  assert.equal(probeRadius(enhanced), probeRadius(t) + 3)
-  const sensed = probe(enhanced)
-  assert.equal(sensed.clues[0].station, null)
-  assert.equal(sensed.clues[0].band, null)
-  assert.ok(!canCast(probe(t)))
+  assert.equal(radiusFor(enhanced, 'line'), radiusFor(t, 'line') + 3)
+  enhanced.players.filter((p) => p.side === 'runner').forEach((p) => (p.hidden = true))
+  const sensed = probe(enhanced, { kind: 'focus', center: '人民广场' })
+  assert.equal(sensed.intel.reports[0].count, 0)
+  assert.equal(sensed.turn, t.turn + 1)
+  assert.equal(sensed.phase, 'roll')
   const v = visiblePlayers(enhanced, 'runner').find((p) => p.id === hunter.id)!
   assert.equal(v.ready, 0)
   assert.equal(v.previous, null)
@@ -160,8 +160,7 @@ test('一次性被动只结算一次，部分撤离触发援助，三线枢纽�
   s.players[1].escaped = true
   const t = roll(s)
   assert.ok(t.players[t.turn].rallied && t.players[t.turn].shield && t.points >= t.die + 2)
-  let next = wait(t)
-  while (next.round === 1) next = wait(next)
+  const next = { ...wait(t), round: 2, turn: t.turn }
   assert.ok(!roll(next).triggers.includes('守候'))
   const m = state('matrix')
   m.players[m.turn].station = '人民广场'
@@ -235,6 +234,6 @@ test('远哨本次就获得行动点，需在本人探测前使用', () => {
   const sent = castSkill(start)
   assert.equal(sent.points, start.points + 1)
   assert.equal(sent.players[start.turn + 1].ready, 4)
-  assert.equal(probeRadius(sent), probeRadius(start) + 1)
-  assert.equal(canCast(probe(start)), false)
+  assert.equal(radiusFor(sent, 'line'), radiusFor(start, 'line') + 1)
+  assert.equal(canCast(probe(start, { kind: 'focus', center: '人民广场' })), false)
 })

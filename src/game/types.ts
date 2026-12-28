@@ -35,6 +35,7 @@ export interface Settings {
   refresh: number
   transfer: number
   gates: number
+  contacts?: number
   interval?: number
   runnerRoles?: string[]
   hunterRoles?: string[]

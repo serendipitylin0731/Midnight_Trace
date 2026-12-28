@@ -3,7 +3,7 @@
 import { parseArgs } from 'node:util'
 import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
 import { boards } from '../src/maps/catalog'
-import { teamSetup } from '../src/teamSizes'
+import { teamSetup,resizeTeams,hunterCounts } from '../src/teamSizes'
 import { skillChoices, canCast, abilities } from '../src/game/abilities'
 import { canUseCard, castSkill, createGame, decide, move, probe, roll, useCard } from '../src/game/engine'
 import { footprint, scanBlock, sweepKinds, type ScanOrder } from '../src/game/intel'
@@ -11,7 +11,7 @@ import { opening, type Positions } from '../src/game/setup'
 import { score } from '../src/game/score'
 import { roles } from '../src/game/roles'
 import { network } from '../src/game/rail'
-import type { GameState, Settings, CardId } from '../src/game/types'
+import type { GameState, Settings } from '../src/game/types'
 import { draftQuestion, placementQuestion, decisionQuestion, tacticsQuestion, systemRules } from './seat'
 
 const model = 'deepseek-flash'
@@ -20,6 +20,7 @@ const { values: v } = parseArgs({
     map: { type: 'string', default: 'shanghai-full' },
     games: { type: 'string', default: '1' },
     size: { type: 'string', default: '3' },
+    hunters:{type:'string'},
     seed: { type: 'string', default: '33800276' },
     play: { type: 'boolean' },
     resume: { type: 'boolean' },
@@ -38,11 +39,12 @@ if (
   count < 1 ||
   count > 5 ||
   (size !== 2 && size !== 3 && size !== 4) ||
-  (size !== 3 && m.mode !== 'full')
+  (v.hunters!==undefined && (!hunterCounts.some(n=>n===Number(v.hunters))||Number(v.hunters)<=size))
 )
   throw Error('请选择真实棋盘、1–5 局及有效队伍规模')
 const map = m
-const defaults = { ...map.settings, ...(size === 3 ? {} : teamSetup(map, size)) }
+const preset=size===3?map.settings:map.mode==='full'?teamSetup(map,size):{runners:size,hunters:size===2?3:6}
+const defaults = resizeTeams(map.settings, {...preset,hunters:v.hunters===undefined?preset.hunters:Number(v.hunters)})
 if (!v.play) {
   console.log(
     '未调用 API。' +
@@ -57,10 +59,17 @@ if (!v.play) {
   )
   process.exit()
 }
-const token = (process.env.DEEPSEEK_API ?? process.env.DEEPSEEK_API_KEY)?.trim()
+if (!process.env.DEEPSEEK_API && !process.env.DEEPSEEK_API_KEY) {
+  try {
+    process.loadEnvFile('.env')
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
+  }
+}
+const token = process.env.DEEPSEEK_API?.trim() || process.env.DEEPSEEK_API_KEY?.trim()
 if (!token) throw Error('缺少 .env 中的 DEEPSEEK_API')
 const dir = 'tmp/seat-run'
-const path = dir + '/' + map.id + '-' + size + '-' + base + '-' + count + '.json'
+const path = dir + '/' + map.id + '-' + size + 'v' + defaults.hunters + '-' + base + '-' + count + '.json'
 type Usage = { calls: number; tokens: number; replies: number; cached: number; invalid: number }
 type Position = {
   aims: Record<string, string>
@@ -118,8 +127,16 @@ async function query(prompt: string, usage: Usage) {
       usage: { prompt_tokens: number; completion_tokens: number; prompt_cache_hit_tokens?: number }
       choices: { message: { content: string } }[]
     }
-    if (usage.calls === 1) console.error('API model', body.model)
-    if (!body.usage || !body.choices?.length || !body.model?.startsWith('deepseek-'))
+    if (body.model !== model) throw Error('返回的模型与要求不符，停止请求')
+    if (usage.calls === 1) console.error('API model', model)
+    if (
+      !body.usage ||
+      !body.choices?.length ||
+      !Number.isSafeInteger(body.usage.prompt_tokens) ||
+      body.usage.prompt_tokens < 0 ||
+      !Number.isSafeInteger(body.usage.completion_tokens) ||
+      body.usage.completion_tokens < 0
+    )
       throw Error('API 结果不完整')
     usage.tokens += body.usage.prompt_tokens
     usage.replies += body.usage.completion_tokens

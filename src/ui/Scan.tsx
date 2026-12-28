@@ -3,6 +3,7 @@ import { ChevronRight, Crosshair, History, Radar, Radio, MapPin, AlertTriangle }
 import {
   coverage,
   footprint,
+  intelView,
   price,
   reportText,
   scanBlock,
@@ -15,6 +16,7 @@ import {
 import { visibleChances, visiblePlayers } from '../game/engine'
 import { lineName, network } from '../game/rail'
 import { roles } from '../game/roles'
+import { cards } from '../game/cards'
 import type { GameState, Player } from '../game/types'
 import { Dialog, teamColor } from './shared'
 import { TacticalChart } from './TacticalChart'
@@ -257,5 +259,113 @@ export function Receipt({ report, s, close }: { report: ScanReport; s: GameState
         收起报告并继续 <ChevronRight size={17} />
       </button>
     </div>
+  )
+}
+
+// The stolen footprint belongs to the runners. Never retrieve the hunters'
+// live report here, even after they make a second scan at the same center.
+export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
+  const { map } = s
+  const { intercepted: area, echoes } = intelView(s, 'runner')
+  const stations = area ? coverage(map, area) : []
+  const [target, select] = useState(area?.center ?? echoes[0]?.station ?? p.station)
+  const all = useMemo(() => Object.keys(map.stations), [map])
+  const pins = visiblePlayers(s, 'runner').map((q) => ({
+    station: q.station,
+    label: q.id.slice(-1),
+    color: teamColor[q.side],
+  }))
+  for (const echo of echoes) pins.push({ station: echo.station, label: '假', color: '#d699ff' })
+  return (
+    <Dialog
+      title="反侦察"
+      close={close}
+      wide
+      actions={
+        <span className="signal-meter">
+          <Radio size={16} />
+          逃方共享
+        </span>
+      }
+    >
+      <div className="scan-room">
+        <div className="scan-plot">
+          <TacticalChart
+            map={map}
+            exits={s.exits}
+            tickets={s.ops.checkpoints}
+            meetings={s.meetings}
+            options={all}
+            pins={pins}
+            area={area}
+            target={target}
+            pick={select}
+            accent="#6de4ff"
+            scanning
+            label="查询截获区域和假人位置"
+            focus={stations.length ? stations : undefined}
+            showCoverage={!!area}
+          />
+          <div className="scope-footer">
+            <b>
+              <Crosshair size={16} />
+              {target}
+            </b>
+            {area && <span>{stations.includes(target) ? '在截获范围内' : '在截获范围外'}</span>}
+          </div>
+        </div>
+        <div className="scan-controls">
+          <div className="scan-old">
+            <h3>{area ? '第 ' + area.round + ' 轮 · ' + sweeps[area.kind].name : '尚未截获扫描'}</h3>
+            {area ? (
+              <p>
+                中心为{area.center}
+                {area.line ? ' · ' + lineName(area.line, map) : ''}，当时覆盖 {stations.length}{' '}
+                站。反向监听只保留使用时截获的范围，无法获知信号数或后续扫描。
+              </p>
+            ) : (
+              <p>
+                使用「反向监听」可以获取追方最近一次扫描的范围。隐身可以避开扫描，仍会被经过同站的追方抓住。
+              </p>
+            )}
+          </div>
+          {area && (
+            <details className="scan-coverage">
+              <summary>截获范围内的 {stations.length} 个车站</summary>
+              <div>
+                {stations.map((n) => (
+                  <button key={n} aria-pressed={target === n} onClick={() => select(n)}>
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </details>
+          )}
+          <div className="intel-log">
+            <h4>
+              <Radio size={15} />
+              本方假信号 · {echoes.length} 个
+            </h4>
+            {echoes.length === 0 && <p>可用全息假人、幽灵乘客等道具误导扫描。紫色「假」字标出诱饵所在站。</p>}
+            {echoes.map((e, i) => (
+              <button key={i} aria-pressed={target === e.station} onClick={() => select(e.station)}>
+                <span>
+                  {cards[e.kind].name} · {e.station}
+                  <br />
+                  有效至第 {e.through} 轮{e.path.length ? ' · 下一站 ' + e.path[0] : ''}
+                </span>
+                <ChevronRight size={14} />
+              </button>
+            ))}
+          </div>
+          <div className="scan-commit">
+            <button className="primary" onClick={() => choose(target)} disabled={target === p.station}>
+              <MapPin size={16} />
+              {target === p.station ? '你在当前站' : '规划至' + target}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Dialog>
   )
 }

@@ -15,7 +15,7 @@ import { tariffs, lineName } from '../game/rail'
 import { modes } from '../maps/catalog'
 import { sites, events, stories } from '../game/stories'
 import { IncidentArt } from './Illustrations'
-import { incidents, type IncidentId } from '../game/operations'
+import { meetingRule, incidents, type IncidentId } from '../game/operations'
 import { cards } from '../game/cards'
 import { abilities, skillChoices } from '../game/abilities'
 import { links, linkNames, linkDetail } from '../game/links'
@@ -55,8 +55,7 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
         <article className="runner">
           <h4>逃跑者 · 从中心出发</h4>
           <p>
-            你能看见所有追方。每人先在两处蓝色联络站停靠，两站相隔至少 {s.gap} 站。随后停在黄色出口{' '}
-            <ExitIcon /> 即撤离，已用出口永久关闭。
+            你能看见所有追方。{meetingRule(s)}满足条件后停在黄色出口 <ExitIcon /> 即撤离，已用出口永久关闭。
             {s.map.mode === 'relay' && '必须先验票。'}全队至少撤出{' '}
             <strong>{Math.floor(v.runners / 2) + 1} 人</strong>就能赢。
           </p>
@@ -182,7 +181,7 @@ function Atlas({ s }: { s: GameState }) {
       </p>
       <p>
         每个假人产生 1
-        个信号。热成像额外区分是否有未隐身真人，信号鉴别器额外提示有无假信号，两者只能装备一种。逃方用反向监听能截获上次扫描范围与轮次。
+        个信号。热成像额外区分是否有未隐身真人，信号鉴别器额外提示有无假信号，两者只能装备一种。逃方用反向监听能截获上次扫描范围与轮次，点「反侦察」可以查看覆盖站点与己方假人剩余时间。
       </p>
       <h3>逃方如何预判追击</h3>
       <p>

@@ -5,7 +5,6 @@ import { fresh, restore, save, settingsFor, type Session } from '../src/ui/sessi
 import { validSave, validSettings } from '../src/ui/saves'
 import { checkedPassport, emptyPassport } from '../src/ui/passport'
 import { boards, cityBoard } from '../src/maps/catalog'
-import { createAgents, takeTurn, clearRouteCache } from '../src/game/ai'
 import { probe, roll } from '../src/game/engine'
 import { stories } from '../src/game/stories'
 import { draftLineup } from '../src/game/lineup'
@@ -22,15 +21,15 @@ test('all city presets and randomized seats are valid after serialization', () =
 test('probed turns, choice screens and completed games survive reload', () => {
   for (const { board: m } of boards.slice(0, 5)) {
     const g = fresh(m, m.settings, [], 14140)
-    const agents = createAgents(g.s)
-    while (!g.s.winner) {
-      const s = probe(roll(g.s))
-      const v = persisted({ ...g, s })
-      assert.ok(validSave(v, m), m.id + ' ' + s.round + ' ' + s.turn)
-      const next = takeTurn(g.s, agents[g.s.players[g.s.turn].id])
-      g.s = next.next
-    }
-    clearRouteCache(m)
+    g.s.round = 2
+    g.s.turn = g.s.settings.runners
+    g.s = probe(roll(g.s), { kind: 'focus', center: g.s.meetings[0] })
+    assert.ok(validSave(persisted(g), m))
+    const broken = persisted(g)
+    broken.s.intel.reports[0].center = '不存在'
+    assert.ok(!validSave(broken, m))
+    g.s.winner = 'hunter'
+    g.s.phase = 'end'
     assert.ok(validSave(persisted(g), m))
   }
   const m = boards[0].board

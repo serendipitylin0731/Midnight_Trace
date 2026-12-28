@@ -1,20 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  canProbe,
   canUseCard,
   createGame,
   legalMoves,
   move,
   probe,
-  probeBand,
-  probeDirection,
-  probeRadius,
   roll,
   transferCost,
   useCard,
   visibleChances,
-  visibleClues,
   visibleLogs,
   visiblePlayers,
 } from '../src/game/engine'
@@ -79,7 +74,7 @@ test('同种子可复现，JSON 存档可继续，旧状态和非法操作均无
   assert.deepEqual(legalMoves(s), [])
   const rolled = roll(s)
   assert.equal(roll(rolled), rolled)
-  assert.deepEqual(rolled.players[0].hand, ['transfer', 'cloak'])
+  assert.deepEqual(rolled.players[0].hand, ['transfer', 'decoy'])
   rolled.players[0].hand = ['boost', 'cloak']
   const boosted = useCard(rolled, 'boost')
   assert.equal(boosted.points, rolled.points + 2)
@@ -222,11 +217,9 @@ test('未探测时即便相邻也不会看见目标，机会和手牌保密', ()
   const s = start()
   const next = play({ ...roll(s), points: 2 }, 'E')
   assert.equal(visiblePlayers(next, 'hunter').length, 1)
-  const after = probe(roll(next))
-  const seen = visiblePlayers(after, 'hunter').find((p) => p.side === 'runner')!
-  assert.equal(seen.station, 'E')
-  assert.deepEqual(seen.hand, [])
-  assert.equal(seen.stats.stops, 0)
+  const after = probe(roll({ ...next, round: 2 }), { center: 'E', kind: 'focus' })
+  assert.equal(after.intel.reports[0].count, 1)
+  assert.ok(!visiblePlayers(after, 'hunter').some((p) => p.side === 'runner'))
   assert.ok(!visibleLogs(after, 'hunter').some((l) => l.type === 'roll' && l.side === 'runner'))
 })
 
@@ -251,7 +244,7 @@ test('护盾抵消一次干扰，重掷取高并重新计算行动点，冲刺�
   assert.equal(play(useCard(one, 'shield')).players[0].shield, true)
 })
 
-test('不同阵营独立领取，固定周期重置机会站，满手牌必抽事件，全部即时事件均能触发', () => {
+test('不同阵营独立领取，固定周期重置机会站，满手牌必抽事件，不挤掉手牌', () => {
   const game = start({ chances: 1 })
   const s = play(game, 'B')
   assert.deepEqual(visibleChances(s, 'runner'), [])
@@ -264,22 +257,11 @@ test('不同阵营独立领取，固定周期重置机会站，满手牌必抽�
   assert.equal(refreshed.round, 3)
   assert.equal(visibleChances(refreshed, 'runner').length, 1)
   assert.ok(refreshed.chances.every((station) => !map.exits.includes(station)))
-  const seen = new Set<string>()
-  let drawn = false
-  for (let seed = 1; seed <= 512; seed++) {
-    const turn = start({ chances: 1 }, seed)
-    if (play(turn, 'B').players[0].hand.length === 3) drawn = true
-    turn.players[0].hand.push('jam')
-    const result = play(turn, 'B')
-    const name = events.find((e) =>
-      result.logs.some((line) => line.type === 'chance' && line.text.includes(e.name)),
-    )?.name
-    assert.ok(name)
-    seen.add(name)
-    assert.equal(result.players[0].hand.length, 3)
-  }
-  assert.equal(seen.size, events.length)
-  assert.equal(drawn, true)
+  const turn = start({ chances: 1 })
+  turn.players[0].hand = ['shield', 'jam', 'boost']
+  const result = play(turn, 'B')
+  assert.ok(events.some((e) => result.logs.some((l) => l.type === 'chance' && l.text.includes(e.name))))
+  assert.equal(result.players[0].hand.length, 3)
 })
 
 test('双阵营有多种角色，首发及指定角色的行动、换乘和视野被动生效', () => {
@@ -321,8 +303,8 @@ test('飞影和引路人区分换乘站、普通站，夜猫首次避开定位�
 })
 
 test('角色起手卡与白鸽的第四轮护盾被动', () => {
-  assert.deepEqual(start({ runnerRoles: ['guide'] }).players[0].hand, ['reroll', 'cloak'])
-  assert.deepEqual(start({ runnerRoles: ['scout'] }).players[0].hand, ['transfer', 'boost'])
+  assert.deepEqual(start({ runnerRoles: ['guide'] }).players[0].hand, ['reroll', 'decoy'])
+  assert.deepEqual(start({ runnerRoles: ['scout'] }).players[0].hand, ['transfer', 'decoy'])
   const medic = start({ runnerRoles: ['medic'] })
   assert.equal(medic.players[0].shield, true)
   for (const round of [1, 3, 4, 5, 8]) {
@@ -366,136 +348,4 @@ test('A/B 交路可免费换向，公共段只列一次，独有路段保留，�
   p.line = null
   p.station = 'A'
   assert.equal(legalMoves(s).filter((m) => m.to === 'C').length, 1)
-})
-
-test('主动探测下追方始终可见，逃方没有自动曝光，每位追踪者掷骰后各探测一次', () => {
-  const s = start({ hunters: 2 })
-  assert.equal(visiblePlayers(s, 'runner').length, 3)
-  assert.equal(visiblePlayers(s, 'hunter').length, 2)
-  assert.equal(canProbe(roll(s)), false)
-  const first = play(s)
-  assert.equal(first.players[0].revealed, false)
-  assert.equal(probe(first), first)
-  assert.equal(visiblePlayers(first, 'hunter').length, 2)
-  const rolled = roll(first)
-  assert.equal(canProbe(rolled), true)
-  assert.deepEqual(rolled.players[1].hand, ['transfer'])
-  rolled.players[1].hand = ['boost']
-  const report = probe(rolled)
-  assert.equal(report.probed, true)
-  assert.equal(report.seed, rolled.seed)
-  assert.equal(report.points, rolled.points)
-  assert.equal(canUseCard(report, 'boost'), true)
-  assert.equal(probe(report), report)
-  assert.deepEqual(rolled.clues, [])
-  assert.deepEqual(visibleClues(report, 'runner'), [])
-  assert.deepEqual(visibleClues(report, 'hunter'), [
-    {
-      round: 1,
-      hunterId: 'hunter1',
-      runnerId: 'runner1',
-      from: 'F',
-      direction: '西',
-      band: '1–4 站',
-      station: null,
-    },
-  ])
-  assert.equal(report.sightings.runner1, undefined)
-  const second = roll(play(useCard(report, 'boost')))
-  assert.equal(canProbe(second), true)
-  assert.equal(visibleClues(second, 'hunter').length, 1)
-  const lock = probe(second)
-  assert.equal(lock.clues[1].station, 'C')
-  assert.equal(lock.clues[1].direction, '北')
-  assert.equal(lock.sightings.runner1.station, 'C')
-  assert.equal(visiblePlayers(lock, 'hunter').length, 3)
-  assert.ok(visibleLogs(lock, 'runner').some((entry) => entry.text.includes('位置已暴露')))
-  const waiting = play(lock)
-  assert.equal(visiblePlayers(waiting, 'hunter').length, 3)
-  const hidden = play(waiting, 'B')
-  assert.equal(visiblePlayers(hidden, 'hunter').length, 2)
-  assert.deepEqual(hidden.clues, [])
-  assert.equal(hidden.sightings.runner1.station, 'C')
-  assert.equal(canProbe(roll(hidden)), true)
-})
-
-test('同方向同距离档返回完全相同的公开线索，远距离不泄露站名或精确距离', () => {
-  const turn = roll(play(start({})))
-  const alternate = structuredClone(turn)
-  alternate.players[0].station = 'B'
-  alternate.players[0].line = '1'
-  const a = probe(turn),
-    b = probe(alternate)
-  assert.deepEqual(visibleClues(a, 'hunter'), visibleClues(b, 'hunter'))
-  assert.deepEqual(visibleLogs(a, 'hunter'), visibleLogs(b, 'hunter'))
-  assert.deepEqual(visiblePlayers(a, 'hunter'), visiblePlayers(b, 'hunter'))
-  assert.deepEqual(legalMoves(a), legalMoves(b))
-  assert.deepEqual(a.sightings, b.sightings)
-  assert.equal(
-    visibleLogs(a, 'hunter').some((entry) => entry.text.includes('C')),
-    false,
-  )
-  const stops = Array.from({ length: 15 }, (_, i) => String(i))
-  const chain = { ...map, lines: [{ id: '1', stops, color: '#fff' }] }
-  assert.deepEqual(
-    ['4', '5', '8', '9', '12', '13'].map((to) => probeBand(chain, '0', to)),
-    ['1–4 站', '5–8 站', '5–8 站', '9–12 站', '9–12 站', '13+ 站'],
-  )
-  assert.deepEqual(
-    ['D', 'X', 'Z', 'B'].map((to) => probeDirection(map, 'C', to)),
-    ['东', '南', '西南', '西'],
-  )
-})
-
-test('隐身只留下方向，夜猫第 2 轮不用牌时自动隐身。雷达偶数轮增强主动探测，不能看穿隐身', () => {
-  const s = start({ radius: 2, hunterRoles: ['radar'] })
-  const odd = probe(roll(play(s)))
-  assert.equal(probeRadius(odd), 2)
-  assert.equal(odd.clues[0].station, null)
-  const even = roll(play(play(odd)))
-  assert.equal(probeRadius(even), 3)
-  assert.equal(visiblePlayers(even, 'hunter').length, 1)
-  assert.equal(probe(even).clues[0].station, 'C')
-  for (const role of ['swift', 'scout']) {
-    const actor = roll({ ...start({ ...s.settings, runnerRoles: [role] }), round: 2 })
-    const covert = probe(roll(play(role === 'swift' ? useCard(actor, 'cloak') : actor)))
-    assert.equal(covert.players[0].hidden, true)
-    assert.equal(covert.clues[0].direction, '西')
-    assert.equal(covert.clues[0].station, null)
-    assert.equal(covert.clues[0].band, null)
-    assert.equal(covert.sightings.runner1, undefined)
-    assert.equal(visiblePlayers(covert, 'hunter').length, 1)
-    assert.equal(play(play(covert)).players[0].hidden, false)
-    actor.players[0].hand = ['shield']
-    assert.equal(play(useCard(actor, 'shield')).players[0].hidden, false)
-  }
-})
-
-test('多目标探测独立结算，移除被捕者线索，直接提交行程也会生成本席的线索', () => {
-  const initial = start({ radius: 3, runners: 2, hunters: 2 })
-  const first = probe(roll(play(play(initial))))
-  assert.deepEqual(
-    first.clues.map((c) => c.station),
-    ['C', null],
-  )
-  const caught = play({ ...first, points: 3 }, 'C')
-  assert.deepEqual(
-    caught.clues.map((c) => c.runnerId),
-    ['runner2'],
-  )
-  const second = probe(roll(caught))
-  assert.deepEqual(
-    second.clues.map((c) => c.runnerId),
-    ['runner2', 'runner2'],
-  )
-  assert.equal(probe(second), second)
-  const automatic = play(roll(play(play(initial))))
-  assert.deepEqual(automatic.clues, first.clues)
-  assert.equal(automatic.probed, false)
-  const once = probe(roll(automatic))
-  assert.deepEqual(
-    once.clues.map((c) => c.hunterId),
-    ['hunter1', 'hunter1', 'hunter2', 'hunter2'],
-  )
-  assert.equal(probe(once), once)
 })

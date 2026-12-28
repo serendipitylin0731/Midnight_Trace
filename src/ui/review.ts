@@ -1,13 +1,16 @@
 import type { GameState, Move } from '../game/types'
+import { scanBreakdown } from '../game/intel'
 
 // One small itinerary per completed action, kept in the local game
-// save. Simulator workers and AI observations never import this module.
+// save. AI players only receive their own view of the board.
 export interface Footage {
   origins: string[]
   steps: TravelStep[]
 }
 export interface TravelStep {
   scan?: number
+  debrief?: ReturnType<typeof scanBreakdown>
+  meeting?: boolean
   deposit?: number
   turn: number
   round: number
@@ -40,10 +43,19 @@ export function recordTrip(
     }
     const out = next.players.findIndex((q, k) => q.captured && !s.players[k].captured)
     step = { turn: i, round: s.round, stops: [p.station, ...move.path.slice(0, visit)], lines }
+    if (arrived.visits.length > p.visits.length) step.meeting = true
     if (move.deposit) step.deposit = move.deposit
     if (out >= 0) step.out = out
   } else if (next.intel.reports.length > s.intel.reports.length) {
-    step = { turn: i, round: s.round, stops: [p.station], lines: [], scan: s.intel.reports.length }
+    const scan = s.intel.reports.length
+    step = {
+      turn: i,
+      round: s.round,
+      stops: [p.station],
+      lines: [],
+      scan,
+      debrief: scanBreakdown(s, next.intel.reports[scan]),
+    }
   } else {
     // An encounter choice completes the previous movement; it isn't a turn.
     const previous = steps.at(-1)
@@ -93,7 +105,19 @@ export function usableFootage(history: Footage | undefined, s: GameState): histo
         (!Number.isInteger(t.scan) ||
           s.intel.reports[t.scan]?.hunterId !== s.players[t.turn].id ||
           s.intel.reports[t.scan]?.round !== t.round)) ||
+      (t.debrief !== undefined &&
+        (!t.debrief ||
+          t.scan === undefined ||
+          ![t.debrief.visible, t.debrief.cloaked, t.debrief.decoys].every(
+            (n) => Number.isInteger(n) && n >= 0,
+          ) ||
+          t.debrief.visible + t.debrief.cloaked > s.settings.runners ||
+          t.debrief.visible + t.debrief.decoys !== s.intel.reports[t.scan].count)) ||
       !locations(t.stops) ||
+      (t.meeting !== undefined &&
+        (t.meeting !== true ||
+          s.players[t.turn].side !== 'runner' ||
+          !s.meetings.includes(t.stops.at(-1)!))) ||
       t.stops[0] !== positions[t.turn] ||
       !Array.isArray(t.lines) ||
       (t.deposit !== undefined &&

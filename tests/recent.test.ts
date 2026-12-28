@@ -1,8 +1,7 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { cityBoard } from '../src/maps/catalog'
-import { roll } from '../src/game/engine'
-import { createAgents, clearRouteCache, takeTurn } from '../src/game/ai'
+import { roll, move, legalMoves } from '../src/game/engine'
 import { recordTrip, usableFootage } from '../src/ui/review'
 import { park, saveRecent, readRecent, slots, type Recent } from '../src/ui/recent'
 import { fresh, packSession, read, resumeSession, save } from '../src/ui/session'
@@ -39,16 +38,17 @@ test('切换对局时保留独立的未完和赛后名额，双人读档遮蔽�
     let rows: Recent[] = []
     for (let i = 0; i < slots + 3; i++) {
       const ended = ongoing(i + 20)
-      const agents = createAgents(ended.s)
-      while (!ended.s.winner) {
-        const { next, step } = takeTurn(ended.s, agents[ended.s.players[ended.s.turn].id])
-        ended.history = recordTrip(ended.history, ended.s, next, step)
-        ended.s = next
-      }
+      // A single final action suffices to exercise real end-of-game saves.
+      const raw = ended.s
+      raw.turn = raw.players.length - 1
+      raw.round = raw.settings.rounds
+      const step = legalMoves(raw)[0]
+      ended.s = move(raw, step)
+      ended.history = recordTrip(ended.history, raw, ended.s, step)
+      assert.equal(ended.s.phase, 'end')
       rows = park(rows, ended, undefined, 2 * i)
       rows = park(rows, ongoing(i), undefined, 2 * i + 1)
     }
-    clearRouteCache(map)
     assert.equal(rows.length, slots * 2)
     assert.equal(park(rows, fresh(map, map.settings)), rows)
     assert.equal(saveRecent(rows), true)
@@ -104,7 +104,7 @@ test('档案逐局校验，损坏时间戳和无效站点不影响其他存档�
     assert.deepEqual(valid[0].match.s, p.s)
     save('recent', {})
     assert.deepEqual(readRecent(), [])
-    disk.set('metro:2.0:recent', '{broken')
+    disk.set('metro:3.0:recent', '{broken')
     assert.deepEqual(readRecent(), [])
     Object.defineProperty(globalThis, 'localStorage', {
       configurable: true,

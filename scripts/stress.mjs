@@ -54,6 +54,11 @@ async function check(n) {
 const cycles = Number(process.env.STRESS_CYCLES ?? 1)
 try {
   await page.goto(url)
+  await page.locator('.launch-game').click()
+  await page.locator('.setup-foot .primary').click()
+  await page.locator('.blind-lock .primary').click()
+  await page.getByText('一键部署').click()
+  await page.locator('.blind-lock .primary').click()
   await page.locator('canvas.figures').first().waitFor()
   await check(0)
   const rounds = Number(process.env.STRESS_MAPS ?? 80)
@@ -70,9 +75,16 @@ try {
       await settle()
       press('.setup-foot .primary')
       await settle()
-      const v = JSON.parse(localStorage.getItem('metro:2.0:current'))
-      const slots = JSON.parse(localStorage.getItem('metro:2.0:recent') ?? '[]')
-      if (slots.length > 3 || v.s.map) throw Error('Unexpected save size')
+      press('.blind-lock .primary')
+      await settle()
+      press('.blind-tools button:last-child')
+      await settle()
+      press('.blind-lock .primary')
+      await settle()
+      const v = JSON.parse(localStorage.getItem('metro:3.0:current'))
+      const slots = JSON.parse(localStorage.getItem('metro:3.0:recent') ?? '[]')
+      if (slots.length || v.s.turn !== 0 || v.s.phase !== 'roll' || v.s.map || !v.humans.includes('runner1'))
+        throw Error('Unexpected save size')
       if (
         !document.querySelector('.map') ||
         !document.querySelector('canvas.figures') ||
@@ -84,10 +96,8 @@ try {
       return v.board
     }, i)
     visited.add(key)
-    if (i % 8 === 0) {
-      await page.locator('.big').click()
-      await page.locator('.roll-stats').waitFor()
-    }
+    // This test visits renderers only. It never starts the first move.
+    assert.equal(await page.locator('.roll-stats').count(), 0)
     if ((i + 1) % 16 === 0 || i + 1 === rounds * cycles) await check(i + 1)
     if (errors.length) throw Error(errors[0])
   }

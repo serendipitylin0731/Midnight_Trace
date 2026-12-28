@@ -47,6 +47,7 @@ interface ChartProps {
   scanning?: boolean
   focus?: string[]
   showCoverage?: boolean
+  label?: string
 }
 export function TacticalChart({
   map,
@@ -63,6 +64,7 @@ export function TacticalChart({
   scanning,
   focus,
   showCoverage,
+  label,
 }: ChartProps) {
   const root = useRef<SVGSVGElement>(null)
   const [view, set] = useState<Camera>(() => (focus?.length ? fit(map, focus) : world))
@@ -91,7 +93,25 @@ export function TacticalChart({
     search('')
   }
   const graph = network(map)
-  const all = Object.keys(map.stations)
+  const all = useMemo(() => Object.keys(map.stations), [map])
+  // The side pane can switch the selected seat or open an older footprint
+  // even while this map is zoomed in and panned to another district.
+  useEffect(() => {
+    if (!center) return
+    const [x, y] = center
+    set((v) => (Math.abs(x - v.x) * v.z > 480 || Math.abs(y - v.y) * v.z > 350 ? frame({ x, y, z: v.z }) : v))
+  }, [center])
+  // A row of nearby stops is sufficient to test a label for collisions.
+  const stripes = useMemo(() => {
+    const rows = new Map<number, number[][]>()
+    for (const n of options) {
+      const [x, y] = map.stations[n]
+      const index = Math.floor(y / 24)
+      if (!rows.has(index)) rows.set(index, [])
+      rows.get(index)!.push([x, y])
+    }
+    return rows
+  }, [options, map])
   const selected = new Set(options)
   const zone = area ? coverage(map, area) : []
   const inZone = new Set(zone)
@@ -108,6 +128,7 @@ export function TacticalChart({
             n.toLowerCase().includes(filter) ||
             graph.lines.get(n)?.some((l) => l.id.toLowerCase() === filter),
         )
+        .sort((a, b) => Number(b.toLowerCase() === filter) - Number(a.toLowerCase() === filter))
         .slice(0, 24)
     : []
   const paths = useMemo(
@@ -146,6 +167,17 @@ export function TacticalChart({
     }
     return best
   }
+  function overlapsStation(x: number, y: number, w: number) {
+    const radius = 6 * size + 5 * textUnit
+    const row = y - 4 * textUnit
+    const end = Math.floor((row + radius) / 24)
+    for (let i = Math.floor((row - radius) / 24); i <= end; i++) {
+      for (const [a, b] of stripes.get(i) ?? []) {
+        if (Math.abs(x - a) < w / 2 + 4 * size && Math.abs(row - b) < radius) return true
+      }
+    }
+    return false
+  }
   const labels: { x: number; y: number; name: string; w: number }[] = []
   const names = new Set([
     hit,
@@ -160,16 +192,9 @@ export function TacticalChart({
     const [x0, y0] = map.stations[n]
     const w = (n.length * 12 + 4) * textUnit
     const x = bound(x0, w / 2, 1000 - w / 2)
-    const y = y0 + (y0 > 700 ? -12 : 20) * textUnit
-    if (
-      n !== target &&
-      n !== hit &&
-      options.some((stop) => {
-        const [a, b] = map.stations[stop]
-        return Math.abs(x - a) < w / 2 + 4 * size && Math.abs(y - b - 4 * textUnit) < 6 * size + 5 * textUnit
-      })
-    )
-      continue
+    const marker = target === n ? 17 : pins.some((p) => p.station === n) ? 12 : 7
+    const y = y0 + (y0 > 700 ? -marker * size - 5 * textUnit : marker * size + 13 * textUnit)
+    if (n !== target && n !== hit && overlapsStation(x, y, w)) continue
     if (
       !labels.some(
         (t) => Math.abs(t.y - y) < 16 * textUnit && Math.abs(t.x - x) < (w + t.w) / 2 + 6 * textUnit,
@@ -183,7 +208,7 @@ export function TacticalChart({
         ref={root}
         viewBox={[view.x - 500 / z, view.y - 370 / z, 1000 / z, 740 / z].join(' ')}
         className="chart-world"
-        aria-label={scanning ? '选择扫描中心' : '选择本方出生站'}
+        aria-label={label ?? (scanning ? '选择扫描中心' : '选择本方出生站')}
         onPointerDown={(e) => {
           if (!active.current.size) {
             dragged.current = false
@@ -292,6 +317,17 @@ export function TacticalChart({
             </g>
           )
         })}
+        {center && (
+          <circle
+            cx={center[0]}
+            cy={center[1]}
+            r={16 * size}
+            fill="none"
+            stroke="#ffefb8"
+            strokeDasharray="4 2"
+            strokeWidth={2 * size}
+          />
+        )}
         {labels.map(({ x, y, name }) => (
           <text
             key={name}
@@ -319,17 +355,6 @@ export function TacticalChart({
             </text>
           </g>
         ))}
-        {center && (
-          <circle
-            cx={center[0]}
-            cy={center[1]}
-            r={16 * size}
-            fill="none"
-            stroke="#ffefb8"
-            strokeDasharray="4 2"
-            strokeWidth={2 * size}
-          />
-        )}
       </svg>
       <div className="chart-search">
         <label>
