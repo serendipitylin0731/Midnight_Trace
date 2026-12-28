@@ -371,11 +371,11 @@ export interface StoryReport {
 export function starReward(bits: number): Supplies {
   return {
     tickets: (bits & 1 ? 3 : 0) + (bits & 4 ? 2 : 0),
-    manuals: (bits & 1 ? 4 : 0) + (bits & 2 ? 3 : 0),
-    chips: (bits & 1 ? 1 : 0) + (bits & 4 ? 1 : 0),
+    manuals: (bits & 1 ? 6 : 0) + (bits & 2 ? 4 : 0) + (bits & 4 ? 2 : 0),
+    chips: 0,
   }
 }
-export const trainingPrize: Supplies = { tickets: 5, manuals: 3, chips: 1 }
+export const trainingPrize: Supplies = { tickets: 5, manuals: 5, chips: 1 }
 export function settleStage(
   story: Story,
   heroes: Heroes,

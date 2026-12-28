@@ -23,7 +23,7 @@ import { abilities, skillChoices, skillTypes } from '../../game/abilities'
 import { knownSkills, maxLevel } from '../../game/availability'
 import { Dialog, Face, teamColor, teamName, pad } from '../shared'
 import { sound } from '../sfx'
-import { heroIds, isHero, ownedCount, prices, readyUpgrade, type Heroes } from './heroes'
+import { heroIds, isHero, ownedCount, prices, readyUpgrade, bonus, type Heroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
 import { Loot } from './Resources'
 import { stages, tutorialParts } from './campaign'
@@ -58,8 +58,13 @@ export function TrainingGuide({ close, go }: { close: () => void; go: HubState['
         ))}
         <h3>获得升级材料</h3>
         <p>
-          每完成一局有真人参与的比赛，获得 3 张招募券、4 本训练手册和 1
-          枚进阶芯片。任务、主线和教学也会赠送。持有足够满级的同名卡后，多余卡自动转成 2 本手册和 1 枚芯片。
+          每完成一局有真人参与的比赛，获得 3 张招募券和 4 本训练手册。任务与主线也能获得这两种资源。
+          同名卡够升至满级后，每张多余卡自动转成 {bonus.manuals} 本手册。
+        </p>
+        <h3>每日进阶芯片</h3>
+        <p>
+          每天第一局得 2 枚，第二局再得 1 枚，结算自动入账。第零章首次毕业另得 1
+          枚。主线与自由对局合并计数，按本机零点刷新。已获得的芯片永久保留。观战、重播和中途退出不发放。
         </p>
         <div className="study-links">
           <button className="metal-btn" onClick={() => go('tasks')}>
@@ -321,7 +326,9 @@ function RecordCard({
               ? '升级至 Lv.' + (level + 1)
               : unit.copies < price.copies
                 ? '还差 ' + (price.copies - unit.copies) + ' 张同名卡'
-                : '升级材料不足'}
+                : h.chips < price.chips
+                  ? '还差 ' + (price.chips - h.chips) + ' 枚芯片'
+                  : '还差 ' + (price.manuals - h.manuals) + ' 本手册'}
           </button>
         )}
         {level === maxLevel && (

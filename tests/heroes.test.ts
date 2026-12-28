@@ -84,7 +84,7 @@ test('英雄池只出对应阵营英雄，外观池和招募券完全分开，�
     assert.equal(p.heroes.tickets, 0)
     assert.equal(p.heroes.journal.filter((d) => d.id === target).length, 2)
     assert.equal(p.heroes.units[target]?.copies, 1)
-    assert.ok(readyUpgrade(p.heroes, target))
+    assert.ok(!readyUpgrade(p.heroes, target))
     assert.ok(p.heroes.journal.every((d) => roles[d.id].side === side))
     assert.equal(updateProfile(p, ask, at), p)
     assert.equal(updateProfile(p, { ...ask, expectedTotal: 10 }, at), p)
@@ -108,9 +108,9 @@ test('英雄池只出对应阵营英雄，外观池和招募券完全分开，�
 })
 test('全部 50 名英雄逐级消耗自己的同名卡，手册和芯片，每一级多开放一项技能', () => {
   for (const id of heroIds) {
-    let h = supply(newHeroes([id]), { chips: 11, manuals: 31 })
+    let h = supply(newHeroes([id]), { chips: 35, manuals: 203 })
     const keys = skillChoices(id)
-    assert.equal(remaining(1), 10)
+    assert.equal(remaining(1), 23)
     assert.equal(new Set(keys).size, 5)
     for (let level = 1; level < 5; level++) {
       const bill = prices[level - 1]
@@ -140,15 +140,15 @@ test('全部 50 名英雄逐级消耗自己的同名卡，手册和芯片，每�
     assert.equal(readyUpgrade(h, id), false)
     const extra = grantHero(h, id)
     assert.equal(extra.result, 'recycled')
-    assert.equal(extra.next.chips, h.chips + 1)
-    assert.equal(extra.next.manuals, h.manuals + 2)
+    assert.equal(extra.next.chips, h.chips)
+    assert.equal(extra.next.manuals, h.manuals + 4)
   }
 })
 test('多余同名卡转换材料，招募记录仅保留 50 张，旧阵容不能带入未解锁技能', () => {
-  let h = supply(newHeroes(), { tickets: 50 })
+  let h = supply(newHeroes(), { tickets: 50, chips: 2 })
   for (let i = 0; i < 60; i++) h = single(h, 'runner', 0)
   assert.equal(h.journal.length, 50)
-  assert.equal(h.units.crane?.copies, 10)
+  assert.equal(h.units.crane?.copies, 23)
   assert.equal(h.journal[0].result, 'recycled')
   const choice = skillChoices('crane')
   h = handleHero(h, { type: 'upgrade', id: 'crane', level: 1 }, at)
@@ -182,7 +182,7 @@ test('旧存档和导出包迁移已用英雄，损坏字段不会越级开技�
   broken.heroes.misses.runner = 60
   const h = checkedProfile(broken, emptyPassport(), at).heroes
   assert.equal(h.units.crane?.ability, 'crane')
-  assert.equal(h.units.crane?.copies, 10)
+  assert.equal(h.units.crane?.copies, 23)
   assert.equal(h.units.unknown, undefined)
   assert.equal(h.target.hunter, 'infra')
   assert.equal(h.misses.runner, 0)

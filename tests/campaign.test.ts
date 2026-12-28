@@ -22,7 +22,7 @@ import {
   settleStage,
   tutorialParts,
 } from '../src/ui/hub/campaign'
-import { newHeroes } from '../src/ui/hub/heroes'
+import { newHeroes, todayChips, trainingPlan, grantHero } from '../src/ui/hub/heroes'
 const now = Date.now()
 
 test('教学局面使用正式换乘费，打出换乘卡后合法到站完成联络', () => {
@@ -170,13 +170,13 @@ test('加分须同局完成主目标，跨局只补新星，不重复给首通�
   assert.equal(first.story.flags['1-1'], 3)
   assert.equal(first.matches[0].challenge?.hero, 'new')
   assert.equal(first.matches[0].result, 'loss')
-  assert.deepEqual(first.matches[0].payouts, { tickets: 6, manuals: 11, chips: 2 })
+  assert.deepEqual(first.matches[0].payouts, { tickets: 6, manuals: 14, chips: 2 })
   assert.equal(updateProfile(first, { type: 'settle', match: g }, now), first)
   const maxed = structuredClone(start)
   maxed.heroes.units.ink = { level: 5, copies: 0, ability: 'ink' }
   const recycled = updateProfile(maxed, { type: 'settle', match: g }, now)
   assert.equal(recycled.matches[0].challenge?.hero, 'recycled')
-  assert.deepEqual(recycled.matches[0].payouts, { tickets: 6, manuals: 13, chips: 3 })
+  assert.deepEqual(recycled.matches[0].payouts, { tickets: 6, manuals: 18, chips: 2 })
   assert.deepEqual(
     parseBackup(backupData(recycled, now))?.profile.matches[0].payouts,
     recycled.matches[0].payouts,
@@ -196,4 +196,71 @@ test('加分须同局完成主目标，跨局只补新星，不重复给首通�
   assert.deepEqual(port.profile.story, first.story)
   assert.deepEqual(port.profile.matches[0].challenge, first.matches[0].challenge)
   assert.deepEqual(checkedStory({ lesson: 4, flags: { '1-1': 3, '1-2': 2, '1-3': 7 } }).flags, { '1-1': 3 })
+})
+
+test('芯片只由教学首通和每日前两局真人结算发放，两种模式共用，跨天保留余额', () => {
+  const noon = (day: number) => new Date(2026, 4, day, 12).getTime()
+  const start = noon(1)
+  let p = newProfile(start)
+  for (let i = 0; i < tutorialParts; i++) p = updateProfile(p, { type: 'lesson', part: i }, start)
+  assert.equal(p.heroes.chips, 1)
+  assert.equal(todayChips(0).left, 3)
+  const g = sheet()
+  const actor = g.s.players[0]
+  actor.visits = g.s.meetings.slice(0, 1)
+  actor.escaped = true
+  actor.stats.changes = 1
+  const end = { ...g, s: { ...g.s, phase: 'end' as const, winner: 'runner' as const } }
+  for (const invalid of [g, { ...end, humans: [] }]) {
+    assert.equal(updateProfile(p, { type: 'settle', match: invalid }, start), p)
+  }
+  const first = updateProfile(p, { type: 'settle', match: end }, start)
+  assert.equal(first.story.flags['1-1'], 7)
+  assert.equal(first.heroes.chips, 3)
+  assert.equal(todayChips(first.day.stats.games).left, 1)
+  assert.equal(updateProfile(first, { type: 'settle', match: end }, start), first)
+  p = updateProfile(first, { type: 'claim' }, start)
+  assert.equal(p.heroes.chips, 3)
+  const mixed = { ...end, stage: undefined, humans: ['runner1', 'hunter1'], runId: 'mixed' }
+  p = updateProfile(p, { type: 'settle', match: mixed }, start)
+  assert.equal(p.heroes.chips, 4)
+  assert.equal(todayChips(p.day.stats.games).left, 0)
+  const old = p.heroes
+  p = updateProfile(p, { type: 'settle', match: { ...mixed, runId: 'third' } }, start)
+  assert.equal(p.heroes.chips, 4)
+  assert.equal(p.heroes.manuals, old.manuals + 4)
+  assert.equal(p.heroes.tickets, old.tickets + 3)
+  const restored = parseBackup(backupData(p, start))!.profile
+  assert.equal(todayChips(restored.day.stats.games).left, 0)
+  const tomorrow = updateProfile(restored, { type: 'settle', match: { ...mixed, runId: 'again' } }, noon(2))
+  assert.equal(tomorrow.heroes.chips, 6)
+  const later = updateProfile(tomorrow, { type: 'refresh' }, noon(10))
+  assert.equal(later.heroes.chips, 6)
+  assert.equal(todayChips(later.day.stats.games).next, 2)
+})
+
+test('每级材料累计准确，招募保底和已得卡折抵，不能靠反复抽卡突破参战日限制', () => {
+  const h = newHeroes()
+  const goal = trainingPlan(h, 'crane', 5, 0)
+  assert.deepEqual(goal.cost, { copies: 23, manuals: 206, chips: 35 })
+  assert.equal(goal.futureDays, 11)
+  assert.equal(goal.cap, 120)
+  assert.equal(trainingPlan(h, 'swift', 2, 0).cap, 5)
+  assert.equal(trainingPlan(h, 'swift', 2, 1).futureDays, 1)
+  let packed = { ...h, misses: { ...h.misses, runner: 3 } }
+  assert.equal(trainingPlan(packed, 'crane', 2, 0).cap, 7)
+  for (let i = 0; i < 90; i++) packed = grantHero(packed, 'crane').next
+  assert.equal(packed.chips, 0)
+  assert.equal(trainingPlan(packed, 'crane', 5, 2).futureDays, 12)
+  assert.equal(trainingPlan(packed, 'crane', 5, 2).cap, 0)
+  const advanced = {
+    ...packed,
+    chips: 13,
+    units: { ...packed.units, crane: { level: 3, copies: 5, ability: 'crane' } },
+  }
+  const progress = trainingPlan(advanced, 'crane', 5, 1)
+  assert.deepEqual(progress.cost, { copies: 19, manuals: 170, chips: 28 })
+  assert.equal(progress.missing.copies, 14)
+  assert.equal(progress.futureDays, 5)
+  assert.equal(progress.cap, 67)
 })

@@ -52,7 +52,7 @@ function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void 
         <h3>英雄与同名卡</h3>
         <p>
           首次获得英雄可立即上阵。重复卡用于该英雄升级，持有数量足够升至满级后，多出的每张卡自动兑换{' '}
-          {bonus.manuals} 本训练手册和 {bonus.chips} 枚进阶芯片。
+          {bonus.manuals} 本训练手册。进阶芯片通过每日前两局真人对局与第零章首通获得。
         </p>
         <h3>招募券来源</h3>
         <p>完成任务、主线或真人参与的完整对局均可获得招募券。所有奖励仅在本机生效。</p>

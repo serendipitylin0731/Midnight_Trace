@@ -2,6 +2,7 @@ import {
   handleHero,
   grantHero,
   supply,
+  todayChips,
   newHeroes,
   trained,
   type Heroes,
@@ -255,8 +256,8 @@ export const unclaimed = (p: Profile) => groups.flatMap((g) => quests(p, g).filt
 export function taskSupplies(q: Quest): Supplies {
   return {
     tickets: q.passes,
-    manuals: q.id === 'day-check' ? 2 : q.passes,
-    chips: q.id.startsWith('day-') && q.id !== 'day-bonus' ? 0 : 1,
+    manuals: q.id === 'day-check' ? 2 : q.passes + Number(q.id === 'day-bonus' || !q.id.startsWith('day-')),
+    chips: 0,
   }
 }
 function claim(p: Profile, g: Group, id?: string) {
@@ -335,7 +336,13 @@ function settle(p: Profile, match: Session, at: number): Profile {
   const passes = 1 + record.newTickets.length * 2
   const counts = actions(people)
   const resultStory = settleStage(p.story, p.heroes, match)
-  const earnings = { tickets: 3 + record.newTickets.length * 2, manuals: 4, chips: 1 }
+  // One daily allowance for the entire profile, never one per seat or per
+  // game mode. Only a newly settled human game advances day.stats.games.
+  const earnings = {
+    tickets: 3 + record.newTickets.length * 2,
+    manuals: 4,
+    chips: todayChips(p.day.stats.games).next,
+  }
   const heroes = supply(resultStory.heroes, earnings)
   const entry: Entry = {
     challenge: resultStory.report,

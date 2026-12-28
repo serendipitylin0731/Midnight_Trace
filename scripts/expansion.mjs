@@ -114,13 +114,26 @@ async function recruitment() {
   assert.equal(first.heroes.tickets, 0)
   assert.equal(first.items.passes, 10)
   await click('.arrival-footer .signal-btn')
+  assert.ok(await q('.promote').isDisabled(), 'A ten-draw cannot skip daily training')
+  assert.equal(first.heroes.chips, 0)
+  await page.close()
+  console.log('Verified owned and missing heroes, pool separation, ten draws and training restrictions')
+}
+
+async function upgrade({ page, click, read, q }) {
+  await click('[data-page=draw]')
+  await click('.recruit-buttons .pull-ten')
+  const first = await read(),
+    hero = first.heroes.units.crane
+  await click('.arrival-footer .signal-btn')
+  assert.ok(await q('.promote').isEnabled())
   await click('.promote')
   await click('.advance-confirm + .dialog-foot .primary')
   await q('.level-flash').waitFor()
   await click('.dialog-foot .primary')
   const { heroes: h } = await read()
   assert.deepEqual(h.units.crane, { level: 2, copies: hero.copies - 1, ability: roles.crane.org })
-  assert.equal(h.manuals, 0)
+  assert.equal(h.manuals, first.heroes.manuals - 10)
   assert.equal(h.chips, 0)
   await page.reload()
   await click('[data-page=heroes]')
@@ -131,10 +144,7 @@ async function recruitment() {
   await click('.skill-track button:last-child')
   assert.equal(await q('.make-default').count(), 0)
   assert.match(await q('.tech-detail').innerText(), /5 级解锁/)
-  await page.close()
-  console.log(
-    'Verified all, owned and missing heroes, pool separation, ten draws, upgrade, skill locks and reload',
-  )
+  console.log('Verified upgrade after first real rewards, skill locks and reload')
 }
 
 async function tutorial() {
@@ -239,6 +249,8 @@ async function stageResult() {
   await click('.log-strip')
   assert.match(await q('.record-stage').innerText(), /3 星/)
   assert.match(await q('.recap .resource-row').innerText(), /招募券/)
+  await click('.dialog-head .icon-btn')
+  await upgrade({ page, q, click, read })
   await page.close()
   console.log('Verified three stars, first clear, next stage and no repeat rewards after reload')
 }

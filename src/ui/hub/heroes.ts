@@ -25,10 +25,10 @@ export interface Price extends Materials {
   copies: number
 }
 export const prices: Price[] = [
-  { copies: 1, manuals: 3, chips: 1 },
-  { copies: 2, manuals: 6, chips: 2 },
-  { copies: 3, manuals: 10, chips: 3 },
-  { copies: 4, manuals: 15, chips: 5 },
+  { copies: 1, manuals: 10, chips: 2 },
+  { copies: 3, manuals: 26, chips: 5 },
+  { copies: 7, manuals: 60, chips: 10 },
+  { copies: 12, manuals: 110, chips: 18 },
 ]
 export type CardResult = 'new' | 'copy' | 'recycled'
 export interface RecruitDrop {
@@ -49,7 +49,35 @@ export interface Heroes extends Supplies {
 export const isHero = (id: string) => typeof id === 'string' && Object.hasOwn(roles, id)
 export const baseUnit = (id: string): Member => ({ level: 1, copies: 0, ability: id })
 export const remaining = (level: number) => prices.slice(level - 1).reduce((sum, p) => sum + p.copies, 0)
-export const bonus: Materials = { manuals: 2, chips: 1 }
+export const bonus: Materials = { manuals: 4, chips: 0 }
+export const chipDrops = [2, 1] as const
+export const dailyChips = chipDrops.reduce<number>((total, n) => total + n, 0)
+export function todayChips(games: number) {
+  const collected = chipDrops.slice(0, games).reduce<number>((total, n) => total + n, 0)
+  return { collected, next: chipDrops[games] ?? 0, left: dailyChips - collected }
+}
+// Show real stock for any future level, without charging it or promising
+// a specific draw. The calendar projection counts only full game rewards.
+export function trainingPlan(h: Heroes, id: string, goal: number, games: number) {
+  const unit = h.units[id]
+  const level = unit?.level ?? 1
+  const cost = prices
+    .slice(level - 1, goal - 1)
+    .reduce<Price>(
+      (a, b) => ({ copies: a.copies + b.copies, manuals: a.manuals + b.manuals, chips: a.chips + b.chips }),
+      { copies: 0, manuals: 0, chips: 0 },
+    )
+  const missing = {
+    copies: Math.max(0, cost.copies - (unit?.copies ?? 0)),
+    manuals: Math.max(0, cost.manuals - h.manuals),
+    chips: Math.max(0, cost.chips - h.chips),
+  }
+  const today = todayChips(games)
+  const futureDays = Math.ceil(Math.max(0, missing.chips - today.left) / dailyChips)
+  const cards = missing.copies + Number(!unit)
+  const cap = cards ? cards * guarantee - h.misses[roles[id].side] : 0
+  return { cost, missing, futureDays, cap, today }
+}
 export const ownedCount = (h: Heroes) => Object.keys(h.units).length
 export const trained = (h: Heroes) => Object.values(h.units).reduce((n, v) => n + (v?.level ?? 1) - 1, 0)
 export const readyUpgrade = (h: Heroes, id: string) => {
@@ -66,7 +94,7 @@ export function newHeroes(legacy: string[] = []): Heroes {
     units,
     tickets: 10,
     manuals: 3,
-    chips: 1,
+    chips: 0,
     target: { runner: 'crane', hunter: 'infra' },
     misses: { runner: 0, hunter: 0 },
     total: 0,
