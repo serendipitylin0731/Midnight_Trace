@@ -206,7 +206,7 @@ function Recruited({
             ))}
           </div>
           {extras.map((t) => (
-            <button className="extra-arrival" key={t.id} onClick={() => hub.go('skins', t.role)}>
+            <button className="extra-arrival" key={t.id} onClick={() => hub.go('skins', t.role + '@' + t.id)}>
               <Face id={t.role!} variant={t.id} />
               额外获得皮肤　{t.name}
               <ArrowRight size={16} />

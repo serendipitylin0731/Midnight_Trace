@@ -1561,7 +1561,7 @@ export function Board({
         </div>
       )}
       <div className="map-tools">
-        <button className="hud" title="定位我的角色" aria-label="定位我的角色" onClick={locate}>
+        <button className="hud" title="定位我的特员" aria-label="定位我的特员" onClick={locate}>
           <Crosshair size={18} />
         </button>
         <div className="hud tool-stack">

@@ -193,7 +193,7 @@ export function Result({
         )}
         <div className={'report-grid' + (details ? ' details' : '')}>
           <div className="stat-head">
-            <span>角色</span>
+            <span>特员</span>
             {details ? (
               ['站数', '换线', '机会', '出牌', '技能', '扫描', '有信号'].map((t) => <span key={t}>{t}</span>)
             ) : (
@@ -302,7 +302,7 @@ export function PassportBook({
               {record.roles.length}
               <span> / 50</span>
             </strong>
-            位角色
+            位特员
           </div>
           <div>
             <strong>

@@ -92,7 +92,7 @@ export function TeamBook({
           </div>
         </div>
         <p>
-          载入本方的角色、技能与顺序。人数不同时按顺序优先上场，缺额沿用当前队员。真人席位和地图参数保持不变。
+          载入本方的特员、技能与顺序。人数不同时按顺序优先上场，缺额沿用当前队员。真人席位和地图参数保持不变。
         </p>
         {cards.map((card) => {
           const key = cardKey(card)

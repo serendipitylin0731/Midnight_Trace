@@ -151,7 +151,7 @@ export function Loadout({
     change({ [key]: order, abilities: picked })
   }
   return (
-    <Dialog title={teamName[side] + ' ' + (index + 1) + ' · 选择角色和技能'} close={close} wide>
+    <Dialog title={teamName[side] + ' ' + (index + 1) + ' · 选择特员和技能'} close={close} wide>
       <div ref={main} className={'scroll-inner assign ' + side}>
         <section>
           <div className="filter-org">
@@ -216,7 +216,7 @@ export function Loadout({
         <section ref={detail} className="equip-detail">
           <button className="return-grid" onClick={() => showSection(false)}>
             <ChevronLeft size={16} />
-            返回角色列表
+            返回特员列表
           </button>
           <div className="equip-hero" style={{ color: org.color }}>
             <Face id={role} />

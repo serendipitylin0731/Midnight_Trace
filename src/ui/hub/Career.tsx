@@ -28,7 +28,7 @@ import './details.css'
 import { byId } from './collection'
 import { HubTitle, Identity, When, type HubState } from './Kit'
 
-const sections = ['最近战绩', '角色记录', '行动统计']
+const sections = ['最近战绩', '特员记录', '行动统计']
 function matchRow(m: Entry, inspect: (m: Entry) => void) {
   return (
     <button onClick={() => inspect(m)} className={'log-strip track-' + m.result} key={m.id}>
@@ -198,7 +198,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
             {tab === 0
               ? '保留最近 24 局。双方都由真人操控的对局单独记录，不计入胜率。'
               : tab === 1
-                ? '按真人出场次数排名，角色胜负按所在阵营计算。'
+                ? '按真人出场次数排名，特员胜负按所在阵营计算。'
                 : '仅统计真人操作，同屏合并统计。'}
             {book.played > stats.games ? ' 旧护照保留场次和里程，详细数据自本版起统计。' : ''}
           </p>
@@ -216,7 +216,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
           ) : !stats.games ? (
             <div className="empty-log">
               {tab === 0 ? <Route size={37} /> : <UsersRound size={37} />}
-              <b>{tab === 0 ? '第一段旅程，从这里开始' : '还没有角色出场记录'}</b>
+              <b>{tab === 0 ? '第一段旅程，从这里开始' : '还没有特员出场记录'}</b>
               <small>完成一场有真人参与的对局，解锁详细统计。</small>
               <button className="metal-btn" onClick={() => show('setup')}>
                 前往对局 <ChevronRight size={16} />

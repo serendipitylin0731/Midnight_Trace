@@ -157,7 +157,7 @@ export function Blind({
       <section className="handover private-curtain" style={style}>
         <EyeOff size={32} />
         <h2>放弃本次盲选？</h2>
-        <p>双方已选的角色、技能和出生站都会清空。</p>
+        <p>双方已选的特员、技能和出生站都会清空。</p>
         <div className="row">
           <button className="secondary" onClick={() => restart(false)}>
             继续盲选

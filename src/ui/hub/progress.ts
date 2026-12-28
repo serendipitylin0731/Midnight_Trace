@@ -230,7 +230,7 @@ export function quests(p: Profile, group: Group): Quest[] {
       80,
       t.runner ? 'hunter' : 'runner',
     )
-    task('roles', '并肩行动', '操作 4 名不同角色完成对局', t.roles.length, 4, 2, 80)
+    task('roles', '并肩行动', '操作 4 名不同特员完成对局', t.roles.length, 4, 2, 80)
     task('stops', '百站远征', '累计前进 100 站', t.stops, 100, 3, 120)
     task('win', '旗开得胜', '在单阵营对局中获胜 2 次', t.wins, 2, 3, 100)
   } else {
@@ -255,11 +255,11 @@ export function quests(p: Profile, group: Group): Quest[] {
     task('lock', '有效情报', '亲自扫描并获得信号 1 次', t.locks, 1, 2, 80, 'hunter')
     task('job', '收集车票', '收集 1 张城市委托纪念票', p.record.tickets.length, 1, 2, 80, 'jobs')
     task('journey', '沿途足迹', '完成 5 座城市的对局', p.record.boards.length, 5, 4, 100)
-    task('court', '常换常新', '亲自操作 10 名不同角色', p.record.roles.length, 10, 5, 150)
+    task('court', '常换常新', '亲自操作 10 名不同特员', p.record.roles.length, 10, 5, 150)
     task('career', '荣誉乘客', '解锁 10 枚护照荣誉', p.record.badges.length, 10, 5, 150, 'career')
     task('album', '城市剪影', '收集 10 张不同的城市委托纪念票', p.record.tickets.length, 10, 5, 200, 'jobs')
     task('cities', '通行全网', '走遍全部 21 座城市', p.record.boards.length, 21, 10, 300)
-    task('all', '全员报到', '亲自操作全部 50 名角色', p.record.roles.length, 50, 10, 300)
+    task('all', '全员报到', '亲自操作全部 50 名特员', p.record.roles.length, 50, 10, 300)
     task('jobs', '委托大师', '集齐全部 42 张委托纪念票', p.record.tickets.length, 42, 10, 300, 'jobs')
   }
   return list

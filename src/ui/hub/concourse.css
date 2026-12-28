@@ -689,14 +689,6 @@
   top: -36%;
   transition: transform 0.35s;
 }
-.hall-promo.promo-scene img {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  mask-image: linear-gradient(100deg, transparent 28%, black 79%);
-}
 .hall-promo:hover img {
   transform: scale(1.06);
 }
@@ -731,7 +723,7 @@
 .promo-body strong {
   font-size: 1.45em;
 }
-.promo-pity {
+.promo-note {
   position: absolute;
   left: 39%;
   bottom: 21%;
@@ -1240,7 +1232,7 @@
   .promo-body {
     gap: 0.28em;
   }
-  .promo-pity {
+  .promo-note {
     left: 35%;
     font-size: 0.9em;
   }
@@ -1334,7 +1326,7 @@
   .actor-label b,
   .station-preview b svg,
   .station-preview .mini-map,
-  .promo-pity {
+  .promo-note {
     display: none;
   }
   .hall-quick {
@@ -1411,7 +1403,7 @@
   .station-mark,
   .station-preview b svg,
   .station-format,
-  .promo-pity,
+  .promo-note,
   .checkin em {
     display: none;
   }

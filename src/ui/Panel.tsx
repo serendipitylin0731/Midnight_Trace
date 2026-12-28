@@ -329,7 +329,7 @@ export function Panel({
         <section className="inventory">
           <div className="section-head">
             <Layers2 size={18} />
-            <h3>{watch ? '角色道具' : '我的道具'}</h3>
+            <h3>{watch ? '特员道具' : '我的道具'}</h3>
             <span className="count">{p.hand.length} / 3</span>
             <small>{human && s.usedCard ? '本次已使用' : '每次限用 1 张'}</small>
           </div>

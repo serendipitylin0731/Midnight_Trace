@@ -5,6 +5,7 @@ import { cityBoard, boards, scaleOf } from '../src/maps/catalog'
 import { castSkill, roll, useCard, move, decide, probe, visiblePlayers } from '../src/game/engine'
 import { roles } from '../src/game/roles'
 import { score } from '../src/game/score'
+import { scanBlock, footprint, scanBreakdown } from '../src/game/intel'
 import { transmissions } from '../src/ui/hub/transmissions'
 import { cityScene } from '../src/ui/hub/cities'
 import { instructions, trainingBoard, itinerary } from '../src/ui/hub/training'
@@ -153,6 +154,23 @@ test('每个残局从独立部署的接管回合开始，所有可选试用席�
       )
       assert.ok(validSave(session, s.map), t.id)
       assert.equal(validStage(session), t)
+      const goals = objectives(session)
+      assert.equal(goals.length, 3)
+      assert.ok(
+        goals.every((v) => !v.done),
+        t.id + ' has unearned stars at handover',
+      )
+      if (goals.some((g) => g.text === '全队无人被捕')) assert.ok(!s.players.some((p) => p.captured), t.id)
+      const available = s.players.filter((p) => p.side === 'runner' && !p.captured)
+      if (t.contract === 'seal') assert.ok(!available.some((p) => p.escaped), t.id)
+      if (t.contract === 'escort') assert.ok(available.length >= 2, t.id)
+      if (t.scene === 'trace') {
+        const center = layout(t).clue
+        assert.equal(scanBlock({ ...s, phase: 'move' }, 'focus', center), '', t.id + ' ' + id)
+        const area = footprint(s, { kind: 'focus', center })
+        assert.ok(area)
+        assert.equal(scanBreakdown(s, area).decoys, 1)
+      }
       const resumed = resumeSession(packSession(session))
       assert.equal(resumed?.stage, t.id)
       assert.deepEqual(resumed?.history, session.history)

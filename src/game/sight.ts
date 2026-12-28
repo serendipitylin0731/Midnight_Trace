@@ -88,7 +88,7 @@ export function projection(map: BoardMap, p: Player) {
   return withinStops(map, p.station, reachFor(p.role, map).cast)
 }
 export function centerBlock(map: BoardMap, p: Player, center: string) {
-  if (p.side !== 'hunter' || !onBoard(p)) return '当前角色不可探测'
+  if (p.side !== 'hunter' || !onBoard(p)) return '当前特员不可探测'
   if (!Object.hasOwn(map.stations, center)) return '请选择车站'
   const gap = distance(map, p.station, center)
   const { cast } = reachFor(p.role, map)

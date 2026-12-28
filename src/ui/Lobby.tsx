@@ -69,6 +69,8 @@ export function Lobby({
   useEffect(() => () => clearTimeout(timer.current), [])
   const go: HubState['go'] = (next, selected) => {
     if (tab === 'hall' && next !== 'hall') entrance.current = next
+    clearTimeout(timer.current)
+    tell('')
     setTab(next)
     focus(selected)
     hide(false)

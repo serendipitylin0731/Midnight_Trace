@@ -25,15 +25,15 @@ import { MiniMap } from '../Setup'
 import { Dialog, Face, pad, teamName } from '../shared'
 import { sound } from '../sfx'
 import { CostumeArt, Insignia, lookStyle, useLook } from '../Look'
-import { banners, guarantee } from './banners'
+import { banners, bonusRate, guarantee } from './banners'
+import { appearance } from '../appearance'
 import { byId, costumesFor } from './collection'
 import { Coin, Identity, tint, type HubState, type Tab } from './Kit'
 import { quests, ready, unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
 import { PassIcon } from './Resources'
-import { frontier, passed, stages } from './campaign'
-import { lessons } from './Story'
+import { frontier, passed, stages, lessons } from './campaign'
 import { profiles } from './profiles'
 
 export type Controls = {
@@ -291,8 +291,11 @@ function Destinations({ hub }: { hub: HubState }) {
   const lesson = lessons[p.story.lesson]
   const complete = passed(p.story) === stages.length
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
-  const featured = banners.find((b) => b.bonus && !p.items.owned.includes(b.bonus)) ?? banners[0]
-  const wish = byId[featured.bonus!]
+  const remaining = banners.find((b) => b.bonus && !p.items.owned.includes(b.bonus))
+  const featured = remaining ?? banners.find((b) => !b.bonus) ?? banners[0]
+  const bonus = remaining?.bonus
+  const art = byId[bonus ?? 'portrait-' + featured.sr]
+  const offer = bonus ? '皮肤掉率 ' + bonusRate + '%' : guarantee - p.heroes.pity + ' 抽内获 SR'
   return (
     <div className="station-gates">
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
@@ -321,20 +324,20 @@ function Destinations({ hub }: { hub: HubState }) {
         </small>
       </button>
       <button
-        className={'hall-promo promo-' + wish.kind}
-        style={tint(wish)}
+        className="hall-promo"
+        style={tint(art)}
         onClick={() => go('draw', featured.id)}
-        aria-label={'招募池 · ' + featured.title + ' · ' + wish.name}
+        aria-label={['招募池', featured.title, art.name, offer].join(' · ')}
       >
-        <img src={asset(wish.file!)} alt="" />
+        <img src={asset(art.file ?? appearance(featured.sr).file)} alt="" />
         <span className="promo-body">
           <small>
             <b>UP</b>
             {featured.title}
           </small>
-          <strong>{wish.name.split(' · ').at(-1)}</strong>
+          <strong>{art.name.split(' · ').at(-1)}</strong>
         </span>
-        <span className="promo-pity">{guarantee - p.heroes.pity} 抽内获 SR</span>
+        <span className="promo-note">{offer}</span>
         <ArrowUpRight />
       </button>
     </div>

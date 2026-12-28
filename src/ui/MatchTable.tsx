@@ -107,7 +107,7 @@ export function MatchTable({
               <div className="row" key={p.id}>
                 {i > 0 && <ChevronRight size={14} />}
                 <button
-                  aria-label={roles[p.role].name + ' 角色信息'}
+                  aria-label={roles[p.role].name + ' 特员信息'}
                   title={
                     p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
                   }

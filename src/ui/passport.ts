@@ -82,7 +82,7 @@ export const badges: Badge[] = [
   { name: '沿线足迹', description: '亲自行进累计 100 站', test: (_, __, r) => r.miles >= 100 },
   {
     name: '跨组织合作',
-    description: '操作过全部 10 个组织的角色',
+    description: '操作过全部 10 个组织的特员',
     test: (_, __, r) => new Set(r.roles.map((k) => roles[k].org)).size === 10,
   },
   {
@@ -95,7 +95,7 @@ export const badges: Badge[] = [
     description: '走遍 ' + boards.length + ' 座城市',
     test: (_, __, r) => boards.every(({ id }) => r.boards.includes(id)),
   },
-  { name: '全员出动', description: '亲自操作过 50 位角色', test: (_, __, r) => r.roles.length === 50 },
+  { name: '全员出动', description: '亲自操作过 50 位特员', test: (_, __, r) => r.roles.length === 50 },
   {
     name: '两面高手',
     description: '在同一城市中分别以两方获胜',

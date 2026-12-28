@@ -82,7 +82,7 @@ export function Formation({ roster, settings, initial, close, apply }: Props) {
               ),
             )
             choose(null)
-            say('已重抽' + teamName[side] + '的角色与主动技能')
+            say('已重抽' + teamName[side] + '的特员与主动技能')
           }}
         >
           <Shuffle size={15} />
@@ -90,7 +90,7 @@ export function Formation({ roster, settings, initial, close, apply }: Props) {
         </button>
       </div>
       <div className="scroll-inner formation">
-        <p>每人和下一席联动，末席接回首席。点两行即可交换角色和主动技能，玩家与 AI 的席位不变。</p>
+        <p>每人和下一席联动，末席接回首席。点两行即可交换特员和主动技能，玩家与 AI 的席位不变。</p>
         <div className="formation-schedule" aria-label="各轮预计触发联动人数">
           <b>
             选轮次
