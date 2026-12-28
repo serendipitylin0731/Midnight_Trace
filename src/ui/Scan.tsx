@@ -187,7 +187,7 @@ export function Scan({ s, p, close, choose, send, closeUp }: Control) {
             <span>{old ? '第 ' + old.round + ' 轮记录' : radius}</span>
           </div>
         </div>
-        <div className="scan-controls">
+        <div className="scan-controls" key={history ?? 'live'}>
           {old ? (
             <div className="scan-old">
               <button onClick={reset} className="link-btn">
@@ -301,37 +301,6 @@ export function Scan({ s, p, close, choose, send, closeUp }: Control) {
                 </div>
               )}
               {!!intel.noise && <div className="jammed">受到干扰 · 已计入 {intel.noise} 点附加费</div>}
-              <div className="scan-commit" data-armed={verify}>
-                {verify ? (
-                  <>
-                    <p>
-                      <AlertTriangle size={15} />
-                      {sweeps[kind].name} · {area?.center} · {stations.length} 站<br />
-                      {area?.line && (
-                        <>
-                          {lineName(area.line, map)} · {stations[0]} 至 {stations.at(-1)}
-                          <br />
-                        </>
-                      )}
-                      本次 {s.points} 点移动全部放弃，情报 {intel.energy} → {intel.energy - cost}。全队第{' '}
-                      {s.round + 2} 轮、本人第 {s.round + 3} 轮起可再扫。
-                    </p>
-                    <div className="row">
-                      <button className="secondary" onClick={() => arm(false)}>
-                        返回
-                      </button>
-                      <button className="primary" disabled={!!block} onClick={() => send(order)}>
-                        确认消耗并扫描
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <button className="primary" disabled={!!block} onClick={() => arm(true)}>
-                    <Radar size={16} />
-                    {block || '放弃移动 · 消耗 ' + cost + ' 点扫描'}
-                  </button>
-                )}
-              </div>
             </>
           )}
           {!old && <Proximity s={s} p={p} locate={locate} />}
@@ -370,6 +339,57 @@ export function Scan({ s, p, close, choose, send, closeUp }: Control) {
             )}
           </div>
         </div>
+        {!old && (
+          <div className="scan-commit" data-armed={verify}>
+            <div className="row">
+              <button
+                className={verify ? 'secondary' : 'primary'}
+                disabled={!verify && !!block}
+                aria-expanded={verify}
+                onClick={() => arm(!verify)}
+              >
+                {verify ? (
+                  '返回调整'
+                ) : (
+                  <>
+                    <Radar size={16} />
+                    {block || '核对消耗 · ' + cost + ' 点情报和本次移动'}
+                  </>
+                )}
+              </button>
+              {verify && (
+                <button
+                  className="primary"
+                  aria-describedby="scan-summary"
+                  disabled={!!block}
+                  onClick={() => send(order)}
+                >
+                  <Radar size={16} />
+                  确认扫描
+                </button>
+              )}
+            </div>
+            {verify && (
+              <p id="scan-summary" role="status">
+                <strong>
+                  <AlertTriangle size={15} />
+                  {sweeps[kind].name} · {area?.center} · {stations.length} 站
+                </strong>
+                {area?.line && (
+                  <span>
+                    {lineName(area.line, map)} · {stations[0]} 至 {stations.at(-1)}
+                  </span>
+                )}
+                <span>
+                  放弃本次 {s.points} 点移动　情报 {intel.energy} → {intel.energy - cost}
+                </span>
+                <span>
+                  下次扫描　全队第 {s.round + 2} 轮 · 本人第 {s.round + 3} 轮
+                </span>
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </Dialog>
   )
@@ -514,12 +534,12 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
               </button>
             ))}
           </div>
-          <div className="scan-commit">
-            <button className="primary" onClick={() => choose(target)} disabled={target === p.station}>
-              <MapPin size={16} />
-              {target === p.station ? '你在当前站' : '规划至' + target}
-            </button>
-          </div>
+        </div>
+        <div className="scan-commit">
+          <button className="primary" onClick={() => choose(target)} disabled={target === p.station}>
+            <MapPin size={16} />
+            {target === p.station ? '你在当前站' : '规划至' + target}
+          </button>
         </div>
       </div>
     </Dialog>

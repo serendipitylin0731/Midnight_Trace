@@ -952,10 +952,70 @@ async function landscape(short, long, full) {
   console.log('Verified touch, portrait-to-landscape continuity and live HUD', short, long)
 }
 
+// Keep the cost review visible independently of the scrolling station list.
+// A repeated tap at the original point must not spend the team's intel.
+async function touchScan() {
+  const map = cityBoard('上海')
+  const game = fresh(map, map.settings, ['hunter1'], 2702)
+  game.s.round = 2
+  game.s.turn = game.s.settings.runners
+  game.s.players[game.s.turn].station = '陆家嘴'
+  game.s.intel.energy = 7
+  const { page, q, click, read } = await open({
+    phone: true,
+    viewport: { width: 844, height: 390 },
+    init: [[current, packSession(game)]],
+  })
+  await click('.continue-trip')
+  await click('.primary.big')
+  await click('.probe')
+  const center = q('.range-picker select')
+  await center.selectOption('人民广场')
+  await q('.sweep-kinds button').last().tap()
+  await q('.scan-controls > select').selectOption('2')
+  assert.equal(await q('.listen-section li').count(), 7)
+  const check = async () => {
+    const locator = q('.scan-commit .primary')
+    const visible = await locator.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+      return r.bottom <= innerHeight && r.top >= 0 && el.contains(hit)
+    })
+    assert.ok(visible, 'Scan action is reachable without scrolling')
+    return locator.boundingBox()
+  }
+  for (const [width, height] of [
+    [844, 390],
+    [320, 568],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.locator('#root[data-layout=' + (width > height ? 'wide' : 'rotated') + ']').waitFor()
+    const original = await check()
+    await q('.scan-controls').evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    assert.deepEqual(await check(), original)
+    await click('.scan-commit .primary')
+    await q('#scan-summary').waitFor()
+    await check()
+    assert.match(await q('#scan-summary').innerText(), /7 → 1/)
+    await page.touchscreen.tap(original.x + original.width / 2, original.y + original.height / 2)
+    assert.equal((await read(current)).s.intel.energy, 7)
+    assert.equal(await q('.scan-receipt').count(), 0)
+    await click('.scan-commit .secondary')
+    await q('.scan-controls').evaluate((el) => {
+      el.scrollTop = 0
+    })
+  }
+  await page.close()
+  console.log('Verified cost review, scrolling and repeated taps in both orientations')
+}
+
 try {
   await landscape(390, 844, true)
   await landscape(320, 568, false)
   await landscape(430, 932, false)
+  await touchScan()
   await maps()
   await rosterNavigation(false)
   await rosterNavigation(true)

@@ -281,9 +281,11 @@ async function reportFixture(page, listen) {
   await page.getByLabel('查找站点').press('Enter')
   await page.locator('.sweep-kinds button').first().click()
   assert.equal(await page.locator('.scan-room .sweep-preview').count(), 1)
-  await page.locator('.scan-commit .primary').click()
+  await page.locator('.scan-commit .primary').press('Enter')
+  assert.equal(await page.locator('.scan-commit .secondary:focus').count(), 1)
+  await page.keyboard.press('Enter')
+  assert.equal(await page.locator('.scan-commit .primary:focus').count(), 1)
   assert.equal((await status(page)).s.intel.reports.length, 0)
-  await page.locator('.scan-commit .secondary').click()
   if (listen) {
     await page.locator('.sweep-kinds button').last().click()
     await page.getByLabel('监听线路').selectOption('2')

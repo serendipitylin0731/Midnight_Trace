@@ -14,16 +14,34 @@
 .scan-room {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 334px);
+  grid-template-rows: minmax(0, 1fr);
   padding: 14px;
   gap: 16px;
   flex: 1;
   min-height: 0;
   background: linear-gradient(150deg, #0b1725, #122433);
 }
+/* The plot holds still while the right column scrolls. Reviewing a scan
+   moves the final action above the old tap target, leaving the bill below. */
+@media (min-width: 761px) {
+  .scan-room:has(> .scan-commit) {
+    grid-template-rows: minmax(0, 1fr) auto;
+    row-gap: 9px;
+  }
+  .scan-room:has(> .scan-commit) .scan-plot {
+    grid-row: 1 / -1;
+  }
+  .scan-room:has(> .scan-commit) .scan-controls {
+    padding-bottom: 12px;
+    scroll-padding-block-end: 12px;
+    mask-image: linear-gradient(black calc(100% - 11px), transparent);
+  }
+}
 .scan-plot {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
+  min-width: 0;
 }
 .scope-footer,
 .scope-footer b,
@@ -46,6 +64,7 @@
   min-height: 0;
   min-width: 0;
   padding-right: 4px;
+  overscroll-behavior: contain;
 }
 .scan-room .scan-controls p {
   line-height: 1.7;
@@ -96,7 +115,10 @@
   color: #7ee7ec;
 }
 .scan-commit {
-  margin: 13px 0;
+  min-width: 0;
+  flex: none;
+  background: #102236;
+  box-shadow: 0 -6px 10px #0917268c;
 }
 .scan-commit .primary {
   width: 100%;
@@ -108,16 +130,24 @@
 }
 .scan-commit .secondary {
   flex: none;
+  min-height: 42px;
 }
-.scan-commit:has(.row) {
+.scan-commit[data-armed='true'] {
   padding: 10px;
-  background: #332919;
-  border-radius: 11px;
-  border: 1px solid #926d31;
+  background: linear-gradient(125deg, #3b3025, #191f2e 85%);
+  border-radius: 5px;
+  border: 1px solid #be9148;
 }
 .scan-room .scan-commit p {
-  color: #ffe2a3;
-  margin-top: 0;
+  display: grid;
+  gap: 2px;
+  line-height: 1.48;
+  font-size: 13px;
+  color: #e8e5df;
+  margin: 9px 0 0;
+}
+.scan-commit p strong {
+  color: #ffdc7d;
 }
 .scan-commit p svg {
   vertical-align: middle;
@@ -236,6 +266,11 @@
     overflow: visible;
     flex: none;
     padding-right: 0;
+  }
+  .scan-commit {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
   }
   .scope-footer {
     padding-top: 7px;
