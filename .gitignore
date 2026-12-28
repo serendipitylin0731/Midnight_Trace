@@ -8,3 +8,8 @@ test-results/
 
 # Generated single-file edition (npm run offline)
 /地铁追逃.html
+
+# Local credentials
+.env
+.env.*
+!.env.example
