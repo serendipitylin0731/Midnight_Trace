@@ -59,26 +59,14 @@
   border-right: 1px solid #a4dcf04f;
   isolation: isolate;
 }
-.open-record .hero-id-banner > .face {
+.open-record .hero-id-banner > .costume-art {
   position: absolute;
-  width: 100%;
-  aspect-ratio: 1;
-  left: 0;
-  top: 0;
-  mask-image: linear-gradient(#000 58%, transparent);
-  transform: none;
+  inset: 6% -3% -8%;
   z-index: -1;
-  animation: dossier-in 0.24s ease-out both;
+  mask-image: linear-gradient(#000 62%, transparent 94%);
 }
-@keyframes dossier-in {
-  from {
-    opacity: 0.23;
-    transform: translateX(-3%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.open-record .hero-id-banner .costume-art {
+  --position-art: center top;
 }
 .open-record .reader-lines {
   mask-image: none;
@@ -149,18 +137,22 @@
   border-color: var(--hue);
   padding: 0.7em 0.92em;
 }
-.dossier-nav button {
-  width: 2.6em;
-  height: 3.85em;
-  color: #e3effe;
-  background: #041322b8;
-  padding: 0;
-  top: 40%;
-  right: 1em;
-  border: 1px solid #bddbee44;
+.dossier-nav {
+  position: absolute;
+  bottom: calc(9% + 2.5em);
+  right: 7.5%;
+  display: flex;
+  gap: 0.3em;
 }
-.dossier-nav button:first-child {
-  left: 1em;
+.hero-id-banner .dossier-nav button {
+  position: relative;
+  inset: auto;
+  width: 2.75em;
+  height: 2.75em;
+  color: #f4f7ff;
+  background: #04132299;
+  padding: 0;
+  border: 1px solid #bddbee66;
 }
 .hero-id-banner button:hover {
   background-color: #193d59;
@@ -566,14 +558,13 @@
     top: 0.57em;
     padding: 0.6em 0.4em;
   }
-  .dossier-nav button {
-    width: 2.45em;
-    height: 3.4em;
-    right: 0.5em;
-    top: 37%;
+  .dossier-nav {
+    bottom: calc(5% + 2.8em);
+    right: 4%;
   }
-  .dossier-nav button:first-child {
-    left: 0.5em;
+  .hero-id-banner .dossier-nav button {
+    width: 30px;
+    height: 30px;
   }
   .dossier-code {
     font-size: 0.84em;
@@ -637,14 +628,9 @@
   .open-record .hero-id-banner {
     grid-row: 1;
   }
-  .open-record .hero-id-banner > .face {
-    left: auto;
-    right: 0;
-    width: 62%;
-    top: 50%;
-    transform: translateY(-50%);
-    animation: none;
-    mask-image: linear-gradient(95deg, transparent, black 54%);
+  .open-record .hero-id-banner > .costume-art {
+    inset: 2% 5% -60% 27%;
+    mask-image: linear-gradient(95deg, transparent, #000 45%);
   }
   .open-record .hero-id-copy {
     font-size: 12px;
@@ -734,11 +720,6 @@
   }
   .chip-bonus small {
     display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .open-record .hero-id-banner > .face {
-    animation: none;
   }
 }
 
@@ -855,5 +836,130 @@
   }
   .grade-goals + p {
     margin-bottom: 0.67em;
+  }
+}
+
+.open-record .hero-id-copy {
+  bottom: calc(9% + 2.5em);
+}
+.open-record .hero-id-copy h2 small {
+  display: inline-block;
+  margin-left: 0.8em;
+  font: italic 900 clamp(13px, 0.36em, 26px) / 1.25 var(--display);
+  letter-spacing: 0.02em;
+  color: var(--hue);
+}
+.open-record .hero-id-copy p {
+  margin: 0.27em 0 0.7em;
+}
+.open-record .hero-id-copy > span {
+  color: #fff;
+}
+.open-record .hero-id-banner .figure-actions {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  bottom: 4.5%;
+  left: 7.5%;
+  right: 7.5%;
+  gap: 0.54em;
+}
+.open-record .hero-id-banner .figure-actions button {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  padding: 0.65em 0.4em;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 3px;
+  color: white;
+  min-height: 34px;
+}
+.open-record .hero-id-banner .figure-actions .standby-access {
+  color: var(--hue);
+  border-color: var(--hue);
+}
+.open-record .hero-id-banner .figure-actions .standby-access:disabled {
+  opacity: 0.8;
+}
+@media (orientation: landscape) and (max-height: 690px) {
+  .open-record .hero-id-copy {
+    left: 5%;
+    bottom: calc(6% + 2.7em);
+  }
+  .open-record .hero-id-copy p {
+    display: none;
+  }
+  .open-record .hero-id-banner .figure-actions {
+    bottom: 3%;
+    left: 4%;
+    right: 4%;
+    gap: 0.3em;
+  }
+  .open-record .hero-id-banner .figure-actions button {
+    font-size: 11px;
+    min-height: 30px;
+    padding: 0.3em 0.2em;
+    gap: 0.2em;
+  }
+  .open-record .hero-id-banner > .costume-art {
+    inset: 9% 2% -18%;
+  }
+  .open-record .rank-meter {
+    max-width: 7.4em;
+  }
+  .open-record .hero-id-copy h2 small {
+    font-size: 12px;
+  }
+  .open-record .hero-id-banner .dossier-nav {
+    bottom: calc(4.5% + 2.85em);
+    right: 4%;
+  }
+  .open-record .hero-id-banner .dossier-nav button {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (orientation: landscape) and (max-width: 764px) {
+  .open-record .hero-id-banner .figure-actions svg {
+    display: none;
+  }
+  .open-record .hero-id-copy h2 small {
+    display: none;
+  }
+  .open-record .hero-id-copy .rank-meter {
+    display: none;
+  }
+  .open-record .hero-id-banner .dossier-nav {
+    bottom: calc(5% + 2.6em);
+  }
+}
+@media (orientation: landscape) and (max-height: 365px) {
+  .open-record .hero-id-copy {
+    bottom: calc(6% + 2.4em);
+  }
+  .open-record .hero-id-copy > span {
+    font-size: 0.88em;
+  }
+  .open-record .hero-id-copy h2 {
+    font-size: 1.77em;
+  }
+}
+@media (orientation: portrait) and (max-width: 850px) {
+  .open-record .hero-id-copy {
+    bottom: 7%;
+  }
+  .open-record .hero-id-banner .figure-actions {
+    left: auto;
+    right: 2%;
+    bottom: 7%;
+    gap: 0.35em;
+    flex-direction: column;
+  }
+  .open-record .hero-id-banner .figure-actions button {
+    width: 100%;
+    min-height: 29px;
+    padding: 0.32em 0.51em;
+    font-size: 11px;
   }
 }

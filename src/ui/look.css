@@ -1,0 +1,52 @@
+.insignia {
+  width: 1.4em;
+  height: auto;
+  flex: none;
+  vertical-align: middle;
+}
+.insignia.flight {
+  color: #58ffdb;
+}
+.insignia.pursuit {
+  color: #ff6475;
+}
+.costume-art {
+  pointer-events: none;
+  position: relative;
+  display: block;
+}
+.costume-art img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: var(--size-art, contain);
+  object-position: var(--position-art, center bottom);
+  user-select: none;
+  pointer-events: none;
+}
+.costume-art .uniform-pin,
+.costume-art img:not(.previous-art) {
+  animation: draw-look 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.uniform-pin {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  background-size: var(--size-art, contain);
+  background-position: var(--position-art, center bottom);
+}
+@keyframes draw-look {
+  from {
+    opacity: 0.32;
+    transform: translate3d(2.5%, 0.4%, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .costume-art .uniform-pin,
+  .costume-art img:not(.previous-art) {
+    animation: none;
+  }
+}

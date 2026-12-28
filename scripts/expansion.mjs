@@ -50,13 +50,24 @@ async function open({ phone = false, viewport = defaults, init, motion = false }
   await page.goto(url)
   const surface = phone ? page.frameLocator('#phone-game') : page
   const q = (selector) => surface.locator(selector)
-  const click = async (selector) => {
+  const tap = async (selector) => {
     const locator = q(selector).first()
     if (phone) await locator.tap()
     else await locator.click()
   }
+  const click = async (selector) => {
+    if (selector.startsWith('[data-page=') && selector !== '[data-page=hall]') {
+      await q('.terminal').waitFor()
+      if (!(await q('.page-hall').count())) {
+        if (!(await q('[data-page=hall]').isVisible()) && (await q('.reader-return').isVisible()))
+          await tap('.reader-return')
+        await tap('[data-page=hall]')
+      }
+    }
+    await tap(selector)
+  }
   const read = (name = key) => q('body').evaluate((_, id) => JSON.parse(localStorage.getItem(id)), name)
-  await q('.hub-tabs').waitFor()
+  await q('.terminal').waitFor()
   return { page, q, click, read }
 }
 async function maps() {
@@ -74,7 +85,7 @@ async function maps() {
     if (!offline) assert.ok(src.endsWith('/' + cityScene(m.id).file))
     assert.ok((await q('.station-preview').innerText()).includes(m.title))
     assert.ok(!(await q('.station-preview').innerText()).includes(m.name))
-    assert.ok((await q('.place-tag').innerText()).includes(m.title))
+    assert.equal(await q('.station-preview').getAttribute('aria-label'), '选择地图 · ' + m.title)
     if (seen.size < boards.length) await click('[aria-label="下一张地图"]')
   }
   await page.reload()
@@ -95,6 +106,12 @@ async function dossier() {
   for (const id of heroIds) {
     const owner = q('.hero-reader')
     assert.equal(await owner.getAttribute('data-reader'), id)
+    await q('.hero-id-banner .costume-art > img:not(.previous-art)').evaluate((i) => i.decode())
+    assert.equal(await q('.hero-id-banner .costume-art').getAttribute('data-look'), id)
+    assert.equal(
+      await q('.hero-id-copy .insignia.' + (roles[id].side === 'runner' ? 'flight' : 'pursuit')).count(),
+      1,
+    )
     assert.equal(await q('.vital-stats > div').count(), 4)
     assert.equal(
       Number(await q('[data-stat=静态视野] strong').innerText()),
@@ -249,7 +266,7 @@ async function ticketScreen() {
   await click('.arrival-footer .metal-btn')
   assert.deepEqual(await read(), recorded)
   await page.reload()
-  await q('.hub-tabs').waitFor()
+  await q('.terminal').waitFor()
   assert.deepEqual(await read(), recorded)
   await page.close()
   console.log('Verified landscape ticket validation, individual cards, skipping, replay and once-only charge')

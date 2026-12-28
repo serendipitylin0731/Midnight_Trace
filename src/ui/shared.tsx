@@ -4,7 +4,8 @@ import { asset } from './assets'
 import { LogOut, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lineName } from '../maps/catalog'
-import { roleIds, roles } from '../game/roles'
+import { useLook, lookStyle } from './Look'
+import { roles } from '../game/roles'
 export { ItemArt, items } from './Illustrations'
 import type { GameState, Side, Player, GameLog } from '../game/types'
 
@@ -12,29 +13,30 @@ export const teamName = { runner: '逃跑者', hunter: '追踪者' }
 export const teamColor = { runner: '#37f3c2', hunter: '#ff596a' }
 export type Mode = Side | 'local'
 export const pad = (n: number) => String(n).padStart(2, '0')
-export function portrait(id: string) {
-  const side = roles[id].side,
-    i = roleIds(side).indexOf(id)
-  return i === 0
-    ? { url: asset('agents.webp'), width: 2, x: side === 'runner' ? 0 : 1, y: 0 }
-    : {
-        url: asset(i <= 4 ? 'crew.webp' : 'squad-' + Math.floor((i - 1) / 4) + '.webp'),
-        width: 4,
-        x: (i - 1) % 4,
-        y: side === 'runner' ? 0 : 1,
-      }
+// The card, marker and replay share one crop and never modify player data.
+export function usePortrait(id: string) {
+  const look = useLook(id)
+  const width = 1.53
+  const x = (look.focus / 100) * width - 0.5
+  const y = look.top / 100
+  const root = import.meta.env.METRO_FACE_ROOT ?? ''
+  return { url: asset(root + look.file), width, x, y, look }
 }
 export function Face({ id, className = '' }: { id: string; className?: string }) {
-  const { url, x, y, width } = portrait(id)
+  const { url, width, x, y, look } = usePortrait(id)
   return (
     <span
       className={'face ' + className}
       role="img"
       aria-label={roles[id].name}
+      data-look={look.variant ?? id}
       style={{
-        backgroundImage: 'url(' + url + ')',
-        backgroundSize: width * 100 + '% auto',
-        backgroundPosition: (x * 100) / (width - 1) + '% ' + y * 100 + '%',
+        ...lookStyle(look),
+        backgroundImage:
+          'url("' + url + '"),radial-gradient(ellipse at 62% 36%,var(--shine),var(--ink) 62%,#0c1b34 126%)',
+        backgroundSize: width * 100 + '% auto,cover',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: (x * 100) / (width - 1) + '% ' + (y * 100) / (1.5 * width - 1) + '%,center',
       }}
     />
   )

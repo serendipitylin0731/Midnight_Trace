@@ -6,7 +6,7 @@ import { HubTitle, type HubState } from './Kit'
 const pools = [
   ['runner', '逃跑者'],
   ['hunter', '追踪者'],
-  ['cosmetic', '外观寻访'],
+  ['cosmetic', '心愿寻访'],
 ] as const
 export type Pool = Side | 'cosmetic'
 export interface PoolChoice {
@@ -20,7 +20,7 @@ export function PoolHeading({
   history,
 }: PoolChoice & { pool: Pool; go: HubState['go']; rules: () => void; history: () => void }) {
   return (
-    <HubTitle title={pool === 'cosmetic' ? '外观寻访' : '特员招募'} caption="" go={go}>
+    <HubTitle title={pool === 'cosmetic' ? '心愿寻访' : '特员招募'} caption="" go={go}>
       <div className="pool-switch" aria-label="切换卡池" role="group">
         {pools.map(([id, name]) => (
           <button key={id} data-pool={id} aria-pressed={pool === id} onClick={() => choosePool(id)}>

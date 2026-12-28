@@ -39,7 +39,7 @@ function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void 
       <div className="scroll-inner pull-notes hero-odds">
         <p>
           每次消耗 1 张招募券，获得 1 张{teamName[side]}
-          特员卡。十连逐张结算，概率与单抽一致。外观寻访使用独立的寻访券。
+          特员卡。十连逐张结算，概率与单抽一致。特员皮肤与站台背景使用独立的寻访券。
         </p>
         <h3>下一抽</h3>
         <div className="rate-table">

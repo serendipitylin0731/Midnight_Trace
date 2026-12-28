@@ -1,9 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Box, Check, ChevronRight, LockKeyhole, Star, Sparkles } from 'lucide-react'
 import { Dialog } from '../shared'
+import { CostumeArt, Insignia } from '../Look'
+import { appearance } from '../appearance'
+import { roles } from '../../game/roles'
 import { asset } from '../assets'
 import { sound } from '../sfx'
-import { collection, kinds, byId, exchange, type Kind, type Collectible } from './collection'
+import { collection, kinds, byId, exchange, skinOf, wearing, type Kind, type Collectible } from './collection'
 import { Coin, Preview, HubTitle, tint, type HubState } from './Kit'
 
 export function Closet({
@@ -16,7 +19,8 @@ export function Closet({
   preview,
 }: HubState & { start?: string }) {
   const { items } = p
-  const [id, select] = useState(start ?? items.equipped.star)
+  const favorite = skinOf(items, items.showcase) ?? items.equipped.star
+  const [id, select] = useState(start ?? favorite)
   const shelf = useRef<HTMLDivElement>(null)
   const [only, filter] = useState(false)
   useLayoutEffect(() => {
@@ -30,12 +34,20 @@ export function Closet({
   const members = collection.filter((i) => i.kind === kind)
   const own = (i: Collectible) => items.owned.includes(i.id)
   const list = members.filter((i) => !only || own(i)).sort((a, b) => Number(own(b)) - Number(own(a)))
-  const equipped = items.equipped[kind] === id
+  const equipped = wearing(items, t)
+  const agent = kind === 'star' ? t.role : undefined
+  const recruited = !agent || !!p.heroes.units[agent]
   const cost = exchange[t.grade]
   const role = byId[items.equipped.avatar].role
-  const pick = (key: Kind) => select(items.equipped[key])
+  const pick = (key: Kind) =>
+    select(key === 'star' && (!only || items.owned.includes(favorite)) ? favorite : items.equipped[key])
   function wear() {
-    if (apply({ type: 'wear', id }).next.items.equipped[kind] === id) {
+    if (agent && equipped) {
+      const { next } = apply({ type: 'original', id: agent })
+      if (!next.items.skins[agent]) note(roles[agent].name + '已恢复原装')
+      return
+    }
+    if (wearing(apply({ type: 'wear', id }).next.items, t)) {
       sound('card', soundOn)
       note('已装备　' + t.name)
     }
@@ -71,7 +83,7 @@ export function Closet({
             <button
               aria-pressed={only}
               onClick={() => {
-                if (!only && !own(t)) pick(kind)
+                if (!only && !own(t)) select(items.equipped[kind])
                 filter(!only)
               }}
             >
@@ -92,7 +104,7 @@ export function Closet({
                   <Preview art={i} portrait={role} />
                 </div>
                 {i.grade !== '基础' && <small className="mini-rank">{i.grade}</small>}
-                {items.equipped[kind] === i.id ? (
+                {wearing(items, i) ? (
                   <span className="equipped-chip">
                     <Check size={13} />
                   </span>
@@ -113,36 +125,83 @@ export function Closet({
             {kind === 'star' && (
               <img className="fitting-scene" src={asset(byId[items.equipped.scene].file!)} alt="" />
             )}
-            <Preview art={t} portrait={role} />
+            {agent ? (
+              <CostumeArt look={appearance(agent, id)} className="asset-star" />
+            ) : (
+              <Preview art={t} portrait={role} />
+            )}
           </div>
           {t.role && (
-            <button className="gallery-access" aria-label="查看 3D 棋子" onClick={() => preview(t.role!)}>
+            <button
+              className="gallery-access"
+              aria-label="查看 3D 棋子"
+              onClick={() => preview(t.role!, agent ? id : undefined)}
+            >
               <Box size={16} /> 3D 棋子
             </button>
           )}
           <div className="fitting-label">
             <small>
               {t.grade !== '基础' && <b>{t.grade}</b>}
-              {kinds[t.kind]} · {own(t) ? '已收藏' : '未拥有'}
+              {agent && <Insignia role={agent} />}
+              {kinds[t.kind]} · {equipped ? '已装备' : own(t) ? '已收藏' : '未拥有'}
+              {!recruited && ' · 未招募'}
             </small>
             <h2>{t.name}</h2>
             <p>{t.text}</p>
             {own(t) ? (
               <div className="wear-actions">
-                <button className={equipped ? 'metal-btn' : 'signal-btn'} disabled={equipped} onClick={wear}>
-                  {equipped ? (
-                    <>
-                      <Check size={16} />
-                      已装备
-                    </>
-                  ) : (
-                    '立即装备'
-                  )}
-                </button>
-                <button className="metal-btn" onClick={() => go('hall')}>
-                  回大厅
-                  <ChevronRight size={14} />
-                </button>
+                {!recruited && agent ? (
+                  <button
+                    className="signal-btn"
+                    onClick={() => {
+                      apply({ type: 'target', id: agent })
+                      go('draw', roles[agent].side)
+                    }}
+                  >
+                    招募{roles[agent].name}
+                  </button>
+                ) : (
+                  <button
+                    className={equipped ? 'metal-btn' : 'signal-btn'}
+                    disabled={equipped && !agent}
+                    onClick={wear}
+                  >
+                    {equipped ? (
+                      agent ? (
+                        '恢复原装'
+                      ) : (
+                        <>
+                          <Check size={16} />
+                          已装备
+                        </>
+                      )
+                    ) : (
+                      '立即装备'
+                    )}
+                  </button>
+                )}
+                {agent && equipped && items.showcase !== agent ? (
+                  <button
+                    className="signal-btn"
+                    onClick={() => {
+                      if (apply({ type: 'showcase', id: agent }).next.items.showcase === agent) go('hall')
+                    }}
+                  >
+                    设为展示
+                    <ChevronRight size={14} />
+                  </button>
+                ) : agent && !equipped ? (
+                  <button className="metal-btn" onClick={() => go('heroes', agent)}>
+                    特员档案
+                    <ChevronRight size={14} />
+                  </button>
+                ) : (
+                  <button className="metal-btn" onClick={() => go('hall')}>
+                    回大厅
+                    <ChevronRight size={14} />
+                  </button>
+                )}
               </div>
             ) : (
               <div className="wear-actions">
@@ -164,7 +223,7 @@ export function Closet({
                     </>
                   ) : (
                     <>
-                      前往抽卡
+                      前往寻访
                       <ChevronRight size={15} />
                     </>
                   )}

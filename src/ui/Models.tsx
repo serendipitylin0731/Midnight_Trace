@@ -1,7 +1,8 @@
 import { margin } from './camera'
 import { fractions, pointAt, type Clip } from './motion'
 import { createRenderer, lightStage, releaseModel } from './stage'
-import { useLayoutEffect, useRef } from 'react'
+import { useContext, useLayoutEffect, useRef } from 'react'
+import { Costumes } from './Look'
 import * as THREE from 'three'
 import { createFigure } from './figures'
 import type { Player } from '../game/types'
@@ -27,8 +28,8 @@ const tw = 112,
   th = 154,
   ground = 124,
   size = 96
-function makePawn(p: Player, dpr: number) {
-  const { model, animate } = createFigure(p.role)
+function makePawn(p: Player, dpr: number, skin?: string) {
+  const { model, animate } = createFigure(p.role, skin)
   const root = new THREE.Group()
   // New off-screen units must stay out of the first occupied atlas tile.
   // draw() will enable each root after assigning it a tile for this frame.
@@ -54,10 +55,13 @@ function makePawn(p: Player, dpr: number) {
   root.scale.setScalar(size)
   const canvas = document.createElement('canvas')
   canvas.className = 'figures'
+  canvas.dataset.look = skin ?? p.role
   canvas.width = tw * dpr
   canvas.height = th * dpr
   const ctx = canvas.getContext('2d')!
   return {
+    role: p.role,
+    skin,
     root,
     model,
     animate,
@@ -75,7 +79,8 @@ function makePawn(p: Player, dpr: number) {
 
 export function Models(props: ModelProps) {
   const stage = useRef<HTMLDivElement>(null)
-  const data = useRef(props)
+  const skins = useContext(Costumes)
+  const data = useRef({ ...props, skins })
   const paint = useRef<() => void>(() => {})
   useLayoutEffect(() => {
     const holder = stage.current!
@@ -115,8 +120,14 @@ export function Models(props: ModelProps) {
       }
       for (const [i, unit] of units.entries()) {
         let f = pawns.get(unit.id)
+        const skin = data.current.skins[unit.role]
+        if (f && (f.role !== unit.role || f.skin !== skin)) {
+          releaseModel(f.root)
+          f.canvas.remove()
+          f = undefined
+        }
         if (!f) {
-          f = makePawn(unit, dpr)
+          f = makePawn(unit, dpr, skin)
           scene.add(f.root)
           pawns.set(unit.id, f)
         }
@@ -244,8 +255,8 @@ export function Models(props: ModelProps) {
     }
   }, [])
   useLayoutEffect(() => {
-    data.current = props
+    data.current = { ...props, skins }
     paint.current()
-  }, [props])
+  }, [props, skins])
   return <div aria-hidden="true" className="pawn-stage" ref={stage} />
 }

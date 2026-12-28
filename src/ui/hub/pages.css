@@ -97,9 +97,6 @@
 .hub-page .dialog {
   font-size: 14px;
 }
-.hub-top:has(+ .hub-page .veil) {
-  pointer-events: none;
-}
 .work-grid,
 .closet-workspace {
   width: 100%;
@@ -424,7 +421,8 @@
   overflow: hidden;
   isolation: isolate;
 }
-.pass-card img {
+.pass-card > .pass-wall,
+.pass-card > .pass-hero {
   position: absolute;
   z-index: -2;
   pointer-events: none;
@@ -436,6 +434,7 @@
   object-fit: cover;
 }
 .pass-hero {
+  aspect-ratio: 2 / 3;
   height: 186%;
   right: -5%;
   top: -1%;
@@ -995,7 +994,8 @@
   filter: brightness(0.63);
 }
 .fitting-art .asset-star {
-  object-position: center 4%;
+  --size-art: cover;
+  --position-art: center 4%;
   width: 100%;
 }
 .view-star .fitting-art {

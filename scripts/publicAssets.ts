@@ -2,60 +2,77 @@ import { execFileSync } from 'node:child_process'
 import { readdir, readFile } from 'node:fs/promises'
 import type { Plugin } from 'vite'
 
-// Share one asset manifest between the browser build and the standalone
-// edition. Only re-encode the large lossless portrait sheets, at their
-// original dimensions. Never overwrite the master images in public/.
+// The old faction-coloured sheets are art references in the repository.
+// Both production bundles use the individual cutouts. At 320 x 480 the
+// entire 50-person grid needs about 29 MiB of decoded RGBA, versus 300 MiB
+// for the full-height lobby illustrations.
+const sources = /^(agents|crew|squad-\d+)\.webp$/
+const portrait = /^(agent-\w+|skin-\w+|courier|tracker|sunrise|violet)\.webp$/
+function thumbnail(file: string) {
+  const encoded = execFileSync(
+    'ffmpeg',
+    [
+      '-v',
+      'error',
+      '-nostdin',
+      '-i',
+      'public/' + file,
+      '-vf',
+      'scale=320:-2:flags=lanczos',
+      '-map_metadata',
+      '-1',
+      '-c:v',
+      'libwebp',
+      '-frames:v',
+      '1',
+      '-q:v',
+      '84',
+      '-compression_level',
+      '4',
+      '-f',
+      'image2pipe',
+      'pipe:1',
+    ],
+    { maxBuffer: 4 * 1024 * 1024, windowsHide: true },
+  )
+  if (
+    encoded.toString('ascii', 0, 4) !== 'RIFF' ||
+    encoded.toString('ascii', 8, 12) !== 'WEBP' ||
+    encoded.readUInt32LE(4) !== encoded.length - 8
+  )
+    throw Error('Invalid portrait preview for ' + file)
+  return encoded
+}
 export function publicAssets(): Plugin {
+  const thumbnails = new Map<string, Buffer>()
   return {
     name: 'metro-public-assets',
     apply: 'build',
-    async generateBundle() {
-      let encoder = true
-      for (const file of (await readdir('public')).sort()) {
-        if (!/\.(webp|svg|mp3)$/.test(file)) continue
-        let source = await readFile('public/' + file)
-        if (
-          encoder &&
-          /^(agents|crew|squad-\d+)\.webp$/.test(file) &&
-          source.toString('ascii', 12, 16) === 'VP8L'
-        ) {
-          try {
-            const encoded = execFileSync(
-              'ffmpeg',
-              [
-                '-v',
-                'error',
-                '-nostdin',
-                '-i',
-                'public/' + file,
-                '-c:v',
-                'libwebp',
-                '-frames:v',
-                '1',
-                '-q:v',
-                '98',
-                '-compression_level',
-                '6', // image2pipe retains the single frame's RIFF length on a non-seekable stream.
-                '-f',
-                'image2pipe',
-                'pipe:1',
-              ],
-              { maxBuffer: 8 * 1024 * 1024, windowsHide: true },
-            )
-            if (
-              encoded.toString('ascii', 0, 4) === 'RIFF' &&
-              encoded.toString('ascii', 8, 12) === 'WEBP' &&
-              encoded.readUInt32LE(4) === encoded.length - 8 &&
-              encoded.length < source.length
-            )
-              source = encoded
-          } catch {
-            encoder = false
-            this.info('Optional WebP encoder unavailable. Using the original portrait sheets.')
-          }
+    async config() {
+      thumbnails.clear()
+      try {
+        for (const file of (await readdir('public')).filter((file) => portrait.test(file)).sort()) {
+          thumbnails.set('faces/' + file, thumbnail(file))
         }
-        this.emitFile({ type: 'asset', fileName: file, source })
+      } catch (error) {
+        // Never ship missing faces or duplicate the full atlas if FFmpeg
+        // isn't available on the build machine.
+        thumbnails.clear()
+        console.warn(
+          'Could not create smaller portraits. Using original images.',
+          String(error).split('\n')[0],
+        )
       }
+      return {
+        define: { 'import.meta.env.METRO_FACE_ROOT': JSON.stringify(thumbnails.size ? 'faces/' : '') },
+      }
+    },
+    async generateBundle() {
+      for (const file of (await readdir('public')).sort()) {
+        if (!/\.(webp|svg|mp3)$/.test(file) || sources.test(file)) continue
+        this.emitFile({ type: 'asset', fileName: file, source: await readFile('public/' + file) })
+      }
+      for (const [fileName, source] of thumbnails) this.emitFile({ type: 'asset', fileName, source })
     },
   }
 }

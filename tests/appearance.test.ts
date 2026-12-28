@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { readFileSync } from 'node:fs'
+import * as THREE from 'three'
+import { roles } from '../src/game/roles'
+import { appearance, editions } from '../src/ui/appearance'
+import { createFigure } from '../src/ui/figures'
+import { releaseModel } from '../src/ui/stage'
+import { byId, collection, featured, wearing, skinOf } from '../src/ui/hub/collection'
+import { newProfile, updateProfile } from '../src/ui/hub/progress'
+import { checkedProfile } from '../src/ui/hub/profileStore'
+import { backupData, parseBackup } from '../src/ui/hub/profileTransfer'
+import { emptyPassport } from '../src/ui/passport'
+
+const now = Date.UTC(2026, 11, 28, 8)
+const all = Object.keys(roles)
+const outfits = collection.filter((t) => t.kind === 'star')
+test('50 套独立原装、双阵营袖标及少量专属皮肤一一对应', () => {
+  assert.equal(all.length, 50)
+  for (const k of ['file', 'name', 'coat'] as const)
+    assert.equal(new Set(all.map((id) => appearance(id)[k])).size, 50, k)
+  assert.deepEqual(Object.keys(editions).sort(), outfits.map((t) => t.id).sort())
+  assert.equal(outfits.filter((t) => t.grade === '基础').length, 2)
+  for (const side of ['runner', 'hunter'])
+    assert.equal(featured.filter((t) => t.role && roles[t.role].side === side).length, 3)
+  for (const id of all) {
+    const own = appearance(id)
+    assert.equal(own.side, roles[id].side)
+    assert.equal(own.file, 'agent-' + id + '.webp')
+    assert.ok(own.focus > 0 && own.focus < 100 && own.top >= 0)
+    assert.deepEqual(appearance(id, 'constructor'), own)
+    for (const t of outfits) {
+      const look = appearance(id, t.id)
+      if (t.role !== id) assert.deepEqual(look, own)
+      else {
+        assert.equal(look.file, t.file)
+        assert.equal(roles[id].name + ' · ' + look.name, t.name)
+        assert.notDeepEqual(look, own)
+      }
+    }
+  }
+})
+test('原装和皮肤均为 1024 × 1536 的透明 WebP，头像与棋盘共用相同比例', () => {
+  const files = [...all.map((id) => appearance(id).file), ...outfits.map((item) => item.file!)]
+  assert.equal(new Set(files).size, 58)
+  for (const file of files) {
+    const image = readFileSync(new URL('../public/' + file, import.meta.url))
+    assert.equal(image.toString('ascii', 0, 4), 'RIFF', file)
+    assert.equal(image.readUInt32LE(4), image.length - 8, file)
+    assert.equal(image.toString('ascii', 8, 16), 'WEBPVP8X', file)
+    assert.equal(image[20] & 0x10, 0x10, file)
+    assert.equal(image.readUIntLE(24, 3) + 1, 1024, file)
+    assert.equal(image.readUIntLE(27, 3) + 1, 1536, file)
+  }
+})
+test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其他人及养成数据', () => {
+  const p = newProfile(now)
+  p.items.owned.push('violet', 'skin-scout')
+  const old = p.heroes
+  const wear = updateProfile(p, { type: 'wear', id: 'skin-scout' }, now)
+  const pair = updateProfile(wear, { type: 'wear', id: 'violet' }, now)
+  assert.equal(pair.heroes, old)
+  assert.deepEqual(pair.items.skins, { scout: 'skin-scout', hound: 'violet' })
+  assert.equal(pair.items.showcase, 'swift')
+  assert.ok(wearing(pair.items, byId['skin-scout']))
+  assert.ok(wearing(pair.items, byId.violet))
+  assert.ok(!wearing(pair.items, byId.tracker))
+  assert.equal(skinOf(pair.items, 'hound'), 'violet')
+  assert.equal(skinOf(pair.items, 'guard'), undefined)
+  const display = updateProfile(pair, { type: 'showcase', id: 'hound' }, now)
+  const free = updateProfile(display, { type: 'wear', id: 'tracker' }, now)
+  assert.ok(!wearing(free.items, byId.violet))
+  assert.ok(wearing(free.items, byId.tracker))
+  const reset = updateProfile(free, { type: 'original', id: 'hound' }, now)
+  assert.deepEqual(reset.items.skins, { scout: 'skin-scout' })
+  assert.equal(reset.items.showcase, 'hound')
+  assert.ok(!wearing(reset.items, byId.tracker))
+  assert.equal(reset.heroes, old)
+  assert.equal(reset.items.passes, p.items.passes)
+  assert.deepEqual(parseBackup(backupData(reset, now))?.profile, reset)
+  assert.equal(updateProfile(reset, { type: 'original', id: 'hound' }, now), reset)
+  assert.equal(updateProfile(reset, { type: 'wear', id: 'sunrise' }, now), reset)
+  assert.equal(updateProfile(reset, { type: 'showcase', id: 'constructor' }, now), reset)
+  assert.equal(updateProfile(reset, { type: 'showcase', id: 'moon' }, now), reset)
+})
+test('皮肤不会招募特员，非本人或未拥有的皮肤不能写入展示和装备', () => {
+  const p = newProfile(now)
+  // Temporarily remove a starter to exercise the locked-owner guard during a draw.
+  delete p.heroes.units.scout
+  const target = updateProfile(p, { type: 'wish', id: 'skin-scout' }, now)
+  const drawn = updateProfile(
+    target,
+    { type: 'draw', count: 1, wish: 'skin-scout', expectedTotal: 0 },
+    now,
+    () => 0,
+  )
+  assert.equal(drawn.heroes.units.scout, undefined)
+  assert.ok(drawn.items.owned.includes('skin-scout'))
+  assert.equal(updateProfile(drawn, { type: 'wear', id: 'skin-scout' }, now), drawn)
+  assert.equal(updateProfile(drawn, { type: 'showcase', id: 'scout' }, now), drawn)
+  drawn.items.skins = { swift: 'tracker', lucky: 'skin-lucky', hound: 'skin-scout', scout: 'skin-scout' }
+  // Recovery always reinstates missing starters. Moon is not a starter.
+  drawn.items.showcase = 'moon'
+  const recovered = checkedProfile(drawn, emptyPassport(), now)
+  assert.ok(recovered.heroes.units.scout)
+  assert.equal(recovered.heroes.units.moon, undefined)
+  assert.deepEqual(recovered.items.skins, { scout: 'skin-scout' })
+  assert.equal(recovered.items.showcase, 'swift')
+})
+test('3.3 的大厅外观迁移到对应特员，恢复原装后不会再次被旧字段覆盖', () => {
+  for (const skin of ['tracker', 'courier', 'violet', 'sunrise']) {
+    const data = JSON.parse(backupData(newProfile(now), now))
+    delete data.profile.items.skins
+    delete data.profile.items.showcase
+    if (!data.profile.items.owned.includes(skin)) data.profile.items.owned.push(skin)
+    data.profile.items.equipped.star = skin
+    const migrated = parseBackup(JSON.stringify(data))!.profile
+    const id = byId[skin].role!
+    assert.equal(migrated.items.showcase, id)
+    assert.deepEqual(migrated.items.skins, { [id]: skin })
+    const after = updateProfile(migrated, { type: 'original', id }, now)
+    assert.deepEqual(parseBackup(backupData(after, now))?.profile.items.skins, {})
+    data.profile.items.skins = {}
+    assert.equal(parseBackup(JSON.stringify(data)), null)
+  }
+})
+function hasColor(mesh: THREE.Mesh, hex: number) {
+  const expected = new THREE.Color(hex)
+  const c = mesh.geometry.getAttribute('color')
+  for (let i = 0; i < c.count; i++)
+    if (
+      Math.abs(c.getX(i) - expected.r) + Math.abs(c.getY(i) - expected.g) + Math.abs(c.getZ(i) - expected.b) <
+      0.0001
+    )
+      return true
+  return false
+}
+test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵营绘制', () => {
+  for (const id of all) {
+    for (const skin of [undefined, ...outfits.filter((t) => t.role === id).map((t) => t.id)]) {
+      const look = appearance(id, skin)
+      const { model, animate } = createFigure(id, skin)
+      const parts = model.children[0].children as THREE.Mesh[]
+      assert.equal(parts.length, 6)
+      assert.ok(hasColor(parts[1], look.coat), look.file)
+      assert.ok(hasColor(parts[4], look.side === 'runner' ? 0x4fffd7 : 0xff435c), look.file)
+      assert.ok(hasColor(parts[3], look.light), look.file)
+      // A stride passes through neutral. Check the entire period so
+      // both opposite-phase swings and the neutral pose are covered.
+      const stride = []
+      for (let frame = 0; frame < 24; frame++) {
+        animate((frame * Math.PI) / 144, true)
+        model.updateMatrixWorld(true)
+        for (const arm of [parts[2], parts[4]]) {
+          const bounds = new THREE.Box3().setFromObject(arm, true)
+          assert.ok(bounds.min.y > 0, look.file + ' · gear intersects tile')
+        }
+        const arms = parts[2].rotation.x - parts[4].rotation.x
+        const legs = parts[3].rotation.x - parts[5].rotation.x
+        assert.ok(arms * legs <= 0, look.file)
+        assert.ok(Math.abs(parts[3].rotation.x + parts[5].rotation.x) < 1e-7, look.file)
+        stride.push(arms)
+      }
+      assert.ok(Math.min(...stride) < -1 && Math.max(...stride) > 1, look.file)
+      releaseModel(model)
+    }
+  }
+})

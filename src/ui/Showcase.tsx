@@ -3,6 +3,7 @@ import { Expand, Footprints, Minimize, Rotate3d, UserRound } from 'lucide-react'
 import * as THREE from 'three'
 import { roles } from '../game/roles'
 import { createFigure } from './figures'
+import { useLook } from './Look'
 import { createRenderer, lightStage, releaseModel } from './stage'
 import { Face, teamColor } from './shared'
 import './showcase.css'
@@ -13,15 +14,17 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
   const [unavailable, fail] = useState(false)
   const [large, enlarge] = useState(display)
   const [moving, run] = useState(false)
-  const input = useRef({ role, moving, large, angle: -0.3, touched: 0, left: 0, drag: false })
+  const { variant: skin } = useLook(role)
+  const input = useRef({ role, skin, moving, large, angle: -0.3, touched: 0, left: 0, drag: false })
   const state = input.current
   const color = teamColor[roles[role].side]
   useLayoutEffect(() => {
     state.role = role
+    state.skin = skin
     state.moving = moving
     state.large = large
     state.touched = performance.now()
-  }, [role, moving, large])
+  }, [role, skin, moving, large])
   useLayoutEffect(() => {
     const el = canvas.current!
     const renderer = createRenderer(el)
@@ -55,7 +58,8 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       frame = requestAnimationFrame(render)
       if (!renderer || !visible || document.hidden) return
       const reduced = motion.matches
-      const changed = selected !== state.role
+      const identity = state.skin ?? state.role
+      const changed = selected !== identity
       const dirty = changed || state.touched > prev || el.clientWidth !== w || el.clientHeight !== h
       if (
         !dirty &&
@@ -66,8 +70,9 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       prev = now
       if (changed) {
         if (model) releaseModel(model.model)
-        selected = state.role
-        model = createFigure(selected)
+        selected = identity
+        model = createFigure(state.role, state.skin)
+        el.dataset.look = identity
         scene.add(model.model)
         state.angle = -0.3
         last = now

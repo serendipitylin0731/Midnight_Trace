@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
-import { ChevronRight, Sparkles, Star, Tickets, TrainFront } from 'lucide-react'
+import { Box, Check, ChevronRight, Sparkles, Star, Tickets, TrainFront } from 'lucide-react'
 import { Arrival, PoolHeading, type PoolChoice } from './PoolHeading'
 import { Dialog } from '../shared'
+import { CostumeArt, Insignia } from '../Look'
+import { appearance } from '../appearance'
+import './wardrobe.css'
 import { sound } from '../sfx'
 import { asset } from '../assets'
 import { Coin, Preview, When, tint, type HubState } from './Kit'
@@ -48,7 +51,8 @@ function Rules({ items, close }: { items: Inventory; close: () => void }) {
         <h3>保底与心愿</h3>
         <p>
           首次 {firstPity} 抽内必得一件 SSR，之后每次获得 SSR 会重置 {starPity} 抽保底。SSR
-          必定为当前选中的心愿，换目标不影响计数。
+          必定为当前选中的心愿，换目标不影响计数。可指定 {featured.filter((t) => t.role).length} 套特员皮肤或{' '}
+          {featured.filter((t) => t.kind === 'scene').length} 幅站台背景。
         </p>
         <p>
           连续 {rarePity - 1} 抽未获得 SR 或 SSR 时，下一抽保留 {baseRates.SSR}% 的 SSR 概率，剩余{' '}
@@ -62,7 +66,7 @@ function Rules({ items, close }: { items: Inventory; close: () => void }) {
         <h3>如何获得寻访券</h3>
         <p>
           首次进入赠送 10 张。每场真人参与的对局结算可得 1 张，每张新委托纪念票另得 2
-          张。签到和任务也能领取。外观不解锁特员，招募角色请切换至逃跑者或追踪者池。
+          张。签到和任务也能领取。皮肤仅供对应特员穿戴。招募特员请切换至逃跑者或追踪者池。
         </p>
       </div>
     </Dialog>
@@ -241,12 +245,83 @@ function PullResult({
   )
 }
 
-export function DrawRoom({ profile: p, apply, go, soundOn, note, choosePool }: HubState & PoolChoice) {
+function WishBook({
+  items,
+  choose,
+  close,
+}: {
+  items: Inventory
+  choose: (id: string) => void
+  close: () => void
+}) {
+  return (
+    <Dialog wide title="选择心愿" close={close}>
+      <div className="scroll-inner wish-book">
+        <p>下次出现 SSR 时必得所选心愿，切换保留保底进度。皮肤仅供对应特员穿戴。</p>
+        {(['star', 'scene'] as const).map((kind) => {
+          const entries = featured.filter((t) => t.kind === kind)
+          return (
+            <section key={kind}>
+              <h3>
+                {kinds[kind]}
+                <small>
+                  {entries.filter((t) => items.owned.includes(t.id)).length} / {entries.length}
+                </small>
+              </h3>
+              <div className="wish-catalog">
+                {entries.map((t) => (
+                  <button
+                    key={t.id}
+                    data-wish={t.id}
+                    onClick={() => choose(t.id)}
+                    aria-pressed={items.wish === t.id}
+                    style={tint(t)}
+                  >
+                    <Preview art={t} />
+                    {t.role && <Insignia role={t.role} />}
+                    <b>
+                      {t.name.split(' · ').map((name) => (
+                        <span key={name}>{name}</span>
+                      ))}
+                    </b>
+                    {items.owned.includes(t.id) && (
+                      <small>
+                        <Check size={12} />
+                        已拥有
+                      </small>
+                    )}
+                    {items.wish === t.id && <Star className="book-pin" size={18} fill="currentColor" />}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </Dialog>
+  )
+}
+export function DrawRoom({
+  profile: p,
+  apply,
+  go,
+  soundOn,
+  note,
+  choosePool,
+  preview,
+}: HubState & PoolChoice) {
   const { items } = p
   const chosen = byId[items.wish]
   const [rules, read] = useState(false)
   const [showLog, open] = useState(false)
   const [drops, reveal] = useState<Draw[]>([])
+  const [book, browse] = useState(false)
+  const firstIndex = Math.floor(featured.indexOf(chosen) / 4) * 4
+  function choose(id: string) {
+    apply({ type: 'wish', id })
+    sound('select', soundOn)
+    browse(false)
+  }
   const left = toStar(items)
   const odds = chances(items)
   const first = items.total === items.pity
@@ -284,7 +359,7 @@ export function DrawRoom({ profile: p, apply, go, soundOn, note, choosePool }: H
                 <i />
                 <TrainFront />
               </div>
-              <img src={asset(chosen.file!)} alt={chosen.name} />
+              <CostumeArt look={appearance(chosen.role!, chosen.id)} />
             </>
           )}
           <div className="wish-ink" />
@@ -297,22 +372,33 @@ export function DrawRoom({ profile: p, apply, go, soundOn, note, choosePool }: H
             {owned ? '已收藏' : '心愿目标'}
           </div>
           <h2>{chosen.name.split(' · ').at(-1)}</h2>
-          {!isScene && <b className="featured-name">{chosen.name.split(' · ')[0]}　/　典藏造型</b>}
+          {chosen.role && (
+            <b className="featured-name">
+              <Insignia role={chosen.role} />
+              {chosen.name.split(' · ')[0]}　/　{p.heroes.units[chosen.role] ? '已招募' : '尚未招募'}
+            </b>
+          )}
           <p>{chosen.text}</p>
         </div>
+        {chosen.role && (
+          <button className="try-skin" onClick={() => preview(chosen.role!, chosen.id)}>
+            <Box size={15} />
+            3D 试穿
+          </button>
+        )}
         <div className="wish-select">
           <h3>
             <Star size={17} fill="currentColor" />
-            选择心愿 <small>更换保留进度</small>
+            心愿目标{' '}
+            <button className="all-wishes" onClick={() => browse(true)}>
+              全部 {featured.length} 件 <ChevronRight size={14} />
+            </button>
           </h3>
           <div className="wish-options">
-            {featured.map((t) => (
+            {featured.slice(firstIndex, firstIndex + 4).map((t) => (
               <button
                 key={t.id}
-                onClick={() => {
-                  apply({ type: 'wish', id: t.id })
-                  sound('select', soundOn)
-                }}
+                onClick={() => choose(t.id)}
                 aria-pressed={chosen === t}
                 aria-label={'心愿 · ' + t.name}
                 style={tint(t)}
@@ -358,6 +444,7 @@ export function DrawRoom({ profile: p, apply, go, soundOn, note, choosePool }: H
           </div>
         </div>
       </div>
+      {book && <WishBook items={items} choose={choose} close={() => browse(false)} />}
       {rules && <Rules items={items} close={() => read(false)} />}
       {showLog && <Journal items={items} close={() => open(false)} />}
       {!!drops.length && (

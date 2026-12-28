@@ -109,7 +109,8 @@
     transform: rotate(360deg);
   }
 }
-.wish-poster img {
+.wish-poster .costume-art {
+  aspect-ratio: 2/3;
   position: absolute;
   top: 1%;
   left: 52%;

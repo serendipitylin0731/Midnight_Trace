@@ -2,66 +2,6 @@
   .terminal {
     --margin-x: 3vw;
   }
-  .hub-top {
-    gap: 8px;
-    grid-template-columns: auto 1fr auto;
-  }
-  .hub-brand img {
-    width: 36px;
-  }
-  .hub-brand span {
-    font-size: 20px;
-  }
-  .hub-tabs {
-    justify-content: center;
-  }
-  .hub-tabs button {
-    min-width: 7.95vw;
-    font-size: 14px;
-    gap: 6px;
-  }
-  .hub-tools {
-    gap: 12px;
-  }
-  .hub-tools .bank {
-    min-width: 57px;
-    font-size: 13px;
-  }
-  .hub-tool {
-    margin: 0;
-    width: 28px;
-    min-width: 28px;
-  }
-  .hall-aside {
-    width: 22vw;
-    min-width: 198px;
-  }
-  .hall-promo {
-    aspect-ratio: 2;
-  }
-  .promo-body strong {
-    font-size: 1.7em;
-  }
-  .embark {
-    width: 28vw;
-    min-width: 267px;
-  }
-  .embark-city button {
-    padding: 0 3px;
-  }
-  .station-preview b {
-    font-size: 15px;
-  }
-  .embark .launch-game {
-    font-size: 23px;
-    height: 64px;
-  }
-  .actor-tag p {
-    max-width: 34vw;
-  }
-  .actor-tag {
-    bottom: calc(var(--margin-y) + 50px);
-  }
   .hub-screen {
     padding-left: var(--margin-x);
     padding-right: var(--margin-x);
@@ -75,7 +15,7 @@
   .wish-options button span {
     font-size: 12px;
   }
-  .wish-poster img {
+  .wish-poster .costume-art {
     top: auto;
     bottom: -7%;
     left: 51%;
@@ -126,77 +66,6 @@
   }
 }
 @media (max-width: 920px) {
-  .terminal {
-    --bar: 60px;
-  }
-  .hub-tools .bank {
-    min-width: 48px;
-    gap: 6px;
-    padding-right: 8px;
-  }
-  .hub-tabs button {
-    min-width: 8.75vw;
-  }
-  .hub-brand {
-    gap: 6px;
-  }
-  .hub-brand img {
-    width: 32px;
-  }
-  .hub-brand span {
-    font-size: 18px;
-  }
-  .hub-cutout {
-    left: 47%;
-  }
-  .hall-id {
-    gap: 9px;
-    padding-right: 15px;
-  }
-  .hall-id .hub-identify {
-    min-width: 113px;
-  }
-  .hall-id .id-face {
-    --side: 47px;
-  }
-  .hall-quick {
-    gap: 19px;
-    top: 42%;
-  }
-  .hall-quick button {
-    font-size: 13px;
-    gap: 11px;
-  }
-  .hall-quick button span {
-    width: 40px;
-  }
-  .checkin {
-    padding: 7px 9px;
-    gap: 7px;
-  }
-  .checkin em {
-    font-size: 12px;
-    padding: 4px 11px;
-  }
-  .actor-label {
-    gap: 8px;
-  }
-  .actor-label h1 {
-    font-size: 45px;
-  }
-  .actor-label b {
-    font-size: 15px;
-  }
-  .actor-tag p {
-    max-width: 39vw;
-  }
-  .actor-label button {
-    height: 31px;
-    padding: 0 5px;
-  }
-  .actor-code {
-    font-size: 12px;
-  }
   .work-grid {
     grid-template-columns: 190px 1fr;
   }
@@ -275,61 +144,7 @@
 }
 @media (max-height: 670px) and (orientation: landscape) {
   .terminal {
-    --bar: 55px;
     --margin-y: 17px;
-  }
-  .hall-id .id-face {
-    --side: 43px;
-  }
-  .hall-id .hub-identify {
-    font-size: 11px;
-    gap: 3px;
-  }
-  .hall-quick {
-    top: 44%;
-    gap: 14px;
-  }
-  .hall-quick button span {
-    width: 38px;
-  }
-  .hall-aside {
-    width: 210px;
-    gap: 9px;
-  }
-  .actor-label h1 {
-    font-size: 42px;
-  }
-  .actor-label {
-    margin: 4px 0;
-  }
-  .actor-label b {
-    font-size: 14px;
-  }
-  .hall-promo {
-    aspect-ratio: 2.07;
-  }
-  .promo-body strong {
-    font-size: 1.7em;
-  }
-  .checkin {
-    padding: 7px;
-  }
-  .embark {
-    width: 270px;
-    gap: 6px;
-  }
-  .embark .launch-game {
-    height: 59px;
-    font-size: 22px;
-  }
-  .embark-city {
-    height: 56px;
-  }
-  .station-preview b {
-    font-size: 15px;
-  }
-  .station-preview small {
-    margin-top: 3px;
   }
   .hub-screen {
     padding-top: 12px;
@@ -349,7 +164,7 @@
   .wish-caption p {
     font-size: 12px;
   }
-  .wish-poster img {
+  .wish-poster .costume-art {
     height: 123%;
     top: 0;
   }
@@ -396,311 +211,16 @@
 }
 @media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
   .terminal {
-    --bar: calc(56px + env(safe-area-inset-top));
-    --dock: calc(63px + env(safe-area-inset-bottom));
     --margin-x: 4vw;
     --margin-y: 15px;
   }
-  .hub-top {
-    padding: env(safe-area-inset-top) var(--margin-x) 0;
-    grid-template-columns: 1fr auto;
-  }
-  .hub-tools {
-    gap: 10px;
-  }
-  .hub-tools .bank {
-    font-size: 13px;
-    min-width: 44px;
-  }
-  .hub-brand img {
-    width: 31px;
-  }
-  .hub-brand span {
-    font-size: 17px;
-  }
-  .hub-tool {
-    min-width: 32px;
-    width: 32px;
-    margin-left: -5px;
-  }
-  .hub-tool svg {
-    width: 20px;
-  }
-  .hub-tabs {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: var(--dock);
-    padding: 0 1vw env(safe-area-inset-bottom);
-    border-top: 1px solid var(--stroke);
-    background: linear-gradient(180deg, #0e1d32, #051122);
-    box-shadow: 0 -8px 16px #07122333;
-    z-index: 5;
-  }
-  .hub-tabs button {
-    flex: 1;
-    gap: 4px;
-    font-size: 12px;
-    flex-direction: column;
-    letter-spacing: 0;
-    min-width: 0;
-  }
-  .hub-tabs button svg {
-    width: 20px;
-    height: 20px;
-  }
-  .hub-tabs button:before {
-    background: linear-gradient(180deg, #ffce372e, transparent);
-    transform: none;
-    border-top: 2px solid;
-    border-bottom: 0;
-  }
-  .hub-tabs button:after {
-    display: none;
-  }
-  .hub-tabs .reward-dot {
-    right: 22%;
-    top: 13%;
-    width: 7px;
-    height: 7px;
-  }
-  .hub-page {
-    bottom: var(--dock);
-  }
-  .hub-vignette {
-    background:
-      linear-gradient(90deg, #02122983, transparent 60%),
-      linear-gradient(180deg, #041629b3, transparent 42%, #061224bb 68%, #020b19);
-  }
-  .terminal-art {
-    object-position: 34% center;
-  }
-  .concourse.petal .terminal-art,
-  .concourse.tide .terminal-art {
-    object-position: 66% center;
-  }
-  .hub-cutout {
-    left: 54%;
-    height: min(83dvh, 154vw);
-    top: calc(var(--bar) + min(10.8dvh, 120px));
-    bottom: auto;
-    mask-image: linear-gradient(black 72%, transparent 100%);
-  }
-  .hub-fade {
-    background:
-      linear-gradient(0deg, #030d1f 8%, #06142bec 16%, transparent 45%),
-      linear-gradient(30deg, #081325 4%, transparent 40%);
-  }
-  .hall-id {
-    padding: 3px 5px 3px 3px;
-    gap: 8px;
-    background: linear-gradient(90deg, #071527ee 0, #07152770 80%, transparent);
-  }
-  .hall-id .hub-identify {
-    min-width: 0;
-    width: clamp(87px, 24vw, 140px);
-    max-width: none;
-    font-size: 10px;
-    gap: 3px;
-  }
-  .hall-id .hub-identify b {
-    font-size: 14px;
-  }
-  .hall-id .hub-identify svg {
-    margin-left: 2px;
-    width: 12px;
-  }
-  .hall-id .hub-identify em {
-    margin-right: 4px;
-  }
-  .hall-id .id-face {
-    --side: 43px;
-  }
-  .hall-aside {
-    min-width: 0;
-    max-width: 202px;
-    width: 41.5vw;
-    gap: 8px;
-  }
-  .hall-promo {
-    aspect-ratio: 2.27;
-  }
-  .promo-body {
-    gap: 3px;
-  }
-  .promo-body strong {
-    font-size: clamp(15px, 4.2vw, 20px);
-  }
-  .promo-body small,
-  .promo-body > span {
-    font-size: 10px;
-    gap: 4px;
-  }
-  .promo-body small b {
-    font-size: 9px;
-    padding: 2px 3px;
-  }
-  .hall-promo > svg {
-    display: none;
-  }
-  .checkin {
-    justify-self: end;
-    padding: 6px 9px 6px 6px;
-    gap: 7px;
-  }
-  .checkin span:first-child {
-    width: 21px;
-  }
-  .checkin b {
-    font-size: 11px;
-  }
-  .checkin small {
-    display: none;
-  }
-  .checkin em {
-    padding: 3px 5px;
-    font-size: 11px;
-  }
-  .checkin svg {
-    width: 17px;
-    height: 17px;
-  }
-  .hall-quick {
-    top: 40%;
-    gap: 17px;
-  }
-  .hall-quick button {
-    flex-direction: column;
-    font-size: 11px;
-    gap: 5px;
-  }
-  .hall-quick button span {
-    width: 42px;
-  }
-  .hall-quick button:hover {
-    transform: none;
-  }
-  .actor-tag {
-    bottom: calc(91px + 1.5dvh);
-    left: var(--margin-x);
-  }
-  .actor-code {
-    font-size: 11px;
-  }
-  .actor-code i {
-    height: 11px;
-  }
-  .actor-label {
-    margin: 5px 0;
-    gap: 10px;
-  }
-  .actor-label h1 {
-    font-size: clamp(39px, 11vw, 65px);
-  }
-  .actor-label b {
-    font-size: 15px;
-  }
-  .actor-tag p {
-    font-size: 12px;
-    max-width: 90vw;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-    overflow: hidden;
-  }
-  .actor-label button {
-    height: 28px;
-    gap: 0;
-    margin-bottom: 5px;
-  }
-  .actor-label button svg {
-    width: 16px;
-  }
-  .place-tag {
-    left: auto;
-    right: var(--margin-x);
-    bottom: calc(122px + 1.5dvh);
-  }
-  .place-tag button {
-    font-size: 0;
-    width: 35px;
-    gap: 0;
-    padding: 0;
-  }
-  .place-tag button svg:last-child:not(:only-child) {
-    display: none;
-  }
-  .embark {
-    width: auto;
-    left: var(--margin-x);
-    grid-template-columns: 1.14fr 1fr;
-    display: grid;
-    min-width: 0;
-    gap: 7px;
-    align-items: stretch;
-  }
-  .embark .launch-game {
-    height: clamp(60px, 7.7dvh, 77px);
-    font-size: clamp(18px, 4.95vw, 24px);
-    letter-spacing: 0;
-  }
-  .embark .launch-game span {
-    gap: 5px;
-  }
-  .embark .launch-game > svg {
-    width: 0.95em;
-    right: 3%;
-  }
-  .embark-city {
-    height: auto;
-    min-width: 0;
-  }
-  .station-preview {
-    justify-content: center;
-  }
-  .station-preview svg.mini-map {
-    opacity: 0.16;
-    width: 70%;
-    right: 0;
-  }
-  .station-preview b {
-    font-size: clamp(13px, 3.5vw, 19px);
-    gap: 0.45em;
-    white-space: nowrap;
-    letter-spacing: 0.01em;
-  }
-  .station-preview small {
-    font-size: 11px;
-    letter-spacing: 0.01em;
-    margin-top: 4px;
-    white-space: nowrap;
-  }
-  .embark-city button {
-    padding: 0;
-  }
-  .embark-city button:not(.station-preview) {
-    width: 14%;
-    height: 100%;
-    flex: none;
-  }
-  .embark-city button:not(.station-preview) svg {
-    width: 19px;
-  }
-  .continue-trip {
-    grid-column: 1/-1;
-    padding: 9px 14px;
-  }
-  .hub-page:has(.continue-trip) .actor-tag,
-  .hub-page:has(.continue-trip) .place-tag {
-    transform: translateY(-50px);
-  }
   .hub-toast {
-    top: calc(var(--bar) + 3px);
+    top: max(14px, env(safe-area-inset-top));
     font-size: 12px;
     padding: 9px 14px;
   }
   .hub-save-alert {
-    bottom: calc(var(--dock) + 8px);
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
   .hub-screen {
     padding: 14px var(--margin-x) 12px;
@@ -989,7 +509,7 @@
     inset: 0 63% 0 0;
   }
   .fitting-art .asset-star {
-    object-position: center 0;
+    --position-art: center 0;
   }
   .fitting-art .display-die {
     --dice-side: min(17vw, 13dvh);
@@ -1052,7 +572,7 @@
     gap: clamp(9px, 1.54dvh, 23px);
     min-height: 389px;
   }
-  .wish-poster img {
+  .wish-poster .costume-art {
     height: min(83%, 134vw);
     top: 0;
     bottom: auto;
@@ -1248,39 +768,6 @@
   }
 }
 @media (max-height: 696px) and (orientation: portrait) {
-  .hub-cutout {
-    left: 55%;
-    height: 76dvh;
-  }
-  .hall-quick {
-    gap: 9px;
-    top: 37%;
-  }
-  .hall-quick button {
-    gap: 3px;
-  }
-  .hall-quick button span {
-    width: 35px;
-  }
-  .actor-tag p {
-    display: none;
-  }
-  .actor-code {
-    font-size: 10px;
-  }
-  .actor-label {
-    margin: 4px 0 0;
-    gap: 6px;
-  }
-  .actor-label h1 {
-    font-size: 34px;
-  }
-  .actor-label b {
-    font-size: 13px;
-  }
-  .place-tag {
-    bottom: calc(92px + 1.5dvh);
-  }
   .hub-screen {
     padding: 9px 3vw;
     gap: 8px;
@@ -1301,7 +788,7 @@
   .wish-select h3 {
     padding-bottom: 5px;
   }
-  .wish-poster img {
+  .wish-poster .costume-art {
     left: 59%;
     height: 77%;
   }
@@ -1333,27 +820,7 @@
     display: none;
   }
   .terminal {
-    --bar: calc(48px + env(safe-area-inset-top));
-    --dock: calc(55px + env(safe-area-inset-bottom));
     --margin-y: 11px;
-  }
-  .hall-id .id-face {
-    --side: 38px;
-  }
-  .hall-promo {
-    aspect-ratio: 2.46;
-  }
-  .hall-quick button span {
-    width: 30px;
-  }
-  .hall-quick {
-    top: 39%;
-  }
-  .hall-quick button svg {
-    width: 18px;
-  }
-  .hub-page:has(.continue-trip) .actor-code {
-    display: none;
   }
 }
 
@@ -1423,168 +890,8 @@
 }
 @media (max-height: 550px) and (orientation: landscape) {
   .terminal {
-    --bar: 46px;
     --margin-y: 10px;
     --margin-x: 2.8vw;
-  }
-  .hub-top {
-    padding-left: var(--margin-x);
-    padding-right: var(--margin-x);
-  }
-  .hub-brand img {
-    width: 29px;
-  }
-  .hub-brand span {
-    font-size: 16px;
-  }
-  .hub-tabs button {
-    font-size: 13px;
-  }
-  .hub-tools {
-    gap: 9px;
-  }
-  .hub-tools .bank {
-    font-size: 12px;
-    min-width: 42px;
-  }
-  .hub-cutout {
-    height: 84dvh;
-  }
-  .hall-id {
-    gap: 7px;
-    padding: 3px 16px 3px 3px;
-  }
-  .hall-id .id-face {
-    --side: 38px;
-  }
-  .hall-id .hub-identify {
-    min-width: 95px;
-    font-size: 10px;
-  }
-  .hall-quick {
-    flex-direction: row;
-    gap: 16px;
-    top: 39%;
-    transform: translateY(-50%);
-  }
-  .hall-quick button {
-    font-size: 11px;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .hall-quick button span {
-    width: 33px;
-  }
-  .hall-quick button:hover {
-    transform: none;
-  }
-  .actor-tag {
-    bottom: calc(var(--margin-y) + 43px);
-  }
-  .actor-tag p {
-    display: none;
-  }
-  .actor-label {
-    gap: 8px;
-    margin: 3px 0;
-  }
-  .actor-label h1 {
-    font-size: 36px;
-  }
-  .actor-label b {
-    font-size: 13px;
-  }
-  .actor-label button {
-    height: 27px;
-    gap: 0;
-    margin-bottom: 6px;
-  }
-  .actor-code {
-    font-size: 11px;
-  }
-  .place-tag button {
-    font-size: 12px;
-    height: 30px;
-    padding: 0 8px;
-  }
-  .place-tag button svg {
-    width: 14px;
-  }
-  .hall-aside {
-    width: clamp(161px, 23vw, 218px);
-    min-width: 0;
-    gap: 7px;
-  }
-  .hall-promo {
-    aspect-ratio: 2.65;
-  }
-  .promo-body {
-    gap: 3px;
-  }
-  .promo-body small,
-  .promo-body > span {
-    font-size: 10.5px;
-  }
-  .promo-body strong {
-    font-size: 17px;
-  }
-  .promo-body small b {
-    font-size: 10px;
-  }
-  .hall-promo > svg,
-  .checkin small {
-    display: none;
-  }
-  .checkin {
-    padding: 4px 7px;
-  }
-  .checkin span:first-child {
-    width: 22px;
-  }
-  .checkin b {
-    font-size: 12px;
-  }
-  .checkin em {
-    font-size: 11px;
-    padding: 3px 6px;
-  }
-  .checkin svg {
-    width: 17px;
-    height: 17px;
-  }
-  .embark {
-    width: clamp(206px, 30vw, 280px);
-    min-width: 0;
-    gap: 5px;
-  }
-  .embark-city {
-    height: 48px;
-  }
-  .embark-city button {
-    padding: 0;
-  }
-  .station-preview b {
-    font-size: 14px;
-    gap: 6px;
-    white-space: nowrap;
-  }
-  .station-preview small {
-    font-size: 10px;
-    margin-top: 3px;
-  }
-  .embark .launch-game {
-    font-size: 19px;
-    height: 46px;
-  }
-  .launch-game span {
-    gap: 6px;
-  }
-  .launch-game span svg {
-    width: 22px;
-  }
-  .continue-trip {
-    font-size: 12px;
-    padding: 6px 9px;
   }
   .hub-screen {
     padding: 7px var(--margin-x) 9px;
@@ -1762,7 +1069,7 @@
   }
   .fitting-art .asset-star {
     width: 76%;
-    object-position: center top;
+    --position-art: center top;
   }
   .fitting-art .display-die {
     --dice-side: 15dvh;
@@ -1867,31 +1174,6 @@
   }
 }
 @media (max-width: 730px) and (orientation: landscape) {
-  .hub-brand span {
-    display: none;
-  }
-  .hub-brand img {
-    width: 34px;
-  }
-  .hub-tabs button {
-    min-width: 10vw;
-  }
-  .hub-tools {
-    gap: 7px;
-  }
-  .hub-tools .bank {
-    font-size: 11px;
-    min-width: 40px;
-  }
-  .actor-label h1 {
-    font-size: 35px;
-  }
-  .hall-aside {
-    width: 164px;
-  }
-  .hall-quick {
-    gap: 10px;
-  }
   .wish-options button {
     height: 58px;
   }
@@ -1907,7 +1189,7 @@
   .fitting-label p {
     display: none;
   }
-  .wish-poster img {
+  .wish-poster .costume-art {
     left: 48%;
   }
   .wish-pity {
@@ -1943,39 +1225,7 @@
 }
 @media (max-height: 359px) and (orientation: landscape) {
   .terminal {
-    --bar: 41px;
     --margin-y: 7px;
-  }
-  .actor-code {
-    display: none;
-  }
-  .actor-tag {
-    bottom: 42px;
-  }
-  .hall-promo {
-    height: 57px;
-    aspect-ratio: auto;
-  }
-  .promo-body small {
-    display: none;
-  }
-  .hall-aside {
-    gap: 5px;
-  }
-  .embark-city {
-    height: 42px;
-  }
-  .embark .launch-game {
-    height: 41px;
-  }
-  .hub-page:has(.continue-trip) .hall-promo {
-    height: 43px;
-  }
-  .hub-page:has(.continue-trip) .promo-body > span {
-    display: none;
-  }
-  .hall-quick {
-    top: 43%;
   }
   .hub-page .dialog.wide:has(.pull-result) {
     width: min(100%, 150dvh);

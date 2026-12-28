@@ -4,7 +4,18 @@ import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
 import { read, save } from '../session'
-import { basic, byId, featured, kinds, rarePity, starPity, firstPity, starter, type Kind } from './collection'
+import {
+  basic,
+  byId,
+  collection,
+  featured,
+  kinds,
+  rarePity,
+  starPity,
+  firstPity,
+  starter,
+  type Kind,
+} from './collection'
 import {
   newProfile,
   zero,
@@ -154,6 +165,16 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   for (const k of Object.keys(kinds) as Kind[]) {
     const id = src.equipped?.[k]
     next.equipped[k] = next.owned.includes(id) && byId[id].kind === k ? id : starter[k]
+  }
+  // Up to 3.3, one star slot doubled as the lobby portrait. Recover both
+  // choices exactly once, then keep each specialist's outfit independent.
+  const prior = byId[next.equipped.star]
+  const oldWardrobe = src.skins === undefined && src.showcase === undefined
+  const display = oldWardrobe ? prior.role : src.showcase
+  if (display && role(display) && p.heroes.units[display]) next.showcase = display
+  for (const t of collection) {
+    if (t.kind !== 'star' || !t.role || !next.owned.includes(t.id) || !p.heroes.units[t.role]) continue
+    if (oldWardrobe ? prior.id === t.id : src.skins?.[t.role] === t.id) next.skins[t.role] = t.id
   }
   if (featured.some((t) => t.id === src.wish)) next.wish = src.wish
   for (const k of ['pieces', 'passes', 'total'] as const) if (valid(src[k])) next[k] = src[k]

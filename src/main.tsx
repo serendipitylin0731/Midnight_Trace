@@ -9,6 +9,7 @@ import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { useProfile } from './ui/hub/useProfile'
+import { Costumes } from './ui/Look'
 import { byId } from './ui/hub/collection'
 import { unclaimed } from './ui/hub/progress'
 import { contracts } from './ui/contracts'
@@ -78,6 +79,14 @@ import { openLandscape } from './ui/phone'
 import './ui/phone.css'
 
 function App() {
+  const career = useProfile()
+  return (
+    <Costumes.Provider value={career.profile.items.skins}>
+      <GameView career={career} />
+    </Costumes.Provider>
+  )
+}
+function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   const [session, setSession] = useState(restore)
   const [home, setHome] = useState(() => Boolean(session.waiting) || !boardVisible())
   const [nextCity, chooseCity] = useState(() => {
@@ -97,7 +106,7 @@ function App() {
   const [currentSaved, setCurrentSaved] = useState(true)
   const { s, humans, viewer, pass } = session
   const [modal, show] = useState(home ? '' : s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
-  const { profile, saved: profileSaved, apply } = useProfile()
+  const { profile, saved: profileSaved, apply } = career
   const record = profile.record
   const [enabled, setEnabled] = useState(() => read<boolean>('audio', true) !== false)
   const [paused, setPaused] = useState(false)

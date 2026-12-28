@@ -52,10 +52,10 @@ function result(humans = ['runner1'], city = 'shanghai') {
 }
 
 test('收藏目录、初始装扮、寻访池和战斗角色解锁相互独立', () => {
-  assert.equal(collection.length, 75)
+  assert.equal(collection.length, 79)
   assert.equal(new Set(collection.map((t) => t.id)).size, collection.length)
   assert.equal(basic.length, 7)
-  assert.equal(featured.length, 4)
+  assert.equal(featured.length, 8)
   assert.equal(collection.filter((t) => t.grade === 'SR').length, 16)
   assert.equal(collection.filter((t) => t.grade === 'R').length, 48)
   assert.equal(collection.filter((t) => t.kind === 'avatar').length, 50)

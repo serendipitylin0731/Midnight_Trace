@@ -1,7 +1,8 @@
 import { roleIds, roles } from '../../game/roles'
+import { appearance, type Worn } from '../appearance'
 
 export const kinds = {
-  star: '大厅角色',
+  star: '特员皮肤',
   scene: '站台背景',
   die: '骰子',
   frame: '头像框',
@@ -97,6 +98,17 @@ illustration(
   '#da9bff',
   'hound',
 )
+const skinNotes: Record<string, string> = {
+  lucky: '一枚代币、两张车票。她把最后一班车赶成了一场灯会。',
+  scout: '找不到雪地里的脚印？抬头看，夜猫刚从高架桥栏杆上跃过。',
+  radar: '雾里传来两声汽笛。她合上望远镜，已经知道下一站该守在哪里。',
+  ace: '午夜场只剩三张票。看清他的手，也未必知道他会走哪条线。',
+}
+for (const [role, text] of Object.entries(skinNotes)) {
+  const id = 'skin-' + role
+  const look = appearance(role, id)
+  illustration('star', id, 'SSR', roles[role].name + ' · ' + look.name, text, look.accent, role)
+}
 illustration(
   'scene',
   'tide',
@@ -151,14 +163,14 @@ gear('frame', 'ice', '极地银翼', '#dceaff', '#fff', '#8ebbe0')
 
 for (const role of [...roleIds('runner'), ...roleIds('hunter')]) {
   const agent = roles[role]
-  const accent = agent.side === 'runner' ? '#5af3c9' : '#ff697d'
+  const accent = appearance(role).accent
   set.push({
     id: 'portrait-' + role,
     role,
     kind: 'avatar',
     grade: ['swift', 'hound'].includes(role) ? '基础' : 'R',
     name: agent.name,
-    text: '用于乘客头像。招募特员请前往「抽卡」的阵营卡池。',
+    text: '用于乘客头像。可在「特员招募」选择阵营，招募对应特员。',
     accent,
     high: '#fff',
     low: accent,
@@ -179,7 +191,10 @@ export type Inventory = {
   passes: number
   pieces: number
   owned: string[]
+  // Older saves used one lobby illustration. Remember the most recently worn tile for compatibility.
   equipped: Record<Kind, string>
+  showcase: string
+  skins: Worn
   wish: string
   total: number
   pity: number
@@ -192,6 +207,8 @@ export function initialItems(): Inventory {
     pieces: 0,
     owned: basic.slice(),
     equipped: { ...starter },
+    showcase: 'swift',
+    skins: {},
     wish: featured[0].id,
     total: 0,
     pity: 0,
@@ -236,12 +253,30 @@ export function redeem(items: Inventory, count: 1 | 10, now: number, random = ra
   next.journal = next.journal.slice(0, 50)
   return next
 }
+export function wearing(items: Inventory, item: Collectible) {
+  if (item.kind !== 'star') return items.equipped[item.kind] === item.id
+  return items.skins[item.role!] === item.id
+}
+export function skinOf(items: Inventory, role: string) {
+  return items.skins[role] ?? featured.find((t) => t.role === role)?.id
+}
+export function originalOutfit(items: Inventory, role: string): Inventory {
+  if (!items.skins[role]) return items
+  const skins = { ...items.skins }
+  delete skins[role]
+  return { ...items, skins }
+}
 export function changeItem(items: Inventory, op: 'swap' | 'wear' | 'wish', id: string): Inventory {
   if (!Object.hasOwn(byId, id)) return items
   const t = byId[id]
   if (op === 'wish') return t.grade === 'SSR' && items.wish !== id ? { ...items, wish: id } : items
   if (op === 'wear') {
-    if (!items.owned.includes(id) || items.equipped[t.kind] === id) return items
+    if (!items.owned.includes(id) || wearing(items, t)) return items
+    if (t.kind === 'star') {
+      const role = t.role!
+      const equipped = { ...items.equipped, star: id }
+      return { ...items, equipped, skins: { ...items.skins, [role]: id } }
+    }
     return { ...items, equipped: { ...items.equipped, [t.kind]: id } }
   }
   const cost = exchange[t.grade]

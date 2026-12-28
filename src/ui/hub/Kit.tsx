@@ -12,7 +12,7 @@ export interface HubState {
   profile: Profile
   apply: Apply
   go: (tab: Tab, item?: string) => void
-  preview: (role: string) => void
+  preview: (role: string, skin?: string) => void
   show: (dialog: string) => void
   note: (text: string) => void
   soundOn: boolean
@@ -109,8 +109,9 @@ export function HubTitle({
 }) {
   return (
     <div className="hub-heading">
-      <button onClick={() => go('hall')} aria-label="返回大厅" title="返回大厅">
+      <button data-page="hall" onClick={() => go('hall')} aria-label="返回大厅" title="返回大厅">
         <ArrowLeft />
+        <b>大厅</b>
       </button>
       <h1>{title}</h1>
       <span>{caption}</span>

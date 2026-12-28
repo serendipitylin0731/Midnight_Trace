@@ -24,15 +24,18 @@ import {
 import { roles, organizations, teams } from '../../game/roles'
 import { abilities, skillChoices, skillTypes } from '../../game/abilities'
 import { knownSkills, maxLevel } from '../../game/availability'
-import { Dialog, Face, teamColor, teamName, pad } from '../shared'
+import { Dialog, Face, teamName, pad } from '../shared'
+import { CostumeArt, Insignia, useLook } from '../Look'
+import { appearance } from '../appearance'
+import { skinOf } from './collection'
 import { sound } from '../sfx'
 import { heroIds, isHero, ownedCount, prices, readyUpgrade, bonus, type Heroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
 import { Loot } from './Resources'
 import { stages, tutorialParts } from './campaign'
 
-export const tone = (id: string) =>
-  ({ '--hue': teamColor[roles[id].side], '--group': organizations[roles[id].org].color }) as CSSProperties
+export const tone = (id: string, skin?: string) =>
+  ({ '--hue': appearance(id, skin).accent, '--group': organizations[roles[id].org].color }) as CSSProperties
 export function acquire(hub: HubState, id: string) {
   hub.apply({ type: 'target', id })
   hub.go('draw', roles[id].side)
@@ -95,18 +98,20 @@ export function HeroTile({
   const unit = heroes.units[id],
     hero = roles[id]
   const ready = readyUpgrade(heroes, id)
+  const look = useLook(id)
   const label = unit ? 'Lv.' + unit.level : '未拥有'
   return (
     <button
       className={'hero-tile' + (unit ? '' : ' undiscovered')}
       data-hero={id}
-      style={tone(id)}
+      style={tone(id, look.variant)}
       aria-label={hero.name + ' · ' + label}
       aria-pressed={selected}
       onClick={onClick}
     >
       <Face id={id} />
       <span className="portrait-tint" />
+      <Insignia role={id} />
       <span className="tile-rank">
         {unit ? (
           <b>{label}</b>
@@ -188,6 +193,9 @@ function RecordCard({
     unit = h.units[id],
     hero = roles[id],
     level = unit?.level ?? 0
+  const look = useLook(id)
+  const skin = skinOf(hub.profile.items, id)
+  const displayed = hub.profile.items.showcase === id
   const options = skillChoices(id)
   const [choice, select] = useState(unit?.ability ?? id)
   const [confirm, ask] = useState<number>()
@@ -230,9 +238,9 @@ function RecordCard({
     announce(undefined)
   }
   return (
-    <article className="hero-reader" data-reader={id} style={tone(id)}>
+    <article className="hero-reader" data-reader={id} style={tone(id, look.variant)}>
       <div className="hero-id-banner">
-        <Face id={id} />
+        {expanded ? <CostumeArt look={look} /> : <Face id={id} />}
         <span className="reader-lines" />
         {expanded && (
           <div className="dossier-code">
@@ -241,10 +249,13 @@ function RecordCard({
         )}
         <div className="hero-id-copy">
           <span>
-            <i />
+            <Insignia role={id} />
             {teamName[hero.side]}　/　{organizations[hero.org].name}
           </span>
-          <h2>{hero.name}</h2>
+          <h2>
+            {hero.name}
+            {expanded && <small>{look.name}</small>}
+          </h2>
           {expanded && <p>“{profiles[id][1]}”</p>}
           <strong>{level ? 'Lv.' + pad(level) + ' / 05' : '未拥有'}</strong>
           {level > 0 && (
@@ -275,10 +286,36 @@ function RecordCard({
           <ChevronLeft size={15} />
           特员列表
         </button>
-        <button className="gallery-access" onClick={() => hub.preview(id)}>
-          <Box size={15} />
-          3D 展台
-        </button>
+        {expanded ? (
+          <div className="figure-actions">
+            {unit && (
+              <button
+                className="standby-access"
+                disabled={displayed}
+                onClick={() => {
+                  if (hub.apply({ type: 'showcase', id }).next.items.showcase === id)
+                    hub.note('大厅展示已更换为' + hero.name)
+                }}
+              >
+                {displayed ? '展示中' : '设为展示'}
+              </button>
+            )}
+            {skin && (
+              <button className="look-access" onClick={() => hub.go('closet', skin)}>
+                皮肤
+              </button>
+            )}
+            <button className="gallery-access" onClick={() => hub.preview(id)}>
+              <Box size={15} />
+              3D 展台
+            </button>
+          </div>
+        ) : (
+          <button className="gallery-access" onClick={() => hub.preview(id)}>
+            <Box size={15} />
+            3D 展台
+          </button>
+        )}
       </div>
       {expanded && (
         <div className="dossier-tabs" role="group" aria-label="特员数据面板">
@@ -534,7 +571,11 @@ export function Barracks({
   }
   return (
     <section className={'hub-screen barracks' + (opened ? ' open-record' : '')}>
-      <HubTitle title={opened ? '特员数据' : '特员档案'} caption={opened ? 'PROFILE' : 'HEROES'} go={hub.go}>
+      <HubTitle
+        title={opened ? '特员数据' : '特员档案'}
+        caption={opened ? 'PROFILE' : 'SPECIALISTS'}
+        go={hub.go}
+      >
         <button
           onClick={() => show(true)}
           className="supply-counter"

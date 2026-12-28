@@ -23,7 +23,7 @@ import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
 import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
-import { type Inventory, initialItems, changeItem, redeem } from './collection'
+import { type Inventory, initialItems, changeItem, redeem, byId, originalOutfit } from './collection'
 
 // A finished match is the only source of tactical stats. The lobby never gets a
 // history of hidden moves, pending choices or information about the other team.
@@ -221,7 +221,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     task('win', '旗开得胜', '在单阵营对局中获胜 2 次', t.wins, 2, 3, 100)
   } else {
     task('draw', '第一张票', '完成 1 次抽卡', p.items.total + p.heroes.total, 1, 1, 30, 'draw')
-    task('wear', '换装出发', '更换 1 次大厅角色或其他外观', p.wearCount, 1, 1, 30, 'closet')
+    task('wear', '换装出发', '更换 1 次特员皮肤或其他外观', p.wearCount, 1, 1, 30, 'closet')
     task('promote', '新星上场', '为特员升 1 次级', trained(p.heroes), 1, 1, 50, 'heroes')
     task('academy', '末班车学员', '完成主线第零章', p.story.lesson, tutorialParts, 2, 60, 'story')
     task('trip', '踏上旅途', '通关 3 个主线关卡', passed(p.story), 3, 3, 90, 'story')
@@ -402,6 +402,7 @@ export type Action =
   | { type: 'claim'; group?: Group; id?: string; period?: number }
   | { type: 'draw'; count: 1 | 10; wish: string; expectedTotal: number }
   | { type: 'wear' | 'swap' | 'wish'; id: string }
+  | { type: 'showcase' | 'original'; id: string }
   | { type: 'name'; name: string }
   | { type: 'title'; title: string }
 export function updateProfile(current: Profile, action: Action, now: number, random?: () => number): Profile {
@@ -440,12 +441,23 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
         return claim(p, action.group, action.id)
       }
       return groups.reduce((acc, g) => claim(acc, g, action.id), p)
+    case 'showcase':
+      return Object.hasOwn(p.heroes.units, action.id) && p.items.showcase !== action.id
+        ? { ...p, items: { ...p.items, showcase: action.id } }
+        : p
+    case 'original': {
+      if (!Object.hasOwn(p.heroes.units, action.id)) return p
+      const items = originalOutfit(p.items, action.id)
+      return items === p.items ? p : { ...p, items, wearCount: p.wearCount + 1 }
+    }
     case 'draw': {
       if (action.wish !== p.items.wish || action.expectedTotal !== p.items.total) return p
       const items = redeem(p.items, action.count, now, random)
       return items === p.items ? p : { ...p, items }
     }
     default: {
+      const t = byId[action.id]
+      if (action.type === 'wear' && t?.kind === 'star' && !p.heroes.units[t.role!]) return p
       const items = changeItem(p.items, action.type, action.id)
       return items === p.items ? p : { ...p, items, wearCount: p.wearCount + Number(action.type === 'wear') }
     }

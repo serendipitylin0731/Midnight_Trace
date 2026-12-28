@@ -1,0 +1,228 @@
+.fitting-label small .insignia,
+.wish-caption .insignia {
+  margin-right: 0.4em;
+  vertical-align: -0.22em;
+}
+.wish-select h3 .all-wishes {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: auto;
+  min-height: 2.15em;
+  color: #fff1c5;
+  padding: 0.3em 0.6em;
+  font-size: 0.84em;
+  background: #071827bd;
+  border: 1px solid #ffdb796b;
+  gap: 0.2em;
+  border-radius: 3px;
+  white-space: nowrap;
+}
+.wish-select h3 .all-wishes:hover {
+  color: #fff;
+  background: #4e4123;
+}
+.wish-stage .try-skin {
+  position: absolute;
+  top: 5%;
+  left: 3.4%;
+  z-index: 2;
+  background: #021424d9;
+  font-weight: 760;
+  border: 1px solid #92bdd580;
+  border-radius: 4px;
+  color: #fff;
+  min-height: 2.6em;
+  padding: 0.5em 0.85em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+.wish-stage .try-skin:hover {
+  background: #1a4664;
+}
+.dialog .wish-book {
+  padding: 0.1em 1.5em 1.5em;
+  color: #bfd9ee;
+}
+.dialog .wish-book p {
+  font-size: 0.94em;
+  line-height: 1.6;
+  margin: 0.45em 0 0.95em;
+}
+.wish-book h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.68em;
+  margin: 1em 0 0.65em;
+  color: white;
+  font-weight: 900;
+  font-size: 1.1em;
+}
+.wish-book h3:before {
+  content: '';
+  width: 4px;
+  height: 1em;
+  background: #ffda5a;
+}
+.wish-book h3 small {
+  color: #a4bdd5;
+  font: italic 800 0.86em Arial;
+}
+.wish-catalog {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6em;
+}
+.wish-catalog button {
+  display: block;
+  position: relative;
+  aspect-ratio: 1.32;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(31deg, #0d2033, color-mix(in srgb, var(--accent) 55%, #172330));
+  border: 1px solid #8ed5fa55;
+  border-radius: 4px;
+  padding: 0;
+  isolation: isolate;
+}
+.wish-catalog button:hover,
+.wish-catalog button[aria-pressed='true'] {
+  border-color: #ffe292;
+  box-shadow: 0 0 0 1px #ffda5a;
+}
+.wish-catalog img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 3%;
+  z-index: -1;
+  transition: transform 0.25s;
+}
+.wish-catalog button:hover img {
+  transform: scale(1.048);
+}
+.wish-catalog b {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: grid;
+  gap: 0.08em;
+  padding: 1.25em 0.58em 0.45em;
+  text-align: left;
+  line-height: 1.2;
+  font-weight: 900;
+  background: linear-gradient(transparent, #021127ed 68%);
+}
+.wish-catalog b span:first-child:not(:last-child) {
+  font-size: 0.8em;
+  color: var(--accent);
+}
+.wish-catalog .insignia,
+.wish-catalog .book-pin,
+.wish-catalog small {
+  position: absolute;
+  top: 0.3em;
+  left: 0.3em;
+}
+.wish-catalog .book-pin {
+  right: 0.32em;
+  left: auto;
+  color: #ffe26b;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.wish-catalog small {
+  display: flex;
+  align-items: center;
+  gap: 0.12em;
+  top: auto;
+  bottom: 0.45em;
+  left: auto;
+  right: 0.3em;
+  background: #112023cc;
+  font-size: 0.74em;
+  color: #89ffe4;
+  padding: 0.22em;
+}
+.wish-catalog:has(.asset-scene) {
+  grid-template-columns: 1fr 1fr;
+}
+.wish-catalog button:has(.asset-scene) {
+  aspect-ratio: 3.2;
+}
+@media (max-height: 555px) and (orientation: landscape) {
+  .dialog .wish-book {
+    font-size: 12px;
+    padding: 0 1em 1em;
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+    column-gap: 1em;
+  }
+  .dialog .wish-book p {
+    grid-column: span 2;
+    margin-bottom: 0;
+    font-size: 1em;
+  }
+  .wish-book h3 {
+    margin: 0.5em 0 0.6em;
+    font-size: 1em;
+    gap: 0.46em;
+  }
+  .wish-catalog:has(.asset-scene) {
+    grid-template-columns: 1fr;
+  }
+  .wish-catalog button,
+  .wish-catalog button:has(.asset-scene) {
+    aspect-ratio: auto;
+    height: min(29.5dvh, 29vw, 126px);
+  }
+  .wish-catalog b {
+    font-size: 0.96em;
+  }
+  .wish-catalog .asset-scene {
+    object-position: center;
+  }
+  .wish-stage .try-skin {
+    font-size: 11px;
+    min-height: 2.6em;
+    top: 3%;
+    left: 2%;
+    padding: 0.3em 0.46em;
+  }
+  .wish-select h3 .all-wishes {
+    min-height: 2.08em;
+    padding: 0.21em 0.36em;
+    font-size: 11px;
+  }
+}
+@media (max-width: 750px) {
+  .wish-catalog small {
+    bottom: auto;
+    top: 2.48em;
+    left: 0.3em;
+    right: auto;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  .dialog .wish-book {
+    font-size: 12px;
+    padding: 0 0.86em 0.86em;
+  }
+  .wish-catalog button {
+    aspect-ratio: 0.85;
+  }
+  .wish-catalog button:has(.asset-scene) {
+    aspect-ratio: 1.55;
+  }
+  .wish-stage .try-skin {
+    font-size: 12px;
+    top: 1%;
+    left: 2%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wish-catalog button:hover img {
+    transform: none;
+  }
+}

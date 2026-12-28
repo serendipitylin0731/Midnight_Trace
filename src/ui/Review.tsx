@@ -16,7 +16,7 @@ import { lineName } from '../game/rail'
 import { roles } from '../game/roles'
 import type { BoardMap, GameState } from '../game/types'
 import { frameAt, type Footage, type TravelStep } from './review'
-import { Dialog, Face, portrait, teamColor, pad } from './shared'
+import { Dialog, Face, usePortrait, teamColor, pad } from './shared'
 import { trackPath } from './layout'
 import { districts } from './districts'
 import './review.css'
@@ -116,7 +116,7 @@ function Scene({
   const [x, y] = map.stations[ends]
   const [u, v] = map.stations[item.stops[0]]
   const color = teamColor[actor.side]
-  const face = portrait(actor.role)
+  const face = usePortrait(actor.role)
   return (
     <svg
       className="review-map"
@@ -222,7 +222,7 @@ function Scene({
           href={face.url}
           clipPath="url(#review-piece)"
           width={40 * face.width}
-          height={20 * face.width}
+          height={60 * face.width}
           x={-20 - face.x * 40}
           y={-52 - face.y * 40}
         />

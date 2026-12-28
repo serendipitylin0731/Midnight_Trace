@@ -42,7 +42,7 @@ import {
 import { visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
-import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
+import { teamColor, usePortrait, Lines, ExitIcon, teamName } from './shared'
 import { boardFrame, getLayout, pawnTags, trackPath, type Point } from './layout'
 import { City } from './City'
 import { matchMove } from '../game/planner'
@@ -67,7 +67,7 @@ function Token({
 }) {
   const color = teamColor[p.side],
     r = active ? 23 : 18
-  const { url, x, y, width } = portrait(p.role)
+  const { url, x, y, width } = usePortrait(p.role)
   return (
     <g
       pointerEvents="none"
@@ -84,7 +84,13 @@ function Token({
           <circle r={r} />
         </clipPath>
         <g clipPath={'url(#clip' + p.id + ')'}>
-          <image href={url} width={r * 2 * width} height={r * width} x={-r - x * r * 2} y={-r - y * r * 2} />
+          <image
+            href={url}
+            width={r * 2 * width}
+            height={r * 3 * width}
+            x={-r - x * r * 2}
+            y={-r - y * r * 2}
+          />
         </g>
         {!active && (
           <g transform={'translate(' + (r - 3) + ' ' + (r - 4) + ')'}>

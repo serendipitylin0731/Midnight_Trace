@@ -160,7 +160,7 @@ async function fits(page, selector) {
 async function graphics(page, selector) {
   const valid = await page.locator(selector).evaluateAll(async (nodes) => {
     const sources = new Set(
-      nodes.map((n) => getComputedStyle(n).backgroundImage.match(/^url\("(.*)"\)$/)?.[1]),
+      nodes.map((n) => getComputedStyle(n).backgroundImage.match(/^url\("([^"]+)"\)/)?.[1]),
     )
     for (const src of sources) {
       if (!src) return false

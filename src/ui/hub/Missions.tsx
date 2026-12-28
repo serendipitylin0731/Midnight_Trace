@@ -132,7 +132,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             ))}
           </div>
           <small className="task-fineprint">
-            绿券招募特员，金券兑换外观。周期结束后，已完成的奖励自动发放。
+            绿券招募特员，金券寻访皮肤和背景。周期结束后，已完成的奖励自动发放。
           </small>
         </div>
         <div className="task-right">

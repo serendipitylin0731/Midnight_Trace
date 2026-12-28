@@ -42,7 +42,12 @@ export function parseBackup(text: string) {
     // Require a complete export. Partial local recovery is useful on startup
     // but a file missing fields should never silently replace a working career.
     const { heroes, story, ...shared } = profile
-    if (canonical(prior ? { ...shared, version: 1 } : profile) !== canonical(data.profile)) return null
+    const expected = prior ? { ...shared, version: 1 } : profile
+    const oldWardrobe =
+      data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)
+    const { skins, showcase, ...oldItems } = expected.items
+    const comparable = oldWardrobe ? { ...expected, items: oldItems } : expected
+    if (canonical(comparable) !== canonical(data.profile)) return null
     return { at: Number(data.at), profile }
   } catch {
     return null

@@ -12,6 +12,7 @@ import {
   UsersRound,
 } from 'lucide-react'
 import { storyStars, passed } from './campaign'
+import { CostumeArt, useLook } from '../Look'
 import { trained, ownedCount } from './heroes'
 import { cityBoard } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
@@ -64,6 +65,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
 
 export function Career({ profile: p, go, show, apply, note, replays }: HubState & { replays: Session[] }) {
   const [backup, manage] = useState(false)
+  const look = useLook(p.items.showcase)
   const [titles, browse] = useState(false)
   const [detail, inspect] = useState<Entry>()
   function equip(title: string) {
@@ -119,7 +121,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
         <div className="career-main">
           <section className="pass-card">
             <img className="pass-wall" src={asset(byId[p.items.equipped.scene].file!)} alt="" />
-            <img className="pass-hero" src={asset(byId[p.items.equipped.star].file!)} alt="" />
+            <CostumeArt className="pass-hero" look={look} />
             <div>
               <div className="profile-line">
                 <button
@@ -145,7 +147,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
               </b>
               <small>累计经验　{p.xp}</small>
               <div className="profile-links">
-                <button className="profile-edit" onClick={() => go('closet', p.items.equipped.star)}>
+                <button className="profile-edit" onClick={() => go('hall', 'standby')}>
                   更换展示 <ChevronRight size={14} />
                 </button>
                 <button className="profile-edit" onClick={() => browse(true)}>

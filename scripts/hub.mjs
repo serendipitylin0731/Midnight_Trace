@@ -55,9 +55,15 @@ async function freshPage(width = 1366, height = 768, init, phone = false) {
 const read = (page, k = key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), k)
 const tab = async (page, index) => {
   const name = ['hall', 'tasks', 'career', 'draw', 'closet', 'story', 'heroes'][index]
-  await page.locator('.hub-tabs button[data-page="' + name + '"]').click()
-  if (name === 'draw') await page.locator('[data-pool=cosmetic]').click()
-  await page.locator('.hub-tabs button[aria-current]').waitFor()
+  const q = (s) => page.locator(s)
+  if (!(await q('.page-hall').count())) {
+    if (!(await q('[data-page=hall]').isVisible()) && (await q('.reader-return').isVisible()))
+      await q('.reader-return').click()
+    await q('[data-page=hall]').click()
+  }
+  if (name !== 'hall') await q('.page-hall [data-page="' + name + '"]').click()
+  if (name === 'draw') await q('[data-pool=cosmetic]').click()
+  await q('.page-' + name).waitFor()
 }
 const closeDialog = (page) => page.locator('.dialog-head .icon-btn').last().click()
 async function fits(page, selector, allowOverflow = false) {
@@ -94,7 +100,7 @@ async function dimensions() {
       () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))),
     )
   }
-  await q('.hub-tabs').waitFor()
+  await q('.page-hall').waitFor()
   // Include a resumable match, the layout with the most simultaneous controls.
   const map = cityBoard('shanghai')
   const fixture = fresh(map, map.settings, ['runner1'], 814)
@@ -117,28 +123,41 @@ async function dimensions() {
     await fits(page, '.model-prev,.model-next,.showcase-controls button')
   }
   await q('.figure-link').click()
-  const sheets = await q('.shelf-avatar .id-portrait').evaluateAll(async (nodes) => {
-    const urls = new Set(nodes.map((n) => getComputedStyle(n).backgroundImage.slice(5, -2)))
-    for (const url of urls) {
-      const image = new Image()
-      image.src = url
-      await image.decode()
-      if (image.naturalWidth < 1000 || image.naturalWidth !== 2 * image.naturalHeight)
-        throw Error('Invalid portrait atlas')
-    }
+  const portraits = await q('.shelf-avatar .id-portrait').evaluateAll(async (nodes) => {
+    const urls = new Set(
+      nodes.map((n) => getComputedStyle(n).backgroundImage.match(/url\(["']?([^"')]+)/)?.[1]),
+    )
+    await Promise.all(
+      [...urls].map(async (url) => {
+        if (!url) throw Error('Missing portrait URL')
+        const image = new Image()
+        image.src = url
+        await image.decode()
+        if (image.naturalWidth < 300 || image.naturalHeight < image.naturalWidth)
+          throw Error('Invalid portrait image')
+      }),
+    )
     return [nodes.length, urls.size]
   })
-  assert.deepEqual(sheets, [50, 7])
+  assert.deepEqual(portraits, [50, 50])
   await tab(page, 0)
   for (const size of sizes) {
     await viewport(size)
     await fits(
       page,
-      '.hub-brand,.hub-tabs button,.hub-tools button,.hall-id,.hall-quick button,.checkin,.actor-label button,.place-tag button,.continue-trip,.station-preview,.launch-game',
+      '.pocket-tools button,.station-gates button,.hall-id,.hall-quick button,.actor-label button,.station-kit button,.continue-trip,.embark-city button,.launch-game,.standby-touch',
       true,
     )
     const issues = await page.evaluate(() => {
-      const s = ['.hall-id', '.hall-quick', '.hall-aside', '.embark', '.actor-tag', '.place-tag']
+      const s = [
+        '.hall-id',
+        '.hall-quick',
+        '.station-gates',
+        '.embark',
+        '.actor-tag',
+        '.pocket-tools',
+        '.station-kit',
+      ]
       const boxes = s.map((sel) => document.querySelector(sel).getBoundingClientRect())
       const hits = []
       for (const [i, a] of boxes.entries())
@@ -184,7 +203,7 @@ async function dimensions() {
   await tab(page, 3)
   for (const size of sizes) {
     await viewport(size)
-    await fits(page, '.wish-options button,.pull-one,.pull-ten,.pool-help button', true)
+    await fits(page, '.wish-options button,.all-wishes,.try-skin,.pull-one,.pull-ten,.pool-help button', true)
   }
   await q('.pull-ten').click()
   await q('.drop-SSR').first().waitFor()
@@ -244,25 +263,21 @@ async function lifecycle(width, height, motion = false) {
   const click = (selector) => q(selector).first().click()
   const profile = () => read(page)
   await q('.launch-game').waitFor()
-  assert.deepEqual(await q('.hub-tabs button').allInnerTexts(), [
-    '大厅',
-    '主线',
-    '特员',
-    '任务',
-    '生涯',
-    '抽卡',
-    '收藏',
-  ])
+  assert.equal(await q('.hub-tabs').count(), 0)
+  assert.deepEqual(
+    (await q('.page-hall [data-page]').evaluateAll((nodes) => nodes.map((n) => n.dataset.page))).sort(),
+    ['career', 'closet', 'draw', 'heroes', 'story', 'tasks'],
+  )
   assert.equal(await read(page, current), null)
   const start = await profile()
   assert.equal(start.items.passes, 10)
   assert.equal(start.record.played, 0)
-  await click('.place-tag button')
+  await click('[aria-label="隐藏大厅界面"]')
   await q('.reveal-hud').waitFor()
   await page.keyboard.press('Escape')
   await click('[aria-label="下一张地图"]')
   assert.match(await q('.station-preview').innerText(), /羊城夜行/)
-  await click('.hall-quick button:last-child')
+  await page.getByRole('button', { name: '玩法指南' }).click()
   assert.match(await q('.book-intro').innerText(), /羊城夜行/)
   await closeDialog(page)
   await click('.launch-game')
@@ -322,8 +337,11 @@ async function lifecycle(width, height, motion = false) {
   await click('.drop-SSR')
   assert.match(await q('.fitting-label h2').innerText(), /霓虹夜巡/)
   await click('.wear-actions .signal-btn')
-  await click('.wear-actions .metal-btn:not(:disabled)')
+  assert.deepEqual((await profile()).items.skins, { hound: 'violet' })
+  assert.equal((await profile()).items.showcase, 'swift')
+  await click('.wear-actions .signal-btn')
   assert.match(await q('.actor-label').innerText(), /霓虹夜巡/)
+  assert.equal(await q('.hub-cutout').getAttribute('data-look'), 'violet')
   await tab(page, 1)
   assert.match(await q('.take-all').innerText(), /2/)
   await click('.take-all')
@@ -332,7 +350,10 @@ async function lifecycle(width, height, motion = false) {
   assert.equal((await profile()).xp, 80)
   await tab(page, 3)
   assert.ok(await q('.pull-ten').isDisabled())
-  await q('.wish-options button').nth(2).click()
+  await click('.all-wishes')
+  assert.equal(await q('.wish-catalog .asset-star').count(), 6)
+  assert.equal(await q('.wish-catalog .asset-scene').count(), 2)
+  await click('[data-wish=tide]')
   assert.match(await q('.wish-caption').innerText(), /深海环线/)
   await click('.pull-one')
   await q('.drop-grid.single button').waitFor()
@@ -347,6 +368,8 @@ async function lifecycle(width, height, motion = false) {
   assert.equal(saved.items.total, 11)
   assert.equal(saved.items.passes, 2)
   assert.equal(saved.items.equipped.star, 'violet')
+  assert.deepEqual(saved.items.skins, { hound: 'violet' })
+  assert.equal(saved.items.showcase, 'hound')
   assert.equal(saved.stats.games, 0)
   assert.equal(saved.name, '天桥夜航')
   assert.match(await q('.actor-tag').innerText(), /霓虹夜巡/)
@@ -354,6 +377,93 @@ async function lifecycle(width, height, motion = false) {
   if (!motion) await transfer(page, saved)
   await page.close()
   console.log('Passed missions, city setup, name change, wish, draw, equipment and reload at', width, height)
+}
+async function wardrobe() {
+  const p = newProfile(Date.now())
+  p.items.owned.push('sunrise', 'skin-lucky', 'skin-ace')
+  const page = await freshPage(1280, 720, async (page) => {
+    await page.addInitScript(
+      ([key, p]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(p))
+      },
+      [key, p],
+    )
+  })
+  const q = (s) => page.locator(s)
+  const click = (s) => q(s).first().click()
+  await click('.standby-touch')
+  assert.equal(await q('.standby-grid button').count(), 5)
+  assert.equal(await q('[data-standby=moon]').count(), 0)
+  await click('[data-standby=medic]')
+  await q('.standby-actions .signal-btn').click()
+  assert.equal((await read(page)).items.showcase, 'medic')
+  assert.equal(await q('.hub-cutout').getAttribute('data-look'), 'medic')
+  await click('.hall-promo')
+  await click('.all-wishes')
+  const tiles = q('.wish-catalog button')
+  assert.equal(await tiles.count(), 8)
+  await q('.wish-catalog img').evaluateAll((nodes) => Promise.all(nodes.map((img) => img.decode())))
+  await click('[data-wish=skin-ace]')
+  await click('.try-skin')
+  await q('.model-stage canvas[data-look=skin-ace]').waitFor()
+  assert.deepEqual((await read(page)).items.skins, {})
+  await click('.model-next')
+  await q('.model-stage canvas[data-look=guard]').waitFor()
+  await click('.model-prev')
+  await q('.model-stage canvas[data-look=skin-ace]').waitFor()
+  await closeDialog(page)
+  await tab(page, 4)
+  for (const id of ['sunrise', 'skin-lucky', 'skin-ace']) {
+    await click('[data-id=' + id + ']')
+    await click('.wear-actions .signal-btn')
+    assert.equal(await q('[data-id=' + id + '] .equipped-chip').count(), 1)
+    assert.equal((await read(page)).items.showcase, 'medic')
+  }
+  assert.equal(await q('.shelf-star .equipped-chip').count(), 3)
+  const next = await read(page)
+  assert.deepEqual(next.items.skins, { swift: 'sunrise', lucky: 'skin-lucky', ace: 'skin-ace' })
+  assert.deepEqual(next.heroes, p.heroes)
+  await click('.wear-actions .signal-btn')
+  await page.reload()
+  await q('.hub-cutout[data-look=skin-ace] img').evaluate((img) => img.decode())
+  assert.match(await q('.actor-label').innerText(), /午夜牌局/)
+  await click('.actor-label button')
+  await q('.hero-id-banner [data-look=skin-ace]').waitFor()
+  await click('.figure-actions .gallery-access')
+  await q('.model-stage canvas[data-look=skin-ace]').waitFor()
+  await closeDialog(page)
+  await click('.look-access')
+  await click('.wear-actions .metal-btn')
+  assert.deepEqual((await read(page)).items.skins, { swift: 'sunrise', lucky: 'skin-lucky' })
+  await tab(page, 0)
+  assert.equal(await q('.hub-cutout').getAttribute('data-look'), 'ace')
+  await click('.hall-id')
+  await q('.pass-hero[data-look=ace] img').evaluate((img) => img.decode())
+  await click('.profile-links .profile-edit')
+  await click('.standby .switch-track button:first-child')
+  await click('[data-standby=lucky]')
+  await click('.standby-actions .signal-btn')
+  assert.equal(await q('.hub-cutout').getAttribute('data-look'), 'skin-lucky')
+  assert.equal((await read(page)).items.passes, 10)
+  assert.equal(await read(page, current), null)
+  const map = cityBoard('shanghai')
+  const fixture = fresh(map, map.settings, ['runner1'], 814)
+  assert.equal(fixture.s.players[0].role, 'swift')
+  await page.evaluate(
+    ([key, data]) => localStorage.setItem(key, JSON.stringify(data)),
+    [current, packSession(fixture)],
+  )
+  await page.reload()
+  await click('.continue-trip')
+  await q('.primary.big').waitFor()
+  await q('canvas.figures[data-look=sunrise]').first().waitFor()
+  await q('.face[data-look=sunrise]').first().waitFor()
+  assert.equal(await q('canvas.figures[data-look=skin-lucky]').count(), 0)
+  assert.equal((await read(page)).items.showcase, 'lucky')
+  await page.close()
+  console.log(
+    'Verified independent wardrobe, lobby choices, 3D try-on, reload and original outfit restoration',
+  )
 }
 async function finish() {
   const board = cityBoard('上海')
@@ -575,6 +685,7 @@ try {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await dimensions()
+    await wardrobe()
     await lifecycle(1366, 768, true)
     await lifecycle(320, 600)
     await finish()
