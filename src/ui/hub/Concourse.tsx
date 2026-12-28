@@ -456,7 +456,7 @@ export function Home({
         aria-label={'更换大厅展示特员 · ' + who.name}
         onClick={() => pick(true)}
       />
-      <div className="actor-tag" style={lookStyle(look)}>
+      <div className="actor-tag" data-role={id} style={lookStyle(look)}>
         <div className="actor-code">
           <Insignia role={id} />
           {teamName[who.side]}

@@ -9,6 +9,7 @@ import { fresh, packSession, storageKey, viewKey } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { emptyPassport } from '../src/ui/passport.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
+import { baseUnit } from '../src/ui/hub/heroes.ts'
 
 const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
 const offline = url.startsWith('file:')
@@ -378,6 +379,57 @@ async function lifecycle(width, height, motion = false) {
   await page.close()
   console.log('Passed missions, city setup, name change, wish, draw, equipment and reload at', width, height)
 }
+async function skaterInHall() {
+  const profile = newProfile(Date.now())
+  profile.heroes.units.skater = baseUnit('skater')
+  profile.items.showcase = 'skater'
+  const m = cityBoard('shanghai')
+  const game = packSession(fresh(m, m.settings, ['runner1'], 2702))
+  const page = await freshPage(1440, 900, (p) =>
+    p.addInitScript(
+      ({ key, profile, current, game }) => {
+        localStorage.setItem(key, JSON.stringify(profile))
+        localStorage.setItem(current, JSON.stringify(game))
+      },
+      { key, profile, current, game },
+    ),
+  )
+  await page.locator('.continue-trip').waitFor()
+  const cutout = page.locator('.hub-cutout[data-look=skater]')
+  await cutout.locator('img').evaluate((img) => img.decode())
+  // Also exercise the breakpoints where the name moves under the side menu.
+  const layouts = [...sizes, [320, 740], [540, 540], [568, 620], [768, 568], [932, 430], [834, 1194]]
+  for (const clean of [false, true]) {
+    if (clean) await page.getByLabel('隐藏大厅界面').click()
+    for (const [width, height] of layouts) {
+      await page.setViewportSize({ width, height })
+      await fits(page, clean ? '.reveal-hud' : '.actor-label button,.continue-trip,.station-kit button', true)
+      const issues = await cutout.evaluate((art) => {
+        const box = art.getBoundingClientRect()
+        const bad = []
+        if (box.top < 0 || box.bottom > innerHeight || box.left < 0 || box.right > innerWidth)
+          bad.push('crop')
+        if (getComputedStyle(art).maskImage !== 'none') bad.push('gradient')
+        // Lower legs, both shoes, deck and trucks fill the lowest third of this image.
+        const controls = '.actor-tag,.station-kit,.timetable,.reveal-hud'
+        for (const el of document.querySelectorAll(controls)) {
+          const b = el.getBoundingClientRect()
+          if (
+            b.top < box.bottom &&
+            b.bottom > box.bottom - box.height / 3 &&
+            b.left < box.right &&
+            b.right > box.left
+          )
+            bad.push(el.className)
+        }
+        return bad
+      })
+      assert.deepEqual(issues, [], `Skater at ${width}×${height} (clean=${clean}): ${issues}`)
+    }
+  }
+  await page.close()
+  console.log('Verified both feet and skateboard clear of the lobby controls at', layouts.length, 'sizes')
+}
 async function wardrobe() {
   const p = newProfile(Date.now())
   p.items.owned.push('sunrise', 'skin-lucky', 'skin-ace')
@@ -685,6 +737,7 @@ try {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await dimensions()
+    await skaterInHall()
     await wardrobe()
     await lifecycle(1366, 768, true)
     await lifecycle(320, 600)

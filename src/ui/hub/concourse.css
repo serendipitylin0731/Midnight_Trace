@@ -1703,3 +1703,70 @@
     opacity: 0.94;
   }
 }
+
+/* The skater is drawn to the wheels. Keep the board above the controls
+   and in front of the gradient that blends the other portraits into the floor. */
+.page-hall .concourse .hub-cutout[data-look='skater'] {
+  z-index: 1;
+  mask-image: none;
+  top: auto;
+  width: min(64dvh, 92vw);
+  height: auto;
+  aspect-ratio: 2 / 3;
+  bottom: max(2dvh, 50dvh - 69vw);
+  left: 50%;
+}
+.page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skater'] {
+  --skater-width: min(55.33dvh, 36vw);
+  width: var(--skater-width);
+  left: min(44%, 99% - var(--edge-x) - var(--dock-width) - var(--skater-width) / 2);
+  bottom: max(12dvh, var(--edge-y) + 2.9em + 4px, 48dvh - var(--skater-width) * 0.75);
+}
+.page-hall .hub-cutout[data-look='skater']::after {
+  content: '';
+  position: absolute;
+  inset: 96.5% -1% -2%;
+  transform: rotate(-1deg);
+  background: radial-gradient(ellipse, #020c19e6 20%, transparent 72%);
+  z-index: -1;
+}
+@media (aspect-ratio > 9/10) {
+  .actor-tag[data-role='skater'] .actor-label {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    justify-content: start;
+    row-gap: 0.35em;
+  }
+  .actor-tag[data-role='skater'] .actor-label button:first-child {
+    grid-column: 1 / -1;
+    justify-content: start;
+  }
+  .actor-tag[data-role='skater'] .actor-label b {
+    font-size: 1em;
+    margin: 0;
+  }
+}
+@media (max-width: 880px) {
+  .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skater'] {
+    --skater-width: min(55.33dvh, 33vw, 55vw - 132px);
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  .actor-tag[data-role='skater'] .actor-label strong {
+    font-size: min(2.7em, 8.1vw);
+  }
+  .page-hall.art-mode .concourse .hub-cutout[data-look='skater'] {
+    width: min(92vw, (100dvh - var(--edge-y) - 52px) * 0.64);
+    bottom: max(var(--edge-y) + 52px, 50dvh - 69vw);
+  }
+  .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skater'] {
+    --skater-width: min(24dvh, 38vw);
+    bottom: 52.2dvh;
+    left: 70%;
+  }
+}
+@media (max-width: 750px), (max-aspect-ratio: 9/10) {
+  .actor-tag[data-role='skater'] .actor-label b {
+    display: none;
+  }
+}
