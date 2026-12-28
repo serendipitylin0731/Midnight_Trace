@@ -51,7 +51,7 @@ export function Dispatch({
   const { now, next, shift, checkpoints } = s.ops
   const mode = modes[s.map.mode ?? 'full']
   return (
-    <Dialog title={s.map.name + ' · 行车通告'} close={close}>
+    <Dialog title={s.map.title + ' · 行车通告'} close={close}>
       <div className="scroll-inner dispatch">
         <h3>
           <Route size={16} />

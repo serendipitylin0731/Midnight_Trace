@@ -46,7 +46,7 @@ export function MiniMap({ map }: { map: BoardMap }) {
 }
 
 const tabs = [
-  ['城市地图', MapIcon],
+  ['地图选择', MapIcon],
   ['人数与席位', UsersRound],
   ['本城规则', SlidersHorizontal],
 ] as const
@@ -58,6 +58,7 @@ function today() {
 
 export function Setup({
   session,
+  selectCity,
   initialCity,
   initialSide,
   history,
@@ -67,6 +68,7 @@ export function Setup({
   tickets,
 }: {
   session: Session
+  selectCity?: (id: string) => void
   initialCity?: string
   initialSide?: 'hunter' | 'runner'
   history: ArchiveControls
@@ -76,7 +78,11 @@ export function Setup({
   tickets: string[]
 }) {
   const initial = request ? cityBoard(request.city) : initialCity ? cityBoard(initialCity) : session.s.map
-  const [city, setCity] = useState(initial.name)
+  const [city, setSelectedCity] = useState(initial.name)
+  function setCity(name: string) {
+    setSelectedCity(name)
+    selectCity?.(cityBoard(name).id)
+  }
   const [scale, setScale] = useState('全部')
   const [tab, setTab] = useState(0)
   const [seed, setSeed] = useState('')
@@ -154,7 +160,7 @@ export function Setup({
         {request && <PreviewCommission map={map} tickets={tickets} humans={valid} request={request} />}
         {tab === 0 && (
           <>
-            <div className="city-filters" role="group" aria-label="筛选城市规模">
+            <div className="city-filters" role="group" aria-label="筛选地图规模">
               {['全部', '小型', '中型', '大型'].map((id) => {
                 const group = boards.filter((e) => id === '全部' || scaleOf(e.board) === id)
                 return (
@@ -179,7 +185,7 @@ export function Setup({
               <div>
                 <ModeIcon size={17} />
                 <b>
-                  {map.name} · {modes[mode].name}
+                  {map.title} · {modes[mode].name}
                 </b>
                 <span>
                   {settings.runners} 逃 {settings.hunters} 追 · {settings.rounds} 轮
@@ -188,7 +194,7 @@ export function Setup({
               <p>{modes[mode].desc}</p>
             </div>
             <div className="row setup-heading">
-              <h3>选择城市</h3>
+              <h3>选择地图</h3>
               <button
                 className="link-btn"
                 onClick={() => {
@@ -201,7 +207,7 @@ export function Setup({
                 }}
               >
                 <Shuffle size={14} />
-                {maps.length} 城随机
+                {maps.length} 图随机
               </button>
             </div>
             <div className="city-options">
@@ -216,8 +222,8 @@ export function Setup({
                   }}
                 >
                   <MiniMap map={m} />
-                  <strong>{m.name}</strong>
-                  <small>{m.title}</small>
+                  <strong>{m.title}</strong>
+                  <small>{modes[m.mode!].name}</small>
                   <span className="city-counts">
                     {Object.keys(m.stations).length} 站 · {m.lines.length} <i>条</i>交路
                   </span>
@@ -243,7 +249,7 @@ export function Setup({
           <>
             <div className="row setup-heading">
               <h3>
-                {map.name} · {modes[mode].name}
+                {map.title} · {modes[mode].name}
               </h3>
               <div className="segments">
                 {(['runner', 'hunter', 'local', 'watch'] as const).map((mode, i) => (
@@ -322,7 +328,7 @@ export function Setup({
             {combinations.length > 1 && (
               <div className="crew-restore">
                 <span>
-                  {map.name}推荐 {map.settings.runners} 逃 {map.settings.hunters} 追 · 本城有{' '}
+                  {map.title}推荐 {map.settings.runners} 逃 {map.settings.hunters} 追 · 本城有{' '}
                   {combinations.length} 种人数搭配
                 </span>
                 <button
@@ -335,7 +341,7 @@ export function Setup({
               </div>
             )}
             <p className="note">
-              点席位切换玩家和电脑。双方分别盲选角色、技能与出生站。锁定后公开阵容，逃方起点保密。
+              点席位切换玩家和电脑。双方从已拥有的英雄和已解锁的技能中盲选，再各自部署。锁定后公开阵容，逃方起点保密。
             </p>
             <div className="public-seats">
               {(['runner', 'hunter'] as const).map((side) => (
@@ -378,9 +384,7 @@ export function Setup({
             <div className="city-signature">
               <div>
                 <ModeIcon size={17} />
-                <b>
-                  {map.name} · {map.title}
-                </b>
+                <b>{map.title}</b>
                 <span>{modes[mode].name}</span>
               </div>
               <p>{map.description}</p>
@@ -453,7 +457,7 @@ export function Setup({
         <button className="preset-info" onClick={() => setTab(tab === 1 ? 0 : 1)}>
           <span>
             <b>
-              {map.name} · {modes[mode].name}
+              {map.title} · {modes[mode].name}
             </b>
             <small>
               {valid.length ? valid.length + ' 名玩家' : '观战'} · {list.length - valid.length} 名独立 AI

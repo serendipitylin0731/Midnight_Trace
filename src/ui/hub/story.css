@@ -1,0 +1,674 @@
+.story-counter,
+.story-page .story-help,
+.story-counter,
+.station-path small,
+.chapter-stars,
+.chapter-art > span,
+.stage-script > strong,
+.transit-goals li,
+.chapter-launch,
+.access-pass small,
+.first-loot,
+.stage-recap > div {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.story-counter {
+  font: 700 1.12em Arial;
+  color: #d9edff;
+  white-space: nowrap;
+}
+.story-counter svg:first-child {
+  color: #68ecdf;
+}
+.story-counter svg:nth-child(2) {
+  margin-left: 0.5em;
+  color: #ffda50;
+}
+.story-layout {
+  display: grid;
+  grid-template-columns: minmax(198px, 21%) minmax(0, 1fr);
+  gap: 1.55em;
+  flex: 1;
+  min-height: 0;
+}
+.chapters,
+.story-main {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.chapters {
+  display: grid;
+  gap: 0.6em;
+  grid-template-rows: repeat(8, minmax(4.2em, 1fr));
+  padding-right: 0.35em;
+}
+.chapters button,
+.station-path button {
+  position: relative;
+  justify-content: start;
+  text-align: left;
+  gap: 1.1em;
+  color: #dedff0;
+  background: linear-gradient(120deg, #152f4ae3, #0e2036ed);
+  border: 1px solid #83b8e345;
+  border-radius: 4px;
+  padding: 0.55em 1.05em;
+  transition:
+    border-color 0.18s,
+    background 0.2s;
+}
+.chapters button[aria-pressed='true'],
+.station-path button[aria-pressed='true'] {
+  background: linear-gradient(120deg, #274864, #153551);
+  border-color: #ffda52;
+  color: #fff;
+  box-shadow: inset 4px 0 #ffda52;
+}
+.chapters button:hover,
+.station-path button:hover {
+  border-color: #a2d8f6;
+}
+.chapters button > i,
+.station-path button > i {
+  font: 800 italic 1.45em/1 Arial;
+  color: #9db6d2;
+}
+.chapters button[aria-pressed='true'] > i,
+.station-path button[aria-pressed='true'] > i {
+  color: #ffda52;
+}
+.chapters button > svg {
+  margin-left: auto;
+  flex: none;
+  color: #94aed0;
+}
+.chapters button > span,
+.station-path button > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.chapters small,
+.station-path small {
+  font-weight: 500;
+}
+.story-main {
+  display: flex;
+  flex-direction: column;
+  border-radius: 5px;
+  background: linear-gradient(138deg, #0c223bfa, #0b182af7);
+  border: 1px solid #7facda4d;
+}
+.chapter-art {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(10.5em, 19dvh, 16em);
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  align-items: start;
+  justify-content: end;
+  flex-direction: column;
+  gap: 0.7em;
+  padding: 1.8em 3.8%;
+  background: #153653;
+}
+.chapter-art img,
+.chapter-art:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.chapter-art img {
+  object-fit: cover;
+  object-position: center 51%;
+  animation: hub-light 0.28s ease-out both;
+}
+.chapter-art:after {
+  content: '';
+  background:
+    linear-gradient(90deg, #061028b8 3%, transparent 70%), linear-gradient(0deg, #071529a8, transparent 55%);
+}
+.chapter-art > span {
+  color: #fff;
+  font-size: 0.88em;
+  font-weight: 700;
+  background: #062133ae;
+  border: 1px solid #9eccdf75;
+  padding: 0.38em 0.74em;
+  border-radius: 4px;
+}
+.chapter-art h2 {
+  margin: 0;
+  font-size: clamp(30px, min(3.5vw, 6.2dvh), 64px);
+  line-height: 1.1;
+  letter-spacing: 0.055em;
+  font-weight: 900;
+  text-shadow: 0 3px 15px #030c1ec9;
+}
+.chapter-art p {
+  margin: 0;
+  color: white;
+  font-weight: 600;
+  line-height: 1.5;
+  text-shadow: 0 2px 6px #000;
+}
+.station-path {
+  display: flex;
+  gap: 1.25em;
+  padding: 1.5em 3.8%;
+  position: relative;
+  isolation: isolate;
+}
+.station-path:after {
+  content: '';
+  height: 3px;
+  position: absolute;
+  top: 50%;
+  left: 8%;
+  right: 8%;
+  background: #537690;
+  z-index: -1;
+}
+.station-path button {
+  flex: 1;
+  padding: 1em 0.55em;
+  justify-content: center;
+  white-space: nowrap;
+  gap: 0.76em;
+  background: #152f49;
+  font-size: 1.01em;
+}
+.station-path small {
+  font-size: 0.82em;
+  gap: 0.2em;
+  min-height: 1.4em;
+}
+.chapter-stars {
+  gap: 2px;
+  color: #506983;
+}
+.chapter-stars .won,
+.transit-goals li.complete > svg,
+.blind-stage-goal {
+  color: #ffda56;
+}
+.stage-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(16em, 1fr);
+  gap: 4%;
+  padding: 0.4em 3.8% 1.95em;
+  flex: none;
+  align-items: stretch;
+}
+.stage-script {
+  align-self: center;
+}
+.stage-script > strong {
+  color: #d7eaff;
+  font-size: 1.05em;
+}
+.stage-script > strong svg {
+  color: #80d8ff;
+}
+.stage-script p,
+.stage-brief p {
+  font-size: 0.97em;
+  color: #c4d7ea;
+  line-height: 1.65;
+  margin: 0.7em 0;
+}
+.stage-script .stage-clue,
+.stage-recap p {
+  color: #f7d977;
+}
+.lesson-overview {
+  color: #94b5d3;
+  font-size: 0.94em;
+  line-height: 1.8;
+  margin-top: 1em;
+  padding: 1.1em 1.35em;
+  border-left: 3px solid #417ead;
+  background: #203b5463;
+  border-radius: 3px;
+}
+.lesson-overview b {
+  display: block;
+  color: #dcf4ff;
+}
+.transit-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9em;
+}
+.transit-goals li {
+  padding: 0.59em 0.2em;
+  border-top: 1px solid #b9d4f930;
+  line-height: 1.4;
+}
+.transit-goals li > svg,
+.transit-goals li > em {
+  flex: none;
+}
+.transit-goals li > svg {
+  color: #7d98b0;
+}
+.transit-goals li > em {
+  font-style: normal;
+  font-size: 0.9em;
+  color: #a4c1db;
+  width: 3.5em;
+}
+.transit-goals li:first-child > em {
+  color: #ffe274;
+  font-weight: 780;
+}
+.transit-goals li .resource-row,
+.transit-goals li > b {
+  margin-left: auto;
+  flex: none;
+}
+.transit-goals li > b {
+  font-weight: 700;
+  color: #a3bbd5;
+}
+.transit-goals .complete > b {
+  color: #73f1c5;
+}
+.chapter-launch {
+  border: 1px solid #6a90b555;
+  border-radius: 5px;
+  background: #06162a77;
+  padding: 1.1em 1.3em;
+  gap: 1em;
+  flex-direction: column;
+  justify-content: center;
+}
+.chapter-launch .access-pass {
+  justify-content: start;
+  width: 100%;
+  color: #f8faff;
+  gap: 0.9em;
+  text-align: left;
+  text-shadow: 0 2px 6px #041121;
+}
+.access-pass .face {
+  width: 4.5em;
+  height: 4.5em;
+  flex: none;
+  border: 1px solid #ffde5d;
+  border-radius: 5px;
+}
+.access-pass > svg {
+  margin-left: auto;
+}
+.access-pass small {
+  color: #ffe278;
+  margin-bottom: 0.45em;
+  font-weight: 710;
+}
+.access-pass b {
+  font-size: 1.23em;
+}
+.access-pass:hover b {
+  color: #fff39c;
+}
+.chapter-launch button.begin-stage {
+  width: 100%;
+  padding: 0 0.7em;
+  font-size: 1.15em;
+  height: 2.88em;
+  gap: 0.65em;
+}
+.chapter-launch button.begin-stage svg:last-child {
+  margin-left: 0.3em;
+}
+.stage-brief {
+  padding: 1.65em;
+}
+.stage-brief > b {
+  color: #95dbff;
+}
+.stage-brief .transit-goals,
+.stage-recap .transit-goals {
+  font-size: 1em;
+  margin-top: 0.8em;
+}
+.first-loot {
+  color: #ffda77;
+  font-size: 0.94em;
+  font-weight: 700;
+}
+.first-loot .face {
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 5px;
+}
+.stage-recap {
+  border: 1px solid #729ad859;
+  border-radius: 6px;
+  padding: 1.23em;
+  margin: 1em 0;
+  background: linear-gradient(120deg, #132943, #092037);
+  color: #e6f3ff;
+}
+.stage-recap > div {
+  justify-content: space-between;
+}
+.stage-recap > div:last-child {
+  margin-top: 0.5em;
+}
+.stage-recap p {
+  margin: 0.6em 0 0.8em;
+}
+header button.city.story-hud,
+header .story-hud svg {
+  color: #ffda5b;
+}
+.match-gains .resource-row {
+  margin-top: 0.4em;
+  font-size: 0.91em;
+}
+@media (max-width: 1080px), (max-height: 738px) and (orientation: landscape) {
+  .hub-screen.story-page {
+    padding-left: var(--margin-x);
+    padding-right: var(--margin-x);
+  }
+  .story-layout {
+    gap: 1em;
+    grid-template-columns: minmax(175px, 21%) minmax(0, 1fr);
+  }
+  .chapters button {
+    gap: 0.8em;
+    padding: 0.4em 0.82em;
+    font-size: 0.94em;
+  }
+  .chapters {
+    grid-template-rows: repeat(8, minmax(3.62em, 1fr));
+  }
+  .chapter-art {
+    min-height: 9em;
+    gap: 0.4em;
+    padding: 1.2em 3%;
+  }
+  .station-path {
+    gap: 0.7em;
+    padding: 1.15em 3%;
+  }
+  .station-path button {
+    gap: 0.5em;
+    font-size: 0.95em;
+    padding: 0.81em 0.32em;
+  }
+  .station-path button > i {
+    font-size: 1.2em;
+  }
+  .stage-detail {
+    gap: 3%;
+    padding: 0.2em 3% 1.28em;
+    grid-template-columns: minmax(0, 1.45fr) minmax(14.5em, 1fr);
+    font-size: 0.94em;
+  }
+  .chapter-launch {
+    padding: 1em;
+    gap: 0.9em;
+  }
+  .transit-goals li {
+    padding: 0.5em 0;
+  }
+  .access-pass .face {
+    width: 3.8em;
+    height: 3.8em;
+  }
+}
+@media (max-width: 937px), (max-height: 585px) and (orientation: landscape) {
+  .story-layout {
+    grid-template-columns: minmax(141px, 20%) minmax(0, 1fr);
+    font-size: 12px;
+  }
+  .station-path button > i {
+    font-size: 1.14em;
+  }
+  .station-path button {
+    gap: 0.48em;
+    padding: 0.85em 0;
+  }
+  .chapters {
+    grid-template-rows: repeat(8, minmax(4.4em, 1fr));
+  }
+  .stage-detail {
+    font-size: 1em;
+  }
+  .transit-goals li .resource-row {
+    gap: 0.5em;
+  }
+  .transit-goals {
+    font-size: 0.96em;
+  }
+}
+@media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .story-layout {
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    gap: 1em;
+  }
+  .story-page .hub-heading {
+    gap: 0.7em;
+  }
+  .story-page .story-counter {
+    font-size: 1em;
+    gap: 0.4em;
+  }
+  .story-page .story-help span {
+    display: none;
+  }
+  .story-page .hub-heading .story-help {
+    width: 2.52em;
+    height: 2.52em;
+    padding: 0;
+  }
+  .chapters {
+    display: flex;
+    grid-template-rows: none;
+    flex: none;
+    gap: 0.6em;
+    padding: 1px 1px 0.38em;
+  }
+  .chapters button {
+    flex: none;
+    text-align: left;
+    padding: 0.72em 0.96em;
+    gap: 0.7em;
+  }
+  .chapters button > svg {
+    display: none;
+  }
+  .chapters button > i {
+    font-size: 1.26em;
+  }
+  .story-main {
+    flex: 1;
+  }
+  .chapter-art {
+    min-height: 10em;
+    flex: 1;
+    padding: 1em 1.2em;
+  }
+  .chapter-art h2 {
+    font-size: 2.07em;
+  }
+  .chapter-art p {
+    font-size: 0.91em;
+  }
+  .station-path {
+    gap: 0.55em;
+    padding: 1em 1em 0.9em;
+  }
+  .station-path button {
+    flex-direction: column;
+    gap: 0.28em;
+    font-size: 0.91em;
+    padding: 0.61em 0.2em;
+  }
+  .station-path button > span {
+    gap: 0.27em;
+    text-align: center;
+  }
+  .station-path small {
+    font-size: 0.9em;
+    justify-content: center;
+  }
+  .station-path button > i {
+    font-size: 1em;
+  }
+  .station-path small svg {
+    width: 11px;
+  }
+  .stage-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 1em;
+    font-size: 1em;
+    padding: 0.25em 1em 1em;
+  }
+  .stage-script {
+    width: 100%;
+  }
+  .stage-script > strong {
+    font-size: 1em;
+  }
+  .lesson-overview {
+    font-size: 0.93em;
+    padding: 0.58em 0.7em;
+    margin-top: 0.4em;
+  }
+  .chapter-launch {
+    padding: 0.85em 0.9em;
+    gap: 0.55em;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    background: #112b43;
+  }
+  .chapter-launch > .resource-row,
+  .chapter-launch > small {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 0.88em;
+  }
+  .chapter-launch .access-pass {
+    gap: 0.66em;
+  }
+  .chapter-launch .access-pass > svg {
+    display: none;
+  }
+  .access-pass .face {
+    width: 3em;
+    height: 3em;
+  }
+  .access-pass small {
+    margin-bottom: 0.2em;
+  }
+  .access-pass b {
+    font-size: 1.05em;
+  }
+  .chapter-launch button.begin-stage {
+    grid-column: 2;
+    grid-row: 1/3;
+    gap: 0.45em;
+    font-size: 1em;
+    height: 3.35em;
+    padding: 0 1.05em;
+  }
+  .chapter-launch button.begin-stage svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 365px) and (orientation: portrait) {
+  .story-page .hub-heading h1 {
+    font-size: 1.28em;
+  }
+  .story-page .story-counter {
+    font-size: 0.86em;
+  }
+  .story-layout {
+    font-size: 12px;
+  }
+  .chapter-launch button.begin-stage {
+    padding: 0 0.72em;
+  }
+  .transit-goals li {
+    font-size: 0.95em;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .chapter-art {
+    min-height: 6.9em;
+    padding: 0.92em 1.5em;
+  }
+  .chapter-art h2 {
+    font-size: 2em;
+  }
+  .chapter-art p {
+    font-size: 0.88em;
+  }
+  .station-path {
+    padding: 0.85em 2.75%;
+  }
+  .station-path button {
+    font-size: 0.94em;
+    padding: 0.65em 0;
+  }
+  .station-path small {
+    font-size: 0.83em;
+  }
+  .stage-detail {
+    grid-template-columns: minmax(0, 1.5fr) minmax(13.5em, 1fr);
+    font-size: 11.5px;
+  }
+  .lesson-overview {
+    margin: 0.33em 0 0;
+    padding: 0.7em 0.95em;
+  }
+  .chapter-launch {
+    padding: 0.87em;
+    gap: 0.77em;
+  }
+  .transit-goals li .resource-row,
+  .chapter-launch > small {
+    display: none;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .story-layout {
+    grid-template-columns: 9.7em minmax(0, 1fr);
+    gap: 0.7em;
+  }
+  .chapters button > svg {
+    display: none;
+  }
+  .station-path button > i {
+    display: none;
+  }
+  .station-path button {
+    font-size: 0.9em;
+  }
+  .stage-detail {
+    grid-template-columns: minmax(0, 1fr) 12.9em;
+  }
+  .chapter-launch {
+    font-size: 10.4px;
+  }
+  .chapter-launch button.begin-stage {
+    font-size: 1.1em;
+  }
+}

@@ -1,3 +1,4 @@
+import { allowedLineup, type Roster } from '../game/availability'
 import { useState } from 'react'
 import { Bookmark } from 'lucide-react'
 import { TeamBook } from './TeamBook'
@@ -13,12 +14,13 @@ import { Dialog, Face, teamColor, teamName } from './shared'
 import './formation.css'
 
 interface Props {
+  roster: Roster
   settings: Settings
   initial: Side
   close: () => void
   apply: (s: Settings) => void
 }
-export function Formation({ settings, initial, close, apply }: Props) {
+export function Formation({ roster, settings, initial, close, apply }: Props) {
   const [s, change] = useState(settings)
   const [book, browse] = useState(false)
   const side = initial
@@ -48,11 +50,12 @@ export function Formation({ settings, initial, close, apply }: Props) {
   if (book)
     return (
       <TeamBook
+        roster={roster}
         settings={s}
         side={side}
         back={() => browse(false)}
         load={(card) => {
-          change(stageFormation(s, card))
+          change(allowedLineup(stageFormation(s, card), roster))
           choose(null)
           say('已载入「' + card.name + '」，确认编排后应用')
           browse(false)
@@ -71,7 +74,12 @@ export function Formation({ settings, initial, close, apply }: Props) {
           className="link-btn"
           onClick={() => {
             change(
-              draftLineup(s, Math.floor(Math.random() * 4294967296), side === 'runner' ? 'hunter' : 'runner'),
+              draftLineup(
+                s,
+                Math.floor(Math.random() * 4294967296),
+                side === 'runner' ? 'hunter' : 'runner',
+                roster,
+              ),
             )
             choose(null)
             say('已重抽' + teamName[side] + '的角色与主动技能')

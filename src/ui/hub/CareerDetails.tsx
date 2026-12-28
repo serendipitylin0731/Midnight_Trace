@@ -104,7 +104,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
           <strong>{grades[m.result]}</strong>
           <span>
             <b>
-              {board.name} · {modes[board.mode ?? 'full'].name}　{m.grade}
+              {board.title} · {modes[board.mode ?? 'full'].name}　{m.grade}
             </b>
             <small>
               <When at={m.at} /> · 第 {m.round} 轮{m.time ? ' · ' + displayDuration(m.time) : ''}

@@ -154,7 +154,7 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
     runners.length < settings.runners ||
     exits.length < requiredGates(map, settings.runners, settings.hunters)
   )
-    throw Error(map.name + ' 缺少安全出生站或撤离点')
+    throw Error(map.title + ' 缺少安全出生站或撤离点')
   return { runners, hunters, exits, meetings, gap }
 }
 

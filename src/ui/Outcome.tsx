@@ -33,6 +33,8 @@ import { fullMaps } from '../maps/full'
 import { badges, type Passport } from './passport'
 import { Dialog, Face, pad, teamName, teamColor } from './shared'
 import type { Session } from './session'
+import { StoryResult } from './hub/Story'
+import { Loot } from './hub/Resources'
 import './outcome.css'
 
 export function Result({
@@ -40,6 +42,7 @@ export function Result({
   ready,
   home,
   tasks,
+  backToStory,
   recent,
   session,
   passport,
@@ -52,6 +55,7 @@ export function Result({
   ready: number
   home: () => void
   tasks: () => void
+  backToStory: () => void
   recent: Recent[]
   session: Session
   passport: Passport
@@ -95,7 +99,7 @@ export function Result({
           </div>
           <div className="outcome-info">
             <small>
-              {s.map.name}　·　{modes[s.map.mode ?? 'full'].name}　/　R{pad(s.round)}
+              {s.map.title}　·　{modes[s.map.mode ?? 'full'].name}　/　R{pad(s.round)}
             </small>
             <h1>{r.grade}</h1>
             <b>
@@ -126,11 +130,13 @@ export function Result({
             城市护照 <ChevronsRight size={14} />
           </button>
         </div>
+        {session.stage && <StoryResult session={session} back={backToStory} report={reward?.challenge} />}
         {reward && (
           <button className="match-gains" onClick={ready ? tasks : home}>
             <TicketCheck size={21} />
             <span>
               <b>生涯经验 +{reward.xp}</b>　寻访券 +{reward.passes}
+              {reward.payouts && <Loot value={reward.payouts} labels />}
             </span>
             <small>
               {ready ? '领取任务奖励 · ' + ready : '返回大厅'} <ChevronsRight size={14} />
@@ -227,9 +233,9 @@ export function Result({
         </div>
       </div>
       <div className="dialog-foot report-foot">
-        <button className="link-btn" onClick={setup}>
+        <button className="link-btn" onClick={session.stage ? backToStory : setup}>
           <UsersRound size={16} />
-          调整阵容
+          {session.stage ? '返回主线' : '调整阵容'}
         </button>
         <button className="secondary" onClick={() => again(true)}>
           <RotateCcw size={16} />
@@ -237,7 +243,7 @@ export function Result({
         </button>
         <button className="primary" onClick={() => again(false)}>
           <RefreshCw size={16} />
-          再来一局
+          {session.stage ? '重新挑战' : '再来一局'}
         </button>
       </div>
     </Dialog>
@@ -323,7 +329,7 @@ export function PassportBook({
                     }
                   >
                     <small>{m.title}</small>
-                    <b>{m.name}</b>
+                    <b>{m.title}</b>
                     <div>
                       <i title={modes[m.mode!].name} className={collected ? 'visited' : ''} />
                     </div>

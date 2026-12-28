@@ -5,7 +5,8 @@ import { contracts } from '../contracts'
 import { asset } from '../assets'
 import { pad } from '../shared'
 import { sound } from '../sfx'
-import { quests, ready, unclaimed, type Quest, type Group } from './progress'
+import { Loot } from './Resources'
+import { quests, ready, taskSupplies, unclaimed, type Quest, type Group } from './progress'
 import { Coin, HubTitle, type HubState } from './Kit'
 
 const sections = [
@@ -49,6 +50,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             <Coin />× {q.passes}
           </span>
           <em>+{q.xp} XP</em>
+          <Loot value={taskSupplies(q)} />
         </div>
         <button
           disabled={q.claimed}
@@ -80,7 +82,18 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
         : apply({ type: 'claim' })
     const tickets = next.items.passes - before.items.passes
     if (tickets > 0) {
-      note('已领取　寻访券 +' + tickets + '　经验 +' + (next.xp - before.xp))
+      const h = next.heroes,
+        prev = before.heroes
+      const chips = h.chips - prev.chips
+      note(
+        '双券各 +' +
+          tickets +
+          '　手册 +' +
+          (h.manuals - prev.manuals) +
+          (chips ? '　芯片 +' + chips : '') +
+          '　经验 +' +
+          (next.xp - before.xp),
+      )
       sound('card', soundOn)
     } else note('已更新任务进度')
   }
@@ -117,7 +130,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             ))}
           </div>
           <small className="task-fineprint">
-            只记录已结算的真人对局，同屏共用进度。周期结束后，已完成的奖励自动发放。
+            绿券招募英雄，金券兑换外观。周期结束后，已完成的奖励自动发放。
           </small>
         </div>
         <div className="task-right">

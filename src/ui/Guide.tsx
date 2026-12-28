@@ -19,7 +19,7 @@ import { sites, events, stories } from '../game/stories'
 import { IncidentArt } from './Illustrations'
 import { meetingRule, incidents, type IncidentId } from '../game/operations'
 import { cards } from '../game/cards'
-import { abilities, skillChoices } from '../game/abilities'
+import { abilities, skillChoices, skillTypes } from '../game/abilities'
 import { links, linkNames, linkDetail } from '../game/links'
 import { roles, organizations, teams } from '../game/roles'
 import type { GameState, CardId } from '../game/types'
@@ -37,7 +37,7 @@ function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
       <div className="book-intro">
         <div>
           <small>
-            {s.map.name}　/　{mode.name}
+            {s.map.title}　/　{mode.name}
           </small>
           <h3>
             {v.runners} 位逃跑者 <span>对阵</span> {v.hunters} 位追踪者
@@ -112,7 +112,8 @@ function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
           。被动和联动自动生效，最终行动点为 1–12。
         </li>
         <li>
-          每人每次可发动一项主动技能、打一张道具。技能开局第 2
+          从「抽卡」招募英雄，在「英雄」消耗同名卡、训练手册和进阶芯片升级。每级多一项主动可选，最高 5
+          级。盲选时装备一项，局内每次可发动一项主动技能、打一张道具。技能开局第 2
           轮就绪，充能可提前。扫描与移动二选一。强化道具和技能要在扫描前使用。
         </li>
         <li>
@@ -253,7 +254,7 @@ function Atlas({ s }: { s: GuideInfo }) {
       )}
       <h3>当前线网</h3>
       <p>
-        {s.map.name} · {Object.keys(s.map.stations).length} 站，{s.map.lines.length} 条交路。
+        {s.map.title} · {Object.keys(s.map.stations).length} 站，{s.map.lines.length} 条交路。
         {s.map.description} 站点位置、方向和费用按棋盘抽象，实际出行请以运营方公告为准。
       </p>
       {s.live ? (
@@ -296,7 +297,7 @@ function pages(tab: number) {
                 <div key={a.id}>
                   <b>{a.name}</b>{' '}
                   <small>
-                    {['专属', '组织', '通用', '通用'][i]} · 冷却 {a.cooldown} 轮
+                    {i + 1} 级 · {skillTypes[i]} · 冷却 {a.cooldown} 轮
                   </small>
                   <p>{a.desc}</p>
                 </div>

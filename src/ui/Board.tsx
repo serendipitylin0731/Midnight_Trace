@@ -527,7 +527,7 @@ export function Board({
             width={w}
             height={h}
             role="group"
-            aria-label={map.name + '地铁棋盘'}
+            aria-label={map.title + '地铁棋盘'}
             onPointerDown={down}
             onPointerMove={pan}
             onPointerUp={up}

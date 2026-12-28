@@ -1,0 +1,39 @@
+html.mobile-host,
+html.mobile-host body {
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: #071321;
+}
+.mobile-host #root {
+  position: fixed;
+  top: env(safe-area-inset-top);
+  bottom: env(safe-area-inset-bottom);
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  isolation: isolate;
+  overflow: hidden;
+}
+.mobile-host #phone-game {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  border: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: #071321;
+}
+.phone-play {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+.phone-play button {
+  touch-action: manipulation;
+}
+.phone-play input,
+.phone-play select {
+  font-size: 16px;
+}

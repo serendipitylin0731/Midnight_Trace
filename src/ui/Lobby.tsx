@@ -22,6 +22,8 @@ import {
   Settings,
   Shirt,
   TrainFront,
+  Users,
+  Route,
 } from 'lucide-react'
 import { boards, cityBoard, modes } from '../maps/catalog'
 import { roles, organizations } from '../game/roles'
@@ -36,12 +38,22 @@ import type { Apply } from './hub/useProfile'
 import { Gallery } from './hub/Gallery'
 import { Missions } from './hub/Missions'
 import { Career } from './hub/Career'
-import { DrawRoom } from './hub/DrawRoom'
+import { PoolPage } from './hub/Recruit'
+import { StoryPage } from './hub/Story'
+import { Barracks } from './hub/Barracks'
+import { cityScene } from './hub/cities'
+import { heroIds, readyUpgrade } from './hub/heroes'
+import { PassIcon } from './hub/Resources'
+import { tutorialParts, type Stage } from './hub/campaign'
 import { Closet } from './hub/Closet'
 import './lobby.css'
 import './hub/pages.css'
 import './hub/draw.css'
 import './hub/mobile.css'
+import './hub/barracks.css'
+import './hub/expansion.css'
+import './hub/recruit.css'
+import './hub/story.css'
 
 type Controls = {
   board: string
@@ -50,7 +62,9 @@ type Controls = {
   resume: () => void
 }
 interface LobbyProps extends Controls {
-  landing: 'hall' | 'tasks'
+  landing: 'hall' | 'tasks' | 'story'
+  play: (stage: Stage) => void
+  tutorial: (part: number) => void
   replays: Session[]
   suspended: boolean
   profile: Profile
@@ -61,6 +75,8 @@ interface LobbyProps extends Controls {
 }
 const pages = [
   ['hall', '大厅', House],
+  ['story', '主线', Route],
+  ['heroes', '英雄', Users],
   ['tasks', '任务', ClipboardList],
   ['career', '生涯', Award],
   ['draw', '抽卡', Layers3],
@@ -71,19 +87,30 @@ const shortcuts = [
   ['archive', '本机存档', History],
   ['guide', '玩法指南', CircleHelp],
 ] as const
-function Scene({ profile, front }: { profile: Profile; front: boolean }) {
+function Scene({ profile, front, board }: { profile: Profile; front: boolean; board: string }) {
+  const city = cityScene(board)
   const scene = byId[profile.items.equipped.scene]
   const hero = byId[profile.items.equipped.star]
   return (
     <div className={'concourse ' + scene.id + (front ? '' : ' quiet')} aria-hidden="true">
       <img
-        className="terminal-art"
-        src={asset(scene.file!)}
-        key={scene.id}
+        className="terminal-art city-art"
+        src={asset(city.file)}
+        key={city.file}
+        data-city={board}
         alt=""
         fetchPriority="high"
         draggable="false"
       />
+      {scene.id !== 'concourse' && front && (
+        <img
+          className="terminal-art theme-front"
+          src={asset(scene.file!)}
+          key={scene.id}
+          alt=""
+          draggable="false"
+        />
+      )}
       <div className="hub-vignette" />
       {front && (
         <>
@@ -128,19 +155,21 @@ function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<
         </button>
       )}
       <div className="embark-city">
-        <button aria-label="上一座城市" onClick={() => shift(-1)}>
+        <button aria-label="上一张地图" onClick={() => shift(-1)}>
           <ChevronLeft />
         </button>
         <button
           className="station-preview"
-          aria-label={'选择城市 · ' + map.name}
+          aria-label={'选择地图 · ' + map.title}
           onClick={() => show('setup')}
         >
           <span>
             <b>
-              {map.name}
-              <i />
-              {modes[map.mode!].name}
+              {map.title}
+              <span className="station-format">
+                <i />
+                {modes[map.mode!].name}
+              </span>
             </b>
             <small>
               {settings.runners} 逃 · {settings.hunters} 追　/　{settings.rounds} 轮
@@ -148,7 +177,7 @@ function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<
           </span>
           <MiniMap map={map} />
         </button>
-        <button aria-label="下一座城市" onClick={() => shift(1)}>
+        <button aria-label="下一张地图" onClick={() => shift(1)}>
           <ChevronRight />
         </button>
       </div>
@@ -184,7 +213,7 @@ function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide
     const { before, next } = apply({ type: 'claim', group: 'day', period: profile.day.key, id: check.id })
     if (next.day.key === profile.day.key && next.items.passes > before.items.passes) {
       sound('card', hub.soundOn)
-      note('签到成功　寻访券 +1　经验 +20')
+      note('签到成功　招募券 +1　手册 +2　寻访券 +1　经验 +20')
     } else go('tasks')
   }
   return (
@@ -193,6 +222,12 @@ function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide
         <Identity profile={profile} />
       </button>
       <div className="hall-quick">
+        <button className="hall-story" onClick={() => go('story')}>
+          <span>
+            <Route strokeWidth={1.8} />
+          </span>
+          {profile.story.lesson < tutorialParts ? '新手引导' : '主线关卡'}
+        </button>
         {shortcuts.map(([id, text, Icon]) => (
           <button key={id} onClick={() => show(id)}>
             <span>
@@ -206,7 +241,7 @@ function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide
         <button
           className={'hall-promo promo-' + banner.kind}
           style={tint(banner)}
-          onClick={() => go('draw')}
+          onClick={() => go('draw', 'cosmetic')}
           aria-label="心愿寻访 · 前往抽卡"
         >
           <img src={asset(banner.file!)} alt="" />
@@ -233,7 +268,7 @@ function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide
             <b>{ready(check) ? '每日签到' : '今日任务'}</b>
             <small>
               {ready(check)
-                ? '寻访券 × 1'
+                ? '双券 · 手册'
                 : '已完成 ' + today.filter((q) => q.value >= q.goal).length + ' / ' + today.length}
             </small>
           </span>
@@ -268,7 +303,7 @@ function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide
         </button>
         <button onClick={() => go('closet', items.equipped.scene)}>
           <MapPin size={15} />
-          {byId[items.equipped.scene].name}
+          {cityBoard(controls.board).title}
           <ChevronRight size={13} />
         </button>
       </div>
@@ -286,6 +321,8 @@ export function Lobby({
   enabled,
   profile,
   apply,
+  play,
+  tutorial,
   ...controls
 }: LobbyProps) {
   const [tab, setTab] = useState<Tab>(landing)
@@ -318,9 +355,10 @@ export function Lobby({
     return () => window.removeEventListener('keydown', onKey)
   }, [clean, suspended])
   const pending = unclaimed(profile).length
+  const training = heroIds.filter((id) => readyUpgrade(profile.heroes, id)).length
   return (
     <section className={'terminal page-' + tab + (suspended ? ' rest' : '') + (clean ? ' art-mode' : '')}>
-      <Scene profile={profile} front={tab === 'hall'} />
+      <Scene board={controls.board} profile={profile} front={tab === 'hall'} />
       {clean ? (
         <button className="reveal-hud" onClick={() => hide(false)} aria-label="显示大厅界面">
           <EyeOff size={19} />
@@ -336,9 +374,17 @@ export function Lobby({
             </button>
             <div className="hub-tabs" role="navigation" aria-label="大厅导航">
               {pages.map(([id, text, Icon]) => (
-                <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+                <button
+                  key={id}
+                  data-page={id}
+                  aria-current={tab === id ? 'page' : undefined}
+                  onClick={() => go(id)}
+                >
                   <Icon size={18} />
                   <span>{text}</span>
+                  {id === 'heroes' && training > 0 && (
+                    <i className="reward-dot green" title={training + ' 名英雄可升级'} />
+                  )}
                   {id === 'tasks' && pending > 0 && (
                     <i className="reward-dot" title={pending + ' 个奖励待领'} />
                   )}
@@ -346,6 +392,15 @@ export function Lobby({
               ))}
             </div>
             <div className="hub-tools">
+              <button
+                className="bank bank-recruit"
+                onClick={() => go('draw')}
+                title="招募券可在英雄池中招募"
+                aria-label={'招募券 ' + profile.heroes.tickets + ' · 前往招募'}
+              >
+                <PassIcon />
+                {profile.heroes.tickets}
+              </button>
               <button
                 className="bank"
                 onClick={() => go('tasks')}
@@ -377,19 +432,23 @@ export function Lobby({
           <div key={tab} className="hub-page">
             {tab === 'hall' ? (
               <Home hub={hub} controls={controls} hide={() => hide(true)} />
+            ) : tab === 'story' ? (
+              <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
+            ) : tab === 'heroes' ? (
+              <Barracks key={at} {...hub} start={at} />
             ) : tab === 'tasks' ? (
               <Missions {...hub} />
             ) : tab === 'career' ? (
               <Career {...hub} replays={replays} />
             ) : tab === 'draw' ? (
-              <DrawRoom {...hub} />
+              <PoolPage key={at} {...hub} start={at} />
             ) : (
               <Closet key={at} {...hub} start={at} />
             )}
           </div>
         </>
       )}
-      {model && <Gallery start={model} close={() => preview(undefined)} go={go} />}
+      {model && <Gallery heroes={profile.heroes} start={model} close={() => preview(undefined)} go={go} />}
       {!saved && (
         <div role="alert" className="hub-save-alert">
           本机存储不可用，关闭页面可能丢失进度

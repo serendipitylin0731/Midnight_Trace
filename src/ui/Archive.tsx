@@ -69,7 +69,7 @@ export function Archive({
                   match: { s, humans, history },
                 } = entry
                 const result = score(s)
-                const title = s.map.name + ' · ' + modes[s.map.mode ?? 'full'].name
+                const title = s.map.title + ' · ' + modes[s.map.mode ?? 'full'].name
                 return (
                   <article key={entry.at + '-' + index} className={'record-slot ' + (s.winner || 'active')}>
                     <div className="slot-info">

@@ -7,7 +7,7 @@ import { byId, rarity, type Collectible } from './collection'
 import { levelOf, type Profile } from './progress'
 import type { Apply } from './useProfile'
 
-export type Tab = 'hall' | 'tasks' | 'career' | 'draw' | 'closet'
+export type Tab = 'hall' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story'
 export interface HubState {
   profile: Profile
   apply: Apply

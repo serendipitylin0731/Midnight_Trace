@@ -1,10 +1,21 @@
+import { knownSkills, permittedSkill, pool, type Roster } from '../game/availability'
 import { Showcase } from './Showcase'
 import { packages } from '../game/supplies'
 import { cards } from '../game/cards'
 import { useRef, useState } from 'react'
-import { ArrowRight, Check, ChevronLeft, Dices, Link2, Shuffle, Sparkles, Zap } from 'lucide-react'
+import {
+  ArrowRight,
+  Check,
+  ChevronLeft,
+  Dices,
+  Link2,
+  LockKeyhole,
+  Shuffle,
+  Sparkles,
+  Zap,
+} from 'lucide-react'
 import { roles, organizations, roleIds, teams } from '../game/roles'
-import { abilities, skillChoices, equipped, skillBlock } from '../game/abilities'
+import { abilities, skillChoices, skillTypes, skillBlock } from '../game/abilities'
 import { pairing, linkDetail, linkNames } from '../game/links'
 import type { GameState, Player, Settings } from '../game/types'
 import { seats } from './session'
@@ -60,11 +71,13 @@ export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'p
 }
 
 export function Loadout({
+  units,
   seat,
   settings,
   close,
   change,
 }: {
+  units: Roster
   seat: Seat
   settings: Settings
   close: () => void
@@ -90,13 +103,15 @@ export function Loadout({
     })
   }
   const [role, pick] = useState(seat.role)
-  const [skill, equip] = useState(equipped(role, settings.abilities?.[seat.id]))
+  const [skill, equip] = useState(permittedSkill(units, role, settings.abilities?.[seat.id]))
   const list = seats(settings).filter((p) => p.side === side)
   const [group, filter] = useState('')
   const hero = roles[role],
     org = organizations[hero.org]
   const other = list.find((p) => p.role === role && p.id !== seat.id)
   const roster = roleIds(side)
+  const available = pool(side, units)
+  const known = knownSkills(role, units)
   const team = teams[side]
   const byOrg = team.flatMap((k) => roster.filter((id) => roles[id].org === k))
   const after = list.map((p) => (p.id === seat.id ? role : p.id === other?.id ? seat.role : p.role))
@@ -105,17 +120,19 @@ export function Loadout({
   const last = after[(index + list.length - 1) % list.length]
   const back = pairing(last, role)!
   function choose(id: string) {
+    if (!units[id]) return
     pick(id)
     showSection(true)
     const slot = list.find((p) => p.role === id)
-    equip(equipped(id, slot ? settings.abilities?.[slot.id] : undefined))
+    equip(permittedSkill(units, id, slot ? settings.abilities?.[slot.id] : undefined))
   }
   function confirm() {
+    if (!known.includes(skill)) return
     const key = side === 'runner' ? 'runnerRoles' : 'hunterRoles'
     const all = settings[key] ?? roster
     const order = Array.from(new Set([...after, ...all, ...roster]))
     const picked = { ...settings.abilities, [seat.id]: skill }
-    if (other) picked[other.id] = equipped(seat.role, settings.abilities?.[seat.id])
+    if (other) picked[other.id] = permittedSkill(units, seat.role, settings.abilities?.[seat.id])
     change({ [key]: order, abilities: picked })
   }
   return (
@@ -145,12 +162,19 @@ export function Loadout({
                   <button
                     key={id}
                     className={id === role ? 'on' : ''}
-                    aria-label={'选择' + roles[id].name}
+                    disabled={!units[id]}
+                    title={units[id] ? 'Lv.' + units[id]!.level : '前往英雄池招募'}
+                    aria-label={(units[id] ? '选择' : '未招募') + roles[id].name}
                     onClick={() => choose(id)}
                     aria-pressed={id === role}
                   >
                     <Face id={id} />
                     <span>{roles[id].name}</span>
+                    {!units[id] && (
+                      <i>
+                        <LockKeyhole size={11} />
+                      </i>
+                    )}
                     {at && <i>{at.index + 1}</i>}
                   </button>
                 )
@@ -160,7 +184,7 @@ export function Loadout({
             className="link-btn pick-random"
             onClick={() => {
               filter('')
-              choose(roster[Math.floor(Math.random() * roster.length)])
+              choose(available[Math.floor(Math.random() * available.length)])
             }}
           >
             <Dices size={15} />
@@ -175,7 +199,9 @@ export function Loadout({
           <div className="equip-hero" style={{ color: org.color }}>
             <Face id={role} />
             <div>
-              <small>{org.name}</small>
+              <small>
+                {org.name} · Lv.{units[role]?.level}
+              </small>
               <h2>{hero.name}</h2>
               <span>{org.motto}</span>
             </div>
@@ -185,7 +211,7 @@ export function Loadout({
             <b style={{ color: teamColor[side] }}>{hero.skill} · 被动</b>　{hero.desc}
           </p>
           <h4>
-            <Zap size={16} /> 主动技能 <small>选择一项带入对局</small>
+            <Zap size={16} /> 主动技能 <small>解锁 {known.length} / 5 · 选一项带入</small>
           </h4>
           <div className="ability-options">
             {skillChoices(role).map((id, i) => {
@@ -193,6 +219,7 @@ export function Loadout({
               return (
                 <button
                   key={id}
+                  disabled={!known.includes(id)}
                   onClick={() => equip(id)}
                   aria-pressed={skill === id}
                   className={skill === id ? 'on' : ''}
@@ -200,7 +227,15 @@ export function Loadout({
                   <b>
                     {a.name}{' '}
                     <em>
-                      {['专属', '组织', '通用', '通用'][i]} · {a.cooldown} 轮
+                      {!known.includes(id) ? (
+                        <>
+                          <LockKeyhole size={11} />
+                          {i + 1} 级解锁
+                        </>
+                      ) : (
+                        skillTypes[i]
+                      )}{' '}
+                      · {a.cooldown} 轮
                     </em>
                     {skill === id && <Check size={15} />}
                   </b>

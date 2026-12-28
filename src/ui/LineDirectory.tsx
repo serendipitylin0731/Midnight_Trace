@@ -129,7 +129,7 @@ export function LineDirectory({
     setHistory(history.slice(0, -1))
   }
   return createPortal(
-    <Dialog title={map.name + ' · 全网站序'} close={close} wide>
+    <Dialog title={map.title + ' · 全网站序'} close={close} wide>
       <div className="line-directory">
         <div className="directory-search">
           <label>

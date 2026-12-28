@@ -12,7 +12,7 @@ function conditions(c: Contract) {
   return c.goals.map((g) => g.text).join(' · ')
 }
 function title(c: Contract) {
-  return [cityBoard(c.city).name, c.mode ? modes[c.mode].name : '本城规则', teamName[c.side]].join(' · ')
+  return [cityBoard(c.city).title, c.mode ? modes[c.mode].name : '本城规则', teamName[c.side]].join(' · ')
 }
 
 export function Commissions({ collected, play }: { collected: string[]; play: (id: string) => void }) {
@@ -53,7 +53,7 @@ export function Commissions({ collected, play }: { collected: string[]; play: (i
                 </span>
                 <span>
                   <small>
-                    {cityBoard(c.city).name}　{c.mode ? modes[c.mode].name : '本城规则'}
+                    {cityBoard(c.city).title}　{c.mode ? modes[c.mode].name : '本城规则'}
                   </small>
                   <b>
                     {c.name} {completed && <em>已收藏</em>}

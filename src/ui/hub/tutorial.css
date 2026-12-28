@@ -1,0 +1,825 @@
+.academy {
+  height: 100dvh;
+  grid-row: 1/-1;
+  grid-column: 1/-1;
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  background: #061529;
+  color: white;
+  font-size: clamp(14px, 1.12vw, 19px);
+  overflow: hidden;
+}
+.academy-backdrop {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.25;
+  filter: saturate(0.74) blur(6px);
+}
+.academy-top,
+.academy-progress,
+.academy-progress > span,
+.practice-info,
+.practice-points,
+.practice-readout,
+.practice-readout > span,
+.academy-trainer,
+.academy-clear,
+.academy-hint,
+.academy-gift,
+.academy-help,
+.training-key,
+.training-key span,
+.training-stop b,
+.academy-answers,
+.academy-scanner > div,
+.academy-options,
+.lesson-echo {
+  display: flex;
+  align-items: center;
+}
+.academy-top {
+  gap: 1.8em;
+  background: #061322e8;
+  border-bottom: 1px solid #93bad443;
+  min-height: 4.8em;
+  padding: 0 3.5vw;
+  flex: none;
+}
+.academy-top > button {
+  font-size: 0.97em;
+  color: #d7eaff;
+  font-weight: 700;
+}
+.academy-top .leave-lesson {
+  padding: 0.55em 0.88em;
+  border-radius: 4px;
+  border: 1px solid #627b976b;
+  background: #142944;
+}
+.academy-top > div:nth-child(2) {
+  display: flex;
+  gap: 1.25em;
+  align-items: center;
+}
+.academy-top > div:nth-child(2) > b {
+  font-size: 1.18em;
+  white-space: nowrap;
+}
+.academy-top > div:nth-child(2) > span {
+  font-size: 0.92em;
+  color: #b1c8e0;
+}
+.academy-progress {
+  gap: 0.58em;
+  margin-left: auto;
+}
+.academy-progress > span {
+  gap: 0.55em;
+  padding: 0.42em 0.84em;
+  background: #112338;
+  color: #8fa7c1;
+  font: 800 0.93em Arial;
+  border-radius: 4px;
+}
+.academy-progress span.past {
+  color: #72ebcb;
+}
+.academy-progress span.on {
+  color: #ffe681;
+  background: #4d4024;
+}
+.academy-progress b {
+  font-size: 0.94em;
+}
+.academy-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 28%);
+  padding: clamp(18px, 5dvh, 78px) 3.5vw;
+  gap: 1.7vw;
+  flex: 1;
+  min-height: 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 2160px;
+}
+.academy-map,
+.academy-coach {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid #81a3c363;
+  background: linear-gradient(135deg, #172e49fa, #0b1d32f7);
+  box-shadow: 0 10px 40px #02091445;
+  border-radius: 9px;
+}
+.academy-coach {
+  padding: 1.7em;
+  overflow: auto;
+  gap: 1.3em;
+}
+.academy-map {
+  overflow: hidden;
+}
+.practice-info,
+.practice-readout {
+  background: #0d2034;
+  gap: 1em;
+  flex: none;
+  padding: 0.87em 1.55em;
+  font-size: 0.98em;
+  color: #c7dbee;
+  white-space: nowrap;
+}
+.practice-info {
+  border-bottom: 1px solid #49607380;
+}
+.practice-info .face {
+  height: 2.86em;
+  width: 2.86em;
+  border-radius: 6px;
+  border: 1px solid #8aa8c0;
+}
+.practice-info > b {
+  font-size: 1.13em;
+}
+.practice-points,
+.practice-readout > b {
+  margin-left: auto;
+  color: #ffdb54;
+  gap: 0.54em;
+  font-weight: 730;
+}
+.practice-points svg:nth-child(2) {
+  margin-left: 0.7em;
+}
+.practice-readout {
+  min-height: 3.7em;
+  border-top: 1px solid #49607380;
+  font-weight: 630;
+  gap: 1em;
+}
+.practice-readout > span {
+  gap: 0.72em;
+}
+.practice-readout svg {
+  color: #76c9ff;
+}
+.lesson-playfield {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  min-height: 0;
+}
+.training-surface,
+.training-surface > .tactical-chart,
+.training-grid,
+.training-rail,
+.training-horizon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.training-surface {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 50%, #183b5a, #081728);
+}
+.training-surface > .tactical-chart {
+  border: none;
+  border-radius: 0;
+}
+.training-horizon {
+  background:
+    linear-gradient(170deg, #a0bff11c, transparent 68%),
+    radial-gradient(ellipse at 25% 35%, #4c96ad2e, transparent 44%);
+}
+.training-grid {
+  background:
+    linear-gradient(0deg, #aad6fb14 1px, transparent 1.6px),
+    linear-gradient(90deg, #aad6fb12 1px, transparent 1.6px);
+  background-size: 36px 36px;
+  transform: perspective(580px) rotateX(36deg) translateZ(0) rotateZ(8deg) scale(1.9);
+  mask-image: linear-gradient(transparent 3%, black 70%, transparent);
+}
+.training-key {
+  position: absolute;
+  left: 3.5%;
+  top: 5%;
+  font-weight: 720;
+  color: #e8f5ff;
+  gap: 1.1em;
+  font-size: 0.85em;
+}
+.training-key span {
+  gap: 0.5em;
+}
+.training-key i {
+  width: 1.35em;
+  height: 0.38em;
+  border-radius: 2px;
+}
+.training-rail {
+  filter: drop-shadow(0 4px 0 #040b1db3) drop-shadow(0 6px 5px #06111a4f);
+  pointer-events: none;
+}
+.training-rail polyline {
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.lesson-route {
+  animation: lesson-flow 1.4s linear infinite;
+}
+@keyframes lesson-flow {
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+.training-surface .training-stop {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 3em;
+  height: 3em;
+  cursor: pointer;
+}
+.training-surface .training-stop:active {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+.lesson-node,
+.lesson-finger {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.lesson-node {
+  width: 1.34em;
+  height: 1.25em;
+  border: 3px solid #0b2335;
+  background: var(--station);
+  color: #081c36;
+  box-shadow:
+    0 0 0 2px var(--station),
+    0 4px 3px #061427de;
+}
+.lesson-node:not(:empty) {
+  width: 2.2em;
+  height: 2.1em;
+}
+.lesson-node svg {
+  width: 1.4em;
+}
+.training-stop b {
+  position: absolute;
+  flex-direction: column;
+  top: 95%;
+  white-space: nowrap;
+  color: #f1f6ff;
+  font-size: clamp(12px, 1.22vw, 21px);
+  padding: 0.27em 0.6em;
+  border-radius: 4px;
+  text-shadow: 0 1px 2px #040f23;
+  background: #0a192edb;
+  border: 1px solid #84acc136;
+}
+.training-stop b small {
+  color: #69ffda;
+  font-size: 0.8em;
+}
+.training-surface .pawn-stage {
+  z-index: 2;
+}
+.training-stop.guided,
+.training-stop:hover {
+  z-index: 3;
+}
+.training-stop.guided b,
+.training-stop.along b {
+  background: #4d421c;
+  border-color: #ffde5c;
+  color: #fff4c1;
+}
+.training-stop.guided:before {
+  position: absolute;
+  content: '';
+  inset: 0;
+  box-shadow:
+    0 0 8px #ffdd5599,
+    inset 0 0 8px #ffdd5599;
+  border: 3px solid #ffe067;
+  border-radius: 50%;
+  animation: guide-beat 1.7s ease-in-out infinite;
+}
+.lesson-finger,
+.lesson-echo {
+  position: absolute;
+  bottom: 120%;
+  color: #362309;
+  background: #ffdb45;
+  padding: 0.55em;
+  box-shadow: 0 0 19px #ffd72959;
+  animation: point-here 1.5s ease-in-out infinite;
+}
+.lesson-echo {
+  color: #e5dcff;
+  background: #462977;
+  white-space: nowrap;
+  gap: 0.38em;
+  border: 1px dashed #bd9dff;
+  border-radius: 4px;
+  box-shadow: 0 0 19px #653bd959;
+  font-size: 0.88em;
+}
+.lesson-echo svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.lesson-finger svg {
+  transform: rotate(178deg);
+}
+.training-token {
+  position: absolute;
+  transform: translate(-50%, -118%);
+  width: 3.7em;
+  height: 3.7em;
+  border: 2px solid;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.training-token .face {
+  width: 100%;
+  height: 100%;
+}
+@keyframes point-here {
+  50% {
+    transform: translateY(-20%);
+  }
+}
+@keyframes guide-beat {
+  50% {
+    transform: scale(1.19);
+    opacity: 0.58;
+  }
+}
+.academy-trainer {
+  gap: 0.87em;
+  color: #c5d8ee;
+  font-size: 0.99em;
+}
+.academy-trainer .face {
+  width: 3.6em;
+  height: 3.6em;
+  border: 1px solid #8ec5e1;
+}
+.academy-trainer > span {
+  margin-left: auto;
+  font: 700 italic 0.94em Arial;
+  color: #ffdf75;
+  white-space: nowrap;
+}
+.training-meter {
+  display: flex;
+  gap: 3px;
+  margin: 1.15em 0 0;
+}
+.training-meter i {
+  height: 3px;
+  flex: 1;
+  background: #3d5670;
+}
+.training-meter .lit {
+  background: #ffda46;
+}
+.academy-advice {
+  margin: auto 0;
+  animation: academy-next 0.23s ease-out both;
+}
+@keyframes academy-next {
+  from {
+    transform: translateY(5px);
+    opacity: 0.45;
+  }
+}
+.academy-advice h1 {
+  font-size: clamp(21px, 1.95vw, 38px);
+  font-weight: 820;
+  margin: 0 0 0.68em;
+  line-height: 1.4;
+}
+.academy-advice p {
+  font-size: 1.07em;
+  margin: 0;
+  line-height: 1.95;
+  color: #d4e3f2;
+}
+.academy-hint,
+.academy-clear,
+.academy-gift {
+  gap: 0.55em;
+  margin-top: 1.1em;
+  color: #ffdd8b;
+  font-weight: 630;
+  font-size: 0.94em;
+  line-height: 1.6;
+}
+.academy-clear {
+  color: #67efbf;
+}
+.academy-gift {
+  flex-wrap: wrap;
+}
+.academy-hint svg {
+  flex: none;
+}
+.academy-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8em;
+}
+.academy-controls .lesson-action,
+.academy-help,
+.lesson-choice {
+  width: 100%;
+  border-radius: 5px;
+  min-height: 3.64em;
+  font-weight: 810;
+  font-size: 1.09em;
+  gap: 0.65em;
+  justify-content: center;
+}
+.academy-controls .lesson-action,
+.academy-controls .lesson-action:hover {
+  background: linear-gradient(130deg, #ffe85d, #ffbc20);
+  box-shadow:
+    inset 0 -4px #e59518,
+    inset 0 2px #fff4b7,
+    0 4px 20px #ffd90027;
+  color: #18202d;
+}
+.academy-controls .lesson-action:hover {
+  filter: brightness(1.06);
+}
+.lesson-action small {
+  padding: 0.3em 0.48em;
+  border-radius: 3px;
+  background: #f7fff580;
+  color: #303522;
+  font: 720 0.86em Arial;
+}
+.lesson-card .card-art {
+  height: 2.67em;
+  width: 2.67em;
+  border-radius: 4px;
+}
+.academy-help {
+  color: #ffdf62;
+  background: #ffcb2b0f;
+  border: 1px solid #ffcd4b8f;
+  font-size: 1em;
+}
+.academy-answers,
+.academy-options {
+  gap: 0.75em;
+}
+.lesson-choice {
+  font-size: 1.03em;
+  border: 1px solid #a1c8ec80;
+  background: linear-gradient(135deg, #305172, #152943);
+  color: #f7fbff;
+}
+.lesson-choice:hover,
+.lesson-choice[aria-pressed='true'] {
+  border-color: #ffde59;
+  color: #ffe351;
+}
+.academy-options {
+  flex-direction: column;
+}
+.academy-options .lesson-choice {
+  font-size: 0.99em;
+  justify-content: start;
+  gap: 0.6em;
+  padding: 0.8em;
+  text-align: left;
+}
+.academy-options small {
+  color: #c5daec;
+  font-weight: 540;
+}
+.academy-options b {
+  white-space: nowrap;
+}
+.academy-scanner > div {
+  gap: 0.5em;
+}
+.academy-scanner .lesson-choice {
+  font-size: 0.97em;
+  min-height: 2.75em;
+  white-space: nowrap;
+}
+.academy-scanner > small {
+  display: block;
+  color: #b5cbe1;
+  line-height: 1.6;
+  margin: 1em 0;
+}
+@media (max-width: 1110px), (max-height: 600px) and (orientation: landscape) {
+  .academy {
+    font-size: 13px;
+  }
+  .academy-content {
+    padding: 3dvh 2vw;
+    gap: 1.3vw;
+    grid-template-columns: minmax(0, 1fr) minmax(278px, 32%);
+  }
+  .academy-coach {
+    padding: 1.36em;
+    gap: 1.12em;
+  }
+  .academy-progress b {
+    display: none;
+  }
+  .academy-top {
+    gap: 1.2em;
+    min-height: 4.35em;
+    padding: 0 2.5vw;
+  }
+  .training-stop b {
+    font-size: 12px;
+  }
+  .practice-info,
+  .practice-readout {
+    padding: 0.72em 1.25em;
+  }
+}
+@media (max-width: 842px) and (orientation: landscape) {
+  .academy {
+    font-size: 12px;
+  }
+  .academy-content {
+    grid-template-columns: minmax(0, 1fr) minmax(239px, 32%);
+  }
+  .academy-top > div:nth-child(2) > span {
+    display: none;
+  }
+  .academy-coach {
+    padding: 1em;
+  }
+  .academy-advice h1 {
+    font-size: 1.56em;
+  }
+  .academy-advice p {
+    line-height: 1.68;
+  }
+  .practice-info,
+  .practice-readout {
+    gap: 0.75em;
+    padding: 0.65em 1em;
+  }
+  .training-stop b {
+    font-size: 11px;
+    padding: 0.25em 0.42em;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .academy {
+    font-size: 11.5px;
+  }
+  .academy-top {
+    min-height: 3.65em;
+  }
+  .academy-content {
+    padding: 2.1dvh 1.65vw;
+  }
+  .practice-info .face {
+    width: 2em;
+    height: 2em;
+  }
+  .practice-info,
+  .practice-readout {
+    min-height: 2.7em;
+    padding: 0.45em 0.92em;
+    font-size: 11px;
+  }
+  .academy-coach {
+    padding: 1em;
+    gap: 0.76em;
+  }
+  .academy-advice p {
+    line-height: 1.6;
+    font-size: 1.04em;
+  }
+  .academy-advice h1 {
+    margin-bottom: 0.37em;
+    font-size: 1.54em;
+  }
+  .academy-trainer .face {
+    width: 2.3em;
+    height: 2.3em;
+  }
+  .training-meter {
+    margin-top: 0.55em;
+  }
+  .lesson-choice,
+  .academy-controls .lesson-action,
+  .academy-help {
+    min-height: 3.15em;
+  }
+  .academy-controls {
+    font-size: 11px;
+  }
+  .academy-options {
+    gap: 0.32em;
+  }
+  .academy-options .lesson-choice {
+    padding: 0.5em;
+  }
+  .academy-scanner > small {
+    margin: 0.55em 0;
+  }
+  .training-stop b {
+    top: 90%;
+  }
+  .lesson-finger,
+  .lesson-echo {
+    bottom: 105%;
+    padding: 0.36em;
+    font-size: 10px;
+  }
+}
+@media (max-width: 657px) and (orientation: landscape) {
+  .academy-content {
+    grid-template-columns: minmax(0, 1fr) 218px;
+  }
+  .academy-top button > span,
+  .academy-progress > span.past {
+    display: none;
+  }
+  .academy-top {
+    gap: 1em;
+  }
+  .practice-info,
+  .practice-readout {
+    font-size: 10.5px;
+    gap: 0.57em;
+    padding: 0.46em 0.6em;
+  }
+  .training-stop b {
+    font-size: 10px;
+  }
+}
+@media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .academy {
+    font-size: 13px;
+  }
+  .academy-top {
+    gap: 0.82em;
+    min-height: 4.2em;
+    padding: 0 4vw;
+  }
+  .academy-top > div:nth-child(2) > span,
+  .academy-top > button > span,
+  .academy-progress > span:not(.on),
+  .academy-progress > span b {
+    display: none;
+  }
+  .academy-top > div:nth-child(2) > b {
+    font-size: 1.11em;
+  }
+  .academy-top .leave-lesson {
+    padding: 0.55em 0.62em;
+    gap: 4px;
+  }
+  .academy-content {
+    padding: 1.65dvh 3.4vw max(1.6dvh, env(safe-area-inset-bottom));
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 1.4dvh;
+  }
+  .practice-info,
+  .practice-readout {
+    font-size: 0.94em;
+    padding: 0.76em 0.94em;
+    gap: 0.72em;
+    min-height: 3.35em;
+  }
+  .practice-info .face {
+    width: 2.22em;
+    height: 2.22em;
+  }
+  .practice-info > b {
+    font-size: 1em;
+  }
+  .practice-points {
+    gap: 0.4em;
+  }
+  .training-stop b {
+    font-size: clamp(10px, 2.82vw, 14px);
+    padding: 0.27em 0.39em;
+  }
+  .academy-coach {
+    padding: 1.18em 1.22em;
+    gap: 1.15em;
+    max-height: 43dvh;
+  }
+  .academy-trainer .face {
+    width: 2.45em;
+    height: 2.45em;
+  }
+  .training-meter {
+    margin-top: 0.8em;
+  }
+  .academy-advice h1 {
+    font-size: 1.42em;
+    margin-bottom: 0.4em;
+  }
+  .academy-advice p {
+    line-height: 1.67;
+    font-size: 1.03em;
+  }
+  .academy-hint,
+  .academy-gift,
+  .academy-clear {
+    margin-top: 0.6em;
+  }
+  .academy-controls .lesson-action,
+  .lesson-choice,
+  .academy-help {
+    min-height: 3.3em;
+  }
+  .academy-options {
+    gap: 0.42em;
+  }
+  .academy-options .lesson-choice {
+    padding: 0.57em;
+  }
+  .academy-scanner > small {
+    margin: 0.52em 0;
+  }
+  .lesson-finger,
+  .lesson-echo {
+    bottom: 105%;
+  }
+}
+@media (max-height: 695px) and (orientation: portrait) {
+  .academy {
+    font-size: 12px;
+  }
+  .academy-top {
+    min-height: 3.77em;
+  }
+  .academy-content {
+    padding-top: 1dvh;
+  }
+  .academy-coach {
+    padding: 0.92em;
+    gap: 0.84em;
+    max-height: 45dvh;
+  }
+  .academy-advice p {
+    font-size: 1.02em;
+    line-height: 1.55;
+  }
+  .practice-info,
+  .practice-readout {
+    min-height: 2.72em;
+    padding: 0.5em 0.78em;
+    font-size: 10.6px;
+  }
+  .training-stop b {
+    top: 85%;
+  }
+  .academy-trainer .face {
+    display: none;
+  }
+  .training-meter {
+    margin-top: 0.5em;
+  }
+  .lesson-card .card-art {
+    height: 2.4em;
+    width: 2.4em;
+  }
+  .lesson-finger,
+  .lesson-echo {
+    font-size: 10px;
+    bottom: 100%;
+    padding: 0.48em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .academy * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lesson-playfield .toss.settled {
+    display: none;
+  }
+}

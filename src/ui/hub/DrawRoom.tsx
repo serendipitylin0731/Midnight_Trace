@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react'
-import {
-  ChevronRight,
-  CircleHelp,
-  Clock3,
-  FastForward,
-  Sparkles,
-  Star,
-  Tickets,
-  TrainFront,
-} from 'lucide-react'
+import { ChevronRight, Sparkles, Star, Tickets, TrainFront } from 'lucide-react'
+import { Arrival, PoolHeading, type PoolChoice } from './PoolHeading'
 import { Dialog } from '../shared'
 import { sound } from '../sfx'
 import { asset } from '../assets'
-import { Coin, HubTitle, Preview, When, tint, type HubState } from './Kit'
+import { Coin, Preview, When, tint, type HubState } from './Kit'
 import {
   baseRates,
   byId,
@@ -70,7 +62,7 @@ function Rules({ items, close }: { items: Inventory; close: () => void }) {
         <h3>如何获得寻访券</h3>
         <p>
           首次进入赠送 10 张。每场真人参与的对局结算可得 1 张，每张新委托纪念票另得 2
-          张。签到和任务也能领取。无充值、无战斗加成，所有角色和技能照常可选。
+          张。签到和任务也能领取。外观不解锁英雄，招募角色请切换至逃跑者或追踪者池。
         </p>
       </div>
     </Dialog>
@@ -149,25 +141,9 @@ function PullResult({
       actions={star && phase === 'cards' ? <b className="lucky-label">SSR　{star.name}</b> : undefined}
     >
       {phase === 'train' ? (
-        <div className={'pull-opening' + (legendary ? ' gold' : '')}>
-          <div className="tunnel">
-            {Array.from({ length: 9 }, (_, i) => (
-              <i key={i} style={{ animationDelay: -(i * 0.14) + 's' }} />
-            ))}
-          </div>
-          <div className="pull-door door-l">
-            <i />
-          </div>
-          <div className="pull-door door-r">
-            <i />
-          </div>
-          <div className="pull-flare">
-            <Coin />
-          </div>
-          <button className="metal-btn skip-drop" onClick={() => set('cards')}>
-            跳过 <FastForward size={15} />
-          </button>
-        </div>
+        <Arrival legendary={legendary} skip={() => set('cards')}>
+          <Coin />
+        </Arrival>
       ) : phase === 'spotlight' && star ? (
         <button
           className={'pull-opening wish-reveal reveal-' + star.kind}
@@ -265,7 +241,7 @@ function PullResult({
   )
 }
 
-export function DrawRoom({ profile: p, apply, go, soundOn, note }: HubState) {
+export function DrawRoom({ profile: p, apply, go, soundOn, note, choosePool }: HubState & PoolChoice) {
   const { items } = p
   const chosen = byId[items.wish]
   const [rules, read] = useState(false)
@@ -287,18 +263,13 @@ export function DrawRoom({ profile: p, apply, go, soundOn, note }: HubState) {
   }
   return (
     <section className={'hub-screen wish-room show-' + chosen.kind} style={tint(chosen)}>
-      <HubTitle title="心愿寻访" caption="DRAW" go={go}>
-        <div className="pool-help">
-          <button className="metal-btn" onClick={() => read(true)}>
-            <CircleHelp size={16} />
-            概率
-          </button>
-          <button className="metal-btn" onClick={() => open(true)}>
-            <Clock3 size={16} />
-            记录
-          </button>
-        </div>
-      </HubTitle>
+      <PoolHeading
+        pool="cosmetic"
+        go={go}
+        choosePool={choosePool}
+        rules={() => read(true)}
+        history={() => open(true)}
+      />
       <div className="wish-stage">
         <div className="wish-poster" key={chosen.id}>
           <div

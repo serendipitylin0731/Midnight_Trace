@@ -281,7 +281,7 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
   const p = s.players[step.turn],
     caught = step.out === undefined ? null : s.players[step.out]
   return (
-    <Dialog wide title={s.map.name + ' · 路线复盘'} close={back}>
+    <Dialog wide title={s.map.title + ' · 路线复盘'} close={back}>
       <div className="scroll-inner replay">
         <div className="replay-picks" aria-label="筛选角色">
           <button className={filter === -1 ? 'chosen' : ''} onClick={() => select(-1)}>

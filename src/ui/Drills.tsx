@@ -254,7 +254,7 @@ export function Drills({ finish }: { finish: () => void }) {
         ))}
       </div>
       <Content example={example} next={stage === 2 ? finish : () => select(stage + 1)} />
-      <small>上海 · 全网追逃练习　不影响对局或城市履历</small>
+      <small>浦江纵横 · 全网追逃练习　不影响对局或城市履历</small>
     </div>
   )
 }

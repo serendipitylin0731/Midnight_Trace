@@ -24,7 +24,9 @@ export function entry(map: BoardMap) {
   return boards.find((e) => e.id === map.id) ?? boards[0]
 }
 export function cityBoard(city: string) {
-  const match = boards.find((e) => e.board.name === city || e.id === city || e.id.split('-')[0] === city)
+  const match = boards.find(
+    (e) => e.board.name === city || e.board.title === city || e.id === city || e.id.split('-')[0] === city,
+  )
   if (!match) throw new RangeError('未知城市 ' + city)
   return match.board
 }

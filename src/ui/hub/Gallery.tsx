@@ -4,16 +4,28 @@ import { organizations, roleIds, roles } from '../../game/roles'
 import { abilities, skillChoices } from '../../game/abilities'
 import { Dialog, Face, pad, teamName } from '../shared'
 import { Showcase } from '../Showcase'
+import type { Heroes } from './heroes'
 import type { HubState } from './Kit'
 import './gallery.css'
 
 const ids = [...roleIds('runner'), ...roleIds('hunter')]
-export function Gallery({ start, close, go }: { start: string; close: () => void; go: HubState['go'] }) {
+export function Gallery({
+  start,
+  close,
+  go,
+  heroes,
+}: {
+  start: string
+  close: () => void
+  go: HubState['go']
+  heroes: Heroes
+}) {
   const [position, move] = useState(ids.indexOf(start))
   const [selected, choose] = useState(0)
   const id = ids[position],
     hero = roles[id],
     org = organizations[hero.org]
+  const unit = heroes.units[id]
   const skills = skillChoices(id).map((k) => abilities[k])
   function switchRole(by: number) {
     move((i) => (i + by + ids.length) % ids.length)
@@ -44,7 +56,9 @@ export function Gallery({ start, close, go }: { start: string; close: () => void
           <div className="figure-head">
             <Face id={id} />
             <span>
-              <b>{hero.name}</b>
+              <b>
+                {hero.name} · {unit ? 'Lv.' + unit.level : '未拥有'}
+              </b>
               <small>
                 {teamName[hero.side]}　/　{org.name}
               </small>
@@ -61,12 +75,15 @@ export function Gallery({ start, close, go }: { start: string; close: () => void
           <p>{hero.desc}</p>
           <h3>
             <Zap size={16} />
-            主动技能 <small>开局时四选一</small>
+            主动技能{' '}
+            <small>
+              已解锁 {unit?.level ?? 0} / {skills.length}
+            </small>
           </h3>
           <div className="skill-samples">
             {skills.map((skill, i) => (
               <button key={skill.id} aria-pressed={i === selected} onClick={() => choose(i)}>
-                {skill.name}
+                {i + 1} 级 · {skill.name}
               </button>
             ))}
           </div>
@@ -74,7 +91,10 @@ export function Gallery({ start, close, go }: { start: string; close: () => void
             <b>冷却 {skills[selected].cooldown} 轮　</b>
             {skills[selected].desc}
           </p>
-          <small>所有角色都可在盲选中使用。棋子采用对局内的造型。</small>
+          <button className="gallery-to-hero" onClick={() => go('heroes', id)}>
+            {unit ? '查看养成与升级' : '查看招募方式'}
+            <ChevronRight size={15} />
+          </button>
         </section>
       </section>
     </Dialog>

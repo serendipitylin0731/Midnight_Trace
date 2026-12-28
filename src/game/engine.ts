@@ -258,7 +258,7 @@ export function createGame(
   startOperations(s)
   refreshChances(s, true)
   remember(s)
-  log(s, 'system', map.name + ' · 追逃开始，逃跑者先行动')
+  log(s, 'system', map.title + ' · 追逃开始，逃跑者先行动')
   for (const p of players) log(s, 'system', p.name + ' 从' + p.station + '出发', p.side, p.side)
   return s
 }

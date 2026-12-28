@@ -33,7 +33,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
       <strong>{grades[m.result]}</strong>
       <span>
         <b>
-          {cityBoard(m.board).name}　{m.grade}
+          {cityBoard(m.board).title}　{m.grade}
         </b>
         <small>
           <When at={m.at} /> · 第 {m.round} 轮{m.time ? ' · ' + displayDuration(m.time) : ''}

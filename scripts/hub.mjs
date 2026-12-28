@@ -47,7 +47,9 @@ async function freshPage(width = 1366, height = 768, init) {
 }
 const read = (page, k = key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), k)
 const tab = async (page, index) => {
-  await page.locator('.hub-tabs button').nth(index).click()
+  const name = ['hall', 'tasks', 'career', 'draw', 'closet', 'story', 'heroes'][index]
+  await page.locator('.hub-tabs button[data-page="' + name + '"]').click()
+  if (name === 'draw') await page.locator('[data-pool=cosmetic]').click()
   await page.locator('.hub-tabs button[aria-current]').waitFor()
 }
 const closeDialog = (page) => page.locator('.dialog-head .icon-btn').last().click()
@@ -97,7 +99,7 @@ async function dimensions() {
   await q('.continue-trip').waitFor()
   await q('.gallery-access').click()
   await q('.showcase canvas').waitFor()
-  assert.equal(await q('.skill-samples button').count(), 4)
+  assert.equal(await q('.skill-samples button').count(), 5)
   await q('.model-prev').click()
   assert.match(await q('.figure-number').innerText(), /50 \/ 50/)
   await q('.showcase-controls button').first().click()
@@ -235,7 +237,15 @@ async function lifecycle(width, height, motion = false) {
   const click = (selector) => q(selector).first().click()
   const profile = () => read(page)
   await q('.launch-game').waitFor()
-  assert.deepEqual(await q('.hub-tabs button').allInnerTexts(), ['大厅', '任务', '生涯', '抽卡', '收藏'])
+  assert.deepEqual(await q('.hub-tabs button').allInnerTexts(), [
+    '大厅',
+    '主线',
+    '英雄',
+    '任务',
+    '生涯',
+    '抽卡',
+    '收藏',
+  ])
   assert.equal(await read(page, current), null)
   const start = await profile()
   assert.equal(start.items.passes, 10)
@@ -243,14 +253,14 @@ async function lifecycle(width, height, motion = false) {
   await click('.place-tag button')
   await q('.reveal-hud').waitFor()
   await page.keyboard.press('Escape')
-  await click('[aria-label="下一座城市"]')
-  assert.match(await q('.station-preview').innerText(), /广州/)
+  await click('[aria-label="下一张地图"]')
+  assert.match(await q('.station-preview').innerText(), /羊城夜行/)
   await click('.hall-quick button:last-child')
-  assert.match(await q('.book-intro').innerText(), /广州/)
+  assert.match(await q('.book-intro').innerText(), /羊城夜行/)
   await closeDialog(page)
   await click('.launch-game')
   assert.equal(await q('.city-options button').count(), 21)
-  assert.match(await q('.city-signature').innerText(), /广州/)
+  assert.match(await q('.city-signature').innerText(), /羊城夜行/)
   await closeDialog(page)
   await click('.checkin')
   assert.equal((await profile()).items.passes, 11)
@@ -261,7 +271,7 @@ async function lifecycle(width, height, motion = false) {
   await q('.task-sections button').nth(1).click()
   assert.equal(await q('.quest').count(), 6)
   await q('.task-sections button').nth(2).click()
-  assert.equal(await q('.quest').count(), 14)
+  assert.equal(await q('.quest').count(), 18)
   await page.getByRole('button', { name: '包围成功 前往' }).click()
   await q('.preset-tabs button').nth(1).click()
   assert.match(await q('.public-seats [aria-pressed=true]').innerText(), /追踪者 1/)
@@ -271,7 +281,7 @@ async function lifecycle(width, height, motion = false) {
   await q('.job-intro button').last().click()
   assert.equal(await q('.job-list.hunter button').count(), 21)
   await click('.job-list button')
-  assert.match(await q('.city-signature').innerText(), /上海/)
+  assert.match(await q('.city-signature').innerText(), /浦江纵横/)
   await closeDialog(page)
   await tab(page, 2)
   await click('.edit-name')

@@ -18,7 +18,10 @@ import { Lobby } from './ui/Lobby'
 import { Archive } from './ui/Archive'
 import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
-import { modes } from './maps/catalog'
+import { StageTracker } from './ui/hub/Story'
+import { Tutorial } from './ui/hub/Tutorial'
+import { unlocked, validStage, type Stage } from './ui/hub/campaign'
+import { boards, cityBoard, modes } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
@@ -37,6 +40,7 @@ import {
   ArrowRight,
   LockKeyhole,
   House,
+  Flag,
 } from 'lucide-react'
 import { probe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
@@ -70,12 +74,22 @@ import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
 import './ui/hub/chrome.css'
+import { openLandscape } from './ui/phone'
+import './ui/phone.css'
 
 function App() {
   const [session, setSession] = useState(restore)
   const [home, setHome] = useState(() => Boolean(session.waiting) || !boardVisible())
-  const [nextCity, chooseCity] = useState(session.board)
-  const [landing, land] = useState<'hall' | 'tasks'>('hall')
+  const [nextCity, chooseCity] = useState(() => {
+    const saved = read('lobby-map', '')
+    return boards.some((b) => b.id === saved) ? saved : session.board
+  })
+  useEffect(() => {
+    save('lobby-map', nextCity)
+  }, [nextCity])
+  const [lesson, setLesson] = useState<number>()
+  const challenge = validStage(session)
+  const [landing, land] = useState<'hall' | 'tasks' | 'story'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
   const [receipt, setReceipt] = useState<ScanReport | null>(null)
   const [recent, setRecent] = useState(readRecent)
@@ -123,7 +137,7 @@ function App() {
     !away &&
     !pass &&
     !paused &&
-    !['setup', 'guide', 'atlas', 'passport', 'sound'].includes(modal) &&
+    !['setup', 'guide', 'atlas', 'passport', 'sound', 'stage'].includes(modal) &&
     !modal.startsWith('contract:')
   useLayoutEffect(() => {
     clock.set(timing, performance.now())
@@ -137,7 +151,7 @@ function App() {
   const timer = useRef<number>(0)
   const close = () => show('')
   const returnHome = () => leaveBoard('hall')
-  function leaveBoard(destination: 'hall' | 'tasks') {
+  function leaveBoard(destination: 'hall' | 'tasks' | 'story') {
     if (rolling) return
     close()
     clearTimeout(timer.current)
@@ -170,9 +184,15 @@ function App() {
     const next = resumeSession(entry.match)
     if (next) start(next, entry)
   }
+  function beginStage(t: Stage) {
+    if (!unlocked(profile.story, t)) return
+    const map = cityBoard(t.city)
+    land('story')
+    prepare({ stage: t.id, map, settings: map.settings, humans: [t.side + '1'], seed: newSeed() })
+  }
   function prepare(t: Preparation) {
     if (!t.humans.length) {
-      start(spectate(t))
+      start(spectate(t, profile.heroes.units))
       return
     }
     setBrief(t)
@@ -209,6 +229,7 @@ function App() {
   function again(repeat = false) {
     const { runnerRoles, hunterRoles, abilities } = s.map.settings
     prepare({
+      stage: challenge?.id,
       map: s.map,
       settings: { ...s.settings, runnerRoles, hunterRoles, abilities },
       humans,
@@ -349,14 +370,33 @@ function App() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  if (lesson !== undefined)
+    return (
+      <div className="game">
+        <Tutorial
+          skin={profile.items.equipped.die}
+          first={lesson}
+          apply={apply}
+          enabled={enabled}
+          close={() => {
+            setLesson(undefined)
+            land('story')
+          }}
+        />
+      </div>
+    )
   if (brief)
     return (
       <Blind
         ticket={brief}
+        units={profile.heroes.units}
         start={start}
         cancel={() => {
           setBrief(null)
-          show('setup')
+          if (brief.stage) {
+            if (!home) leaveBoard('story')
+            else land('story')
+          } else show('setup')
         }}
       />
     )
@@ -384,6 +424,8 @@ function App() {
       {home ? (
         <Lobby
           landing={landing}
+          play={beginStage}
+          tutorial={setLesson}
           show={show}
           suspended={overlay || away}
           enabled={enabled}
@@ -392,7 +434,7 @@ function App() {
           apply={apply}
           board={nextCity}
           chooseCity={chooseCity}
-          active={session.waiting ? undefined : { city: s.map.name, round: s.round, ended: !!s.winner }}
+          active={session.waiting ? undefined : { city: s.map.title, round: s.round, ended: !!s.winner }}
           replays={[session, ...recent.map((e) => e.match)].filter(
             (g) => g.s.winner && g.history?.steps.length,
           )}
@@ -419,12 +461,26 @@ function App() {
               </div>
             </button>
             <span className="divider" />
-            <button className="city" onClick={() => show('setup')} title="切换地图">
-              <MapIcon size={17} />
-              {s.map.name}
-              <span>· {s.map.mode && s.map.mode !== 'full' ? modes[s.map.mode].name : s.map.title}</span>
-              <ChevronDown size={14} />
-            </button>
+            {challenge ? (
+              <button
+                className="city story-hud"
+                onClick={() => show('stage')}
+                title="查看主线目标"
+                aria-label="主线目标"
+              >
+                <Flag size={17} />
+                主线 {challenge.id}
+                <span>· {s.map.title}</span>
+                <ChevronDown size={14} />
+              </button>
+            ) : (
+              <button className="city" onClick={() => show('setup')} title="切换地图">
+                <MapIcon size={17} />
+                {s.map.title}
+                <span>· {modes[s.map.mode ?? 'full'].name}</span>
+                <ChevronDown size={14} />
+              </button>
+            )}
             <div className="timeline">
               <button className="round" onClick={() => show('roster')}>
                 回合 <strong>{pad(s.round)}</strong>
@@ -594,6 +650,7 @@ function App() {
         <Setup
           session={session}
           initialCity={home ? nextCity : undefined}
+          selectCity={home ? chooseCity : undefined}
           initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
           history={{
             recent,
@@ -716,10 +773,12 @@ function App() {
           close={() => show(s.winner && !home ? 'end' : '')}
         />
       )}
+      {modal === 'stage' && challenge && <StageTracker session={session} close={close} />}
       {modal === 'end' && s.winner && (
         <Result
           home={returnHome}
           tasks={() => leaveBoard('tasks')}
+          backToStory={() => leaveBoard('story')}
           reward={profile.matches.find((m) => m.id === session.runId)}
           ready={unclaimed(profile).length}
           recent={recent}
@@ -734,4 +793,5 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+const root = document.getElementById('root')!
+if (!openLandscape(root)) createRoot(root).render(<App />)

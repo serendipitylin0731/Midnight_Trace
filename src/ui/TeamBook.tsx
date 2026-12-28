@@ -1,3 +1,4 @@
+import { knownSkills, type Roster } from '../game/availability'
 import { useState } from 'react'
 import { ArrowRight, BookmarkCheck, Save, Trash2 } from 'lucide-react'
 import { abilities } from '../game/abilities'
@@ -25,11 +26,13 @@ function Crew({ card }: { card: FormationCard }) {
 }
 
 export function TeamBook({
+  roster,
   settings,
   side,
   back,
   load,
 }: {
+  roster: Roster
   settings: Settings
   side: Side
   back: () => void
@@ -93,6 +96,11 @@ export function TeamBook({
         </p>
         {cards.map((card) => {
           const key = cardKey(card)
+          const field = card.members.slice(0, side === 'runner' ? settings.runners : settings.hunters)
+          const missing = field.filter((m) => !roster[m.role])
+          const trained = field.filter(
+            (m) => roster[m.role] && !knownSkills(m.role, roster).includes(m.skill),
+          )
           return (
             <article key={key}>
               <div className="book-title">
@@ -101,6 +109,13 @@ export function TeamBook({
                 {key === id && <em>当前</em>}
               </div>
               <Crew card={card} />
+              {!!missing.length && <p>需先招募 {missing.map((m) => roles[m.role].name).join('、')}</p>}
+              {!!trained.length && (
+                <p>
+                  {trained.map((m) => roles[m.role].name).join('、')}{' '}
+                  的原技能尚未解锁，载入时改用当前默认技能。
+                </p>
+              )}
               <div className="book-controls">
                 {key === deleting ? (
                   <>
@@ -132,7 +147,7 @@ export function TeamBook({
                     >
                       <Trash2 size={14} /> 移除
                     </button>
-                    <button className="secondary" onClick={() => load(card)}>
+                    <button className="secondary" disabled={!!missing.length} onClick={() => load(card)}>
                       载入编排 <ArrowRight size={14} />
                     </button>
                   </>

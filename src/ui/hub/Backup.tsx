@@ -1,3 +1,5 @@
+import { ownedCount } from './heroes'
+import { passed, tutorialParts } from './campaign'
 import { useRef, useState } from 'react'
 import { Download, Upload, CircleAlert } from 'lucide-react'
 import { Dialog } from '../shared'
@@ -15,6 +17,12 @@ function Snapshot({ profile: p, caption }: { profile: Profile; caption: string }
       <span>
         {p.record.played} 局　·　{p.items.owned.length} 件藏品　·　{p.items.passes} 张寻访券　·　
         {p.items.pieces} 星屑
+      </span>
+      <span>
+        {ownedCount(p.heroes)} 名英雄　·　{p.heroes.tickets} 张招募券　·　
+        {p.story.lesson === tutorialParts
+          ? '主线已过 ' + passed(p.story) + ' 关'
+          : '教学 ' + p.story.lesson + ' / ' + tutorialParts}
       </span>
     </div>
   )
@@ -103,7 +111,7 @@ export function Backup({
           </>
         )}
         <small>
-          备份包含昵称、等级、护照、任务、战绩摘要、寻访和收藏。文件只在本机读取，当前对局、录像和常用阵容保持原样。
+          备份包含昵称、等级、护照、任务、战绩摘要、主线、英雄等级、同名卡、材料、招募和外观收藏。文件只在本机读取，当前对局、录像和常用阵容保持原样。
         </small>
       </section>
     </Dialog>

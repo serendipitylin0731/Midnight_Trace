@@ -154,7 +154,7 @@ export function Closet({
                   className="metal-btn"
                   onClick={() => {
                     if (t.grade === 'SSR') apply({ type: 'wish', id })
-                    go('draw')
+                    go('draw', 'cosmetic')
                   }}
                 >
                   {t.grade === 'SSR' ? (
