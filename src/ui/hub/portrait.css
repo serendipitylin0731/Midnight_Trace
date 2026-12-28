@@ -1,0 +1,260 @@
+/* Full-length art needs space above the dossier's name plate. */
+.open-record .hero-reader[data-reader='skater'] .hero-id-banner {
+  display: grid;
+  grid-template-rows: max(8%, 3.9em) minmax(0, 1fr) auto calc(9% + 2.5em);
+}
+.open-record .hero-reader[data-reader='skater'] .hero-id-copy {
+  position: relative;
+  grid-row: 3;
+  inset-block: auto;
+}
+.open-record .hero-id-banner > .costume-art[data-look='skater'] {
+  grid-row: 2 / 3;
+  inset: 0 0 .45em;
+  mask-image: none;
+}
+.open-record .hero-reader[data-reader='skater'] .reader-lines {
+  background:
+    linear-gradient(180deg, #07142466, transparent 14%, transparent 63%, #07162b99 82%, #06111eef),
+    repeating-linear-gradient(-55deg, transparent 0 27px, #d4ffff0a 27px 28px);
+}
+.open-record .hero-id-banner .portrait-inspect {
+  inset: 12% 0 35%;
+  padding: 0 5%;
+  justify-content: flex-end;
+  align-items: flex-end;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  cursor: zoom-in;
+  transform: none;
+}
+.open-record .hero-reader[data-reader="skater"] .portrait-inspect {
+  bottom: 48%;
+  padding-right: 2%;
+}
+.portrait-inspect span {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  color: white;
+  padding: 0.49em 0.68em;
+  font-weight: 700;
+  border: 1px solid #e4f4ff6b;
+  background: #091a29c4;
+  border-radius: 3px;
+}
+.portrait-inspect:is(:hover, :focus-visible) span {
+  color: var(--hue);
+  border-color: currentColor;
+}
+.portrait-view {
+  --edge: max(3.8vw, env(safe-area-inset-left));
+  position: fixed;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  padding: 0;
+  margin: 0;
+  inset: 0;
+  border: 0;
+  overflow: hidden;
+  isolation: isolate;
+  color: #fff;
+  background: #071322;
+  font-size: clamp(11px, min(1.3vw, 2.5dvh), 21px);
+  user-select: none;
+}
+.portrait-view::backdrop {
+  background: #071322;
+}
+.portrait-back {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(110deg, #050c1bd1, transparent 28% 70%, #030a19ab),
+    repeating-linear-gradient(115deg, transparent 0 54px, #bcdaf209 54px 55px),
+    radial-gradient(ellipse at 54% 29%, color-mix(in srgb, var(--signal) 48%, #0e2036), transparent 57%),
+    linear-gradient(140deg, color-mix(in srgb, var(--ink) 48%, #061329), #091120);
+}
+.portrait-back::before,
+.portrait-back::after {
+  position: absolute;
+  content: '';
+  inset: -40% 32%;
+  background: linear-gradient(120deg, var(--ink), var(--shine) 86%);
+  opacity: 0.32;
+  border-left: 0.4em solid var(--signal);
+  border-right: 1px solid #fff8;
+  transform: skew(-21deg);
+}
+.portrait-back::after {
+  inset: -40% 30%;
+  background: none;
+  border-left-width: 1px;
+  opacity: 0.24;
+}
+.portrait-view button {
+  min-width: max(40px, 2.85em);
+  height: max(40px, 2.85em);
+  border: 1px solid #d2eaff70;
+  background: #06132777;
+  border-radius: 0.22em;
+  color: #edf7ff;
+}
+.portrait-view button:hover,
+.portrait-view button:focus-visible {
+  color: var(--signal);
+  border-color: currentColor;
+}
+.portrait-view button svg {
+  width: 1.48em;
+  height: 1.48em;
+}
+.portrait-view .portrait-close {
+  position: absolute;
+  top: max(6dvh, env(safe-area-inset-top));
+  right: var(--edge);
+  z-index: 2;
+}
+.portrait-stage {
+  position: absolute;
+  inset: 0 20%;
+  display: flex;
+  overflow: auto;
+  touch-action: none;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+  cursor: zoom-in;
+}
+.portrait-stage::-webkit-scrollbar {
+  display: none;
+}
+.portrait-stage .costume-art {
+  display: block;
+  flex: none;
+  margin: auto;
+  height: min(96dvh, 89vw);
+  aspect-ratio: 2/3;
+  filter: drop-shadow(0.6em 1em 1.3em #02112566);
+}
+.portrait-stage.magnified {
+  cursor: grab;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.portrait-stage.magnified:active {
+  cursor: grabbing;
+}
+.portrait-stage.magnified .costume-art {
+  height: 220dvh;
+}
+.portrait-heading {
+  position: absolute;
+  left: var(--edge);
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  text-shadow: 0 3px 12px #07111d;
+  z-index: 1;
+}
+.portrait-heading > b {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: var(--signal);
+  font-size: 1.1em;
+  letter-spacing: 0.08em;
+}
+.portrait-heading > b i {
+  width: 1.6em;
+  height: 0.13em;
+  background: currentColor;
+}
+.portrait-view .portrait-heading h2 {
+  font: 900 italic min(5.1vw, 10dvh)/1.16 var(--display);
+  margin: 0.16em 0 0.1em;
+}
+.portrait-heading p {
+  font-size: 1.52em;
+  letter-spacing: 0.15em;
+  margin: 0 0 1.8em;
+  color: #f1f8ff;
+}
+.portrait-heading span,
+.portrait-heading small {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.portrait-heading small {
+  color: #bfcee1;
+  margin: 0.6em 0 0 0.1em;
+  font-size: 0.95em;
+}
+.portrait-controls {
+  position: absolute;
+  right: var(--edge);
+  bottom: max(8dvh, env(safe-area-inset-bottom));
+  display: grid;
+  gap: 0.65em;
+  font-weight: 700;
+}
+.portrait-controls div:first-child {
+  text-align: right;
+  font:
+    normal 700 1.1em Arial,
+    sans-serif;
+  color: #bed3e9;
+}
+.portrait-controls b {
+  font: 900 italic 2.35em/1 Arial;
+  color: var(--signal);
+}
+.portrait-controls div:nth-child(2) {
+  display: flex;
+  gap: 0.5em;
+}
+.portrait-zoom {
+  gap: 0.5em;
+}
+@media (max-height: 690px) and (orientation: landscape) {
+  .open-record .hero-reader[data-reader='skater'] .hero-id-banner {
+    grid-template-rows: max(9%, 3.2em) minmax(0, 1fr) auto calc(6% + 2.7em);
+  }
+  .portrait-inspect span {
+    font-size: 11px;
+    padding: 0.42em 0.5em;
+  }
+  .portrait-inspect svg {
+    width: 13px;
+    height: 13px;
+  }
+}
+@media (max-aspect-ratio: 5/4) {
+  .portrait-stage {
+    inset: 0 4%;
+  }
+  .portrait-stage .costume-art {
+    height: min(87dvh, 125vw);
+  }
+  .portrait-heading {
+    top: auto;
+    bottom: 5dvh;
+    transform: none;
+    background: #061326bb;
+    padding: 0.9em;
+  }
+  .portrait-heading p {
+    margin-bottom: 0;
+  }
+  .portrait-heading small,
+  .portrait-heading span {
+    display: none;
+  }
+  .portrait-controls {
+    bottom: 5dvh;
+  }
+}

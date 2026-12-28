@@ -1,4 +1,5 @@
-import { Activity } from 'lucide-react'
+import { Activity, Expand } from 'lucide-react'
+import { Portrait } from './Portrait'
 import { TacticalData, TeamLinks, Development, panels, type PanelName } from './Dossier'
 import { profiles, badgeCode } from './profiles'
 import { reachLabel } from '../../game/sight'
@@ -201,6 +202,7 @@ function RecordCard({
   const [confirm, ask] = useState<number>()
   const [got, announce] = useState<number>()
   const [startStory, play] = useState(false)
+  const [portrait, inspect] = useState(false)
   const available = knownSkills(id, h.units)
   const current = abilities[choice]
   const number = options.indexOf(choice) + 1
@@ -242,6 +244,18 @@ function RecordCard({
       <div className="hero-id-banner">
         {expanded ? <CostumeArt look={look} /> : <Face id={id} />}
         <span className="reader-lines" />
+        {expanded && (
+          <button
+            className="portrait-inspect"
+            aria-label={'查看' + hero.name + '完整立绘'}
+            onClick={() => inspect(true)}
+          >
+            <span>
+              <Expand size={15} />
+              立绘
+            </span>
+          </button>
+        )}
         {expanded && (
           <div className="dossier-code">
             {badgeCode(id)} <strong>{profiles[id][0]}</strong>
@@ -317,6 +331,7 @@ function RecordCard({
           </button>
         )}
       </div>
+      {portrait && <Portrait start={id} close={() => inspect(false)} />}
       {expanded && (
         <div className="dossier-tabs" role="group" aria-label="特员数据面板">
           {panels.map((name) => (
