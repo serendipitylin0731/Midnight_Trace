@@ -160,7 +160,7 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
     unclaimed(p).map((q) => q.id),
     ['day-check'],
   )
-  assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [5, 6, 14])
+  assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [5, 6, 18])
   const claim = { type: 'claim', group: 'day', id: 'day-check', period: p.day.key } as const
   p = updateProfile(p, claim, now)
   assert.equal(p.items.passes, 11)

@@ -1,3 +1,23 @@
+import {
+  handleHero,
+  grantHero,
+  supply,
+  newHeroes,
+  trained,
+  type Heroes,
+  type HeroAction,
+  type Supplies,
+} from './heroes'
+import {
+  initialStory,
+  settleStage,
+  trainingPrize,
+  tutorialParts,
+  starReward,
+  passed,
+  type Story,
+  type StoryReport,
+} from './campaign'
 import { score } from '../../game/score'
 import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
@@ -37,6 +57,8 @@ export interface Period {
 export const metrics = ['stops', 'changes', 'cards', 'skills', 'finds', 'catches', 'probes', 'locks'] as const
 export type Actions = Player['stats'] & { escapes: number }
 export interface Entry {
+  challenge?: StoryReport
+  payouts?: Supplies
   id: string
   at: number
   board: string
@@ -56,7 +78,9 @@ export interface Entry {
 }
 export type Usage = { games: number; wins: number; draws: number; stops: number }
 export interface Profile {
-  version: 1
+  version: 2
+  heroes: Heroes
+  story: Story
   name: string
   title: string
   xp: number
@@ -109,7 +133,9 @@ export function period(key: number): Period {
 export function newProfile(now: number, record = emptyPassport()): Profile {
   const { day, week } = periodKeys(now)
   return {
-    version: 1,
+    version: 2,
+    heroes: newHeroes(record.roles),
+    story: initialStory(),
     name: '夜行旅客',
     title: '',
     xp: record.played * 100 + record.tickets.length * 50,
@@ -133,7 +159,7 @@ export interface Quest {
   passes: number
   xp: number
   claimed: boolean
-  action: 'play' | 'draw' | 'closet' | 'jobs' | 'career' | 'hunter' | 'runner'
+  action: 'play' | 'draw' | 'closet' | 'jobs' | 'career' | 'hunter' | 'runner' | 'heroes' | 'story'
 }
 export function quests(p: Profile, group: Group): Quest[] {
   const t = group === 'road' ? p.stats : p[group].stats
@@ -194,8 +220,21 @@ export function quests(p: Profile, group: Group): Quest[] {
     task('stops', '百站远征', '累计前进 100 站', t.stops, 100, 3, 120)
     task('win', '旗开得胜', '在单阵营对局中获胜 2 次', t.wins, 2, 3, 100)
   } else {
-    task('draw', '第一张票', '完成 1 次抽卡', p.items.total, 1, 1, 30, 'draw')
+    task('draw', '第一张票', '完成 1 次抽卡', p.items.total + p.heroes.total, 1, 1, 30, 'draw')
     task('wear', '换装出发', '更换 1 次大厅角色或其他外观', p.wearCount, 1, 1, 30, 'closet')
+    task('promote', '新星上场', '为英雄升 1 次级', trained(p.heroes), 1, 1, 50, 'heroes')
+    task('academy', '末班车学员', '完成主线第零章', p.story.lesson, tutorialParts, 2, 60, 'story')
+    task('trip', '踏上旅途', '通关 3 个主线关卡', passed(p.story), 3, 3, 90, 'story')
+    task(
+      'master',
+      '王牌乘客',
+      '将任一英雄升至 5 级',
+      Math.max(0, ...Object.values(p.heroes.units).map((u) => u?.level ?? 0)),
+      5,
+      5,
+      200,
+      'heroes',
+    )
     task('start', '初次进站', '完成你的第一局', p.record.played, 1, 2, 50)
     task('escape', '赶上末班车', '亲自撤离 1 次', t.escapes, 1, 2, 80, 'runner')
     task('caught', '包围成功', '亲自抓获 1 名逃跑者', t.catches, 1, 2, 80, 'hunter')
@@ -214,13 +253,21 @@ export function quests(p: Profile, group: Group): Quest[] {
 export const groups: Group[] = ['day', 'week', 'road']
 export const ready = (q: Quest) => !q.claimed && q.value >= q.goal
 export const unclaimed = (p: Profile) => groups.flatMap((g) => quests(p, g).filter(ready))
+export function taskSupplies(q: Quest): Supplies {
+  return {
+    tickets: q.passes,
+    manuals: q.id === 'day-check' ? 2 : q.passes,
+    chips: q.id.startsWith('day-') && q.id !== 'day-bonus' ? 0 : 1,
+  }
+}
 function claim(p: Profile, g: Group, id?: string) {
   const list = quests(p, g).filter((q) => (id === undefined || q.id === id) && ready(q))
   if (!list.length) return p
   const credits = list.reduce((v, q) => v + q.passes, 0)
   const xp = list.reduce((v, q) => v + q.xp, 0)
   const ids = list.map((q) => q.id)
-  const result = { ...p, xp: p.xp + xp, items: { ...p.items, passes: p.items.passes + credits } }
+  const heroes = list.reduce((h, q) => supply(h, taskSupplies(q)), p.heroes)
+  const result = { ...p, heroes, xp: p.xp + xp, items: { ...p.items, passes: p.items.passes + credits } }
   if (g === 'road') result.road = [...p.road, ...ids]
   else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
   return result
@@ -288,7 +335,17 @@ function settle(p: Profile, match: Session, at: number): Profile {
   const xp = 100 + (result === 'win' ? 40 : result === 'draw' ? 20 : 0) + record.newTickets.length * 50
   const passes = 1 + record.newTickets.length * 2
   const counts = actions(people)
+  const resultStory = settleStage(p.story, p.heroes, match)
+  const extra = starReward(resultStory.report?.added ?? 0)
+  const earnings = { tickets: 3 + record.newTickets.length * 2, manuals: 4, chips: 1 }
+  const heroes = supply(resultStory.heroes, earnings)
   const entry: Entry = {
+    challenge: resultStory.report,
+    payouts: {
+      tickets: earnings.tickets + extra.tickets,
+      manuals: earnings.manuals + extra.manuals,
+      chips: earnings.chips + extra.chips,
+    },
     actions: counts,
     badges: record.latest,
     tickets: record.newTickets,
@@ -319,6 +376,8 @@ function settle(p: Profile, match: Session, at: number): Profile {
   return {
     ...p,
     record,
+    heroes,
+    story: resultStory.story,
     usage,
     xp: p.xp + xp,
     items: { ...p.items, passes: p.items.passes + passes },
@@ -329,6 +388,8 @@ function settle(p: Profile, match: Session, at: number): Profile {
   }
 }
 export type Action =
+  | HeroAction
+  | { type: 'lesson'; part: number }
   | { type: 'refresh' }
   | { type: 'restore'; profile: Profile }
   | { type: 'settle'; match: Session }
@@ -346,6 +407,20 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       return refresh(action.profile, now)
     case 'settle':
       return settle(p, action.match, now)
+    case 'target':
+    case 'equip':
+    case 'upgrade':
+    case 'recruit': {
+      const heroes = handleHero(p.heroes, action, now, random)
+      return heroes === p.heroes ? p : { ...p, heroes }
+    }
+    case 'lesson': {
+      if (action.part !== p.story.lesson || action.part >= tutorialParts) return p
+      const lesson = action.part + 1
+      const heroes =
+        lesson === tutorialParts ? grantHero(supply(p.heroes, trainingPrize), 'swift').next : p.heroes
+      return { ...p, story: { ...p.story, lesson }, heroes }
+    }
     case 'title':
       return action.title !== p.title && titleUnlocked(p, action.title) ? { ...p, title: action.title } : p
     case 'name': {

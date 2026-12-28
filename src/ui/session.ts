@@ -1,3 +1,4 @@
+import { validStage } from './hub/campaign'
 import { allowedTeam, resizeTeams } from '../teamSizes'
 import type { Positions } from '../game/setup'
 import { usableFootage, type Footage } from './review'
@@ -8,6 +9,7 @@ import { boards, entry } from '../maps/catalog'
 import { roleIds } from '../game/roles'
 
 export interface Preparation {
+  stage?: string
   map: BoardMap
   settings: Settings
   humans: string[]
@@ -17,6 +19,7 @@ export function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }
 export interface Session {
+  stage?: string
   waiting?: boolean
   // A replay with the same public seed is a separate match for progression.
   runId?: string
@@ -99,6 +102,7 @@ export function resumeSession(value: unknown): Session | null {
       resumed.runId = 'legacy-' + map.id + '-' + game.seed
     if (!Number.isSafeInteger(game.elapsedMs) || (game.elapsedMs ?? 0) < 0) delete resumed.elapsedMs
     if (!usableFootage(game.history, resumed.s)) delete resumed.history
+    if (resumed.stage && !validStage(resumed)) delete resumed.stage
     return resumed
   } catch {
     return null

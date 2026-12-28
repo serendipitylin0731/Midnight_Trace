@@ -1,3 +1,4 @@
+import { mastery } from './mastery'
 import { roles } from './roles'
 import { cards } from './cards'
 import { isInterchange } from './rail'
@@ -24,7 +25,7 @@ export interface Ability {
 }
 type Spec = [id: string, name: string, desc: string, cooldown: number, effect: Effect, when?: Condition]
 const specs: Spec[] = [
-  // One personal technique, one organization technique, and two public alternatives.
+  // Starting personal skill, organization skills and the two common alternatives.
   ['swift', '折光步', '本次 +1 点，首次付费换乘免费。', 4, { points: 1, pass: 1 }],
   [
     'guide',
@@ -291,11 +292,14 @@ const specs: Spec[] = [
     { pass: 1, gift: { bonus: 1 } },
   ],
 ]
+for (const [id, [name, desc, cooldown, effect, when]] of Object.entries(mastery))
+  specs.push(['master-' + id, name, desc, cooldown, effect, when])
+export const skillTypes = ['专属', '组织', '通用', '通用', '精研']
 export const abilities: Record<string, Ability> = Object.fromEntries(
   specs.map(([id, name, desc, cooldown, effect, when]) => [id, { id, name, desc, cooldown, effect, when }]),
 )
 export function skillChoices(role: string) {
-  return [role, roles[role].org, 'pace', 'assist']
+  return [role, roles[role].org, 'pace', 'assist', 'master-' + role]
 }
 export function equipped(role: string, saved?: string) {
   return saved && skillChoices(role).includes(saved) ? saved : role

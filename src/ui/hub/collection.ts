@@ -78,7 +78,7 @@ illustration(
   '#ff677c',
   'hound',
 )
-illustration('scene', 'concourse', '基础', '浦江暮色', '阵雨停了，第一盏信号灯映在站台上。', '#65d5ff')
+illustration('scene', 'concourse', '基础', '城市原景', '走进各城的专属站台，城市随大厅地图切换。', '#65d5ff')
 illustration(
   'star',
   'sunrise',
@@ -102,7 +102,7 @@ illustration(
   'tide',
   'SSR',
   '深海环线',
-  '列车潜入海面之下。一头巨鲸顺着玻璃穹顶游向远方。',
+  '水下站台与所选城市的天际线交叠。列车驶入蓝色穹顶，气泡轻轻上浮。',
   '#49e4ff',
 )
 illustration(
@@ -110,7 +110,7 @@ illustration(
   'petal',
   'SSR',
   '樱花始发站',
-  '早班车从花雨里驶来。那张粉色的车票，你还留着吗？',
+  '给所选城市的站台披上樱花。早班车从花雨里驶来。',
   '#ffb3d9',
 )
 
@@ -158,7 +158,7 @@ for (const role of [...roleIds('runner'), ...roleIds('hunter')]) {
     kind: 'avatar',
     grade: ['swift', 'hound'].includes(role) ? '基础' : 'R',
     name: agent.name,
-    text: '可用作乘客头像。所有角色都能直接在对局中选用。',
+    text: '用于乘客头像。招募英雄请前往「抽卡」的阵营卡池。',
     accent,
     high: '#fff',
     low: accent,
@@ -208,7 +208,7 @@ export function chances(items: Inventory) {
   return baseRates
 }
 // This isolated source is never passed to the match referee, board seeds or local opponents.
-function randomUnit() {
+export function randomUnit() {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 }
 export function redeem(items: Inventory, count: 1 | 10, now: number, random = randomUnit): Inventory {

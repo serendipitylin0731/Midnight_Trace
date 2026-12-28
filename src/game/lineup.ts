@@ -1,19 +1,25 @@
 import { shuffled, random } from './random'
 import { roleIds } from './roles'
-import { skillChoices } from './abilities'
+import { knownSkills, pool, type Roster } from './availability'
 import type { Settings } from './types'
 
 // A separate stream keeps spawns, chances and rolls comparable across rosters.
-export function draftLineup(settings: Settings, seed: number, fixed?: 'runner' | 'hunter'): Settings {
+export function draftLineup(
+  settings: Settings,
+  seed: number,
+  fixed?: 'runner' | 'hunter',
+  roster?: Roster,
+): Settings {
   const stream = { seed: (seed ^ 0x7632b741) >>> 0 }
   const out = { ...settings, abilities: { ...settings.abilities } }
   for (const side of ['runner', 'hunter'] as const) {
     if (side === fixed) continue
-    const list = shuffled(stream, roleIds(side))
+    const list = shuffled(stream, pool(side, roster))
+    for (const id of roleIds(side)) if (!list.includes(id)) list.push(id)
     out[side === 'runner' ? 'runnerRoles' : 'hunterRoles'] = list
     const count = side === 'runner' ? settings.runners : settings.hunters
     for (let i = 0; i < count; i++) {
-      const skills = skillChoices(list[i])
+      const skills = knownSkills(list[i], roster)
       out.abilities[side + (i + 1)] = skills[random(stream, skills.length)]
     }
   }

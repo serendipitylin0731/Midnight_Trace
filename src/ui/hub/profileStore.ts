@@ -1,3 +1,5 @@
+import { checkedHeroes, type Supplies } from './heroes'
+import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
@@ -49,10 +51,35 @@ function period(raw: Period, base: Period) {
 }
 // Reconstruct only known fields. A missing artwork reference must not wipe
 // earnings or break other features, including saves from before the lobby.
-export function checkedProfile(raw: Profile | null, legacy: Passport, now: number): Profile {
+type Previous = Omit<Profile, 'version' | 'heroes' | 'story'> & { version: 1 }
+function challenge(r?: StoryReport): StoryReport | undefined {
+  if (
+    !r ||
+    !stageById(r.id) ||
+    ![0, 1, 3, 5, 7].includes(r.earned) ||
+    !valid(r.added, 7) ||
+    r.added & ~r.earned
+  )
+    return
+  return {
+    id: r.id,
+    earned: r.earned,
+    added: r.added,
+    hero: r.hero && ['new', 'copy', 'recycled'].includes(r.hero) ? r.hero : undefined,
+  }
+}
+function payouts(q?: Supplies) {
+  if (q && [q.tickets, q.manuals, q.chips].every((n) => valid(n)))
+    return { tickets: q.tickets, manuals: q.manuals, chips: q.chips }
+}
+export function checkedProfile(raw: Profile | Previous | null, legacy: Passport, now: number): Profile {
   const old = book(legacy)
-  if (!raw || raw.version !== 1) return newProfile(now, old)
+  if (!raw || (raw.version !== 1 && raw.version !== 2)) return newProfile(now, old)
   const p = newProfile(now, raw.record ? book(raw.record) : old)
+  if (raw.version === 2) {
+    p.heroes = checkedHeroes(raw.heroes)
+    p.story = checkedStory(raw.story)
+  }
   if (typeof raw.name === 'string' && validName(raw.name)) p.name = raw.name.trim()
   if (valid(raw.xp)) p.xp = raw.xp
   if (typeof raw.title === 'string' && titleUnlocked(p, raw.title)) p.title = raw.title
@@ -88,6 +115,8 @@ export function checkedProfile(raw: Profile | null, legacy: Passport, now: numbe
           [m.time, m.round, m.passes, m.xp, m.runners, m.escaped].every((n) => valid(n)),
       )
       .map((m) => ({
+        challenge: challenge(m.challenge),
+        payouts: payouts(m.payouts),
         id: m.id,
         at: m.at,
         board: m.board,
@@ -147,9 +176,13 @@ export function checkedProfile(raw: Profile | null, legacy: Passport, now: numbe
       .map(({ id, refunded, number, at }) => ({ id, refunded, number, at }))
   return p
 }
-export const profileKey = 'station-v1'
+export const profileKey = 'station-v2'
 export function loadProfile(now: number) {
-  return checkedProfile(read<Profile | null>(profileKey, null), read('passport', emptyPassport()), now)
+  return checkedProfile(
+    read<Profile | null>(profileKey, null) ?? read<Previous | null>('station-v1', null),
+    read('passport', emptyPassport()),
+    now,
+  )
 }
 export function saveProfile(p: Profile) {
   return save(profileKey, p)

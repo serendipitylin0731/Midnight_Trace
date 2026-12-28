@@ -2,7 +2,7 @@ import { emptyPassport } from '../passport'
 import { checkedProfile } from './profileStore'
 import type { Profile } from './progress'
 
-const format = 'metro-chase-career-v1'
+const format = 'metro-chase-career-v2'
 export const maxBackupBytes = 128 * 1024
 
 // A transfer contains only the public summary and the local collection.
@@ -12,22 +12,37 @@ export function backupData(source: Profile, at: number) {
   return JSON.stringify({ format, at, profile })
 }
 
+// Field order changed between exports. Compare the complete JSON structure,
+// including extra fields, without depending on an object's insertion order.
+function canonical(data: unknown) {
+  return JSON.stringify(data, (_key, value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(
+          Object.keys(value)
+            .sort()
+            .map((k) => [k, value[k]]),
+        )
+      : value,
+  )
+}
+
 export function parseBackup(text: string) {
   if (!text || text.length > maxBackupBytes) return null
   try {
     const data = JSON.parse(text)
+    const prior = data?.format === 'metro-chase-career-v1' && data.profile?.version === 1
     if (
-      data?.format !== format ||
+      (!prior && (data?.format !== format || data.profile?.version !== 2)) ||
       !Number.isSafeInteger(data.at) ||
       data.at < 0 ||
-      data.at > 8640000000000000 ||
-      data.profile?.version !== 1
+      data.at > 8640000000000000
     )
       return null
     const profile = checkedProfile(data.profile, emptyPassport(), data.at)
     // Require a complete export. Partial local recovery is useful on startup
     // but a file missing fields should never silently replace a working career.
-    if (JSON.stringify(profile) !== JSON.stringify(data.profile)) return null
+    const { heroes, story, ...shared } = profile
+    if (canonical(prior ? { ...shared, version: 1 } : profile) !== canonical(data.profile)) return null
     return { at: Number(data.at), profile }
   } catch {
     return null

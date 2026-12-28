@@ -72,12 +72,12 @@ test('相邻席位锁定联动，首尾配对，离场后不改组，无效和�
   assert.ok(r.players[0].hand.includes('boost'))
   assert.equal(r.players[0].partner, s.players[1].role)
 })
-test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发动，无效配置不会借用对方技能', () => {
+test('每名角色可带 5 项主动之一进入对局，所有 112 项都能发动，无效配置不会借用对方技能', () => {
   const fired = new Set<string>()
   for (const side of ['runner', 'hunter'] as const)
     for (const role of roleIds(side)) {
       const choices = skillChoices(role)
-      assert.equal(new Set(choices).size, 4)
+      assert.equal(new Set(choices).size, 5)
       assert.equal(equipped(role, side === 'runner' ? 'hound' : 'swift'), role)
       for (const id of choices) {
         const raw = state(role, id)
@@ -111,7 +111,7 @@ test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发�
         fired.add(id)
       }
     }
-  assert.equal(fired.size, 62)
+  assert.equal(fired.size, 112)
   assert.equal(fired.size, Object.keys(abilities).length)
 })
 test('技能与道具分开计数，到期恢复。重掷不重复消耗、送牌或触发联动', () => {
