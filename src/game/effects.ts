@@ -1,3 +1,4 @@
+import { emitEcho } from './intel'
 import { random } from './random'
 import { cards } from './cards'
 import { diceTrait, dieSize } from './passives'
@@ -101,6 +102,19 @@ function dice(s: GameState, p: Player, mode: NonNullable<Effect['dice']>) {
   )
 }
 export function applyEffect(s: GameState, p: Player, e: Effect) {
+  if (e.echo === 'double') s.mods.double = true
+  else if (e.echo) emitEcho(s, p, e.echo)
+  if (e.noise) s.intel.noise = Math.min(2, s.intel.noise + e.noise)
+  if (e.chargeIntel) s.intel.energy = Math.min(10, s.intel.energy + e.chargeIntel)
+  if (e.scanFilter && !p.filter) p.filter = e.scanFilter
+  if (e.listen) {
+    const last = s.intel.reports.at(-1)
+    if (last) {
+      const { center, radius, line, kind, round } = last
+      s.intel.intercepted = { center, radius, line, kind, round }
+      log(s, 'card', '截获第 ' + round + ' 轮扫描中心 ' + center, 'runner', 'runner')
+    } else log(s, 'card', '当前没有可截获的扫描记录', 'runner', 'runner')
+  }
   if (e.rollChance) applyEffect(s, p, e.rollChance[random(s, 2)])
   if (e.payment === 'discard') {
     const id = p.hand.pop()

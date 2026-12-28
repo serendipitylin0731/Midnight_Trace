@@ -146,7 +146,13 @@ export function tuneScenario(map: BoardMap, city: string, mode: Special) {
   const selected = profiles[city]?.[mode]
   if (!selected) return { settings, deployment: map.deployment }
   const [runnerDie, hunterDie, hunters, gates, radius, min, max, buffer] = selected
-  Object.assign(settings, { runnerDie, hunterDie, hunters, gates, radius })
+  Object.assign(settings, {
+    runnerDie: Math.max(runnerDie, Object.keys(map.stations).length >= 300 ? 4 : 3),
+    hunterDie,
+    hunters,
+    gates,
+    radius,
+  })
   const suggested = suggestions[city + '-' + mode]
   if (suggested) {
     if (suggested.abilities) settings.abilities = { ...suggested.abilities }

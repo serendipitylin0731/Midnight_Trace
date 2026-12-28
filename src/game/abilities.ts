@@ -100,9 +100,9 @@ const specs: Spec[] = [
   [
     'crane',
     '纸分身',
-    '为自己和下家各提供一张隐身卡，本次换乘减 1 点。',
+    '出发站留假人 2 轮，自己到站后隐身，给下家一张假人卡。',
     4,
-    { card: 'cloak', gift: { card: 'cloak' }, discount: 1 },
+    { echo: 'decoy', cloak: true, gift: { card: 'decoy' } },
   ],
   [
     'tide',
@@ -116,7 +116,7 @@ const specs: Spec[] = [
   [
     'dispatch',
     '绿灯调度',
-    '自己和下家各免下一次换乘费，本次探测半径 +1。',
+    '自己和下家各免下一次换乘费，本次扫描增幅 +1。',
     4,
     { pass: 1, gift: { savePass: 1 }, radar: 1 },
   ],
@@ -124,18 +124,25 @@ const specs: Spec[] = [
   [
     'guard',
     '阵地',
-    '获得护盾，本次探测半径 +2，停在换乘站下次 +1 点。',
+    '获得护盾，本次扫描增幅 +2，停在换乘站下次 +1 点。',
     4,
     { shield: true, radar: 2, after: 'junction' },
   ],
   [
     'radar',
     '全频',
-    '重掷取高，本次探测半径 +3，下家下一次探测半径 +1。',
+    '重掷取高，本次扫描增幅 +3，下家下一次扫描增幅 +1。',
     4,
     { dice: 'best', radar: 3, gift: { signal: 1 } },
   ],
-  ['lynx', '突袭令', '本轮已有目标显形时，行动点 +1 并免首次付费换乘。', 3, { points: 1, pass: 1 }, 'locked'],
+  [
+    'lynx',
+    '突袭令',
+    '有显形目标或近两轮扫到信号时，行动点 +1 并免首次付费换乘。',
+    3,
+    { points: 1, pass: 1 },
+    'locked',
+  ],
   ['ram', '重锤', '本次 +2 点，下次 −1 点，同时获得护盾。', 5, { points: 2, bonus: -1, shield: true }],
   [
     'vanguard',
@@ -145,11 +152,11 @@ const specs: Spec[] = [
     { points: 1, after: 'distance' },
     'normal',
   ],
-  ['falcon', '高空侦察', '本次探测半径 +2，并在普通线路每第 3 站免费。', 4, { radar: 2, stride: 3 }],
+  ['falcon', '高空侦察', '本次扫描增幅 +2，并在普通线路每第 3 站免费。', 4, { radar: 2, stride: 3 }],
   [
     'matrix',
     '并行运算',
-    '最多免费换乘两次，并为下家增加 2 站探测半径。',
+    '最多免费换乘两次，并为下家提供 2 格扫描增幅。',
     4,
     { pass: 2, gift: { signal: 2 } },
   ],
@@ -191,7 +198,7 @@ const specs: Spec[] = [
     3,
     { shield: true, card: 'transfer', gift: { card: 'shield' } },
   ],
-  ['copper', '反震', '消耗护盾，行动点 +2，探测半径 +1。', 4, { payment: 'shield', points: 2, radar: 1 }],
+  ['copper', '反震', '消耗护盾，行动点 +2，扫描增幅 +1。', 4, { payment: 'shield', points: 2, radar: 1 }],
   [
     'flame',
     '灭火通道',
@@ -202,35 +209,35 @@ const specs: Spec[] = [
   [
     'outpost',
     '远哨',
-    '本次探测半径和行动点各 +1，下家技能提前 1 轮。',
+    '本次扫描增幅和行动点各 +1，下家技能提前 1 轮。',
     4,
     { radar: 1, gift: { charge: 1 }, points: 1 },
   ],
   [
     'infra',
     '红外扫街',
-    '本次行动点 +1，探测半径 +2，每次换乘减 1 点。',
+    '行动点 +1，每次换乘减 1 点。未装备鉴别器时为下次扫描装载热成像。',
     4,
-    { points: 1, radar: 2, discount: 1 },
+    { points: 1, scanFilter: 'heat', discount: 1 },
   ],
   [
     'nova',
     '星标',
-    '本次探测半径 +1，下一名队友下次免费换乘且加 1 点。',
+    '本次扫描增幅 +1，下一名队友下次免费换乘且加 1 点。',
     4,
     { radar: 1, gift: { bonus: 1, savePass: 1 } },
   ],
   [
     'sonar',
     '回声叠加',
-    '队友都获得下次探测半径 +1，自己本次额外 +2 站。',
+    '队友都获得下次扫描增幅 +1，自己本次额外获得 2 格增幅。',
     5,
     { team: { signal: 1 }, radar: 2 },
   ],
   [
     'lens',
     '快门',
-    '骰面至少为 2，本次探测半径 +2，停到机会站下次 +1 点。',
+    '骰面至少为 2，本次扫描增幅 +2，停到机会站下次 +1 点。',
     4,
     { radar: 2, dice: 'two', after: 'loot' },
   ],
@@ -270,11 +277,11 @@ const specs: Spec[] = [
   [
     'wall',
     '固守',
-    '本次探测半径和行动点各 +1，自己和下家各获护盾。',
+    '本次扫描增幅和行动点各 +1，自己和下家各获护盾。',
     4,
     { points: 1, radar: 1, shield: true, gift: { shield: true } },
   ],
-  ['wave', '波束', '本次探测半径 +2，骰面至少为 3。', 4, { radar: 2, dice: 'three' }],
+  ['wave', '波束', '本次扫描增幅 +2，骰面至少为 3。', 4, { radar: 2, dice: 'three' }],
   ['pace', '稳步', '本次行动点 +1。', 3, { points: 1 }],
   [
     'assist',
@@ -300,7 +307,7 @@ export function unmet(s: GameState, when?: Condition): string {
       if (!p.revealed) return '需要自己已暴露'
       break
     case 'miss':
-      if (!s.probed || s.locked) return '需要本次探测未锁定任何目标'
+      if (!s.intel.reports.some((c) => c.round >= s.round - 2 && !c.count)) return '最近三轮内需要有空扫描'
       break
     case 'low':
       if (s.die > 2) return '需要骰面不超过 2'
@@ -312,8 +319,11 @@ export function unmet(s: GameState, when?: Condition): string {
       if (isInterchange(s.map, p.station)) return '需要在普通站发动'
       break
     case 'locked':
-      if (!s.players.some((q) => q.side === 'runner' && q.revealed && !q.captured && !q.escaped))
-        return '需要先锁定一名目标'
+      if (
+        !s.intel.reports.some((c) => c.round >= s.round - 1 && c.count > 0) &&
+        !s.players.some((q) => q.side === 'runner' && q.revealed && !q.captured && !q.escaped)
+      )
+        return '本轮或上轮须有信号或目标显形'
       break
     case 'alone':
       if (nearAlly(s, p)) return '需要 2 站内没有队友'
@@ -329,7 +339,7 @@ export function unmet(s: GameState, when?: Condition): string {
 }
 export function unavailable(s: GameState, e: Effect) {
   const p = s.players[s.turn]
-  if (e.radar && s.probed) return '请在探测前发动'
+  if (e.echo === 'handoff' && !p.visits.length) return '需要先完成联络'
   if (e.payment === 'discard' && !p.hand.length) return '需要弃一张手牌'
   if (e.payment === 'shield' && !p.shield) return '需要先获得护盾'
   if (e.dice === 'max' && s.die >= dieSize(s)) return '骰面已达最大'

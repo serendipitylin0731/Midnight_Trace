@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "tsx --test tests/*.test.ts",
-    "simulate": "tsx scripts/simulate.ts",
+    "simulate": "node --env-file=.env --import tsx scripts/deepseek.ts",
     "offline": "tsc --noEmit && node scripts/offline.mjs",
     "perf": "tsx scripts/benchmark.mjs",
     "smoke": "node scripts/smoke.mjs",

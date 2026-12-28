@@ -90,7 +90,14 @@ function odds(m: BoardMap, runners: Size): Patch {
   const { hunters, runnerDie, hunterDie, radius, gates } = m.settings
   if (runners === 3) return { runners, hunters, runnerDie, hunterDie, radius, gates }
   const [d, h, r, g] = row[runners === 2 ? 0 : 1]
-  return { runners, hunters: runners === 2 ? 3 : 6, runnerDie: d, hunterDie: h, radius: r, gates: g }
+  return {
+    runners,
+    hunters: runners === 2 ? 3 : 6,
+    runnerDie: Math.max(d, Object.keys(m.stations).length >= 300 ? 4 : 3),
+    hunterDie: h,
+    radius: r,
+    gates: g,
+  }
 }
 function lineup(m: BoardMap, runners: Size): Roster {
   const key = m.id.split('-')[0] + '-' + runners

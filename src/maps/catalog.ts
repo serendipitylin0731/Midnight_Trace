@@ -46,9 +46,9 @@ export function variant(m: BoardMap, mode: Mode): BoardMap {
   if (mode === 'express') {
     settings.refresh = 2
     settings.chances = Math.min(70, Math.round(settings.chances * 1.24))
-    settings.rounds = 16
+    settings.rounds = 22
   } else if (mode === 'night') {
-    settings.rounds = 12
+    settings.rounds = 22
     settings.refresh = 2
     settings.interval = 2
   } else if (mode === 'relay') {
@@ -65,7 +65,7 @@ export function variant(m: BoardMap, mode: Mode): BoardMap {
         loop: true,
       },
     ]
-    settings.rounds = 17
+    settings.rounds = 22
   }
   return { ...m, id: name + '-' + mode, mode, settings, lines, deployment }
 }

@@ -185,8 +185,7 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (last?.scanned && !last.locked) return { radar: 1 }
       break
     case 'nova':
-      if (new Set(s.clues.filter((c) => c.round === r).map((c) => c.hunterId)).size >= 2)
-        return { discount: 1 }
+      if (s.intel.reports.some((c) => c.round >= r - 1 && c.count > 0)) return { discount: 1 }
       break
     case 'sonar':
       if (d === 1) return { radar: 2, gift: { signal: 1 } }

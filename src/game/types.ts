@@ -1,3 +1,4 @@
+import type { EchoKind, Intelligence } from './intel'
 import type { Operations } from './operations'
 import type { Site, Story } from './stories'
 export type Side = 'runner' | 'hunter'
@@ -118,6 +119,16 @@ export type CardId =
   | 'locker'
   | 'trace'
   | 'siren'
+  | 'decoy'
+  | 'ghost'
+  | 'double'
+  | 'handoff'
+  | 'scramble'
+  | 'listen'
+  | 'thermal'
+  | 'audit'
+  | 'silence'
+  | 'cache'
 export type DeviceId = 'store' | 'snare' | 'coil' | 'mist' | 'tape'
 export interface Device {
   kind: DeviceId
@@ -152,6 +163,7 @@ export interface Modifiers {
   connector?: boolean
   direct?: boolean
   radar?: number
+  double?: boolean
   cloak?: boolean
   expose?: boolean
   after?:
@@ -168,6 +180,11 @@ export interface Modifiers {
 }
 export interface Effect extends Modifiers, Parcel {
   device?: DeviceId
+  echo?: EchoKind
+  scanFilter?: 'heat' | 'audit'
+  noise?: number
+  listen?: boolean
+  chargeIntel?: number
   points?: number
   dice?: 'best' | 'flip' | 'max' | 'two' | 'three'
   gift?: Parcel
@@ -193,6 +210,8 @@ export interface Player {
   role: string
   ability: string
   ticket: boolean
+  visits: string[]
+  filter?: 'heat' | 'audit'
   ready: number
   partner: string
   previous: PreviousMove | null
@@ -229,15 +248,6 @@ export interface Sighting {
   station: string
   round: number
   line: string | null
-}
-export interface ProbeClue {
-  round: number
-  hunterId: string
-  runnerId: string
-  from: string
-  direction: string
-  band: string | null
-  station: string | null
 }
 export interface GameLog {
   eventId?: string
@@ -284,9 +294,9 @@ export interface GameState {
   triggers: string[]
   afters: NonNullable<Modifiers['after']>[]
   lost: number
-  locked: boolean
-  probed: boolean
-  clues: ProbeClue[]
+  meetings: string[]
+  gap: number
+  intel: Intelligence
   devices: Device[]
   chances: string[]
   exits: string[]

@@ -66,7 +66,7 @@ const street: Entry[] = [
     '全体在场队友及自己清除减速。自己获得护盾。',
     { team: { clean: true }, shield: true },
   ],
-  ['black', '隧道熄灯', '逃方隐身，追方下次探测半径 +2。', { cover: true }],
+  ['black', '隧道熄灯', '逃方隐身，追方下次扫描增幅 +2。', { cover: true }],
   [
     'tunnel',
     '错层通道',
@@ -147,7 +147,7 @@ const scenes: Twist[] = [
     'longway',
     '出口的风',
     '一条老式通道在地图上没有名字。',
-    ['进风道', '逃方隐身，追方下次探测半径 +2。', { cover: true }],
+    ['进风道', '逃方隐身，追方下次扫描增幅 +2。', { cover: true }],
     ['过天桥', '下次免两次换乘。', { savePass: 2 }],
   ],
   [
@@ -168,7 +168,7 @@ const scenes: Twist[] = [
     'sprinkler',
     '水雾漫开',
     '站台边的喷雾把地砖打湿了一片。',
-    ['走到水雾里', '逃方隐身或追方下次探测半径 +2，另获得护盾。', { cover: true, shield: true }],
+    ['走到水雾里', '逃方隐身或追方下次扫描增幅 +2，另获得护盾。', { cover: true, shield: true }],
     ['绕行', '下家也能用的联程通票一张。', { card: 'bus' }],
   ],
   [

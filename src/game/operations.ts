@@ -14,8 +14,8 @@ export const incidents = {
   gates: ['检修绕行', '普通换乘基础费用增加 1 点。'],
   first: ['清晨班车', '所有人掷出的 1 点提升为 2 点。'],
   peak: ['早高峰', '从换乘站出发，行动点 −1。'],
-  fog: ['海雾', '精确探测半径 −1 站，最低为 1 站。'],
-  net: ['联网排查', '探测半径 +1 站，逃方本轮每次换乘减 1 点。'],
+  fog: ['海雾', '本轮基础扫描档位 −1，最低为 1。'],
+  net: ['联网排查', '扫描增幅 +1，逃方本轮每次换乘减 1 点。'],
   gift: ['失物归还', '每人掷骰时抽取一张道具。满手牌转为下次行动点 +1。'],
   power: ['电力回升', '每人主动技能提前 1 轮就绪。'],
   wash: ['保洁专列', '撤除所有装置。掷骰时清除减速。'],
@@ -75,7 +75,7 @@ function checkpoints(s: GameState) {
       gap <= 7 &&
       !map.runnerStarts.includes(n) &&
       !s.exits.includes(n) &&
-      !s.players.some((p) => p.station === n) &&
+      !s.meetings.includes(n) &&
       !map.exits.includes(n)
     )
   })
@@ -187,12 +187,28 @@ export function condition(s: GameState, p: Player): Effect | undefined {
 export function needsStamp(s: GameState, p: Player) {
   return s.map.mode === 'relay' && p.side === 'runner' && !p.ticket
 }
+export function needsMeeting(s: GameState, p: Player) {
+  return p.side === 'runner' && s.meetings.length > 0 && p.visits.length < 2
+}
+export function availableMeetings(s: GameState, p: Player) {
+  if (!needsMeeting(s, p)) return []
+  return p.visits.length ? s.meetings.filter((n) => distance(s.map, p.visits[0], n) >= s.gap) : s.meetings
+}
+export function objectives(s: GameState, p: Player) {
+  return needsStamp(s, p) ? s.ops.checkpoints : needsMeeting(s, p) ? availableMeetings(s, p) : s.exits
+}
 export function willEscape(s: GameState, p: Player, step: Move) {
   return (
-    s.exits.includes(step.to) && (!needsStamp(s, p) || step.path.some((n) => s.ops.checkpoints.includes(n)))
+    !needsMeeting(s, p) &&
+    s.exits.includes(step.to) &&
+    (!needsStamp(s, p) || step.path.some((n) => s.ops.checkpoints.includes(n)))
   )
 }
 export function routeBonus(s: GameState, p: Player, step: Move, changes: number) {
+  if (step.path.length && availableMeetings(s, p).includes(p.station)) {
+    p.visits = [...p.visits, p.station]
+    log(s, 'skill', p.name + ' 在' + p.station + '完成联络 ' + p.visits.length + '/2', 'runner', 'runner')
+  }
   if (s.map.mode === 'express' && changes >= 2) {
     receive(s, p, { charge: 1 })
     log(s, 'skill', p.name + ' 连续换乘，技能冷却缩短 1 轮', p.side, p.side)

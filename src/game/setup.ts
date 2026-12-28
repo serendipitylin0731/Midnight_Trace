@@ -4,8 +4,6 @@ import { random, shuffled } from './random'
 
 type Seed = { seed: number }
 type Location = { station: string; sector: number; range: number; hub: boolean }
-type Pool = { exits: Location[]; hunters: Location[] }
-const pools = new WeakMap<BoardMap, Map<DeploymentZone, Pool>>()
 const sectorDistance = (a: number, b: number) => Math.min(Math.abs(a - b), 8 - Math.abs(a - b))
 
 export function deploymentZone(map: BoardMap, settings: Pick<Settings, 'runners' | 'hunters'>) {
@@ -25,51 +23,166 @@ export function eligibleExits(map: BoardMap, settings?: Pick<Settings, 'runners'
     includeNear(map.exits, map.deployment),
   )
 }
-function locations(map: BoardMap, area: DeploymentZone): Pool {
-  const byZone = pools.get(map) ?? new Map<DeploymentZone, Pool>()
-  pools.set(map, byZone)
-  const prior = byZone.get(area)
-  if (prior) return prior
-  const center = map.runnerStarts[0],
-    g = network(map)
-  const fromCenter = distances(map, center)
-  const fromAny = map.runnerStarts.map((n) => distances(map, n))
-  const info = (station: string): Location => ({
+function location(map: BoardMap, station: string): Location {
+  const center = map.runnerStarts[0]
+  return {
     station,
     sector: bearing(map, center, station),
-    range: fromCenter.get(station) ?? Infinity,
-    hub: g.hubs.has(station),
-  })
-  const { min, max } = area
-  // Test both direct runs and one free transfer. Marks are computed from
-  // all permitted starts before any are drawn, so deployment leaks no spawn.
+    range: distance(map, center, station),
+    hub: network(map).hubs.has(station),
+  }
+}
+
+// A multi-source search keeps independent, public deployment zones inexpensive.
+// In particular it never depends on which stations an opponent selected.
+function gaps(map: BoardMap, origins: string[]) {
+  const next = network(map).adjacent
+  const depth = new Map(origins.map((n) => [n, 0]))
+  const queue = origins.slice()
+  for (let i = 0; i < queue.length; i++) {
+    const from = queue[i]
+    for (const n of next.get(from) ?? []) {
+      if (depth.has(n)) continue
+      depth.set(n, depth.get(from)! + 1)
+      queue.push(n)
+    }
+  }
+  return (n: string) => depth.get(n) ?? Infinity
+}
+
+export interface Positions {
+  runners: string[]
+  hunters: string[]
+}
+export interface Opening extends Positions {
+  exits: string[]
+  meetings: string[]
+  gap: number
+}
+
+function contactSites(map: BoardMap, settings: Settings, seed: number, starts: string[], exits: string[]) {
+  const stream = { seed: (seed ^ 0x1680ad23) >>> 0 }
+  const near = gaps(map, starts),
+    gate = gaps(map, exits)
+  const spots = Object.keys(map.stations)
+  const count = Math.min(18, Math.max(12, settings.hunters + 7, Math.round(spots.length / 28)))
+  const excluded = new Set(eligibleExits(map, settings))
+  const options = shuffled(stream, spots)
+    .filter((n) => !excluded.has(n) && near(n) >= 2 && gate(n) >= 3)
+    .map((n) => ({
+      ...location(map, n),
+      priority:
+        Number(network(map).hubs.has(n)) * 3 +
+        Math.min(5, near(n)) +
+        Math.min(5, gate(n)) -
+        Math.abs(near(n) - 7) * 0.8 +
+        random(stream, 600) / 100,
+    }))
+    .sort((a, b) => b.priority - a.priority)
+  const chosen: string[] = []
+  const sectors = new Set<number>()
+  for (const dist of [5, 4, 3, 2, 1])
+    for (const spot of options) {
+      if (chosen.length >= count) break
+      if (dist === 5 && sectors.has(spot.sector)) continue
+      if (chosen.every((t) => distance(map, t, spot.station) >= dist)) {
+        chosen.push(spot.station)
+        sectors.add(spot.sector)
+      }
+    }
+  // Every first stop must have several possible onward contacts, including on
+  // the long, narrow coastal networks. The two visits are personal, never spent.
+  const minimum = Math.min(14, Math.max(8, 7 + settings.runnerDie))
+  let gap = minimum
+  while (
+    gap > 1 &&
+    chosen.some(
+      (n) => chosen.filter((m) => distance(map, n, m) >= gap).length < Math.min(5, chosen.length - 1),
+    )
+  )
+    gap--
+  if (chosen.length < 2) throw Error('没有连通的联络站')
+  return { meetings: chosen, gap }
+}
+
+export function opening(map: BoardMap, settings: Settings, seed: number): Opening {
+  const area = deploymentZone(map, settings)
+  if (!area)
+    return {
+      runners: map.runnerStarts.slice(),
+      hunters: map.hunterStarts.slice(),
+      exits: map.exits.slice(),
+      meetings: [],
+      gap: 0,
+    }
+  const count = Math.min(
+    eligibleExits(map, settings).length,
+    Math.max(settings.gates, settings.runners + settings.hunters + 1),
+  )
+  const exits = drawGates(
+    map,
+    { seed: (seed ^ 0x58b45991) >>> 0 },
+    eligibleExits(map, settings).map((n) => location(map, n)),
+    count,
+    area.near,
+  )
+  const gate = gaps(map, exits)
+  const centers = gaps(map, map.runnerStarts)
+  const core = distances(map, map.runnerStarts[0])
+  const spots = Object.keys(map.stations)
+  const rng = { seed: (seed ^ 0xa15a83c2) >>> 0 }
+  const target = Math.min(36, Math.max(24, Math.round(spots.length / 13)))
+  const candidates = shuffled(rng, spots)
+    .filter((n) => gate(n) >= 5 && core.get(n)! <= Math.max(6, area.min - 1))
+    .sort((a, b) => centers(a) - centers(b) || core.get(a)! - core.get(b)!)
+  const runners = candidates.slice(0, target)
+  const { meetings, gap } = contactSites(map, settings, seed, runners, exits)
+  const near = gaps(map, runners)
+  const size = Math.min(108, Math.max(60, Math.round(spots.length / 3)))
+  // Discounted rides (including a single free transfer) can cross the
+  // nominal ring. Test every possible center, never a secret spawn.
   const quick = new Set<string>()
-  function zone(from: string, points: number, canSwitch: boolean) {
+  const g = network(map)
+  function reach(from: string, points: number, change: boolean) {
     for (const line of g.lines.get(from) ?? []) {
       const start = g.indices.get(line)!.get(from)!
       for (const [i, n] of line.stops.entries()) {
-        const gap = Math.abs(i - start)
-        if (!gap) continue
-        const cost = rideFare(line.service, line.loop ? Math.min(gap, line.stops.length - gap) : gap)
+        const delta = Math.abs(i - start)
+        if (!delta) continue
+        const cost = rideFare(line.service, line.loop ? Math.min(delta, line.stops.length - delta) : delta)
         if (cost > points) continue
         quick.add(n)
-        if (canSwitch && cost < points && g.hubs.has(n)) zone(n, points - cost, false)
+        if (change && cost < points && g.hubs.has(n)) reach(n, points - cost, false)
       }
     }
   }
-  for (const start of map.runnerStarts) zone(start, area.buffer ?? 4, true)
-  const hunters = Object.keys(map.stations)
-    .filter(
-      (s) =>
-        !quick.has(s) &&
-        fromAny.every((d) => d.get(s)! >= min - 1) &&
-        fromCenter.get(s)! >= min &&
-        fromCenter.get(s)! <= max,
+  for (const start of runners) reach(start, area.buffer ?? 4, true)
+  const possible = shuffled(rng, spots).filter(
+    (n) => !quick.has(n) && !meetings.includes(n) && gate(n) >= 3 && near(n) >= 4 && core.get(n)! >= area.min,
+  )
+  const hunters = possible
+    .sort((a, b) => Math.max(0, core.get(a)! - area.max) - Math.max(0, core.get(b)! - area.max))
+    .slice(0, size)
+  if (
+    hunters.length < settings.hunters ||
+    runners.length < settings.runners ||
+    exits.length <= settings.hunters + settings.runners
+  )
+    throw Error(map.name + ' 缺少安全出生站或撤离点')
+  return { runners, hunters, exits, meetings, gap }
+}
+
+export function checkPositions(options: Opening, settings: Settings, picked: Positions) {
+  for (const team of ['runners', 'hunters'] as const) {
+    const list = picked[team]
+    if (
+      !Array.isArray(list) ||
+      list.length !== settings[team] ||
+      new Set(list).size !== list.length ||
+      list.some((n) => !options[team].includes(n))
     )
-    .map(info)
-  const pool = { exits: includeNear(map.exits, area).map(info), hunters }
-  byZone.set(area, pool)
-  return pool
+      throw new RangeError('只能选择本方候选站，每个站限一人')
+  }
 }
 
 // The eligible gate list is built from actual line ends, not arbitrary
@@ -175,27 +288,33 @@ function spreadHunters(map: BoardMap, area: DeploymentZone, stream: Seed, pool: 
   }
   return chosen.map((p) => p.station)
 }
-export function deployment(map: BoardMap, settings: Settings, seed: number) {
+export function deployment(
+  map: BoardMap,
+  settings: Settings,
+  seed: number,
+  chosen?: Positions,
+  privateSeed = seed,
+) {
+  const o = opening(map, settings, seed)
   const area = deploymentZone(map, settings)
+  if (chosen) {
+    checkPositions(o, settings, chosen)
+    return { ...o, runners: [...chosen.runners], hunters: [...chosen.hunters] }
+  }
   if (!area)
     return {
-      runners: map.runnerStarts.slice(0, settings.runners),
-      hunters: map.hunterStarts.slice(0, settings.hunters),
-      exits: map.exits.slice(),
+      ...o,
+      runners: o.runners.slice(0, settings.runners),
+      hunters: o.hunters.slice(0, settings.hunters),
     }
-  const rng = { seed: (seed ^ 0x4c09fac3) >>> 0 }
-  const pool = locations(map, area)
-  const runners = shuffled(rng, map.runnerStarts).slice(0, settings.runners)
-  const count = Math.min(pool.exits.length, Math.max(settings.gates, settings.runners + settings.hunters + 1))
-  const exits = drawGates(map, { seed: (seed ^ 0x58b45991) >>> 0 }, pool.exits, count, area.near)
+  const rng = { seed: (privateSeed ^ 0x4c09fac3) >>> 0 }
+  const runners = shuffled(rng, o.runners).slice(0, settings.runners)
   const hunters = spreadHunters(
     map,
     area,
     rng,
-    pool.hunters.filter((h) => !exits.includes(h.station)),
+    o.hunters.map((n) => location(map, n)),
     settings.hunters,
   )
-  if (hunters.length !== settings.hunters || exits.length <= settings.hunters + settings.runners - 1)
-    throw Error(map.name + ' 缺少分散的出生站或撤离点')
-  return { runners, hunters, exits }
+  return { ...o, runners, hunters }
 }

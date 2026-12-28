@@ -206,6 +206,9 @@ export const fullMaps: BoardMap[] = cities.map(
           near: { pool: ['胶州北站', '苗岭路', '四川路(轮渡)'], count: 2 },
         },
       }
+    // Paying for changes and two compulsory stops should still leave room
+    // for multi-leg journeys on the large networks.
+    if (Object.keys(map.stations).length >= 300) map.settings.runnerDie = Math.max(4, map.settings.runnerDie)
     map.exits = termini(map).filter((n) => !shortRuns[key]?.includes(n))
     map.settings.gates = Math.min(map.settings.gates, map.exits.length - 1)
     return map

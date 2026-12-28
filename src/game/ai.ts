@@ -1,13 +1,13 @@
 import { eligibleExits } from './setup'
-import { intersection, clearEvidenceCache } from './evidence'
-import { needsStamp, willEscape } from './operations'
+import { intelView, scanBlock, type ScanOrder } from './intel'
+import { needsMeeting, needsStamp, objectives, willEscape } from './operations'
 import { decide } from './engine'
 import { cards } from './cards'
 import { devices } from './devices'
 import type { Reward } from './stories'
 import { abilities, canCast } from './abilities'
 import { roles } from './roles'
-import { roll, probe, canProbe, castSkill, move } from './engine'
+import { roll, probe, castSkill, move } from './engine'
 import { onBoard } from './score'
 import { changeFare, fast } from './rail'
 import { blankStats } from './engine'
@@ -18,7 +18,6 @@ import {
   sameLine,
   useCard,
   visibleChances,
-  visibleClues,
   visiblePlayers,
 } from './engine'
 import type { BoardMap, CardId, GameState, Move, Player, Side } from './types'
@@ -142,41 +141,6 @@ function network(state: GameState, side: Side): Network {
   return lookup
 }
 
-function inferContact(state: GameState, id: string): Contact | undefined {
-  const clues = state.clues.filter((c) => c.runnerId === id)
-  const exact = clues.find((c) => c.station)
-  if (exact?.station) return { station: exact.station, line: null, age: 0 }
-  if (!clues.length) return
-  const candidates = intersection(
-    state.map,
-    clues,
-    state.players.filter((p) => p.side === 'hunter' || p.revealed).map((p) => p.station),
-    state.exits,
-  )
-  if (!candidates.length) return
-  const last = state.sightings[id]
-  const routes = network(state, 'runner')
-  const origins = last
-    ? [routes(last)]
-    : state.map.runnerStarts.map((station) => routes({ station, line: null }))
-  const elapsed = last ? Math.max(1, state.round - last.round) : state.round
-  const range = state.settings.runnerDie * elapsed + 2
-  const plausible = candidates.filter((station) => origins.some((r) => r.cost[station] <= range))
-  // A previous sighting may be stale. Prefer reachable matches, but allow
-  // detours made possible by a card, bonus or role-specific shortcut.
-  const pool = plausible.length ? plausible : candidates
-  const coords = state.map.stations
-  let x = 0,
-    y = 0
-  for (const station of pool) {
-    x += coords[station][0] / pool.length
-    y += coords[station][1] / pool.length
-  }
-  const gap = (s: string) => (coords[s][0] - x) ** 2 + (coords[s][1] - y) ** 2
-  const station = pool.reduce((a, b) => (gap(a) <= gap(b) ? a : b))
-  return { station, line: null, age: pool.length === 1 ? 0 : pool.length < 6 ? 0.3 : 0.7 }
-}
-
 function contacts(state: GameState, side: Side): Contact[] {
   const shown = visiblePlayers(state, side)
   const result: Contact[] = []
@@ -185,17 +149,19 @@ function contacts(state: GameState, side: Side): Contact[] {
     const current = shown.find((p) => p.id === player.id)
     if (current) result.push({ station: current.station, line: current.line, age: 0 })
     else {
-      if (side === 'hunter') {
-        const estimate = inferContact(state, player.id)
-        if (estimate) {
-          result.push(estimate)
-          continue
-        }
-      }
       const last = state.sightings[player.id]
       if (last)
         result.push({ ...last, age: Math.max(1, state.round - last.round + (side === 'hunter' ? 1 : 0)) })
     }
+  }
+  // A positive sweep suggests a place to patrol, never a specific seat or stop.
+  const last = state.intel.reports.at(-1)
+  if (side === 'hunter' && last && last.count && last.heat !== false && state.round - last.round < 3) {
+    result.push({
+      station: last.center,
+      line: null,
+      age: 0.65 + state.round - last.round + Number(last.mixed ?? false),
+    })
   }
   return result
 }
@@ -205,7 +171,7 @@ function winningMoves(state: GameState, known: Contact[]) {
   return legalMoves(state).some((m) =>
     runner
       ? willEscape(state, state.players[state.turn], m)
-      : known.some((c) => !c.age && c.station === m.to),
+      : known.some((c) => !c.age && m.path.includes(c.station)),
   )
 }
 
@@ -215,7 +181,6 @@ function planCard(state: GameState, prefer: Preference): CardId | null {
   const actor = state.players[state.turn]
   const available = actor.hand.filter((card) => canUseCard(state, card))
   if (!available.length) return null
-  if (actor.side === 'hunter' && !state.probed) return available.find((id) => cards[id].effect.radar) ?? null
   const enemies = contacts(state, actor.side)
   if (winningMoves(state, enemies)) return null
   const runner = actor.side === 'runner'
@@ -334,13 +299,15 @@ function runnerScore(state: GameState, enemies: Contact[]) {
   const hunters = enemies.map((e) => ({ reach: pursuit(e), weight: 1 / (1 + 0.7 * e.age) }))
   const die = state.settings.hunterDie
   const actor = state.players[state.turn]
-  const need = needsStamp(state, actor)
+  const stamp = needsStamp(state, actor)
+  const need = stamp || needsMeeting(state, actor)
+  const targets = objectives(state, actor)
   // Gates occupied by visible opponents cannot be used now. Score the
   // remaining endpoints, so the runner can leave a blocked branch.
   const free = state.exits.filter((n) => !enemies.some((o) => o.station === n))
   const gates = free.length ? free : state.exits
   const options = need
-    ? state.ops.checkpoints.map((n) => {
+    ? targets.map((n) => {
         const from = routes({ station: n, line: null })
         return { n, beyond: from.cost[from.exits(gates)[0]] }
       })
@@ -356,10 +323,13 @@ function runnerScore(state: GameState, enemies: Contact[]) {
       safe *= 1 - h.weight * Math.min(1, p)
     }
     let best = Infinity
-    if (need && !m.path.some((n) => state.ops.checkpoints.includes(n))) {
+    if (need) {
+      if (stamp ? m.path.some((n) => targets.includes(n)) : m.path.length && targets.includes(m.to))
+        return 9 - (1 - safe) * 15
+
       for (const { n, beyond } of options) {
         const hazard = hunters.some((h) => h.reach.cost[n] <= 1) ? 5 : 0
-        best = Math.min(best, reach.cost[n] + beyond * 0.7 + hazard)
+        best = Math.min(best, reach.cost[n] + beyond * 0.23 + hazard)
       }
       return -best - (1 - safe) * 15 - 4
     }
@@ -389,13 +359,15 @@ function hunterScore(state: GameState, enemies: Contact[]) {
   const pursuit = network(state, 'hunter')
   const escape = network(state, 'runner')
   const stride = (state.settings.runnerDie + 1) / 2
-  // With no observation, cover approaches from the public spawn area.
+  // With no fresh observation, cover public objectives. Do not reconstruct
+  // trajectories from the number of unseen teammates or claimed pickups.
+  const publicSites = state.round < 7 ? state.meetings : [...state.meetings, ...state.exits]
   const targets = enemies.length
     ? enemies
-    : state.map.runnerStarts.map((station) => ({
+    : publicSites.map((station) => ({
         station,
         line: null,
-        age: state.round,
+        age: 0.6,
       }))
   const plans = targets.map((enemy) => {
     const route = escape(enemy)
@@ -419,7 +391,7 @@ function hunterScore(state: GameState, enemies: Contact[]) {
       const dist = reach.cost[enemy.station] * (1 - weight) + reach.cost[intercept] * weight
       best = Math.max(best, -dist - enemy.age * 0.7)
     }
-    return best
+    return best - (team.some((p) => p !== actor && p.station === m.to) ? 3 : 0)
   }
 }
 
@@ -446,8 +418,7 @@ function planMove(state: GameState, prefer: Preference): Move {
   return top
 }
 
-// Selection is made on the seat's projected state. Radar techniques have
-// to be chosen before rolling out the sensor sweep. Others can use its clues.
+// Decide only from the active seat's visible information.
 function planSkill(state: GameState, prefer: Preference) {
   if (!canCast(state)) return false
   const actor = state.players[state.turn]
@@ -478,7 +449,24 @@ function planSkill(state: GameState, prefer: Preference) {
   return true
 }
 
+// Local opponents in interactive games do not need a connection or an API key.
+// A human can always contest a scan opportunity with a different move.
+function patrolOrder(s: GameState): ScanOrder | null {
+  const p = s.players[s.turn]
+  if (scanBlock(s) || s.points > 3 || winningMoves(s, contacts(s, 'hunter'))) return null
+  const others = s.players.filter((x) => x.side === 'hunter' && x !== p)
+  const routes = network(s, 'hunter')
+  const last = s.intel.reports.at(-1)
+  const targets = s.round < 7 ? s.meetings : [...s.meetings, ...s.exits]
+  const weight = (n: string) =>
+    Math.min(...others.map((x) => routes(x).cost[n])) + (n === last?.center ? -9 : 0)
+  const center = targets.reduce((a, b) => (weight(a) >= weight(b) ? a : b))
+  const kind =
+    !scanBlock(s, 'wide') && s.intel.energy >= 9 ? 'wide' : !scanBlock(s, 'district') ? 'district' : 'focus'
+  return { center, kind }
+}
 export interface Agent {
+  chooseScan(state: GameState): ScanOrder | null
   chooseEvent(state: GameState): number
   chooseSkill(state: GameState): boolean
   chooseMove(state: GameState): Move
@@ -546,6 +534,7 @@ function observe(game: GameState, id: string): GameState {
       ready: 0,
       previous: null,
       ticket: false,
+      visits: [],
       savedPass: 0,
       signal: 0,
       rallied: false,
@@ -581,9 +570,9 @@ function observe(game: GameState, id: string): GameState {
     triggers: game.triggers,
     afters: game.afters,
     lost: game.lost,
-    locked: game.locked,
-    probed: game.probed,
-    clues: visibleClues(game, actor.side),
+    meetings: game.meetings,
+    gap: game.gap,
+    intel: intelView(game, actor.side),
     sightings,
     exits: game.exits,
     initialExits: game.initialExits,
@@ -600,6 +589,7 @@ function observe(game: GameState, id: string): GameState {
 function createAgent(map: BoardMap, id: string, role: string): Agent {
   const prefer = preference(map, role)
   return {
+    chooseScan: (game) => patrolOrder(observe(game, id)),
     chooseEvent: (game) => planEvent(observe(game, id)),
     chooseSkill: (game) => planSkill(observe(game, id), prefer),
     chooseCard: (game) => planCard(observe(game, id), prefer),
@@ -622,68 +612,28 @@ export function chooseMove(state: GameState) {
   return createAgent(state.map, p.id, p.role).chooseMove(state)
 }
 
-// Counterfactual for simulation only. Assign distinct exits greedily using
-// public deployment points. Once posted, a guard stays even if a runner nears.
-export function exitGuardPolicy(start: GameState, prioritizeCenter = false) {
-  const routes = network(start, 'hunter')
-  const available = [...start.exits]
-  const targets = new Map<string, string>()
-  const hunters = start.players.filter((p) => p.side === 'hunter')
-  if (prioritizeCenter) {
-    const escape = network(start, 'runner')
-    const starts = start.map.runnerStarts.map((station) => escape({ station, line: null }))
-    const proximity = (exit: string) => Math.min(...starts.map((r) => r.cost[exit]))
-    available.sort((a, b) => proximity(a) - proximity(b))
-    for (const exit of available.slice(0, hunters.length)) {
-      const nearest = hunters.sort((a, b) => routes(a).cost[exit] - routes(b).cost[exit]).shift()!
-      targets.set(nearest.id, exit)
-    }
-  }
-  for (const p of hunters) {
-    const reach = routes(p)
-    const pool = available.length ? available : [...start.exits]
-    const target = pool.sort((a, b) => reach.cost[a] - reach.cost[b]).shift()!
-    targets.set(p.id, target)
-  }
-  return (s: GameState) => {
-    const target = targets.get(s.players[s.turn].id)!
-    const cost = (m: Move) => routes({ station: m.to, line: m.line }).cost[target]
-    return legalMoves(s).reduce((best, m) => (cost(m) < cost(best) ? m : best))
-  }
-}
-
-// Browser and statistical runs share the same referee sequence. No policy
-// receives a teammate's turn or the result of a speculative random draw.
-export function takeTurn(state: GameState, agent: Agent, override?: (s: GameState) => Move, idle = false) {
+// Offline play only. API matches use a separate referee, with no bot fallback.
+export function takeTurn(state: GameState, agent: Agent) {
   let s = roll(state)
-  const p = s.players[s.turn]
-  const early = !!abilities[p.ability].effect.radar
-  if (!idle && early && agent.chooseSkill(s)) s = castSkill(s)
-  if (!idle && canProbe(s)) {
-    if (s.players[s.turn].hand.some((c) => cards[c].effect.radar)) {
-      const pre = agent.chooseCard(s)
-      if (pre) s = useCard(s, pre)
-    }
-    s = probe(s)
-  }
-  if (!idle && !early && agent.chooseSkill(s)) s = castSkill(s)
-  const card = idle ? null : agent.chooseCard(s)
+  if (agent.chooseSkill(s)) s = castSkill(s)
+  const card = agent.chooseCard(s)
   if (card) {
     s = useCard(s, card)
     if (cards[card].effect.charge && !s.cast && agent.chooseSkill(s)) s = castSkill(s)
   }
-  const step = idle ? legalMoves(s)[0] : override ? override(s) : agent.chooseMove(s)
+  const order = agent.chooseScan(s)
+  if (order) {
+    const next = probe(s, order)
+    if (next !== s) return { next, step: undefined }
+  }
+  const step = agent.chooseMove(s)
   let next = move(s, step)
-  const story = next.pending?.id
   if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
-  if (next === s) throw Error('自动决策提交的行程无效 ' + p.id)
-  return { next, step, played: s.usedCard, story }
+  if (next === s) throw Error('自动决策提交的行程无效 ' + s.players[s.turn].id)
+  return { next, step }
 }
 
-// Statistical batches can drop large, deterministic path indices between
-// boards. This never erases an agent's observations or changes the match.
 export function clearRouteCache(map: BoardMap) {
   networks.delete(map)
-  clearEvidenceCache(map)
   interchanges.delete(map)
 }

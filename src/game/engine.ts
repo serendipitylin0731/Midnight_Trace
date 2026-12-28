@@ -1,5 +1,13 @@
 import { restock } from './supplies'
-import { startOperations, changeRound, condition, routeBonus, retireGate, needsStamp } from './operations'
+import {
+  startOperations,
+  changeRound,
+  condition,
+  routeBonus,
+  retireGate,
+  needsStamp,
+  needsMeeting,
+} from './operations'
 import { chance, award, assignSites } from './chance'
 import { crossDevices, place } from './devices'
 import { receive } from './effects'
@@ -9,14 +17,15 @@ import { pairing, linkActive } from './links'
 import { passive, diceTrait, dieSize } from './passives'
 import { applyEffect, arrival, log } from './effects'
 import { random, shuffled } from './random'
-import { deployment } from './setup'
+import { newIntel, tickIntel, scanBlock, footprint, resolveSweep, reportText, type ScanOrder } from './intel'
+import { deployment, type Positions } from './setup'
 import { score, onBoard } from './score'
 import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
-import { sameLine, isInterchange, network, distance, bearing, bearingNames, lineName } from './rail'
+import { sameLine, isInterchange, network, lineName } from './rail'
 export { isInterchange, sameLine } from './rail'
 export { transferCost } from './planner'
 import { roleIds, roles } from './roles'
-import type { BoardMap, CardId, GameLog, GameState, Move, Player, ProbeClue, Settings, Side } from './types'
+import type { BoardMap, CardId, GameLog, GameState, Move, Player, Settings, Side } from './types'
 
 function copyState(s: GameState): GameState {
   return {
@@ -26,7 +35,7 @@ function copyState(s: GameState): GameState {
     triggers: [...s.triggers],
     afters: [...s.afters],
     players: s.players.map((p) => ({ ...p, stats: { ...p.stats }, hand: [...p.hand] })),
-    clues: [...(s.clues ?? [])],
+    intel: { ...s.intel, ready: { ...s.intel.ready } },
     logs: [...s.logs],
     sightings: { ...s.sightings },
     claimed: { runner: [...s.claimed.runner], hunter: [...s.claimed.hunter] },
@@ -62,6 +71,9 @@ export function visiblePlayers(s: GameState, side: Side): Player[] {
         ...p,
         hand: [],
         ready: 0,
+        visits: [],
+        filter: undefined,
+        prepaid: undefined,
         signal: 0,
         savedPass: 0,
         previous: null,
@@ -85,70 +97,35 @@ export function visibleChances(s: GameState, side: Side) {
   return s.chances.filter((stop) => !s.claimed[side].includes(stop))
 }
 
-// Only report information a hunter can know. In particular, distant clues
-// contain neither a target station nor exact network distance or route.
-export function visibleClues(s: GameState, side: Side): ProbeClue[] {
-  return side === 'hunter' ? (s.clues ?? []) : []
-}
-
-export function probeDirection(map: BoardMap, from: string, to: string) {
-  return bearingNames[bearing(map, from, to)]
-}
-export function probeBand(map: BoardMap, from: string, to: string): string {
-  const steps = distance(map, from, to)
-  return steps <= 4 ? '1–4 站' : steps <= 8 ? '5–8 站' : steps <= 12 ? '9–12 站' : '13+ 站'
-}
-
-export function probeRadius(s: GameState): number {
-  return Math.min(
-    7,
-    Math.max(0, s.settings.radius - Number(s.ops.now?.id === 'fog' && s.settings.radius > 1)) +
-      Number(s.players[s.turn].role === 'radar' && s.round % 2 === 0) +
-      (s.mods.radar ?? 0),
-  )
-}
-
-export function canProbe(s: GameState): boolean {
-  return s.phase === 'move' && !s.probed && s.players[s.turn].side === 'hunter'
-}
-
-export function probe(state: GameState): GameState {
-  if (!canProbe(state)) return state
+// A paid scan is an alternative to the entire movement. Resolve and finish
+// atomically so neither a card nor a move can be played after seeing the count.
+export function probe(state: GameState, order: ScanOrder): GameState {
+  const area = footprint(state, order)
+  if (!area || scanBlock(state, area.kind)) return state
   const s = copyState(state)
-  const hunter = s.players[s.turn]
-  const from = hunter.station
-  s.probed = true
-  hunter.stats.probes++
-  for (const runner of s.players) {
-    if (runner.side !== 'runner' || !onBoard(runner)) continue
-    const station =
-      !runner.hidden && distance(s.map, from, runner.station) <= probeRadius(s) ? runner.station : null
-    const direction = probeDirection(s.map, from, runner.station)
-    const band = runner.hidden ? null : probeBand(s.map, from, runner.station)
-    s.clues.push({ round: s.round, hunterId: hunter.id, runnerId: runner.id, from, direction, band, station })
-    if (station) {
-      runner.revealed = true
-      hunter.stats.locks++
-      s.locked = true
-    }
-    const result = station ? '定位至' + station : direction + '方 · ' + (band ?? '距离未知')
-    log(s, 'system', hunter.name + ' 探测' + runner.name + ' · ' + result, 'hunter', 'hunter')
-    log(
-      s,
-      'system',
-      hunter.name + ' 探测' + runner.name + (station ? '，位置已暴露' : '，未能精确定位'),
-      'runner',
-      'hunter',
-    )
+  const actor = s.players[s.turn]
+  const report = resolveSweep(s, area)
+  actor.previous = {
+    stops: 0,
+    changed: false,
+    played: !!s.usedCard,
+    die: s.die,
+    found: false,
+    scanned: true,
+    locked: report.count > 0,
   }
-  remember(s)
-  return s
+  log(s, 'system', actor.name + ' · ' + reportText(report), 'hunter', 'hunter')
+  return complete(s)
 }
 
 function refreshChances(s: GameState, first: boolean) {
   // Moving a marker away from an occupied station would give away hidden positions.
   const pool = Object.keys(s.map.stations).filter(
-    (n) => !s.initialExits.includes(n) && !s.exits.includes(n) && !s.ops.checkpoints.includes(n),
+    (n) =>
+      !s.initialExits.includes(n) &&
+      !s.exits.includes(n) &&
+      !s.ops.checkpoints.includes(n) &&
+      !s.meetings.includes(n),
   )
   const deck = shuffled(s, pool)
   const start = first ? s.map.chanceStarts.filter((n) => pool.includes(n)) : []
@@ -170,7 +147,12 @@ export const blankStats = () => ({
   skills: 0,
 })
 
-export function createGame(map: BoardMap, settings: Settings = map.settings, seed = Date.now()): GameState {
+export function createGame(
+  map: BoardMap,
+  settings: Settings = map.settings,
+  seed = Date.now(),
+  selections?: Positions,
+): GameState {
   const { runners, hunters, rounds, runnerDie, hunterDie, refresh, radius, chances, gates } = settings
   if (
     ![runners, hunters, rounds, runnerDie, hunterDie, refresh].every((n) => Number.isInteger(n) && n >= 1) ||
@@ -183,7 +165,7 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
   ) {
     throw new RangeError('人数、骰面、回合或刷新参数与地图不匹配')
   }
-  const board = deployment(map, settings, seed)
+  const board = deployment(map, settings, seed, selections)
   const players: Player[] = []
   for (const side of ['runner', 'hunter'] as const) {
     const escape = side === 'runner'
@@ -204,14 +186,18 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
               (id) => !players.some((p) => p.role === id) && !lineup?.slice(i + 1, count).includes(id),
             ) ?? defaults[i % defaults.length])
       const hand: CardId[] = escape
-        ? [role === 'guide' ? 'reroll' : 'transfer', role === 'scout' ? 'boost' : 'cloak']
-        : ['transfer']
+        ? [
+            role === 'guide' ? 'reroll' : 'transfer',
+            i === 0 ? 'decoy' : i === 2 ? 'ghost' : role === 'scout' ? 'boost' : 'cloak',
+          ]
+        : ['transfer', i === 0 ? 'audit' : i === 1 ? 'thermal' : 'flash']
       players.push({
         id: side + (i + 1),
         name: count === 1 ? label : label + ' ' + String(i + 1).padStart(2, '0'),
         side,
         role,
         ticket: false,
+        visits: [],
         ability: equipped(role, settings.abilities?.[side + (i + 1)]),
         ready: 2,
         partner: '',
@@ -254,9 +240,9 @@ export function createGame(map: BoardMap, settings: Settings = map.settings, see
     triggers: [],
     afters: [],
     lost: 0,
-    locked: false,
-    probed: false,
-    clues: [],
+    meetings: board.meetings,
+    gap: board.gap,
+    intel: newIntel(),
     exits: board.exits,
     initialExits: board.exits.slice(),
     chances: [],
@@ -327,6 +313,10 @@ export function cardBlock(s: GameState, id: CardId) {
   if (s.usedCard) return '本次已用过道具'
   if (!c || !p.hand.includes(id) || (c.side !== 'both' && c.side !== p.side)) return '未持有这张道具'
   const effect = c.effect
+  if (effect.scanFilter && p.filter) return '已有待用的信号鉴别设备'
+  if (effect.payment === 'discard' && p.hand.length < 2) return '需要另一张手牌'
+  if (effect.chargeIntel && s.intel.energy >= 10) return '情报点已满'
+  if (id === 'silence' && s.points < 2) return '需要至少 2 点行动点'
   const reason = unmet(s, c.when) || unavailable(s, effect)
   if (reason) return reason
   if (id === 'transfer' && !hasChange(s)) return '没有需要付费的换乘'
@@ -397,6 +387,7 @@ function nextTurn(s: GameState) {
     if (s.turn === s.players.length) {
       s.turn = 0
       s.round++
+      tickIntel(s)
       changeRound(s)
       s.devices = s.devices.filter((d) => d.through >= s.round)
       if (s.settings.chances > 0 && (s.round - 1) % s.settings.refresh === 0) {
@@ -410,9 +401,7 @@ function nextTurn(s: GameState) {
   s.triggers = []
   s.afters = []
   s.lost = 0
-  s.locked = false
   s.cast = false
-  s.probed = false
   s.points = 0
   s.die = 0
   s.phase = 'roll'
@@ -421,14 +410,12 @@ function nextTurn(s: GameState) {
 export function move(state: GameState, choice: Move): GameState {
   const route = legalMoves(state, choice.via).find((m) => matchMove(m, choice))
   if (!route) return state
-  // The UI pauses for the sweep before confirming an itinerary. A direct
-  // caller submitting a whole turn must also sweep once at the origin.
-  const s = canProbe(state) ? probe(state) : copyState(state),
+  const s = copyState(state),
     p = s.players[s.turn]
+  if (p.side === 'hunter') p.signal = Math.min(3, p.signal + (s.mods.radar ?? 0))
   const changes = p.stats.changes
   if (route.legs.length) delete p.prepaid
   else if (route.deposit) p.prepaid = (p.prepaid ?? 0) + route.deposit
-  if (p.side === 'runner') s.clues = s.clues.filter((c) => c.runnerId !== p.id)
   p.revealed = !!s.mods.expose
   p.hidden = !p.revealed && (!!s.mods.cloak || (p.role === 'scout' && s.round === 2 && !s.usedCard))
   let index = 0,
@@ -448,13 +435,14 @@ export function move(state: GameState, choice: Move): GameState {
       other.captured = true
       other.retiredAt = s.round
       p.stats.catches++
-      s.clues = s.clues.filter((c) => c.runnerId !== other.id)
       log(s, 'capture', p.name + ' 在' + p.station + '抓获' + other.name, 'both', p.side)
       hit = true
       break
     }
     if (hit) break
   }
+  if (s.mods.double)
+    s.intel.echoes = [...s.intel.echoes, { kind: 'double', station: p.station, through: s.round, path: [] }]
   p.stats.stops += index
   p.previous = {
     stops: index,
@@ -462,8 +450,8 @@ export function move(state: GameState, choice: Move): GameState {
     played: !!s.usedCard,
     die: s.die,
     found: index > 0 && s.chances.includes(p.station) && !s.claimed[p.side].includes(p.station),
-    scanned: s.probed,
-    locked: s.locked,
+    scanned: false,
+    locked: false,
   }
   routeBonus(s, p, route, p.stats.changes - changes)
   arrival(s, p, fareThrough(state, route, index))
@@ -516,7 +504,7 @@ export function decide(state: GameState, index: number) {
 
 function complete(s: GameState) {
   const p = s.players[s.turn]
-  if (p.side === 'runner' && s.exits.includes(p.station) && !needsStamp(s, p)) {
+  if (p.side === 'runner' && s.exits.includes(p.station) && !needsStamp(s, p) && !needsMeeting(s, p)) {
     p.escaped = true
     p.retiredAt = s.round
     retireGate(s, p.station)
