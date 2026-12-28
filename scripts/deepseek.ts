@@ -1,5 +1,9 @@
-// One unshared API conversation per decision. This program is only a referee:
-// no import from game/ai and no locally chosen actions on errors or retries.
+// Each API-controlled seat decides independently with no local fallback.
+// Only an explicit --duel option assigns the opposite team to the game AI.
+import { EnvHttpProxyAgent, fetch } from 'undici'
+import { stageById } from '../src/ui/hub/campaign'
+import { startStage } from '../src/ui/hub/endgame'
+import { cityBoard } from '../src/maps/catalog'
 import { parseArgs } from 'node:util'
 import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
 import { boards } from '../src/maps/catalog'
@@ -18,7 +22,8 @@ const model = 'deepseek-flash'
 const { values: v } = parseArgs({
   options: {
     map: { type: 'string', default: 'shanghai-full' },
-    games: { type: 'string', default: '1' },
+    games: { type: 'string' },
+    duel: { type: 'string' },
     size: { type: 'string' },
     hunters: { type: 'string' },
     seed: { type: 'string', default: '33800276' },
@@ -26,9 +31,17 @@ const { values: v } = parseArgs({
     resume: { type: 'boolean' },
   },
 })
-const count = Number(v.games),
+const stage = stageById(v.duel)
+if (
+  v.duel !== undefined &&
+  (!stage || v.games !== undefined || v.size !== undefined || v.hunters !== undefined)
+)
+  throw Error('换边对战需指定主线关卡编号，使用预设人数及两局同一开局。')
+const count = stage ? 2 : Number(v.games ?? '1'),
   base = Number(v.seed)
-const m = boards.find((e) => e.id === v.map || e.id.split('-')[0] === v.map || e.board.name === v.map)?.board
+const m = stage
+  ? cityBoard(stage.city)
+  : boards.find((e) => e.id === v.map || e.id.split('-')[0] === v.map || e.board.name === v.map)?.board
 if (
   !m ||
   !Number.isSafeInteger(base) ||
@@ -48,6 +61,7 @@ const size = defaults.runners
 if (!v.play) {
   console.log(
     '未调用 API。' +
+      (stage ? stage.id + ' · ' + stage.title + ' · 电脑与 DeepSeek 换边，' : '') +
       map.name +
       ' ' +
       size +
@@ -68,8 +82,22 @@ if (!process.env.DEEPSEEK_API && !process.env.DEEPSEEK_API_KEY) {
 }
 const token = process.env.DEEPSEEK_API?.trim() || process.env.DEEPSEEK_API_KEY?.trim()
 if (!token) throw Error('缺少 .env 中的 DEEPSEEK_API')
+const dispatcher = new EnvHttpProxyAgent()
 const dir = 'tmp/seat-run'
-const path = dir + '/' + map.id + '-' + size + 'v' + defaults.hunters + '-' + base + '-' + count + '.json'
+const path =
+  dir +
+  '/' +
+  (stage ? 'duel-' + stage.id + '-' : '') +
+  map.id +
+  '-' +
+  size +
+  'v' +
+  defaults.hunters +
+  '-' +
+  base +
+  '-' +
+  count +
+  '.json'
 type Usage = { calls: number; tokens: number; replies: number; cached: number; invalid: number }
 type Position = {
   aims: Record<string, string>
@@ -90,16 +118,17 @@ const checkpoint = async (s: Position, index: number) => {
   await writeFile(path + '.part', JSON.stringify(data), { mode: 0o600 })
   await rename(path + '.part', path)
 }
-const limit = 440
+const limit = stage ? 180 : 440
 async function query(prompt: string, usage: Usage) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (usage.calls >= limit || usage.tokens >= 425000 || usage.replies >= 24000)
       throw Error('达到本局用量上限，停止请求')
     usage.calls++
-    let r: Response | undefined
+    let r: Awaited<ReturnType<typeof fetch>> | undefined
     try {
       r = await fetch('https://api.deepseek.com/chat/completions', {
         method: 'POST',
+        dispatcher,
         redirect: 'error',
         signal: AbortSignal.timeout(45000),
         headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -175,44 +204,71 @@ const empty = (): Position => ({
   usage: { calls: 0, tokens: 0, replies: 0, cached: 0, invalid: 0 },
 })
 async function play(index: number, game: Position) {
-  const seed = (base + Math.imul(index, 0x9e3779b1)) >>> 0
-  const s = game.settings
-  const o = opening(map, s, seed)
-  const sides = ['runner', 'hunter'] as const
-  for (const stage of ['draft', 'placement'])
-    for (const side of sides) {
-      const crew = side === 'runner' ? s.runnerRoles! : s.hunterRoles!
-      const positions = side === 'runner' ? game.positions.runners : game.positions.hunters
-      for (
-        let i = stage === 'draft' ? crew.length : positions.length;
-        i < (side === 'runner' ? s.runners : s.hunters);
-        i++
-      ) {
-        if (stage === 'draft') {
-          const { prompt, available } = draftQuestion(map, s, side, i, o)
-          await ask(prompt, game, (a) => {
-            const role = available[indexOf(a.role, available.length)],
-              skill = indexOf(a.skill, role ? skillChoices(role).length : 0)
-            if (!role || skill < 0) return false
-            crew.push(role)
-            s.abilities![side + (i + 1)] = skillChoices(role)[skill]
-            return true
-          })
-        } else {
-          const { prompt, available } = placementQuestion(map, s, side, i, o, positions)
-          await ask(prompt, game, (a) => {
-            const n = available[indexOf(a.start, available.length)]
-            if (!n) return false
-            positions.push(n)
-            return true
-          })
+  const seed = stage ? base : (base + Math.imul(index, 0x9e3779b1)) >>> 0
+  const cpu = stage ? (index === 0 ? 'runner' : 'hunter') : undefined
+  if (stage) {
+    game.state ??= startStage(stage, stage.options[0], {}, seed).s
+    console.error(
+      stage.id + ' · 电脑控制' + (cpu === 'runner' ? '逃方' : '追方') + '，其他席位由 DeepSeek 控制',
+    )
+  } else {
+    const s = game.settings
+    const o = opening(map, s, seed)
+    const sides = ['runner', 'hunter'] as const
+    for (const stage of ['draft', 'placement'])
+      for (const side of sides) {
+        const crew = side === 'runner' ? s.runnerRoles! : s.hunterRoles!
+        const positions = side === 'runner' ? game.positions.runners : game.positions.hunters
+        for (
+          let i = stage === 'draft' ? crew.length : positions.length;
+          i < (side === 'runner' ? s.runners : s.hunters);
+          i++
+        ) {
+          if (stage === 'draft') {
+            const { prompt, available } = draftQuestion(map, s, side, i, o)
+            await ask(prompt, game, (a) => {
+              const role = available[indexOf(a.role, available.length)],
+                skill = indexOf(a.skill, role ? skillChoices(role).length : 0)
+              if (!role || skill < 0) return false
+              crew.push(role)
+              s.abilities![side + (i + 1)] = skillChoices(role)[skill]
+              return true
+            })
+          } else {
+            const { prompt, available } = placementQuestion(map, s, side, i, o, positions)
+            await ask(prompt, game, (a) => {
+              const n = available[indexOf(a.start, available.length)]
+              if (!n) return false
+              positions.push(n)
+              return true
+            })
+          }
+          await checkpoint(game, index)
         }
-        await checkpoint(game, index)
       }
-    }
-  game.state ??= createGame(map, s, seed, game.positions)
-  console.error(map.name + ' #' + (index + 1) + ' 已完成双盲选角和部署')
+    game.state ??= createGame(map, s, seed, game.positions)
+    console.error(map.name + ' #' + (index + 1) + ' 已完成双盲选角和部署')
+  }
+  const bots = stage ? await import('../src/game/ai') : undefined
+  const seats = bots?.createAgents(game.state)
   while (!game.state.winner) {
+    const before: GameState = game.state
+    const active = before.players[before.turn]
+    if (bots && seats && active.side === cpu) {
+      const { next, step } = bots.takeTurn(before, seats[active.id])
+      if (next === before || next.phase === 'choice') throw Error('电脑未完成本席操作')
+      const after = next.players[before.turn]
+      game.actions++
+      game.stories += after.stats.finds - active.stats.finds
+      game.emissions += Math.max(0, next.intel.echoes.length - before.intel.echoes.length)
+      game.cloaks += Number(after.hidden)
+      if (step && step.legs.length > 1 && after.stats.stops - active.stats.stops > step.legs[0].steps)
+        game.switches++
+      game.planned = false
+      game.state = next
+      await checkpoint(game, index)
+      continue
+    }
     const t = roll(game.state)
     const player = t.players[t.turn]
     if (!t.pending && !game.planned) {
@@ -296,6 +352,7 @@ async function play(index: number, game: Position) {
   console.log(
     JSON.stringify({
       model,
+      ...(stage ? { stage: stage.id, cpu, remaining: stage.rounds } : {}),
       board: map.id,
       seed,
       lineup,

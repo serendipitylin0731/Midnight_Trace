@@ -18,7 +18,7 @@ import type { Opening } from '../src/game/setup'
 import type { BoardMap, GameState, Side, Settings } from '../src/game/types'
 
 export const systemRules =
-  '你是地铁追逃桌游的一名玩家。只决定本席操作，争取本队胜利。只输出一个严格 JSON 对象，无解释。逃方各自按本局要求完成联络再停在出口离场，路过不算。每口限一人。全队过半逃脱胜，恰半平。追方经过逃方所在站立即抓人，逃方不能穿越追方。所有逃方先依次行动，再由追方依次行动。随时可少走，途中可换线，给出的合法选项已计换乘费用。'
+  '你是《零时暗线》的一名玩家。只决定本席操作，争取本队胜利。只输出一个严格 JSON 对象，无解释。逃方各自按本局要求完成联络再停在出口离场，路过不算。每口限一人。全队过半逃脱胜，恰半平。追方经过逃方所在站立即抓人，逃方不能穿越追方。所有逃方先依次行动，再由追方依次行动。随时可少走，途中可换线，给出的合法选项已计换乘费用。'
 function objective(map: BoardMap, settings: Settings, side: Side, index: number) {
   return (
     map.title +
