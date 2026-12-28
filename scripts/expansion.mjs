@@ -170,6 +170,9 @@ async function recruitment() {
   assert.equal(first.items.passes, 10)
   await click('.review-ticket')
   assert.equal(await q('.ticket-tabs button').count(), 10)
+  // A live full-screen blur behind the animated ticket forces expensive
+  // repainting, especially at desktop resolutions.
+  assert.equal(await q('.veil:has(.admission)').evaluate((el) => getComputedStyle(el).backdropFilter), 'none')
   for (const [index, drop] of first.heroes.journal.slice().reverse().entries()) {
     assert.equal(await q('.spot-copy h1').innerText(), roles[drop.id].name)
     assert.equal(

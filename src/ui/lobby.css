@@ -971,13 +971,13 @@
 }
 /* Keep the animated layer independent of the full-size backdrop. A live
    blur here forces the browser to resample the whole lobby on each frame. */
-.terminal .veil:has(.gallery, .pull-opening, .pull-result) {
+.terminal .veil:has(.gallery, .pull-opening, .admission, .pull-result) {
   backdrop-filter: none;
   background:
     repeating-linear-gradient(123deg, transparent 0 39px, #adccfb0a 39px 40px),
     radial-gradient(ellipse at 50% 40%, #1b4c71fc 4%, #081b33ed 57%, #020915ed 100%);
 }
-.terminal .veil:has(.gallery, .pull-opening, .pull-result) .dialog {
+.terminal .veil:has(.gallery, .pull-opening, .admission, .pull-result) .dialog {
   transform: translateZ(0);
   isolation: isolate;
 }
