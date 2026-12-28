@@ -23,13 +23,13 @@ const errors = []
 const key = storageKey(profileKey),
   current = storageKey('current')
 const defaults = { width: 1366, height: 768 }
-async function open({ phone = false, viewport = defaults, init } = {}) {
+async function open({ phone = false, viewport = defaults, init, motion = false } = {}) {
   const page = await browser.newPage({
     viewport,
     hasTouch: phone,
     isMobile: phone,
     screen: viewport,
-    reducedMotion: 'reduce',
+    reducedMotion: motion ? 'no-preference' : 'reduce',
     offline,
   })
   page.setDefaultTimeout(8000)
@@ -156,6 +156,9 @@ async function recruitment() {
   await click('[data-pool=cosmetic]')
   assert.equal(await q('.recruit-buttons').count(), 0)
   await click('[data-pool=runner]')
+  await click('[aria-label=下一位招募目标]')
+  assert.equal((await read()).heroes.target.runner, 'tide')
+  await click('[aria-label=上一位招募目标]')
   await click('.recruit-buttons .pull-ten')
   assert.equal(await q('.arrival-card').count(), 10)
   assert.ok((await q('.arrival-card.on-target').count()) >= 2)
@@ -165,6 +168,17 @@ async function recruitment() {
   assert.ok(first.heroes.journal.every((drop) => roles[drop.id].side === 'runner'))
   assert.equal(first.heroes.tickets, 0)
   assert.equal(first.items.passes, 10)
+  await click('.review-ticket')
+  assert.equal(await q('.ticket-tabs button').count(), 10)
+  for (const [index, drop] of first.heroes.journal.slice().reverse().entries()) {
+    assert.equal(await q('.spot-copy h1').innerText(), roles[drop.id].name)
+    assert.equal(
+      await q('.ticket-tabs button[aria-pressed=true]').getAttribute('aria-label'),
+      '第 ' + (index + 1) + ' 张 · ' + roles[drop.id].name,
+    )
+    await click('.next-ticket')
+  }
+  assert.deepEqual(await read(), first)
   await click('.arrival-footer .signal-btn')
   assert.ok(await q('.promote').isDisabled(), 'A ten-draw cannot skip daily training')
   assert.equal(first.heroes.chips, 0)
@@ -198,6 +212,44 @@ async function upgrade({ page, click, read, q }) {
   assert.equal(await q('.make-default').count(), 0)
   assert.match(await q('.tech-detail').innerText(), /5 级解锁/)
   console.log('Verified upgrade after first real rewards, skill locks and reload')
+}
+
+async function ticketScreen() {
+  const { page, q, click, read } = await open({
+    phone: true,
+    motion: true,
+    viewport: { width: 844, height: 390 },
+  })
+  await click('[data-page=draw]')
+  for (const pool of ['runner', 'hunter']) {
+    await click('[data-pool=' + pool + ']')
+    await q('.pool-painting').evaluate((el) => el.decode())
+    assert.ok(await q('.pool-painting').evaluate((el) => el.naturalWidth > 1000))
+  }
+  await click('.recruit-buttons .pull-ten')
+  await click('.rail-ticket')
+  await q('.ticket-tabs').waitFor()
+  const recorded = await read()
+  const last = recorded.heroes.journal[0]
+  await click('.ticket-tabs button:last-child')
+  assert.equal(await q('.spot-copy h1').innerText(), roles[last.id].name)
+  await click('.rewind-ticket')
+  await click('.admission .skip-drop')
+  await q('.arrival-card').last().waitFor()
+  assert.equal(await q('.arrival-card').count(), 10)
+  const allVisible = await q('.arrivals').evaluate(
+    (el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1,
+  )
+  assert.ok(allVisible, 'Ten results and the reward buttons fit together in landscape')
+  await click('.review-ticket')
+  await click('.admission .skip-drop')
+  await click('.arrival-footer .metal-btn')
+  assert.deepEqual(await read(), recorded)
+  await page.reload()
+  await q('.hub-tabs').waitFor()
+  assert.deepEqual(await read(), recorded)
+  await page.close()
+  console.log('Verified landscape ticket validation, individual cards, skipping, replay and once-only charge')
 }
 
 async function chapterBrowser(phone) {
@@ -524,6 +576,7 @@ try {
   await maps()
   await dossier()
   await recruitment()
+  await ticketScreen()
   await chapterBrowser(false)
   await chapterBrowser(true)
   await tutorial()

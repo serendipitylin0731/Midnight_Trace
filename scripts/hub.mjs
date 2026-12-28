@@ -557,7 +557,7 @@ async function measureHub(width, height, phone = false) {
   await q('[data-pool=runner]').click()
   await sample('英雄招募')
   await q('.recruit-buttons .pull-ten').click()
-  await sample('英雄十连', 2600, 0)
+  await sample('英雄十连', 5100, 0)
   await q('.arrival-card').first().waitFor()
   await q('.arrival-footer .metal-btn').first().click()
   await q('[data-pool=cosmetic]').click()

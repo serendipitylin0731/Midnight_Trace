@@ -771,3 +771,187 @@
     padding: 0.6em 0;
   }
 }
+
+/* Each rail service has an illustrated approach to the platform. */
+.pool-painting {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  animation: hub-light 0.35s ease-out both;
+}
+.recruit-decoration:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(99deg, #041325f2, #051426c4 21%, #0b193a35 51%, #09203b36 72%, #08142c78),
+    linear-gradient(transparent 59%, #020b1dc2);
+}
+.recruit-room .recruit-orbit {
+  opacity: 0.7;
+}
+.recruit-room .recruit-panel {
+  background: linear-gradient(126deg, #122b43f7, #081629f2);
+  border-top: 3px solid var(--hue);
+}
+.recruit-room .target-skill {
+  text-shadow: 0 1px 4px #000;
+}
+.recruit-room .role-caption {
+  color: #f3f8ff;
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+  font-weight: 760;
+  margin: 0 0 1em;
+  letter-spacing: 0.14em;
+}
+.role-caption:before {
+  content: '';
+  height: 1em;
+  width: 0.85em;
+  transform: skewX(-20deg);
+  border-inline: 0.3em solid var(--hue);
+}
+.switch-target {
+  display: flex;
+  align-items: stretch;
+  gap: 0.34em;
+  margin-top: 1.35em;
+}
+.recruit-room .recruit-copy .switch-target .recruit-change {
+  margin: 0;
+  padding: 0.76em 0.94em;
+  white-space: nowrap;
+}
+.switch-target > button:not(.metal-btn) {
+  background: #142a40d9;
+  border: 1px solid #8dafce6b;
+  border-radius: 3px;
+  width: 2.4em;
+  min-width: 2.15em;
+  color: #eafaff;
+}
+.switch-target button:hover {
+  border-color: var(--hue);
+}
+.review-line,
+.review-ticket {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.review-ticket {
+  background: #1c3a56;
+  border: 1px solid #6084a9;
+  padding: 0.48em 0.82em;
+  border-radius: 4px;
+  color: #e8f3ff;
+  font-weight: 720;
+  font-size: 0.92em;
+}
+.hero-drops .arrival-card {
+  border-bottom: 3px solid var(--group);
+}
+.hero-drops .arrival-card.on-target {
+  border-bottom: 3px solid #ffdc58;
+}
+.arrival-card .face {
+  border-radius: 0;
+}
+@media (max-width: 1100px), (max-height: 600px) {
+  .recruit-copy .switch-target {
+    font-size: 0.94em;
+    margin-top: 0.85em;
+  }
+  .recruit-room .recruit-copy .switch-target .recruit-change {
+    padding: 0.72em 0.64em;
+  }
+  .switch-target > button:not(.metal-btn) {
+    width: 2.1em;
+  }
+  .recruit-room .role-caption {
+    margin-bottom: 0.62em;
+  }
+}
+@media (max-height: 545px) and (orientation: landscape) {
+  .recruit-room .recruit-copy .switch-target .recruit-change {
+    padding: 0.61em 0.67em;
+  }
+  .recruit-room .role-caption {
+    font-size: 0.91em;
+  }
+  .recruit-room .recruit-copy h1 {
+    margin: 0.14em 0;
+  }
+  .recruit-room .recruit-copy .target-more {
+    margin-top: 1.02em;
+  }
+  .recruit-room .target-skill {
+    display: none;
+  }
+  .dialog.wide:has(.arrivals) {
+    width: min(100%, 180dvh);
+  }
+  .dialog .pull-result.arrivals {
+    padding: 2.2dvh 3%;
+  }
+  .hero-drops:not(.single) {
+    grid-template-columns: repeat(5, minmax(0, 26dvh));
+    gap: 1.74dvh 2.9dvh;
+  }
+  .hero-drops:not(.single) .arrival-card {
+    aspect-ratio: 0.9;
+    font-size: clamp(10px, 2.66dvh, 13px);
+    padding-bottom: 0.5em;
+    gap: 0.14em;
+  }
+  .hero-drops:not(.single) .arrival-card b {
+    text-shadow: 0 1px 5px #00121f;
+  }
+  .arrival-card em {
+    font-size: 0.94em;
+    padding: 0.26em 0.4em;
+  }
+  .arrival-footer {
+    margin-top: 2.16dvh;
+    gap: 1.6dvh;
+    font-size: 12px;
+  }
+  .arrival-footer .metal-btn,
+  .arrival-footer .signal-btn {
+    height: 2.68em !important;
+  }
+}
+@media (max-width: 750px) and (orientation: portrait), (max-aspect-ratio: 4/5) {
+  .switch-target > button:not(.metal-btn) {
+    display: none;
+  }
+  .recruit-room .role-caption {
+    font-size: 0.95em;
+  }
+  .recruit-room .recruit-copy .switch-target .recruit-change {
+    padding: 0.58em 1em;
+  }
+  .recruit-room .recruit-panel {
+    background: #07172bee;
+  }
+  .review-line {
+    gap: 0.18em;
+  }
+  .review-ticket {
+    padding: 0.54em 0.61em;
+    font-size: 11px;
+  }
+  .review-ticket svg {
+    display: none;
+  }
+}
+@media (max-height: 690px) and (orientation: portrait) {
+  .recruit-room .role-caption {
+    display: none;
+  }
+}

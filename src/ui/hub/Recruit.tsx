@@ -1,10 +1,12 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useState, type CSSProperties } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
   Crown,
   History,
+  GalleryHorizontalEnd,
+  ChevronLeft,
   RefreshCw,
   Search,
   Target,
@@ -19,7 +21,10 @@ import { sound } from '../sfx'
 import { DrawRoom } from './DrawRoom'
 import { PassIcon } from './Resources'
 import { When, type HubState } from './Kit'
-import { Arrival, PoolHeading, type Pool, type PoolChoice } from './PoolHeading'
+import { asset } from '../assets'
+import { Admission } from './Admission'
+import { profiles } from './profiles'
+import { PoolHeading, type Pool, type PoolChoice } from './PoolHeading'
 import { HeroTile, tone, Costs } from './Barracks'
 import { type RecruitDrop, type Heroes, guarantee, focusChance, readyUpgrade, bonus } from './heroes'
 
@@ -141,30 +146,34 @@ function Recruited({
   again: () => void
   target: string
 }) {
-  const [open, show] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const [view, show] = useState<'start' | 'review' | 'summary'>(() =>
+    matchMedia('(prefers-reduced-motion: reduce)').matches ? 'summary' : 'start',
+  )
+  const open = view === 'summary'
+  const finish = useCallback(() => show('summary'), [])
   const highlights = drops.filter((d) => d.target)
   const fresh = drops.filter((d) => d.result === 'new')
   const h = hub.profile.heroes
   const primary = highlights.length ? target : (fresh[0] ?? drops[0]).id
-  useEffect(() => {
-    if (open) return
-    const timer = window.setTimeout(() => {
-      show(true)
-      sound(highlights.length ? 'end' : 'card', hub.soundOn)
-    }, 1100)
-    return () => window.clearTimeout(timer)
-  }, [open, highlights.length, hub.soundOn])
   return (
     <Dialog
-      title={open ? '招募结果' : '进站中'}
+      title={open ? '招募结果' : view === 'review' ? '招募回顾' : '专列进站'}
       wide
       close={close}
-      actions={open ? <b className="lucky-label">{fresh.length} 名新英雄</b> : undefined}
+      actions={
+        open ? (
+          <div className="review-line">
+            <b className="lucky-label">{fresh.length} 名新英雄</b>
+            <button className="review-ticket" onClick={() => show('review')}>
+              <GalleryHorizontalEnd size={15} />
+              回看
+            </button>
+          </div>
+        ) : undefined
+      }
     >
       {!open ? (
-        <Arrival legendary={!!highlights.length} skip={() => show(true)}>
-          <PassIcon />
-        </Arrival>
+        <Admission drops={drops} skip={finish} soundOn={hub.soundOn} review={view === 'review'} />
       ) : (
         <div className="scroll-inner pull-result arrivals">
           <div className={'hero-drops' + (drops.length === 1 ? ' single' : '')}>
@@ -223,16 +232,20 @@ function Recruit(hub: HubState & PoolChoice & { side: Side }) {
   const left = guarantee - h.misses[side]
   const [dialog, to] = useState('')
   const close = () => to('')
-  const [drops, reveal] = useState<RecruitDrop[]>([])
+  const [batch, reveal] = useState<{ drops: RecruitDrop[]; target: string }>()
   function recruit(count: 1 | 10) {
     const { before, next } = apply({ type: 'recruit', side, count, target, expectedTotal: h.total })
     if (before.heroes.total === next.heroes.total) {
       note('已同步本机进度，请确认招募目标和余额')
-      reveal([])
+      reveal(undefined)
       return
     }
     sound('scan', soundOn)
-    reveal(next.heroes.journal.slice(0, count).reverse())
+    reveal({ drops: next.heroes.journal.slice(0, count).reverse(), target })
+  }
+  function shift(n: number) {
+    const list = roleIds(side)
+    setTarget(list[(list.indexOf(target) + n + list.length) % list.length])
   }
   function setTarget(id: string) {
     apply({ type: 'target', id })
@@ -249,6 +262,7 @@ function Recruit(hub: HubState & PoolChoice & { side: Side }) {
         history={() => to('history')}
       />
       <div className="recruit-stage">
+        <img className="pool-painting" key={side} src={asset('recruit-' + side + '.webp')} alt="" />
         <div className="recruit-decoration" />
         <div className="recruit-portraits" key={target}>
           <span className="recruit-orbit" />
@@ -278,14 +292,23 @@ function Recruit(hub: HubState & PoolChoice & { side: Side }) {
             {teamName[side]} · 定向招募
           </span>
           <h1>{hero.name}</h1>
+          <p className="role-caption">{profiles[target][0]}</p>
           <div className="featured-org">
             <b>{org.name}</b>
             {unit ? '已拥有　Lv.' + unit.level : '尚未拥有'}
           </div>
-          <button className="recruit-change metal-btn" onClick={() => to('target')}>
-            <RefreshCw size={15} />
-            更换目标
-          </button>
+          <div className="switch-target">
+            <button aria-label="上一位招募目标" onClick={() => shift(-1)}>
+              <ChevronLeft size={16} />
+            </button>
+            <button className="recruit-change metal-btn" onClick={() => to('target')}>
+              <RefreshCw size={15} />
+              更换目标
+            </button>
+            <button aria-label="下一位招募目标" onClick={() => shift(1)}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
           <div className="target-skill">
             <b>
               <Zap size={16} />
@@ -348,14 +371,21 @@ function Recruit(hub: HubState & PoolChoice & { side: Side }) {
       {dialog === 'rules' && <Chances h={h} side={side} close={close} />}
       {dialog === 'history' && <HistoryLog h={h} close={close} />}
       {dialog === 'target' && <Picker h={h} side={side} close={close} set={setTarget} />}
-      {!!drops.length && (
+      {batch && (
         <Recruited
-          key={drops[0].number}
-          drops={drops}
-          close={() => reveal([])}
+          key={batch.drops[0].number}
+          drops={batch.drops}
+          close={() => reveal(undefined)}
           hub={hub}
-          again={() => recruit(drops.length as 1 | 10)}
-          target={target}
+          again={() => {
+            if (batch.target !== target) {
+              reveal(undefined)
+              note('招募目标已变化，请重新确认')
+              return
+            }
+            recruit(batch.drops.length as 1 | 10)
+          }}
+          target={batch.target}
         />
       )}
     </section>
