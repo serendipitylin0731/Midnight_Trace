@@ -68,7 +68,6 @@
   height: min(87%, 48vw);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  opacity: 0.92;
   color: var(--accent);
   border: 2px solid;
   border-radius: 50%;
