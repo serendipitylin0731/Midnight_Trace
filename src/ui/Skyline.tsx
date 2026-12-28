@@ -7,7 +7,17 @@ import type { District } from './districts'
 export const Skyline = memo(function Skyline({ map, district }: { map: BoardMap; district: District }) {
   let seed = map.name.charCodeAt(0) * 271 + map.name.charCodeAt(1)
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  const positions = Object.values(map.stations)
+  // Index stations by the few building rows they can overlap. Scanning an
+  // entire metropolitan network per building delayed the first map frame.
+  const stations = new Map<number, number[]>()
+  for (const [x, y] of Object.values(map.stations)) {
+    const row = Math.round((y + 5) / 18.6)
+    for (let j = row - 1; j <= row + 1; j++) {
+      if (Math.abs(y - j * 18.6 + 5) >= 19) continue
+      if (!stations.has(j)) stations.set(j, [])
+      stations.get(j)!.push(x)
+    }
+  }
   const n = (v: number) => Math.round(v * 10) / 10
   const rows = []
   let shadows = '',
@@ -30,7 +40,7 @@ export const Skyline = memo(function Skyline({ map, district }: { map: BoardMap;
         continue
       }
       const urban = district.highlights.some(([a, b]) => (a - x) ** 2 + (b - y) ** 2 < 82 ** 2)
-      const near = positions.some(([a, b]) => Math.abs(a - x) < 16 && Math.abs(b - y + 5) < 19)
+      const near = stations.get(j)?.some((a) => Math.abs(a - x) < 16)
       const h = n(2 + rand() ** 1.75 * (near ? 9 : urban ? 47 : 25))
       const top = n(y - h),
         base = n(top + d)

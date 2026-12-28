@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react'
+import type { ComponentProps, RefObject } from 'react'
 import {
   ChevronDown,
   FlagTriangleRight,
@@ -14,6 +14,7 @@ import { modes } from '../maps/catalog'
 import { roles } from '../game/roles'
 import { asset } from './assets'
 import { Board } from './Board'
+import type { PaneSize } from './camera'
 import { Panel } from './Panel'
 import { Face, pad } from './shared'
 import { Announcement, DieThrow } from './Feedback'
@@ -33,6 +34,7 @@ type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
   spotlight: boolean
   notice?: Alert | null
   framing?: string[]
+  pane?: RefObject<PaneSize | undefined>
 }
 
 // Live play and chapter zero have separate controllers, but share the board,
@@ -50,6 +52,7 @@ export function MatchTable({
   spotlight,
   notice,
   framing,
+  pane,
   ...panel
 }: TableProps) {
   const { s, player, human, moves, chosen, select, confirm, rolling, show } = panel
@@ -159,6 +162,7 @@ export function MatchTable({
           clip={clip}
           suspended={suspended}
           framing={framing}
+          pane={pane}
           state={s}
           side={player.side}
           focus={player}

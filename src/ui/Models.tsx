@@ -1,10 +1,11 @@
 import { margin } from './camera'
 import { fractions, pointAt, type Clip } from './motion'
-import { createRenderer, lightStage, releaseModel } from './stage'
+import { tw, th, ground, tileSize as size, pitch, type Pose } from './pawnAtlas'
+import { PawnPainter, SharedPainter } from './paintPawns'
 import { useContext, useLayoutEffect, useRef } from 'react'
 import { Costumes } from './Look'
-import * as THREE from 'three'
-import { createFigure } from './figures'
+import { MathUtils } from 'three'
+import { stance } from './stances'
 import type { Player } from '../game/types'
 import { teamColor } from './shared'
 import type { Point } from './layout'
@@ -21,38 +22,8 @@ interface ModelProps {
   onError: () => void
 }
 
-// Draw all visible meshes together into a narrow strip. Each canvas copies
-// only its own tile. A 4K display no longer allocates a 4K multisampled
-// drawing buffer for a handful of 70-pixel game pieces.
-const tw = 112,
-  th = 154,
-  ground = 124,
-  size = 96
 function makePawn(p: Player, dpr: number, skin?: string) {
-  const { model, animate, facing } = createFigure(p.role, skin)
-  const root = new THREE.Group()
-  // New off-screen units must stay out of the first occupied atlas tile.
-  // draw() will enable each root after assigning it a tile for this frame.
-  root.visible = false
-  const color = teamColor[p.side]
-  const pad = (top: number, bot: number, height: number, y: number, color: string, lit = false) => {
-    const obj = new THREE.Mesh(
-      new THREE.CylinderGeometry(top, bot, height, 36),
-      lit
-        ? new THREE.MeshBasicMaterial({ color })
-        : new THREE.MeshStandardMaterial({ color, roughness: 0.7 }),
-    )
-    obj.position.y = y
-    root.add(obj)
-    return obj
-  }
-  pad(0.36, 0.39, 0.06, 0.035, '#0a111b')
-  pad(0.38, 0.39, 0.035, 0.076, color, true)
-  pad(0.355, 0.37, 0.035, 0.105, '#1f3540')
-  pad(0.31, 0.31, 0.009, 0.125, p.side === 'runner' ? '#17745e' : '#872935')
-  model.position.y = 0.127
-  root.add(model)
-  root.scale.setScalar(size)
+  const { facing } = stance(p.role, skin || undefined)
   const canvas = document.createElement('canvas')
   canvas.className = 'figures'
   canvas.dataset.look = skin ?? p.role
@@ -62,10 +33,10 @@ function makePawn(p: Player, dpr: number, skin?: string) {
   return {
     role: p.role,
     skin,
-    root,
-    model,
     facing,
-    animate,
+    angle: facing,
+    side: p.side,
+    painted: false,
     canvas,
     ctx,
     inView: false,
@@ -80,32 +51,49 @@ function makePawn(p: Player, dpr: number, skin?: string) {
 
 export function Models(props: ModelProps) {
   const stage = useRef<HTMLDivElement>(null)
+  const shared = useContext(SharedPainter)
   const skins = useContext(Costumes)
   const data = useRef({ ...props, skins })
   const paint = useRef<() => void>(() => {})
   useLayoutEffect(() => {
     const holder = stage.current!
-    const el = document.createElement('canvas')
-    const gl = createRenderer(el)
-    if (!gl) {
-      props.onError()
-      return
+    const painter = shared ?? new PawnPainter()
+    const { dpr } = painter
+    type Pawn = ReturnType<typeof makePawn>
+    const updates = new Map<Pawn, Pose>()
+    let closed = false,
+      rendering = false
+    async function flush() {
+      if (rendering || closed || !updates.size) return
+      const batch = [...updates].filter(([p]) => p.inView)
+      updates.clear()
+      if (!batch.length) return
+      rendering = true
+      const strip = await painter.draw(batch.map(([, pose]) => pose))
+      try {
+        if (closed) return
+        if (!strip) {
+          props.onError()
+          return
+        }
+        holder.dataset.renderer = strip instanceof HTMLCanvasElement ? 'main' : 'worker'
+        for (const [index, [p]] of batch.entries()) {
+          if (!p.inView || p.canvas.parentNode !== holder) continue
+          const { width: w, height: h } = p.canvas
+          p.ctx.globalCompositeOperation = 'copy'
+          p.ctx.drawImage(strip, index * w, 0, w, h, 0, 0, w, h)
+          p.painted = true
+        }
+        if ([...pawns.values()].every((p) => !p.inView || p.painted)) delete holder.dataset.pending
+      } finally {
+        if (strip && !(strip instanceof HTMLCanvasElement)) strip.close()
+        rendering = false
+        if (!closed && strip && updates.size) void flush()
+      }
     }
-    const renderer = gl
-    const lost = () => props.onError()
-    el.addEventListener('webglcontextlost', lost)
-    const dpr = window.devicePixelRatio >= 1.7 ? 2 : 1.5
-    renderer.setPixelRatio(dpr)
-    const scene = new THREE.Scene(),
-      camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 30000)
-    const pitch = 0.59
-    camera.position.set(0, 12000 * Math.sin(pitch), 12000 * Math.cos(pitch))
-    camera.lookAt(0, 0, 0)
-    lightStage(scene)
     const pawns = new Map<string, ReturnType<typeof makePawn>>()
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    let capacity = 0,
-      raf = 0
+    let raf = 0
     function frame(now: number, force = false) {
       const reduced = motion.matches
       if (!force) {
@@ -114,22 +102,19 @@ export function Models(props: ModelProps) {
       }
       const { w: W, h: H, active, screen, units, clip, scale } = data.current
       if (W < 1 || H < 1) return
-      const visible: Array<ReturnType<typeof makePawn>> = []
       for (const p of pawns.values()) {
-        p.root.visible = false
         p.inView = false
       }
       for (const [i, unit] of units.entries()) {
         let f = pawns.get(unit.id)
         const skin = data.current.skins[unit.role]
         if (f && (f.role !== unit.role || f.skin !== skin)) {
-          releaseModel(f.root)
+          updates.delete(f)
           f.canvas.remove()
           f = undefined
         }
         if (!f) {
           f = makePawn(unit, dpr, skin)
-          scene.add(f.root)
           pawns.set(unit.id, f)
         }
         if (f.station !== unit.station) {
@@ -143,9 +128,9 @@ export function Models(props: ModelProps) {
         }
         draw(f, unit.id, i)
       }
-      function draw(f: ReturnType<typeof makePawn>, id: string, i: number, retiring = false) {
+      function draw(f: Pawn, id: string, i: number, retiring = false) {
         const moving = now < f.since + f.duration
-        const progress = moving ? THREE.MathUtils.smoothstep((now - f.since) / f.duration, 0, 1) : 1
+        const progress = moving ? MathUtils.smoothstep((now - f.since) / f.duration, 0, 1) : 1
         const { leg, t } = moving ? pointAt(f.schedule, progress) : { leg: f.route.length - 1, t: 0 }
         const a = screen[f.route[leg]],
           b = screen[f.route[Math.min(leg + 1, f.route.length - 1)]]
@@ -157,28 +142,34 @@ export function Models(props: ModelProps) {
         const entering = f.canvas.parentNode !== holder
         const inside = x >= -60 && x <= W + 60 && y >= -25 && y <= H + 120
         const ratio =
-          ((active === id ? 76 : 64) *
-            scale *
-            (retiring ? 1 - THREE.MathUtils.smoothstep(progress, 0.76, 1) : 1)) /
+          ((active === id ? 76 : 64) * scale * (retiring ? 1 - MathUtils.smoothstep(progress, 0.76, 1) : 1)) /
           size
         const left = x - tw * 0.5 * ratio,
           top = y - ground * ratio
-        if (entering) holder.appendChild(f.canvas)
+        if (entering) {
+          holder.appendChild(f.canvas)
+          if (!f.painted) holder.dataset.pending = 'true'
+        }
         f.canvas.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + ratio + ')'
         f.canvas.style.zIndex = String(Math.max(0, Math.round(y + 50)))
         const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : f.facing
-        const delta = turn - f.model.rotation.y
+        const delta = turn - f.angle
         // Only a running piece needs a pose on every frame. Stagger the
         // sub-pixel breathing / head turns and retain each unchanged tile.
         const tick = reduced ? -3 : moving ? -2 : Math.floor((now + i * 21) / (id === active ? 74 : 134))
         if (!entering && !moving && f.tick !== -2 && Math.abs(delta) < 0.01 && (f.tick === tick || !inside))
           return
         f.tick = tick
-        f.root.visible = true
-        f.root.position.set((visible.length + 0.5) * tw, 0, 0)
-        visible.push(f)
-        f.model.rotation.y += Math.atan2(Math.sin(delta), Math.cos(delta)) * (moving ? 0.68 : 1)
-        f.animate(reduced ? 0 : now * 0.001 + i * 0.7, moving)
+        f.angle += Math.atan2(Math.sin(delta), Math.cos(delta)) * (moving ? 0.68 : 1)
+        updates.set(f, {
+          role: f.role,
+          skin: f.skin,
+          side: f.side,
+          color: teamColor[f.side],
+          angle: f.angle,
+          time: reduced ? 0 : now * 0.001 + i * 0.7,
+          moving,
+        })
       }
       // A returning contact appears at its new sighting without revealing its hidden route.
       for (const [id, f] of pawns)
@@ -210,24 +201,8 @@ export function Models(props: ModelProps) {
           f.since = -1e6
         }
       for (const p of pawns.values()) if (!p.inView && p.canvas.parentNode === holder) p.canvas.remove()
-      if (!visible.length) return
-      if (visible.length > capacity) {
-        capacity = visible.length
-        renderer.setSize(tw * capacity, th, false)
-        camera.left = 0
-        camera.right = tw * capacity
-        camera.top = ground
-        camera.bottom = ground - th
-        camera.updateProjectionMatrix()
-      }
-      renderer.setScissorTest(true)
-      renderer.setScissor(0, 0, tw * visible.length, th)
-      renderer.render(scene, camera)
-      for (const [i, p] of visible.entries()) {
-        const { width: w, height: h } = p.canvas
-        p.ctx.globalCompositeOperation = 'copy'
-        p.ctx.drawImage(el, i * w, 0, w, h, 0, 0, w, h)
-      }
+      if (!updates.size && !rendering) delete holder.dataset.pending
+      void flush()
     }
     paint.current = () => {
       for (const p of data.current.units) {
@@ -249,12 +224,11 @@ export function Models(props: ModelProps) {
       motion.removeEventListener('change', updateMotion)
       holder.replaceChildren()
       cancelAnimationFrame(raf)
-      el.removeEventListener('webglcontextlost', lost)
-      releaseModel(scene)
-      renderer.dispose()
-      renderer.forceContextLoss()
+      closed = true
+      updates.clear()
+      if (!shared) painter.close()
     }
-  }, [])
+  }, [shared])
   useLayoutEffect(() => {
     data.current = { ...props, skins }
     paint.current()

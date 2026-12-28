@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-export function createRenderer(canvas: HTMLCanvasElement) {
+export function createRenderer(canvas: HTMLCanvasElement | OffscreenCanvas) {
   try {
     const context = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true })
     if (!context) return null

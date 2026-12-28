@@ -21,7 +21,15 @@ import { TicketCheck } from 'lucide-react'
 import { sites } from '../game/stories'
 import { localSignals, nearStations, watchedBy } from '../game/sight'
 import { devices, visibleDevices } from '../game/devices'
-import { useState, useEffect, useRef, useMemo, useLayoutEffect, type PointerEvent as PEvent } from 'react'
+import {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useLayoutEffect,
+  type RefObject,
+  type PointerEvent as PEvent,
+} from 'react'
 import {
   Route,
   Search,
@@ -50,7 +58,17 @@ import { suggestions } from './advice'
 import { Models } from './Models'
 import { lineName } from '../maps/catalog'
 
-import { useCamera, frameStops, initial, bound, clamp, scaled, windowRect, margin } from './camera'
+import {
+  type PaneSize,
+  useCamera,
+  frameStops,
+  initial,
+  bound,
+  clamp,
+  scaled,
+  windowRect,
+  margin,
+} from './camera'
 
 function Token({
   p,
@@ -124,6 +142,7 @@ function Token({
 interface BoardProps {
   /** Keep a highlighted journey in frame, even when the viewport rotates. */
   framing?: string[]
+  pane?: RefObject<PaneSize | undefined>
   children?: React.ReactNode
   clip: Clip | null
   suspended: boolean
@@ -143,6 +162,7 @@ interface BoardProps {
 }
 export function Board({
   framing,
+  pane: previous,
   children,
   clip,
   suspended,
@@ -163,7 +183,10 @@ export function Board({
   const map = s.map,
     active = s.players[s.turn]
   const root = useRef<HTMLDivElement>(null)
-  const [dim, setDim] = useState({ w: 1000, h: 740, measured: false })
+  const [dim, setDim] = useState(() => {
+    const size = previous?.current
+    return size && framing?.length ? { ...size, measured: true } : { w: 1000, h: 740, measured: false }
+  })
   const { w, h, measured } = dim
   const full = !!map.deployment && !map.compact
   const frame = boardFrame(map, w, h)
@@ -181,7 +204,18 @@ export function Board({
   const [fallback, setFallback] = useState(false)
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
-  const { view, setView, fly, surface, current, mini, preview, finish } = useCamera(w, h)
+  function frameLesson(w: number, h: number) {
+    if (!framing?.length) return initial
+    const area = boardFrame(map, w, h)
+    const points = framing.map((n) => {
+      const [x, y] = map.stations[n]
+      return { x: area.x + (x * area.w) / 1000, y: area.y + (y * area.h) / 740 }
+    })
+    return frameStops(points, w, h, Math.min(maxZoom, Math.max(3.2, 5400 / w)))
+  }
+  const { view, setView, fly, surface, current, mini, preview, finish } = useCamera(w, h, () =>
+    measured ? frameLesson(w, h) : initial,
+  )
   const [inspect, setInspect] = useState('')
   const [hover, setHover] = useState('')
   const [line, setLine] = useState('')
@@ -209,8 +243,8 @@ export function Board({
     interchange,
     numbers,
   } = useMemo(
-    () => getLayout(map, w, h, units, chances, z, stopsToFind, line),
-    [map, w, h, occupiedKey, chanceKey, z, stopKey, line],
+    () => getLayout(map, w, h, units, chances, z, stopsToFind, line, measured),
+    [map, w, h, occupiedKey, chanceKey, z, stopKey, line, measured],
   )
   const paths = useMemo(
     () =>
@@ -258,13 +292,14 @@ export function Board({
   }
   useLayoutEffect(() => {
     const el = root.current!
-    let prevW = 0,
-      prevH = 0
+    let prevW = measured ? w : 0,
+      prevH = measured ? h : 0
     const measure = () => {
       const w = el.clientWidth,
         h = el.clientHeight
       if (!w || !h) return
       if (w === prevW && h === prevH) return
+      if (previous) previous.current = { w, h }
       setDim({ w, h, measured: true })
       if (prevW && prevH) {
         // Keep the same station in the center when rotation changes the
@@ -290,6 +325,10 @@ export function Board({
       }
       prevW = w
       prevH = h
+      if (framing?.length) {
+        setView(frameLesson(w, h))
+        return
+      }
       let [x, y] = map.stations[focus.station]
       let z = full
         ? Math.min(4.9, Math.max(2.18, 2260 / w))
@@ -310,7 +349,7 @@ export function Board({
         ),
       )
     }
-    measure()
+    if (!measured) measure()
     const ro = new ResizeObserver(measure)
     ro.observe(el)
     return () => ro.disconnect()
@@ -341,15 +380,10 @@ export function Board({
   useLayoutEffect(() => {
     if (!measured || !framing?.length) return
     const pane = root.current!
-    const center = () =>
-      setView(
-        frameStops(
-          framing.map((n) => pos[n]),
-          w,
-          h,
-          Math.min(maxZoom, Math.max(3.2, 5400 / w)),
-        ),
-      )
+    const center = () => {
+      const next = frameLesson(w, h)
+      setView((v) => (v.x === next.x && v.y === next.y && v.z === next.z ? v : next))
+    }
     center()
     pane.addEventListener('tutorial-center', center)
     return () => pane.removeEventListener('tutorial-center', center)
@@ -735,6 +769,17 @@ export function Board({
                 </g>
               )}
               {stationNames.map((n) => {
+                const ptScreen = screen[n]
+                // The coach follows the same SVG node after a long pan.
+                // Preserve its few waypoints even outside the drawing margin.
+                if (
+                  !framing?.includes(n) &&
+                  (ptScreen.x < -margin.x ||
+                    ptScreen.x > w + margin.x ||
+                    ptScreen.y < -margin.y ||
+                    ptScreen.y > h + margin.y)
+                )
+                  return null
                 const pt = pos[n],
                   selected = hit === n || chosen?.to === n,
                   exit = s.exits.includes(n),
@@ -751,14 +796,6 @@ export function Board({
                   contact = contacts.has(n),
                   large = interchange.has(n)
                 const player = units.find((p) => p.station === n)
-                const ptScreen = screen[n]
-                if (
-                  ptScreen.x < -margin.x ||
-                  ptScreen.x > w + margin.x ||
-                  ptScreen.y < -margin.y ||
-                  ptScreen.y > h + margin.y
-                )
-                  return null
                 const reach = lit.has(n) && n !== focus.station
                 const danger =
                   reach &&

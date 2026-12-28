@@ -131,13 +131,18 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
       if (target?.isConnected) place(target, hole, note)
     }
     let following = 0
-    const motion = new MutationObserver(() => {
-      if (!following)
-        following = requestAnimationFrame(() => {
-          following = 0
-          reposition()
-        })
-    })
+    // Wheel and drag gestures update transforms. Zoom buttons instead use a
+    // compositor animation, so follow it to its final position as well.
+    function trackCamera() {
+      if (following) return
+      following = requestAnimationFrame(() => {
+        following = 0
+        reposition()
+        const camera = target?.closest('.camera-layer')
+        if (camera?.getAnimations().some((a) => a.playState === 'running')) trackCamera()
+      })
+    }
+    const motion = new MutationObserver(trackCamera)
     function reveal(node: Element) {
       if (node instanceof SVGElement) {
         node.closest('.board,.tactical-chart')?.scrollIntoView({ block: 'center', behavior: 'instant' })

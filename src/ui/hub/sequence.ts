@@ -34,7 +34,7 @@ export function afterAction(root: HTMLElement, complete: () => void, rideMs = 0)
       }
     }
     // Mesh motion is tied to the renderer's clock, not a CSS animation.
-    if (!reduced && performance.now() - start < rideMs) {
+    if ((!reduced && performance.now() - start < rideMs) || root.querySelector('.pawn-stage[data-pending]')) {
       frame = requestAnimationFrame(check)
       return
     }

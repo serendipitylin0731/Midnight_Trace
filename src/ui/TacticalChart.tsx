@@ -81,12 +81,14 @@ export function TacticalChart({
     }
     return focus?.length ? fit(map, focus) : world
   })
-  const [pixel, setPixel] = useState(1)
+  const [viewport, setViewport] = useState({ width: 0, height: 0 })
+  const fitScale = Math.min(viewport.width / 1000, viewport.height / 740) || 1
+  const pixel = Math.max(0.2, fitScale)
   useEffect(() => {
     const box = root.current!
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect
-      setPixel(Math.max(0.2, Math.min(width / 1000, height / 740)))
+      if (width && height) setViewport({ width, height })
     })
     observer.observe(box)
     return () => observer.disconnect()
@@ -142,6 +144,17 @@ export function TacticalChart({
   const size = Math.max(1 / Math.sqrt(z), Math.min(1.65, 0.78 / pixel / z))
   const textUnit = Math.min(2.35, Math.max(0.75 / pixel / z, Math.min(1.14 / pixel / z, 1 / Math.sqrt(z))))
   const showNames = z > 2.4 || (!scanning && z > 1.4)
+  // SVG preserves the aspect ratio, so a wide pane shows more than its
+  // nominal viewBox. Leave an extra row for marker halos near the edges.
+  const within = useMemo(() => {
+    if (z <= 1.2) return all
+    const rx = (viewport.width ? viewport.width / (2 * fitScale) : 1000) / z + 24 * size
+    const ry = (viewport.height ? viewport.height / (2 * fitScale) : 740) / z + 24 * size
+    return all.filter((name) => {
+      const [x, y] = map.stations[name]
+      return Math.abs(x - view.x) <= rx && Math.abs(y - view.y) <= ry
+    })
+  }, [map, all, view, size, z, fitScale, viewport])
   const marks = new Set([...exits, ...meetings, ...tickets])
   const filter = query.trim().toLowerCase()
   const found = filter
@@ -353,7 +366,7 @@ export function TacticalChart({
             />
           </g>
         )}
-        {all.map((n) => {
+        {within.map((n) => {
           const [x, y] = map.stations[n],
             highlight = selected.has(n) && !scanning,
             inside = inZone.has(n),

@@ -1,4 +1,8 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useContext, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import type { PaneSize } from '../camera'
+import { PawnPainter, SharedPainter } from '../paintPawns'
+import { Costumes } from '../Look'
+import { teamColor } from '../shared'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { castSkill, decide, legalMoves, move, probe, roll, useCard } from '../../game/engine'
 import { matchMove } from '../../game/planner'
@@ -39,14 +43,42 @@ type Academy = {
 export function Tutorial({ first, ...props }: Academy) {
   const [part, open] = useState(first)
   const [attempt, again] = useState(0)
+  const pane = useRef<PaneSize>(undefined)
+  const [painter] = useState(() => new PawnPainter())
+  const costumes = useContext(Costumes)
+  useEffect(() => {
+    // The first lesson begins on the loadout page. Warm the shader programs
+    // behind that page before the real pawn appears on the map.
+    if (first === 0) {
+      void painter
+        .draw([
+          {
+            role: 'swift',
+            side: 'runner',
+            color: teamColor.runner,
+            skin: costumes.swift,
+            angle: 0,
+            moving: false,
+            time: 0,
+          },
+        ])
+        .then((strip) => {
+          if (strip && !(strip instanceof HTMLCanvasElement)) strip.close()
+        })
+    }
+    return () => painter.close()
+  }, [painter])
   return (
-    <Lesson
-      key={part + '-' + attempt}
-      {...props}
-      part={part}
-      repeat={() => again((n) => n + 1)}
-      next={() => (part === tutorialParts - 1 ? props.close() : open(part + 1))}
-    />
+    <SharedPainter.Provider value={painter}>
+      <Lesson
+        key={part + '-' + attempt}
+        {...props}
+        part={part}
+        pane={pane}
+        repeat={() => again((n) => n + 1)}
+        next={() => (part === tutorialParts - 1 ? props.close() : open(part + 1))}
+      />
+    </SharedPainter.Provider>
   )
 }
 
@@ -70,8 +102,14 @@ function Lesson({
   skin,
   units,
   repeat,
+  pane,
   next,
-}: Omit<Academy, 'first'> & { part: number; repeat: () => void; next: () => void }) {
+}: Omit<Academy, 'first'> & {
+  part: number
+  pane: RefObject<PaneSize | undefined>
+  repeat: () => void
+  next: () => void
+}) {
   const [s, set] = useState(() => trainingBoard(part))
   const [deploying, prepare] = useState(part === 0)
   const [index, update] = useState(0)
@@ -83,6 +121,19 @@ function Lesson({
   const [prize, setPrize] = useState<Award>()
   const [busy, wait] = useState<'rolling' | 'landed' | 'riding'>()
   const root = useRef<HTMLDivElement>(null)
+  const placeholder = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!deploying || !placeholder.current) return
+    // Lay out an empty seat while the deployment screen is open. No actors,
+    // game actions, assets or controls exist in this measuring box.
+    const observer = new ResizeObserver(([{ contentRect }]) => {
+      const w = Math.round(contentRect.width),
+        h = Math.round(contentRect.height)
+      if (w && h) pane.current = { w, h }
+    })
+    observer.observe(placeholder.current)
+    return () => observer.disconnect()
+  }, [deploying, pane])
   const pending = useRef<GameState | null>(null)
   const overlay = useDialogOpen()
   const deck = instructions[part].filter((step) => phoneViewport || step.action !== 'hand')
@@ -201,7 +252,15 @@ function Lesson({
       }}
     >
       {deploying ? (
-        <Blind scenario={s} ticket={ticket} units={units} start={deploy} cancel={close} />
+        <>
+          <div className="game measure-pane" aria-hidden inert>
+            <div />
+            <div className="workspace">
+              <div ref={placeholder} className="board" />
+            </div>
+          </div>
+          <Blind scenario={s} ticket={ticket} units={units} start={deploy} cancel={close} />
+        </>
       ) : (
         <div className="game">
           <MatchTable
@@ -214,6 +273,7 @@ function Lesson({
             audio={enabled}
             returnHome={close}
             framing={frames[part]}
+            pane={pane}
             goal=""
             setGoal={noop}
             clip={clip}

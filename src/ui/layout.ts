@@ -157,6 +157,7 @@ export function getLayout(
   z: number,
   exits = map.exits,
   activeLine = '',
+  measured = true,
 ) {
   const size = Math.min(1.2, Math.max(0.76, Math.min(w / 960, h / 710)))
   const full = !!map.deployment && !map.compact
@@ -171,6 +172,10 @@ export function getLayout(
   const { positions, segments, index, midpoints, stops } = page
   const interchange = network(map).hubs
   const labels: Record<string, Label> = {}
+  const numbers: Badge[] = []
+  // The first layout pass only measures the pane. Packing every station label
+  // for the temporary reference size would block the real first frame.
+  if (!measured) return { k, positions, segments, labels, interchange, numbers }
   const blocks = new TileIndex<Rect>()
   const insert = (r: Rect) => blocks.add(r, r)
   const occupied = new Set(units.map((p) => p.station))
@@ -195,7 +200,6 @@ export function getLayout(
     insert({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r })
     if (rank === 5) insert({ x: p.x - 34 * k, y: p.y - 97 * k, w: 68 * k, h: 116 * k })
   }
-  const numbers: Badge[] = []
   function addBadges() {
     if ((z <= 1.2 && w < 740) || (full && z < 1.45)) return
     for (const [i, line] of map.lines.entries()) {

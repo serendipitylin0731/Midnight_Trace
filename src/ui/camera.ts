@@ -54,8 +54,9 @@ export function cameraTransition(from: View, to: View, w: number, h: number) {
 // Camera gestures move the existing composited scene. Defer label packing,
 // route generation and camera projection until release or the overscan runs
 // out. React keeps the committed position; the pointer reads the latest one.
-export function useCamera(w: number, h: number) {
-  const [view, render] = useState(initial)
+export type PaneSize = { w: number; h: number }
+export function useCamera(w: number, h: number, start?: () => View) {
+  const [view, render] = useState(start ?? initial)
   const surface = useRef<HTMLDivElement>(null)
   const mini = useRef<SVGRectElement>(null)
   const rendered = useRef(view)

@@ -1,6 +1,13 @@
 .academy {
   --coach-ink: #9cf9df;
 }
+.academy .measure-pane {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+  contain: strict;
+}
 .coach-mask {
   position: fixed;
   inset: 0;
