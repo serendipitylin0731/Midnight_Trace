@@ -240,6 +240,17 @@
   border-radius: 50%;
   animation: receive-scan 1.45s ease-out 2;
 }
+@media (max-height: 385px) and (orientation: landscape) {
+  .scan-receipt .pulse-stamp {
+    flex: none;
+    width: auto;
+    height: clamp(50px, 100dvh - 278px, 94px);
+    aspect-ratio: 1;
+  }
+  .scan-receipt h1 strong {
+    font-size: min(18dvh, 64px);
+  }
+}
 @keyframes receive-scan {
   to {
     transform: scale(1.64);

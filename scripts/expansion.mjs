@@ -643,19 +643,45 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     }
     if (action === 'receipt') {
       assert.match(await q('.scan-receipt h1').innerText(), /1\s*个信号/)
-      assert.ok(
-        await q('.scan-receipt p').evaluate((el) => {
-          const info = el.getBoundingClientRect()
-          const card = document.querySelector('.coach-card').getBoundingClientRect()
+      const unobstructed = () =>
+        q('.scan-receipt').evaluate((el) => {
+          const note = document.querySelector('.coach-card')
+          const card = note.getBoundingClientRect()
+          const report = Array.from(el.children, (child) => child.getBoundingClientRect())
           return (
-            card.right <= info.left ||
-            card.left >= info.right ||
-            card.bottom <= info.top ||
-            card.top >= info.bottom
+            card.left >= 0 &&
+            card.right <= innerWidth + 1 &&
+            card.bottom <= innerHeight + 1 &&
+            Array.from(note.querySelectorAll('button,span,small,strong,p')).every((child) => {
+              const box = child.getBoundingClientRect()
+              return box.left >= card.left - 1 && box.right <= card.right + 1
+            }) &&
+            report.every(
+              (r) =>
+                !r.width ||
+                card.right <= r.left ||
+                card.left >= r.right ||
+                card.bottom <= r.top ||
+                card.top >= r.bottom,
+            )
           )
-        }),
-        'The coach must leave the signal warning and actual cost visible',
-      )
+        })
+      assert.ok(await unobstructed(), 'Leave the entire report visible')
+      if (!phone && (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+        const original = page.viewportSize()
+        for (const size of [
+          { width: 768, height: 1024 },
+          { width: 816, height: 496 },
+          { width: 666, height: 355 },
+          original,
+        ]) {
+          await page.setViewportSize(size)
+          await page.evaluate(
+            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+          )
+          assert.ok(await unobstructed(), 'Receipt during resize ' + JSON.stringify(size))
+        }
+      }
     }
     if (action === 'move' && part === 0) assert.match(await q('.leg-summary').innerText(), /南京东路/)
     if (action === 'route' && part === 0) {

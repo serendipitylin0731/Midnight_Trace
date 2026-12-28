@@ -82,7 +82,8 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
   const options = [
     { side: 'left', space: safeLeft - nw, tx: safeLeft - nw - gap, ty: y - nh / 2 },
     { side: 'right', space: w - safeRight - nw, tx: safeRight + gap, ty: y - nh / 2 },
-    { side: 'above', space: top - nh, tx: x - nw / 2, ty: top - nh - gap },
+    // Above the receipt button is the signal count, regardless of the available height.
+    { side: 'above', space: text ? -Infinity : top - nh, tx: x - nw / 2, ty: top - nh - gap },
     { side: 'below', space: h - bottom - nh, tx: x - nw / 2, ty: bottom + gap },
   ]
   const best = options.find(({ space }) => space >= gap + pad) ?? options.sort((a, b) => b.space - a.space)[0]
