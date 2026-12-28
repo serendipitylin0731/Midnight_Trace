@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Bookmark } from 'lucide-react'
+import { TeamBook } from './TeamBook'
+import { stageFormation } from './teams'
 import { ArrowLeftRight, ArrowRight, ChevronLeft, Link2, RotateCcw, Shuffle } from 'lucide-react'
 import { equipped, abilities } from '../game/abilities'
 import { pairing, linkActive } from '../game/links'
@@ -17,6 +20,7 @@ interface Props {
 }
 export function Formation({ settings, initial, close, apply }: Props) {
   const [s, change] = useState(settings)
+  const [book, browse] = useState(false)
   const [side, switchSide] = useState(initial)
   const [pick, choose] = useState<number | null>(null)
   const [message, say] = useState('')
@@ -41,6 +45,20 @@ export function Formation({ settings, initial, close, apply }: Props) {
     say(pairs[pick].role.name + ' 与 ' + pairs[i].role.name + ' 已换位')
     choose(null)
   }
+  if (book)
+    return (
+      <TeamBook
+        settings={s}
+        side={side}
+        back={() => browse(false)}
+        load={(card) => {
+          change(stageFormation(s, card))
+          choose(null)
+          say('已载入「' + card.name + '」，确认编排后应用')
+          browse(false)
+        }}
+      />
+    )
   return (
     <Dialog title="联动编排" close={close} wide>
       <div className="tactics-tools">
@@ -60,6 +78,10 @@ export function Formation({ settings, initial, close, apply }: Props) {
             </button>
           ))}
         </div>
+        <button className="link-btn to-book" onClick={() => browse(true)}>
+          <Bookmark size={15} />
+          常用阵容
+        </button>
         <button
           className="link-btn"
           onClick={() => {

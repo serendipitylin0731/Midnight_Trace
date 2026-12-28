@@ -1,0 +1,171 @@
+.tactics-tools .to-book {
+  margin-left: auto;
+}
+.team-book {
+  min-height: 290px;
+}
+.team-book .book-current,
+.team-book article {
+  border: 1px solid #2e4259;
+  border-radius: 13px;
+  margin-bottom: 12px;
+  padding: 16px;
+  background: #172638;
+}
+.team-book .book-current {
+  background: linear-gradient(123deg, #203346, #101c2a);
+  border-color: #425a70;
+}
+.book-title,
+.book-controls,
+.book-controls button,
+.team-book form,
+.team-book form button,
+.book-members > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.book-title {
+  font-weight: 750;
+  font-size: 15px;
+}
+.book-title b {
+  overflow-wrap: anywhere;
+}
+.book-title > small,
+.book-title em {
+  color: #b0c5d8;
+  font-size: 12px;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.book-title em {
+  color: #ffe27b;
+  font-style: normal;
+}
+.book-title > small {
+  margin-left: auto;
+}
+.book-members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(95px, 1fr));
+  gap: 12px 4px;
+  margin: 15px 0;
+}
+.book-members .face {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  outline: 1px solid #7491aa66;
+}
+.book-members > span {
+  font-size: 13px;
+  gap: 6px;
+}
+.book-members small {
+  display: block;
+  font-size: 11px;
+  color: #a9c3d8;
+  margin-top: 3px;
+}
+.team-book form input {
+  background: #0b1724;
+  min-width: 0;
+  flex: 1;
+  color: #fafbff;
+  border: 1px solid #374e60;
+  border-radius: 9px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+}
+.team-book form input::placeholder {
+  color: #97adc2;
+}
+.team-book form button,
+.book-controls button {
+  font-size: 13px;
+  white-space: nowrap;
+  min-height: 34px;
+  justify-content: center;
+}
+.team-book form button {
+  min-height: 39px;
+}
+.book-controls {
+  justify-content: space-between;
+  color: #bad0e4;
+  font-size: 13px;
+}
+.book-controls span {
+  margin-right: auto;
+}
+.book-controls button.remove {
+  color: #ff9a99;
+}
+.book-status,
+.team-book p {
+  color: #a9bdd2;
+  line-height: 1.65;
+  font-size: 13px;
+}
+.book-status {
+  margin-top: 8px;
+  color: #abcddb;
+}
+.team-book p {
+  margin: 10px 0 14px;
+}
+@media (max-width: 550px) {
+  .team-book .book-current,
+  .team-book article {
+    padding: 12px;
+  }
+  .book-controls button,
+  .team-book form button {
+    padding: 7px 10px;
+  }
+  .book-members {
+    grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+    gap: 10px 5px;
+  }
+  .book-members .face {
+    width: 28px;
+    height: 28px;
+  }
+  .book-controls {
+    flex-wrap: wrap;
+  }
+  .book-title {
+    font-size: 14px;
+  }
+  .team-book form input {
+    font-size: 16px;
+  }
+}
+@media (max-width: 410px) {
+  .tactics-tools {
+    gap: 4px;
+  }
+  .tactics-tools .link-btn {
+    gap: 4px;
+    padding-left: 2px;
+    padding-right: 2px;
+  }
+  .tactics-tools .segments button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .book-controls button {
+    min-height: 38px;
+  }
+}
+@media (max-width: 352px) {
+  .tactics-tools .link-btn svg {
+    display: none;
+  }
+  .book-controls span {
+    flex-basis: 100%;
+  }
+}
