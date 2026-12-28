@@ -3,9 +3,13 @@ declare global {
     metroImages?: Record<string, string>
   }
 }
+const revisions: Record<string, string> = import.meta.env?.METRO_PORTRAITS ?? {}
 export function asset(file: string) {
   const embedded = window.metroImages?.[file]
-  if (!embedded) return import.meta.env.BASE_URL + file
+  if (!embedded) {
+    const revision = revisions[file.replace(/^faces\//, '')]
+    return import.meta.env.BASE_URL + file + (revision ? '?v=' + revision : '')
+  }
   if (!/^data:(?:image\/webp|audio\/mpeg);base64,/.test(embedded) || !URL.createObjectURL) return embedded
   // The offline build ships one copy of each image. Reuse a short blob URL
   // in every portrait style, even when all 50 tiles are mounted together.

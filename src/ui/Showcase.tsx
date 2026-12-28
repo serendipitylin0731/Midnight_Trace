@@ -15,7 +15,7 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
   const [large, enlarge] = useState(display)
   const [moving, run] = useState(false)
   const { variant: skin } = useLook(role)
-  const input = useRef({ role, skin, moving, large, angle: -0.3, touched: 0, left: 0, drag: false })
+  const input = useRef({ role, skin, moving, large, angle: 0, touched: 0, left: 0, drag: false })
   const state = input.current
   const color = teamColor[roles[role].side]
   useLayoutEffect(() => {
@@ -74,7 +74,7 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
         model = createFigure(state.role, state.skin)
         el.dataset.look = identity
         scene.add(model.model)
-        state.angle = -0.3
+        state.angle = model.facing
         last = now
       }
       if (w !== el.clientWidth || h !== el.clientHeight) {
@@ -92,8 +92,8 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       }
       if (!w || !h || !model) return
       const phase = reduced ? 1 : Math.min(1, (now - last) / 280)
-      const idle = state.drag || reduced ? 0 : Math.sin(now / 1700) * 0.13
-      model.model.rotation.y = state.angle + idle - 0.95 * (1 - phase) ** 3
+      const idle = state.drag || reduced ? 0 : Math.sin(now / 1700) * 0.068
+      model.model.rotation.y = state.angle + idle + 0.24 * Math.sign(model.facing) * (1 - phase) ** 3
       model.model.scale.setScalar(1 - 0.19 * (1 - phase) ** 3)
       model.animate(reduced && !state.moving ? 0 : now * 0.001, state.moving)
       renderer.render(scene, camera)

@@ -514,8 +514,8 @@ export function newHead(p: Part, role: string, tint: number, trim: number) {
       break
     case 'bandage':
       for (const y of [5, 8, 11]) p.oval(white, [0, y, 0], [25, 3, 24], [0, 0, -0.12], 0.35)
-      p.box(white, [9, -1, 24], [14, 13, 4], [0, 0.2, 0.07], 0.5)
-      p.box(white, [-11, -12, 18], [10, 4, 3], [0, -0.55, 0.3])
+      p.box(white, [-9, -1, 24], [14, 13, 4], [0, -0.2, -0.07], 0.5)
+      p.box(white, [11, -12, 18], [10, 4, 3], [0, 0.55, -0.3])
       break
     case 'swallow':
       for (const d of sides) {
@@ -937,8 +937,39 @@ export function insignia(p: Part, role: string, tint: number, trim: number) {
     )
   }
 }
-export function tool(p: Part, role: string, tint: number, trim: number) {
-  const org = roles[role].org
+// Screen-left at rest is the model's anatomical right. Equipment follows
+// that same wrist through a stride, regardless of the current camera angle.
+const rightHand = new Set([
+  'guide',
+  'lucky',
+  'kite',
+  'ink',
+  'mint',
+  'clock',
+  'tide',
+  'bandage',
+  'lynx',
+  'matrix',
+  'sleeper',
+  'doctor',
+  'fox',
+  'flame',
+  'outpost',
+  'sonar',
+])
+export function tool(p: Part, role: string, tint: number, trim: number, side: number) {
+  if (role === 'ram') {
+    p.oval(0x941e33, [side * 3, -18, 10], [8.6, 8.6, 9], [0, 0, 0], 1)
+    p.oval(0xff6a4e, [side * 3, -15, 16], [5, 3, 3])
+    p.oval(0xc73634, [-side, -17, 15], [4, 4, 3])
+    return
+  }
+  const right = rightHand.has(role)
+  if (side < 0 !== right) return
+  if (right) p.mirrorX(() => equipment(p, role, tint, trim))
+  else equipment(p, role, tint, trim)
+}
+function equipment(p: Part, role: string, tint: number, trim: number) {
   if (role === 'lamp') {
     ring(p, 4, -18, 14, 5, gold, 1)
     p.box(0x412921, [4, -30, 14], [14, 17, 11], [0, 0, 0], 0.75)
@@ -957,14 +988,10 @@ export function tool(p: Part, role: string, tint: number, trim: number) {
       0.55,
       10,
     )
-    p.oval(0xffd2e5, [4, -12, 15], [6, 2.5, 6])
-    p.box(0xecfbea, [4, -11, 15], [12, 1.7, 11])
-    p.stroke(0xe8537a, [
-      [4, -11, 16, 1],
-      [7, -3, 15, 0.9],
-      [11, -2, 15, 0.9],
-    ])
-    p.oval(trim, [1, -7, 16], [4.5, 2, 2], [0, 0, -0.55])
+    p.oval(0xffd2e5, [4, -12, 15], [6, 4, 6])
+    p.box(trim, [4, -8, 15], [6, 3, 6], [0, 0, 0], 0.5)
+    p.oval(white, [4, -16, 20], [4.5, 4.5, 1])
+    p.oval(0xf85a75, [4, -16, 21], [3.6, 3.6, 1])
   } else if (role === 'fox') {
     // A folding fan opens from the wrist. Its ribs travel with the hand.
     for (let i = -3; i <= 3; i++) {
@@ -994,9 +1021,33 @@ export function tool(p: Part, role: string, tint: number, trim: number) {
     p.oval(0xfff4d4, [6, -6, 16], [4.3, 1.6, 4.3], [0.6, 0, -0.28])
     p.oval(0x492a22, [6.5, -5, 17], [2, 1.4, 2], [0.6, 0, -0.28])
     p.oval(trim, [4, -14, 14], [5, 2.6, 5], [0, 0, -0.28])
-  } else if (role === 'skater' || role === 'lens') {
+  } else if (role === 'ace') {
+    p.oval(0x1a389d, [7, -25, 12], [10, 10, 10], [0, 0, 0], 0.7)
+    p.oval(ink, [7, -25, 16], [10.5, 6.3, 7])
+    p.oval(0xff8614, [7, -25, 17], [10.2, 5.2, 7])
+    p.box(0xffefa3, [9, -24, 24], [3, 6, 1], [0, 0, 0.28])
+    for (const x of [3, 7, 11]) p.box(white, [x, -19, 20], [2.7, 2.7, 1], [0, 0, 0.1])
+  } else if (role === 'comet') {
+    p.oval(ink, [4, -13, 8], [7.5, 4, 6])
+    lens(p, 6, -13, 14, 3, gold)
+  } else if (role === 'skater') {
+    // Waterfall nose and tail, two trucks and four wheels on the underside.
+    const deck = 0x122337
+    p.box(deck, [7, -16, 13], [12, 26, 3], [0, 0, 0], 0.65)
+    for (const end of sides) {
+      p.oval(deck, [7, -16 + 12 * end, 13], [6.3, 6, 2], [end * -0.16, 0, 0], 0.5)
+      const y = -16 + 10 * end
+      p.box(steel, [7, y, 16], [12, 2.5, 4])
+      for (const x of [1, 13]) {
+        p.oval(ink, [x, y, 18], [2.1, 3, 3], [0, 0, 0], 0.4)
+        p.oval(mint, [x, y, 20], [1.5, 2.1, 1.5])
+      }
+    }
+    for (const y of [-18, -13])
+      for (const d of sides) p.box(mint, [7 + d * 2, y, 15], [5, 2.5, 1], [0, 0, -d * 0.6])
+  } else if (role === 'lens') {
     p.box(ink, [0, -16, 15], [15, 10, 7], [0, 0, 0], 1)
-    lens(p, 1, -16, 20, 3.8, role === 'skater' ? 0x61ebb1 : blue, steel)
+    lens(p, 1, -16, 20, 3.8, blue, steel)
     p.box(white, [-4, -12, 19], [4, 2, 1])
   } else if (role === 'ink' || role === 'ferry') {
     p.stroke(
@@ -1037,11 +1088,208 @@ export function tool(p: Part, role: string, tint: number, trim: number) {
       4,
     )
     p.box(tint, [3, -22, 15], [4.4, 7, 4], [0, 0, -0.19])
-  } else if (org === 'chart' || org === 'wave' || org === 'tower') {
+  } else if (role === 'lark') {
+    p.stroke(
+      ink,
+      [
+        [2, -24, 14, 2],
+        [6, -8, 14, 2.5],
+      ],
+      1,
+      0.4,
+    )
+    p.oval(gold, [6, -6, 14], [5, 6, 5], [0, 0, -0.17], 0.8)
+    p.oval(white, [6, -4, 17], [3, 1.2, 1])
+    p.box(0xae632f, [6, -7, 18], [9, 1.4, 1], [0, 0, -0.17])
+  } else if (role === 'pilot') {
+    p.box(white, [4, -12, 14], [12, 6, 8], [0, 0, 0], 0.7)
+    lens(p, 4, -12, 18, 2.8, jade)
+    for (const d of sides) {
+      p.box(steel, [4 + d * 8, -11, 14], [7, 2, 3])
+      p.oval(mint, [4 + d * 10, -9, 14], [6, 1.3, 5], [0, 0, 0], 0.5)
+    }
+  } else if (role === 'moon') {
+    p.oval(0xb9a5ff, [4, -13, 15], [7, 7, 7], [0, 0, 0], 0.6)
+    p.oval(white, [1, -10, 20], [3, 2.5, 1.3])
+    ring(p, 4, -13, 20, 7, 0xf6ddff, 0.65, 4.6)
+  } else if (role === 'clock' || role === 'lucky') {
+    const time = role === 'clock'
+    p.oval(gold, [4, -13, 14], [6, 6, 2.5], [0, 0, 0], 0.5)
+    p.oval(time ? trim : 0xde8022, [4, -13, 16], [4.8, 4.8, 1.5])
+    if (time) {
+      ring(p, 4, -6, 14, 1.8, gold, 0.7)
+      p.stroke(white, [
+        [1, -12, 18, 0.8],
+        [4, -13, 18, 0.9],
+        [4, -9, 18, 0.8],
+      ])
+      p.stroke(gold, [
+        [4, -18, 15, 0.7],
+        [6, -23, 15, 0.7],
+        [10, -25, 15, 0.7],
+        [12, -21, 15, 0.7],
+        [9, -17, 15, 0.7],
+      ])
+    } else p.box(0xffef99, [4, -13, 18], [4.5, 4.5, 1], [0, 0, 0.78])
+  } else if (role === 'doctor') {
+    p.plate(
+      0xb9b8ff,
+      [
+        [-3, -17, 16],
+        [5, -5, 16],
+        [12, -17, 16],
+      ],
+      5,
+    )
+    p.plate(0x58f4ff, [
+      [-3, -17, 16],
+      [5, -5, 16],
+      [4, -15, 21],
+    ])
+    p.plate(0xf49cff, [
+      [4, -15, 21],
+      [5, -5, 16],
+      [12, -17, 16],
+    ])
+    p.plate(white, [
+      [-3, -17, 16],
+      [4, -15, 21],
+      [12, -17, 16],
+    ])
+  } else if (role === 'matrix') {
+    p.box(0x601088, [4, -11, 15], [12, 12, 12], [0, 0, 0], 0.65)
+    for (const x of [-2, 2, 6, 10]) {
+      p.box(0xee91ff, [x, -11, 21], [0.7, 12.5, 0.7])
+      p.box(0xc796ff, [4, x - 15, 21], [12.5, 0.7, 0.7])
+      p.box(tint, [x, -5, 15], [0.7, 0.7, 12.5])
+      p.box(tint, [-2, x - 15, 15], [0.7, 0.7, 12.5])
+    }
+  } else if (role === 'tide' || role === 'sleeper') {
+    p.stroke(
+      dark,
+      [
+        [3, -17, 9, 3],
+        [4, -16, 18, 4],
+        [4, -16, 21, 5.5],
+      ],
+      1,
+      0.6,
+    )
+    lens(p, 4, -16, 21, 5, role === 'tide' ? gold : blue, steel)
+  } else if (role === 'judge') {
+    p.box(trim, [3, -15, 15], [15, 20, 5], [0, 0, -0.14], 0.55)
+    p.box(0xfff5ca, [3, -15, 16], [14, 18, 4], [0, 0, -0.14])
+    p.box(0x5c1e2e, [3, -15, 18], [15, 20, 1], [0, 0, -0.14])
+    p.box(gold, [3, -15, 19], [6, 6, 0.8], [0, 0, 0.64])
+    for (const y of [-7, -23]) p.box(gold, [3 + (y + 15) * 0.14, y, 19], [14, 1, 0.7], [0, 0, -0.14])
+  } else if (role === 'lynx') {
+    p.box(dark, [3, -17, 14], [15, 5, 6])
+    for (const x of [-2, 8]) lens(p, x, -17, 18, 5, tint, ink)
+  } else if (role === 'nova') {
+    const stars: [number, number, number][] = []
+    for (let i = 0; i < 10; i++) {
+      const angle = (i * Math.PI) / 5
+      const r = i % 2 ? 4 : 8
+      stars.push([4 + Math.sin(angle) * r, -15 + Math.cos(angle) * r, 16])
+    }
+    p.plate(gold, stars, 4)
+    p.oval(white, [4, -15, 17], [2, 2, 1])
+  } else if (role === 'guard' || role === 'bandage') {
+    const tape = role === 'guard'
+    const ribbon = tape ? gold : white
+    p.stroke(
+      ribbon,
+      [
+        [4, -17, 11, 6.5],
+        [4, -17, 17, 6.5],
+      ],
+      1,
+      0.5,
+      14,
+    )
+    ring(p, 4, -17, 18, 3.4, tape ? ink : 0xbc8247, 1.6)
+    p.plate(
+      ribbon,
+      [
+        [8, -13, 16],
+        [11, -14, 16],
+        [16, -25, 14],
+        [14, -30, 17],
+        [9, -28, 17],
+        [11, -25, 14],
+      ],
+      1.25,
+    )
+    if (tape) for (const y of [-18, -23]) p.box(ink, [12, y, 16], [6, 2, 1], [0, 0, 0.46])
+  } else if (role === 'flame') {
+    ring(p, 5, -15, 13, 8, 0xe7a77c, 2.5)
+    ring(p, 5, -15, 16, 8, 0xffca9f, 2.2)
+    p.box(steel, [10, -21, 18], [6, 10, 6], [0, 0, -0.45], 0.5)
+  } else if (role === 'outpost' || role === 'sonar' || role === 'infra') {
+    p.box(dark, [4, -15, 15], [9, 15, 6], [0, 0, 0], 0.8)
+    p.box(tint, [4, -14, 18], [7, 4, 1])
+    p.box(ink, [7, -3, 15], [2, 13, 2])
+    for (const y of [-20, -18]) p.box(steel, [4, y, 18], [6, 1, 1])
+  } else if (role === 'crane') {
+    p.plate(white, [
+      [-6, -9, 13],
+      [4, -12, 16],
+      [4, -16, 16],
+    ])
+    p.plate(0xffd3ee, [
+      [4, -16, 16],
+      [11, -4, 18],
+      [11, -11, 17],
+    ])
+    p.plate(white, [
+      [2, -13, 16],
+      [3, -3, 17],
+      [6, -6, 17],
+      [5, -6, 17],
+      [6, -13, 16],
+    ])
+  } else if (role === 'dealer') {
+    p.box(gold, [3, -14, 13], [9, 9, 9], [0, 0, 0.3], 0.5)
+    for (const dx of [-2, 2])
+      for (const dy of [-2, 2])
+        p.oval(ink, [3 + 0.95 * dx - 0.3 * dy, -14 + 0.3 * dx + 0.95 * dy, 18], [1.1, 1.1, 0.6])
+    p.oval(red, [2, -9, 13], [1.7, 1, 1.7])
+  } else if (role === 'guide') {
+    p.plate(0x96c0ef, [
+      [-6, -8, 14],
+      [0, -10, 16],
+      [5, -8, 14],
+      [11, -9, 16],
+      [11, -24, 16],
+      [5, -23, 14],
+      [0, -24, 16],
+      [-6, -22, 14],
+    ])
+    p.stroke(0x1c4caa, [
+      [-5, -10, 16, 0.7],
+      [0, -14, 17, 0.7],
+      [5, -14, 16, 0.7],
+      [10, -18, 17, 0.7],
+    ])
+    for (const x of [0, 5]) p.oval(white, [x, -14, 17], [1.2, 1.2, 1])
+  } else if (role === 'radar') {
+    ring(p, 4, -15, 15, 3, gold, 1)
+    for (const d of sides)
+      p.stroke(
+        gold,
+        [
+          [4, -16, 15, 1.6],
+          [4 + d * 5, -26, 15, 1.3],
+          [4 + d * 8, -33, 15, 0.3],
+        ],
+        1,
+        0.4,
+      )
+  } else if (role === 'dispatch' || role === 'hound') {
     p.box(ink, [1, -15, 14], [11, 13, 4], [-0.45, 0.3, -0.1], 0.6)
     p.box(tint, [2, -14, 16], [8, 9, 1], [-0.45, 0.3, -0.1])
     p.box(white, [3, -14, 17], [5, 2, 1], [-0.45, 0.3, -0.1])
-  } else if (org === 'wall') {
+  } else if (role === 'bastion') {
     p.plate(
       steel,
       [
@@ -1055,28 +1303,13 @@ export function tool(p: Part, role: string, tint: number, trim: number) {
       4,
     )
     p.box(tint, [4, -15, 19], [8, 8, 2], [0, 0, 0.78])
-  } else if (org === 'luck' || org === 'law') {
+  } else if (role === 'heart') {
     for (const i of [-1, 0, 1]) {
       p.box(i ? white : trim, [i * 3 + 3, -13, 14 + i], [5, 10, 1], [0, 0, -i * 0.4], 0.4)
     }
-  } else if (org === 'care') {
+  } else if (role === 'medic') {
     p.box(white, [3, -23, 12], [14, 11, 7], [0, 0, 0], 0.9)
     p.box(red, [3, -23, 16], [8, 2, 1])
     p.box(red, [3, -23, 16], [2, 7, 1])
-  } else if (org === 'chase') {
-    p.stroke(
-      dark,
-      [
-        [6, -23, 11, 2.4],
-        [0, -11, 12, 2],
-        [-3, -4, 12, 2],
-      ],
-      1,
-      0.6,
-    )
-    p.stroke(red, [
-      [0, -11, 12, 1.8],
-      [-5, 0, 12, 1.8],
-    ])
   }
 }

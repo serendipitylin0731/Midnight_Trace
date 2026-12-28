@@ -27,7 +27,9 @@ test('50 套独立原装、双阵营袖标及少量专属皮肤一一对应', ()
     const own = appearance(id)
     assert.equal(own.side, roles[id].side)
     assert.equal(own.file, 'agent-' + id + '.webp')
-    assert.ok(own.focus > 0 && own.focus < 100 && own.top >= 0)
+    const center = (own.focus / 100) * own.width
+    assert.ok(center >= 0.5 && center <= own.width - 0.5, id)
+    assert.ok(own.top >= 0 && own.top / 100 + 1 <= 1.5 * own.width, id)
     assert.deepEqual(appearance(id, 'constructor'), own)
     for (const t of outfits) {
       const look = appearance(id, t.id)
@@ -139,11 +141,13 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
   for (const id of all) {
     for (const skin of [undefined, ...outfits.filter((t) => t.role === id).map((t) => t.id)]) {
       const look = appearance(id, skin)
-      const { model, animate } = createFigure(id, skin)
+      const { model, animate, facing } = createFigure(id, skin)
       const parts = model.children[0].children as THREE.Mesh[]
       assert.equal(parts.length, 6)
       assert.ok(hasColor(parts[1], look.coat), look.file)
-      assert.ok(hasColor(parts[4], look.side === 'runner' ? 0x4fffd7 : 0xff435c), look.file)
+      const badge = look.side === 'runner' ? 0x4fffd7 : 0xff435c
+      assert.ok(hasColor(parts[facing > 0 ? 2 : 4], badge), look.file)
+      assert.equal(hasColor(parts[facing > 0 ? 4 : 2], badge), false, look.file)
       assert.ok(hasColor(parts[3], look.light), look.file)
       // A stride passes through neutral. Check the entire period so
       // both opposite-phase swings and the neutral pose are covered.
@@ -165,4 +169,40 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
       releaseModel(model)
     }
   }
+})
+
+test('全套特员转身待机时双脚可分辨，手持物离地，走完一步能复位', () => {
+  const poses = new Set<string>()
+  for (const id of all) {
+    for (const skin of [undefined, ...outfits.filter((t) => t.role === id).map((t) => t.id)]) {
+      const { model, animate, facing } = createFigure(id, skin)
+      const parts = model.children[0].children as THREE.Mesh[]
+      const [head, body, right, shoeR, left, shoeL] = parts
+      const label = skin ?? id
+      const yaw = Math.abs(THREE.MathUtils.radToDeg(facing))
+      assert.ok(yaw >= 15 && yaw <= 50, label)
+      model.rotation.y = facing
+      const transforms = () => parts.map((part) => [...part.rotation.toArray(), ...part.position.toArray()])
+      const rest = transforms()
+      const pose = [facing, body.rotation.x, head.rotation.z, right.rotation.x, left.rotation.x]
+      poses.add(pose.map((n) => Math.round(THREE.MathUtils.radToDeg(n))).join('/'))
+      for (const t of [0, 0.56, 1.18, 1.8, 2.2, 2.91, 3.4, 4.1, 4.8, 5.55, 6.18]) {
+        animate(t, false)
+        model.updateMatrixWorld(true)
+        const separation =
+          shoeL.getWorldPosition(new THREE.Vector3()).x - shoeR.getWorldPosition(new THREE.Vector3()).x
+        assert.ok(separation > 0.075, label + ' · boots overlap')
+        const gaze = Math.abs(THREE.MathUtils.radToDeg(facing + head.rotation.y))
+        assert.ok(gaze > 12 && gaze < 55, label + ' · head turn')
+        for (const arm of [left, right]) {
+          assert.ok(new THREE.Box3().setFromObject(arm, true).min.y > 0, label + ' · item below platform')
+        }
+      }
+      animate(0.3, true)
+      animate(0, false)
+      assert.deepEqual(transforms(), rest, label)
+      releaseModel(model)
+    }
+  }
+  assert.equal(poses.size, all.length + outfits.length)
 })

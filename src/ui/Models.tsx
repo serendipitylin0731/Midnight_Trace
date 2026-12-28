@@ -29,7 +29,7 @@ const tw = 112,
   ground = 124,
   size = 96
 function makePawn(p: Player, dpr: number, skin?: string) {
-  const { model, animate } = createFigure(p.role, skin)
+  const { model, animate, facing } = createFigure(p.role, skin)
   const root = new THREE.Group()
   // New off-screen units must stay out of the first occupied atlas tile.
   // draw() will enable each root after assigning it a tile for this frame.
@@ -64,6 +64,7 @@ function makePawn(p: Player, dpr: number, skin?: string) {
     skin,
     root,
     model,
+    facing,
     animate,
     canvas,
     ctx,
@@ -165,7 +166,7 @@ export function Models(props: ModelProps) {
         if (entering) holder.appendChild(f.canvas)
         f.canvas.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + ratio + ')'
         f.canvas.style.zIndex = String(Math.max(0, Math.round(y + 50)))
-        const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : x > W / 2 ? -0.39 : 0.39
+        const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : f.facing
         const delta = turn - f.model.rotation.y
         // Only a running piece needs a pose on every frame. Stagger the
         // sub-pixel breathing / head turns and retain each unchanged tile.

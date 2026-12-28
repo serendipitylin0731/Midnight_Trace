@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import type { Plugin } from 'vite'
 
@@ -50,8 +51,9 @@ export function publicAssets(): Plugin {
     apply: 'build',
     async config() {
       thumbnails.clear()
+      const portraits = (await readdir('public')).filter((file) => portrait.test(file)).sort()
       try {
-        for (const file of (await readdir('public')).filter((file) => portrait.test(file)).sort()) {
+        for (const file of portraits) {
           thumbnails.set('faces/' + file, thumbnail(file))
         }
       } catch (error) {
@@ -63,8 +65,20 @@ export function publicAssets(): Plugin {
           String(error).split('\n')[0],
         )
       }
+      // An illustration and its small portrait must change together, even
+      // if the browser has cached the previous edition under the same name.
+      const revisions: Record<string, string> = {}
+      for (const file of portraits) {
+        const hash = createHash('sha256').update(await readFile('public/' + file))
+        const thumb = thumbnails.get('faces/' + file)
+        if (thumb) hash.update(thumb)
+        revisions[file] = hash.digest('hex').slice(0, 12)
+      }
       return {
-        define: { 'import.meta.env.METRO_FACE_ROOT': JSON.stringify(thumbnails.size ? 'faces/' : '') },
+        define: {
+          'import.meta.env.METRO_FACE_ROOT': JSON.stringify(thumbnails.size ? 'faces/' : ''),
+          'import.meta.env.METRO_PORTRAITS': JSON.stringify(revisions),
+        },
       }
     },
     async generateBundle() {

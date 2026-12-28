@@ -2,6 +2,7 @@ import { wardrobe, newHead, insignia, tool } from './wardrobe'
 import * as THREE from 'three'
 import { appearance, type Look } from './appearance'
 import { roles } from '../game/roles'
+import { stance } from './stances'
 
 type V = [number, number, number]
 type Knot = [number, number, number, number]
@@ -116,6 +117,19 @@ export class Part {
       this.faces.push(base + n + a, base + n + b, base + n + c, base + c, base + b, base + a)
     }
     for (let i = 0; i < n; i++) this.join(base, base + n, i, n)
+  }
+  // Build equipment once, around the grip. Mirroring just this section
+  // keeps the normal winding intact without adding another mesh to the rig.
+  mirrorX(draw: () => void) {
+    const start = this.positions.length
+    const firstFace = this.faces.length
+    draw()
+    for (let i = start; i < this.positions.length; i += 3) this.positions[i] *= -1
+    for (let i = firstFace; i < this.faces.length; i += 3) {
+      const a = this.faces[i]
+      this.faces[i] = this.faces[i + 1]
+      this.faces[i + 1] = a
+    }
   }
   mesh(material: THREE.MeshLambertMaterial) {
     const g = new THREE.BufferGeometry()
@@ -860,9 +874,9 @@ function body(look: Look) {
 
 // Sew the mark onto the upper sleeve itself so it travels with the arm.
 // The pieces use the same pair of arrows and target as the 2D nameplate.
-function sleeveBadge(p: Part, runner: boolean, pad: number) {
+function sleeveBadge(p: Part, runner: boolean, pad: number, d: number) {
   const accent = runner ? 0x4fffd7 : 0xff435c,
-    x = 2.2,
+    x = 2.2 * d,
     y = -2.8,
     z = pad + 0.15
   p.box(ink, [x, y, z - 0.75], [10.5, 8.6, 2.45], [0, 0, 0], 0.25)
@@ -956,7 +970,7 @@ function specialGear(p: Part, look: Look) {
   }
 }
 
-function arm(look: Look, d: number) {
+function arm(look: Look, d: number, facing: number) {
   const { role, trim, coat, light: tint } = look
   const p = new Part(),
     pad = roles[role].org === 'wall' ? 9 : 7
@@ -978,26 +992,26 @@ function arm(look: Look, d: number) {
   p.oval(tint, [d * 4, -14, 5], [6, 3, 6], [-0.53, 0, 0])
   p.oval(black, [d * 3, -18, 9], [6, 6, 6], [0, 0, 0], 0.95)
   p.oval(steel, [0, -17, 12], [3.5, 3.5, 3])
-  if (d === 1) sleeveBadge(p, look.side === 'runner', pad)
-  if (role === 'vanguard' && d === -1) {
+  if (d * facing < 0) sleeveBadge(p, look.side === 'runner', pad, d)
+  if (role === 'vanguard' && d === 1) {
     // The signal light is clamped in the gloved fist, clear of the sleeve.
     p.box(ink, [d * 4, -17, 14], [4, 13, 4], [0.1, 0, -0.16], 0.35)
     p.stroke(
       0xff830e,
       [
         [d * 5, -11, 15, 2.5],
-        [d * 9, 7, 16, 2.5],
+        [d * 16, 9, 19, 2.5],
       ],
       1,
       0.42,
     )
     p.stroke(0xffed86, [
       [d * 5, -10, 17, 0.79],
-      [d * 9, 6, 18, 0.79],
+      [d * 15.5, 8, 21, 0.79],
     ])
-  } else if (d === 1 && wardrobe(role) && role !== 'vanguard') tool(p, role, tint, trim)
-  if (d === -1 && role === 'swift') {
-    p.box(0xffb627, [-4, -16, 14], [11, 8, 1.5], [0.38, -0.3, -0.18], 0.35)
+  } else if (role !== 'vanguard') tool(p, role, tint, trim, d)
+  if (d === -1 && (role === 'swift' || role === 'swallow')) {
+    p.box(role === 'swift' ? 0xffb627 : 0xf8e4fe, [-4, -16, 14], [11, 8, 1.5], [0.38, -0.3, -0.18], 0.35)
     p.box(ink, [-5, -16, 15], [6, 1.8, 1], [0.38, -0.3, -0.18])
   }
   return p
@@ -1030,10 +1044,12 @@ export function createFigure(
   skin?: string,
 ): {
   model: THREE.Group
+  facing: number
   animate: (t: number, moving: boolean) => void
 } {
   if (!Object.hasOwn(roles, role)) role = 'swift'
   const look = appearance(role, skin)
+  const pose = stance(role, look.variant)
   const model = new THREE.Group(),
     rig = new THREE.Group()
   model.add(rig)
@@ -1043,7 +1059,7 @@ export function createFigure(
   const face = head(look).mesh(material),
     torso = body(look).mesh(material)
   rig.add(face, torso)
-  const arms = both.map((d) => arm(look, d).mesh(material)),
+  const arms = both.map((d) => arm(look, d, pose.facing).mesh(material)),
     legs = both.map((d) => leg(d, look.light).mesh(material))
   for (let i = 0; i < 2; i++) {
     arms[i].position.set(both[i] * 16, 43, 0)
@@ -1056,17 +1072,31 @@ export function createFigure(
       step = moving ? Math.sin(cycle) : 0
     const breath = Math.sin(t * 2.7 + phase),
       bounce = moving ? Math.abs(step) * 2.6 : breath * 0.65
-    face.position.set(0, 72 + bounce, -2)
-    face.rotation.set(
-      -0.41 + breath * 0.02 + Math.abs(step) * 0.05,
-      Math.sin(t * 0.93 + phase) * 0.07,
-      step * 0.06,
-    )
+    // The torso pivots at the hips. Keep shoulders and neck attached to
+    // the same spine as the miniature leans, including the forward poses.
+    const lean = moving ? 0.05 : pose.lean + 0.009 * breath
     torso.position.y = 24 + bounce
-    torso.rotation.y = step * 0.12
+    torso.rotation.set(lean, step * 0.12, 0)
+    face.position.set(0, torso.position.y + 48 * Math.cos(lean), 42 * Math.sin(lean) - 2)
+    face.rotation.set(
+      -0.41 + breath * 0.02 + (moving ? Math.abs(step) * 0.05 : pose.pitch),
+      (moving ? 0 : pose.glance) + Math.sin(t * 0.93 + phase) * 0.052,
+      moving ? step * 0.06 : pose.tilt + 0.015 * breath,
+    )
+    // Bound the stride so even a quarter-turn leaves both boots visible.
+    const stride = moving ? 0 : THREE.MathUtils.clamp((pose.lift[0] - pose.lift[1]) * 3.5, -3.2, 3.2)
     for (let i = 0; i < 2; i++) {
-      arms[i].position.y = 43 + bounce
-      arms[i].rotation.set(-0.15 + both[i] * step * 0.75, 0, both[i] * (0.06 + breath * 0.035))
+      const side = both[i]
+      arms[i].position
+        .set(side * 16, 19, 0)
+        .applyQuaternion(torso.quaternion)
+        .add(torso.position)
+      const swing = moving ? -0.15 + side * step * 0.75 : -pose.lift[i] + 0.035 * breath
+      arms[i].rotation.set(swing, torso.rotation.y, side * ((moving ? 0.06 : pose.spread) + breath * 0.035))
+      // Stagger the feet in the direction opposite the leading hand.
+      legs[i].position.z = side * stride
+      legs[i].position.x = side * (moving ? 8 : 9 + pose.spread * 1.4)
+      legs[i].rotation.y = moving ? 0 : side * (0.04 + 0.25 * pose.spread)
       // Keep the heel or toe on the platform while the other foot swings forward.
       const angle = -both[i] * step * 0.56
       const lift = moving ? Math.max(0, both[i] * Math.cos(cycle)) * 4 : 0
@@ -1076,5 +1106,5 @@ export function createFigure(
   }
   animate(0, false)
   rig.scale.setScalar(1 / new THREE.Box3().setFromObject(rig, true).max.y)
-  return { model, animate }
+  return { model, facing: pose.facing, animate }
 }

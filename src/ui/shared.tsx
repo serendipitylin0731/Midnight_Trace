@@ -16,7 +16,7 @@ export const pad = (n: number) => String(n).padStart(2, '0')
 // The card, marker and replay share one crop and never modify player data.
 export function usePortrait(id: string) {
   const look = useLook(id)
-  const width = 1.53
+  const { width } = look
   const x = (look.focus / 100) * width - 0.5
   const y = look.top / 100
   const root = import.meta.env.METRO_FACE_ROOT ?? ''

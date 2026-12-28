@@ -40,11 +40,11 @@ export function Insignia({ role }: { role: string }) {
     </svg>
   )
 }
-// On outfits with bare sleeves, pin the team emblem at a point in the
+// Where the cloth insignia needs a legible pin, place it in the
 // portrait's 2:3 coordinate space. It shares the portrait crop at every size.
 const patches: Record<string, [x: number, y: number, angle: number, width: number]> = {
-  amber: [55, 144, -19, 21],
-  lark: [185, 130, 11, 20],
+  skater: [103, 94, 55, 32],
+  amber: [36, 181, -9, 24],
   courier: [235, 185, 8, 20],
   tracker: [57, 180, 9, 23],
   sunrise: [88, 171, -12, 19],
