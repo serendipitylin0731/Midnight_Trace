@@ -455,3 +455,25 @@
     display: none;
   }
 }
+
+.blind-member .blind-distance {
+  color: #91cfff;
+  font-size: 11.5px;
+  line-height: 1.2;
+}
+.trait-distance {
+  color: #95ccff;
+  display: inline-block;
+  font-size: 12px;
+}
+.skill-row .contact-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1.4;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: #fec266;
+  color: #412c0b;
+}

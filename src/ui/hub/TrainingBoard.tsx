@@ -1,3 +1,4 @@
+import { localSignals, nearStations, projection } from '../../game/sight'
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { Check, Hand, LogOut, Radio, Sparkles, Ghost } from 'lucide-react'
 import { visiblePlayers } from '../../game/engine'
@@ -67,6 +68,13 @@ export function TrainingBoard({
   const side = part === 2 ? 'hunter' : 'runner'
   const view = visiblePlayers(s, side)
   const area = prompt.action === 'scan'
+  const observer = s.players[s.turn]
+  const near =
+    side === 'hunter' && observer.side === 'hunter' && !s.winner
+      ? nearStations(s.map, observer)
+      : new Map<string, number>()
+  const signals = localSignals(s, observer, near)
+  const legal = projection(s.map, observer)
   const screen = Object.fromEntries(
     Object.entries(sector.points).map(([key, [x, y]]) => [
       key,
@@ -86,7 +94,10 @@ export function TrainingBoard({
           meetings={s.meetings}
           options={Object.keys(s.map.stations)}
           pins={view.map((p) => ({ station: p.station, color: teamColor[p.side], label: p.id.slice(-1) }))}
-          area={center ? footprint(s, { kind: 'focus', center }) : null}
+          scope={legal}
+          signals={signals}
+          focus={[...legal.keys()]}
+          area={center && legal.has(center) ? footprint(s, { kind: 'focus', center }) : null}
           target={center}
           accent="#5ff4cf"
           pick={choose}
@@ -155,7 +166,12 @@ export function TrainingBoard({
                 style={style}
                 key={n}
                 data-station={n}
-                aria-label={n + (guide ? ' · 教学指引' : '')}
+                data-sight={near.has(n) ? (signals.includes(n) ? 'signal' : 'clear') : undefined}
+                aria-label={
+                  n +
+                  (guide ? ' · 教学指引' : '') +
+                  (near.has(n) ? (signals.includes(n) ? ' · 有信号' : ' · 无信号') : '')
+                }
                 onClick={() => onStation(n)}
               >
                 <span className="lesson-node">
@@ -165,6 +181,7 @@ export function TrainingBoard({
                   {n}
                   {actor?.hidden && <small>隐身</small>}
                 </b>
+                {signals.includes(n) && <span className="lesson-signal">!</span>}
                 {guide ? (
                   <span className="lesson-finger">
                     <Hand size={19} />

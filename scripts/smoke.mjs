@@ -229,6 +229,7 @@ async function reportFixture(page, listen) {
   s.round = 2
   s.turn = s.settings.runners
   s.intel.energy = 7
+  s.players[s.turn].station = '陆家嘴'
   s.players[0].station = '人民广场'
   s.players[1].station = '花桥'
   s.players[2].station = '南京东路'
@@ -249,6 +250,15 @@ async function reportFixture(page, listen) {
   await click(page, '进入我的回合')
   assert.equal((await status(page)).viewer, 'hunter1')
   await page.locator('.probe').click()
+  await page.locator('.near-report summary').click()
+  assert.match(await page.locator('.near-report').innerText(), /1 站有信号/)
+  assert.match(await page.locator('.near-report [data-contact=true]').innerText(), /人民广场/)
+  assert.doesNotMatch(await page.locator('.near-report').innerText(), /假人位于|隐身者位于/)
+  await page.getByLabel('查找站点').fill('花桥')
+  await page.getByLabel('查找站点').press('Enter')
+  assert.match(await page.locator('.range-picker').innerText(), /超出投放范围/)
+  assert.ok(await page.locator('.scan-commit .primary').isDisabled())
+  assert.equal(await page.locator('.sweep-preview').count(), 0)
   await page.getByLabel('查找站点').fill('人民广场')
   await page.getByLabel('查找站点').press('Enter')
   await fits(page, '.dialog')
@@ -341,7 +351,8 @@ async function blindPick(page, phone) {
   assert.equal(await q('.city-options button').count(), 21)
   await q('.city-filters button').nth(1).click()
   assert.equal(await q('.city-options button').count(), 5)
-  assert.match(await q('.city-signature').innerText(), /石家庄/)
+  assert.match(await q('.city-signature').innerText(), /三角突围/)
+  assert.doesNotMatch(await q('.city-signature').innerText(), /石家庄/)
   await q('.preset-tabs button').last().click()
   assert.match(await q('.city-facts').innerText(), /3 \/ 6 \/ 12 站/)
   assert.equal(await q('.params select').count(), 0)

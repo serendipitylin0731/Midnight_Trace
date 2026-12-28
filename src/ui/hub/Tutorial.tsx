@@ -1,3 +1,4 @@
+import { centerBlock, reachLabel } from '../../game/sight'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -80,7 +81,8 @@ function Lesson({
   const side = part === 2 ? 'hunter' : 'runner'
   const actor = s.players[side === 'runner' ? 0 : s.settings.runners + Number(!!last && action !== 'choice')]
   const locations = route ? [actor.station, ...route.path] : (clip?.stops ?? [])
-  const area = center ? footprint(s, { kind: 'focus', center }) : null
+  const outside = action === 'scan' && center ? centerBlock(s.map, actor, center) : ''
+  const area = center && !outside ? footprint(s, { kind: 'focus', center }) : null
   const candidates = area ? coverage(s.map, area) : []
   const selected = ['南京东路', '豫园'].filter((n) => candidates.includes(n))
   const end = score(s)
@@ -152,6 +154,7 @@ function Lesson({
     notify('')
   }
   function scan() {
+    if (outside) return
     if (selected.length !== 2) {
       notify('尝试把两个目标站都放进圈里，点「南京东路」即可快速选中。')
       return
@@ -249,11 +252,13 @@ function Lesson({
             ))}
           </div>
           <small>
-            {center
-              ? center + ' · 包含 ' + candidates.length + ' 站　目标 ' + selected.length + '/2'
-              : '选定圆心后可以预览覆盖范围'}
+            {outside
+              ? outside
+              : center
+                ? center + ' · 包含 ' + candidates.length + ' 站　目标 ' + selected.length + '/2'
+                : '选定圆心后可以预览覆盖范围'}
           </small>
-          <button className="lesson-action" disabled={!center} onClick={scan}>
+          <button className="lesson-action" disabled={!center || !!outside} onClick={scan}>
             <Radar size={20} />
             扫描并结束行动<small>−{price(s, 'focus')} 情报</small>
           </button>
@@ -358,7 +363,7 @@ function Lesson({
             ) : part === 2 ? (
               <>
                 <Swords size={17} />
-                追方视角　<span>逃跑者位置保密</span>
+                追方视角　<span>{reachLabel(actor.role, s.map)}</span>
               </>
             ) : part === 1 ? (
               <>

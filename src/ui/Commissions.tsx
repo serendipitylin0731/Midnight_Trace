@@ -20,7 +20,7 @@ export function Commissions({ collected, play }: { collected: string[]; play: (i
   return (
     <>
       <div className="job-intro">
-        <p>用同一名角色在一局内达成两项目标，结算时领取纪念车票。点车票可预选城市和阵营。</p>
+        <p>用同一名角色在一局内达成两项目标，结算时领取纪念车票。点车票可预选地图和阵营。</p>
         <div className="segments">
           {(['runner', 'hunter'] as const).map((id) => (
             <button

@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { abilities, skillChoices } from '../src/game/abilities'
+import { reachLabel } from '../src/game/sight'
 import { cards } from '../src/game/cards'
 import { devices } from '../src/game/devices'
 import { links, linkNames, linkDetail } from '../src/game/links'
@@ -39,6 +40,8 @@ const out = [
   '',
   '先在大厅招募英雄，使用同名卡、训练手册和进阶芯片升级。1 级拥有个人主动，2 级解锁组织技能，3 级解锁稳步，4 级解锁交棒，5 级解锁精研专属。盲选时保留被动，从已解锁的主动中装备一项。括号内是基础冷却时间。技能通常从第 2 轮就绪，充能可以提前。每人每次行动最多使用一项技能和一张道具。',
   '',
+  '视野和投放按轨道最短站数计算，换乘不加站。个人视野免费显示有无敌方信号，也能发现附近的敌方陷阱。隐身免显，假人会亮，同站只亮一次。逃方照常看见全体追踪者。追方放圈或选择监听中心不能超过投放距离，增幅只扩大覆盖范围。表内是大图数值，中图投放距离乘 0.85，小图乘 0.65，四舍五入。小图视野上限 2 站。',
+  '',
   '两种通用技能如下。',
   '',
   ...skillChoices('swift')
@@ -69,12 +72,18 @@ for (const side of ['runner', 'hunter'] as const) {
       '组织补给　' + packages[org].map((id) => cards[id].name).join('、'),
     )
     table(
-      ['角色', '被动', '1 级专属', '5 级精研'],
+      ['角色', '基础范围', '被动', '1 级专属', '5 级精研'],
       roleIds(side)
         .filter((id) => roles[id].org === org)
         .map((id) => {
           const r = roles[id]
-          return [r.name, '**' + r.skill + '**　' + r.desc, detail(id), detail('master-' + id)]
+          return [
+            r.name,
+            reachLabel(id),
+            '**' + r.skill + '**　' + r.desc,
+            detail(id),
+            detail('master-' + id),
+          ]
         }),
     )
   }
@@ -104,7 +113,7 @@ for (const side of ['both', 'runner', 'hunter'] as const) {
 out.push(
   '### 站点装置',
   '',
-  '每方在同一站只有一个装置，新装置替换旧装置。只显示己方装置。除提前触发消耗或保洁清除外，放置当轮和接下来两轮有效。',
+  '每方在同一站只有一个装置，新装置替换旧装置。可看见己方装置和本人视野内的敌方陷阱。除提前触发消耗或保洁清除外，放置当轮和接下来两轮有效。',
 )
 table(
   ['名称', '对象', '效果'],
@@ -147,9 +156,9 @@ out.push(
   '选择一名本地操控的角色，在同一局中完成对应的两项目标。委托只用于收集纪念车票，不影响对局属性。',
 )
 table(
-  ['城市', '阵营', '车票', '本城规则', '目标一', '目标二'],
+  ['地图', '阵营', '车票', '地图规则', '目标一', '目标二'],
   contracts.map((r) => [
-    cityBoard(r.city).name,
+    cityBoard(r.city).title,
     names[r.side],
     r.name,
     modes[cityBoard(r.city).mode!].name,

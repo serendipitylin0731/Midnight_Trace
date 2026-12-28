@@ -1,3 +1,4 @@
+import { reachLabel } from '../../game/sight'
 import { useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowUp,
@@ -236,6 +237,10 @@ function RecordCard({
           被动 · {hero.skill}
         </div>
         <p>{hero.desc}</p>
+        <div className="base-sight">
+          <strong>基础{reachLabel(id)}</strong> ·{' '}
+          {hero.side === 'runner' ? '近距侦察敌方陷阱' : '限制扫描与监听中心'}，以地图实值为准。
+        </div>
         <div className="skill-heading">
           <Zap size={16} />
           主动技能{' '}

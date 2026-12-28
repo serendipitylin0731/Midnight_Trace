@@ -1405,7 +1405,7 @@ h3 {
     width: 8px;
   }
 }
-@media (min-width: 1191px) and (max-width: 1290px) {
+@media (min-width: 1191px) and (max-width: 1324px) {
   .order.many .row > svg {
     display: none;
   }

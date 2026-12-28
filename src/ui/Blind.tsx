@@ -26,6 +26,7 @@ import { distance } from '../game/rail'
 import type { Side, Settings } from '../game/types'
 import { modes } from '../maps/catalog'
 import { Formation } from './Formation'
+import { reachLabel } from '../game/sight'
 import { Loadout } from './Loadout'
 import { Face, Lines, teamName, teamColor, pad } from './shared'
 import { fresh, newSeed, seats, type Preparation, type Session } from './session'
@@ -171,7 +172,14 @@ export function Blind({
     )
   if (current)
     return (
-      <Loadout units={roster} seat={current} settings={settings} close={() => pick('')} change={change} />
+      <Loadout
+        map={map}
+        units={roster}
+        seat={current}
+        settings={settings}
+        close={() => pick('')}
+        change={change}
+      />
     )
   return (
     <section key={step} className={'blind-room' + (deploying ? ' planning' : '')} style={style}>
@@ -237,7 +245,7 @@ export function Blind({
               {runner
                 ? meetingRule(preview) + '每个出口限用一次。你能看见全体追踪者。'
                 : meetingRule(preview) +
-                  '逃方起点保密。经过对手所在站即可抓获。第 2 轮起可消耗整次移动进行区域扫描。'}
+                  '个人视野内能看见匿名信号。经过对手所在站即可抓获。第 2 轮起可放弃移动进行区域扫描。'}
               {map.mode === 'relay' && ' 逃方还需途经验票站。'}
             </span>
           </div>
@@ -312,6 +320,7 @@ export function Blind({
                           {role.skill} <i>主动</i>
                           {ability.name}
                         </span>
+                        <span className="blind-distance">{reachLabel(p.role, map)}</span>
                       </>
                     )}
                   </span>
@@ -326,7 +335,7 @@ export function Blind({
               <div>
                 <b>{runner ? '隐身与诱饵' : '团队情报'}</b>
                 {runner
-                  ? '隐身能躲开扫描，在原地留下假人还能制造错误信号。同站接触仍会被捕。'
+                  ? '隐身能躲开视野和扫描，在原地留下假人还能制造错误信号。同站接触仍会被捕。'
                   : '扫描消耗 3–7 点团队情报。选用热成像或信号鉴别装备，区分真人和诱饵。'}
               </div>
             </div>

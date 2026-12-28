@@ -19,6 +19,8 @@ import {
 } from '../game/intel'
 import { visibleChances, visiblePlayers } from '../game/engine'
 import { lineName, network } from '../game/rail'
+import { localSignals, nearStations, reachFor, projection, centerBlock } from '../game/sight'
+import { visibleDevices, devices } from '../game/devices'
 import { roles } from '../game/roles'
 import { cards } from '../game/cards'
 import type { BoardMap, GameState, Player } from '../game/types'
@@ -54,6 +56,45 @@ function ListeningSection({ map, area, stations }: { map: BoardMap; area: Footpr
   )
 }
 
+function Proximity({ s, p, locate }: { s: GameState; p: Player; locate: (n: string) => void }) {
+  const near = nearStations(s.map, p)
+  if (!near.size) return null
+  const hunter = p.side === 'hunter'
+  const signals = localSignals(s, p, near)
+  const traps = visibleDevices(s, p.side, p).filter((d) => d.side !== p.side)
+  const list = [...near].sort(([a], [b]) => Number(signals.includes(b)) - Number(signals.includes(a)))
+  return (
+    <details className="near-report">
+      <summary>
+        个人视野 {reachFor(p.role, s.map).sight} 站 · {signals.length} 站有信号
+        {traps.length > 0 && ' · ' + traps.length + ' 处陷阱'}
+      </summary>
+      <p>
+        {hunter
+          ? '只看当前站及邻近站有无信号。隐身免显，假人也会亮起。'
+          : '全网可见追方。靠近后，可额外发现敌方陷阱。'}
+        点站名在图中定位。
+      </p>
+      <div>
+        {list.map(([n, d]) => {
+          const trap = traps.find((t) => t.station === n)
+          return (
+            <button key={n} data-contact={signals.includes(n)} onClick={() => locate(n)}>
+              <span>
+                {n} <small>{d ? d + ' 站' : '本站'}</small>
+              </span>
+              <strong>
+                {trap && devices[trap.kind].name + ' · '}
+                {signals.includes(n) ? '有信号' : '无信号'}
+              </strong>
+            </button>
+          )
+        })}
+      </div>
+    </details>
+  )
+}
+
 interface Control {
   s: GameState
   p: Player
@@ -74,9 +115,13 @@ export function Scan({ s, p, close, choose, send }: Control) {
   const order: ScanOrder = kind === 'line' ? { center, kind, line: route?.id } : { kind, center }
   const old = history !== null ? intel.reports[history] : undefined
   const preview = active ? s : { ...s, turn: s.players.indexOf(p), mods: { radar: p.signal } }
-  const area = old ?? footprint(preview, order)
+  const legal = projection(map, p)
+  const limit = reachFor(p.role, map)
+  const outside = old ? '' : centerBlock(map, p, center)
+  const area = old ?? (outside ? null : footprint(preview, order))
   const stations = area ? coverage(map, area) : []
-  const block = !area ? '请改选可监听的线路' : active ? scanBlock(s, kind) : '等待本人回合'
+  const block =
+    outside || (!area ? '请改选可监听的线路' : active ? scanBlock(s, kind, center) : '等待本人回合')
   const cost = price(s, kind)
   const all = useMemo(() => Object.keys(map.stations), [map])
   const pins = visiblePlayers(s, 'hunter').map((q) => ({
@@ -99,7 +144,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
         : '',
     )
   }
-  const radius = area ? '覆盖 ' + stations.length + ' 站' : '此处无可用区间'
+  const radius = outside || (area ? '覆盖 ' + stations.length + ' 站' : '此处无可用区间')
   return (
     <Dialog
       title="区域扫描"
@@ -126,6 +171,9 @@ export function Scan({ s, p, close, choose, send }: Control) {
             target={area?.center ?? center}
             accent="#5ff4cf"
             pick={locate}
+            focus={[...legal.keys()]}
+            scope={old ? undefined : legal}
+            signals={old ? undefined : localSignals(s, p)}
             scanning
             showCoverage
           />
@@ -163,6 +211,33 @@ export function Scan({ s, p, close, choose, send }: Control) {
             </div>
           ) : (
             <>
+              <div className="range-picker">
+                <div aria-live="polite">
+                  <strong>蓝环 · 可投放 {limit.cast} 站</strong>
+                  <span data-out={!!outside}>{outside || '相距 ' + legal.get(center) + ' 站'}</span>
+                </div>
+                <div>
+                  <select
+                    aria-label="范围内的投放中心"
+                    value={outside ? '' : center}
+                    onChange={(e) => locate(e.target.value)}
+                  >
+                    {outside && (
+                      <option value="" disabled>
+                        {center} · 超距
+                      </option>
+                    )}
+                    {Array.from(legal, ([n, d]) => (
+                      <option key={n} value={n}>
+                        {n} · {d ? d + ' 站' : '本站'}
+                      </option>
+                    ))}
+                  </select>
+                  <button className="secondary" onClick={() => locate(p.station)}>
+                    回本站
+                  </button>
+                </div>
+              </div>
               <div className="sweep-kinds">
                 {sweepKinds.map((id) => (
                   <button
@@ -195,7 +270,11 @@ export function Scan({ s, p, close, choose, send }: Control) {
                   ))}
                 </select>
               )}
-              {kind === 'line' ? (
+              {outside ? (
+                <p className="outside-guide">
+                  从{p.station}出发，按轨道最短站数计算。换乘不加站数，增幅只扩大覆盖范围。
+                </p>
+              ) : kind === 'line' ? (
                 <>
                   {area ? (
                     <ListeningSection map={map} area={area} stations={stations} />
@@ -210,7 +289,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
                   </p>
                 </>
               ) : (
-                <p>点任意车站落圈，可反复预览。只返回区域信号总数。每个假信号计 1，隐身者不计。</p>
+                <p>蓝环内选中心，绿色为实际覆盖站。确认后只返回区域信号总数。每个假信号计 1，隐身者不计。</p>
               )}
               {p.filter && (
                 <div className="active-filter">
@@ -253,6 +332,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
               </div>
             </>
           )}
+          {!old && <Proximity s={s} p={p} locate={locate} />}
           <details className="scan-coverage" key={area?.center + ':' + area?.kind}>
             <summary>范围内的 {stations.length} 个车站</summary>
             <div>
@@ -387,6 +467,7 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
           </div>
         </div>
         <div className="scan-controls">
+          <Proximity s={s} p={p} locate={select} />
           <div className="scan-old">
             <h3>{area ? '第 ' + area.round + ' 轮 · ' + sweeps[area.kind].name : '尚未截获扫描'}</h3>
             {area?.kind === 'line' && <ListeningSection map={map} area={area} stations={stations} />}
@@ -398,7 +479,7 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
               </p>
             ) : (
               <p>
-                使用「反向监听」可以获取追方最近一次扫描的范围。隐身可以避开扫描，仍会被经过同站的追方抓住。
+                使用「反向监听」可以获取追方最近一次扫描的范围。隐身可以避开视野和扫描，仍会被经过同站的追方抓住。
               </p>
             )}
           </div>

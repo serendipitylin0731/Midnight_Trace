@@ -747,7 +747,7 @@ function App() {
               <Showcase role={info.role} />
             </div>
             <div className="profile-text">
-              <CharacterTraits p={info} />
+              <CharacterTraits p={info} map={s.map} />
               {watch && (
                 <button
                   className="primary"

@@ -219,7 +219,7 @@
     letter-spacing: 0;
   }
 }
-@media (max-width: 446px), (min-width: 744px) and (max-width: 980px) {
+@media (max-width: 470px), (min-width: 744px) and (max-width: 980px) {
   header .home-brand div,
   header .home-brand img {
     display: none;
@@ -248,5 +248,23 @@
   }
   .handover .primary {
     margin: 0;
+  }
+}
+
+@media (max-width: 393px) {
+  header nav {
+    gap: 5px;
+  }
+  header .city > svg:last-child,
+  header .new-btn svg {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  header nav .new-btn {
+    padding: 7px 5px;
+  }
+  header .round svg {
+    display: none;
   }
 }

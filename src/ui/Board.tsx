@@ -19,6 +19,7 @@ import { coverage } from '../game/intel'
 import { DispatchButton } from './Dispatch'
 import { TicketCheck } from 'lucide-react'
 import { sites } from '../game/stories'
+import { localSignals, nearStations, watchedBy } from '../game/sight'
 import { devices, visibleDevices } from '../game/devices'
 import { useState, useEffect, useRef, useMemo, useLayoutEffect, type PointerEvent as PEvent } from 'react'
 import {
@@ -499,9 +500,12 @@ export function Board({
   const world =
     'translate(' + ((w / 2) * (1 - z) + view.x) + ' ' + ((h / 2) * (1 - z) + view.y) + ') scale(' + z + ')'
   const pin = units.find((u) => u.id === active.id)
-  const installations = visibleDevices(s, side)
+  const installations = visibleDevices(s, side, focus)
+  const nearby = useMemo(() => nearStations(map, focus), [map, focus])
+  const contacts = useMemo(() => new Set(localSignals(s, focus, nearby)), [s, focus, nearby])
+  const observers = side === 'runner' && hit ? watchedBy(s, hit) : []
   const feature = chances.includes(hit) ? sites[s.sites[hit]] : undefined
-  const installed = installations.find((d) => d.station === hit)
+  const installed = installations.filter((d) => d.station === hit)
   const type = s.exits.includes(hit)
     ? '撤离点'
     : s.meetings.includes(hit)
@@ -714,7 +718,11 @@ export function Board({
                   retiring = s.ops.shift?.closing.includes(n),
                   chance = chances.includes(n),
                   site = sites[s.sites[n]],
-                  post = installations.find((d) => d.station === n),
+                  post =
+                    installations.find((d) => d.station === n && d.side !== side) ??
+                    installations.find((d) => d.station === n),
+                  inSight = nearby.has(n),
+                  contact = contacts.has(n),
                   large = interchange.has(n)
                 const player = units.find((p) => p.station === n)
                 const ptScreen = screen[n]
@@ -745,17 +753,19 @@ export function Board({
                             ? '#e3ecf7'
                             : '#adbecf'
                 const opacity =
-                  selectedLine && !selectedLine.stops.includes(n) && !player && !reach ? 0.28 : 1
+                  selectedLine && !selectedLine.stops.includes(n) && !player && !reach && !contact ? 0.28 : 1
                 return (
                   <g
                     key={n}
                     data-stop={n}
+                    data-sight={inSight ? (contact ? 'signal' : 'clear') : undefined}
                     className="station"
                     role="button"
                     aria-label={
                       n +
                       (meeting ? ' 联络站' : exit ? ' 撤离点' : stamp ? ' 验票站' : '') +
-                      (reach ? ' 可达' : '')
+                      (reach ? ' 可达' : '') +
+                      (inSight ? (contact ? ' 近距有信号' : ' 近距无信号') : '')
                     }
                     tabIndex={reach ? 0 : -1}
                     onKeyDown={(e) => {
@@ -771,6 +781,16 @@ export function Board({
                     opacity={opacity}
                   >
                     <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
+                      {inSight && (
+                        <circle
+                          className="sight-ring"
+                          r={contact ? 18 : 15}
+                          stroke={contact ? '#ffb64b' : '#87bdff'}
+                          fill={contact ? '#ffae3a26' : '#478df51f'}
+                          strokeWidth={contact ? 2.8 : 1.85}
+                          strokeDasharray={contact ? undefined : '4 2'}
+                        />
+                      )}
                       {danger && (
                         <circle
                           className="risk-zone"
@@ -921,6 +941,14 @@ export function Board({
                           fill="none"
                         />
                       )}
+                      {contact && (
+                        <g className="contact-marker" transform="translate(-12 -13)">
+                          <circle r={9.3} stroke="#3c2408" strokeWidth="1.7" fill="#ffb546" />
+                          <text y="5" fill="#1b160f" fontWeight="950" fontSize="14" textAnchor="middle">
+                            !
+                          </text>
+                        </g>
+                      )}
                       <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
                     </g>
                     {label &&
@@ -929,6 +957,7 @@ export function Board({
                         stamp ||
                         meeting ||
                         reach ||
+                        contact ||
                         player ||
                         selectedLine?.stops.includes(n)) && (
                         <text
@@ -1107,6 +1136,17 @@ export function Board({
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
             {interchange.has(hit) && <Passages map={map} station={hit} modifier={modifier} />}
           </div>
+          {nearby.has(hit) && (
+            <div className="station-explain" style={{ color: contacts.has(hit) ? '#ffc369' : '#8fcbff' }}>
+              个人视野 · 相距 {nearby.get(hit)} 站 · {contacts.has(hit) ? '有敌方信号' : '无敌方信号'}
+              {side === 'hunter' && '（隐身免显，假人也可触发）'}
+            </div>
+          )}
+          {observers.length > 0 && (
+            <div className="station-explain danger-notice">
+              进入{observers.map((q) => roles[q.role].name).join('、')}的视野 · 隐身可避开近距信号
+            </div>
+          )}
           {s.meetings.includes(hit) && (
             <div className="station-explain">
               {side === 'hunter'
@@ -1149,12 +1189,13 @@ export function Board({
               {feature.desc}
             </div>
           )}
-          {installed && (
-            <div className="station-explain">
-              {devices[installed.kind].name} · 至第 {installed.through} 轮<br />
-              {devices[installed.kind].desc}
+          {installed.map((d) => (
+            <div className="station-explain" key={d.side}>
+              {d.side === side ? '己方装置' : '视野内的敌方陷阱'} · {devices[d.kind].name} · 至第 {d.through}{' '}
+              轮<br />
+              {devices[d.kind].desc}
             </div>
-          )}
+          ))}
           {canMove && options.length === 0 && (
             <div className="station-explain">
               {target?.side !== side && target ? '对手封堵，无法通过' : '本次行动无法到达'}

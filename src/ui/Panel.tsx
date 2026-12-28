@@ -1,12 +1,14 @@
 import type { Collectible } from './hub/collection'
 import { dieStyle } from './Feedback'
+import { watchedBy, reachFor, reachLabel, localSignals } from '../game/sight'
 import { price, scanBlock } from '../game/intel'
 import { TurnDetails } from './TurnDetails'
 import { Departures, noteForMove } from './Departures'
 import { meetingGoal, needsStamp, needsMeeting } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { phoneViewport } from './phone'
 import {
   ChevronRight,
   Radar,
@@ -87,10 +89,25 @@ export function Panel({
     end = s.phase === 'end'
   const [detail, setDetail] = useState<CardId | null>(null)
   const [all, setAll] = useState(false)
+  const [itemsOpen, showItems] = useState(false)
+  useEffect(() => {
+    if (chosen) showItems(false)
+  }, [chosen])
   const [bill, showBill] = useState(false)
   const isMove = human && s.phase === 'move'
   const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
-  const vision = seen ? '位置已公开' : p.hidden ? '隐身中' : '位置隐蔽'
+  const nearby = localSignals(s, p).length
+  const range = reachFor(p.role, s.map)
+  const visible = seen || (!p.hidden && watchedBy(s, p.station).length > 0)
+  const vision = !escape
+    ? '视野 ' + range.sight + ' · 投放 ' + range.cast
+    : seen
+      ? '位置已公开'
+      : p.hidden
+        ? '隐身中'
+        : visible
+          ? '近距可见'
+          : '位置隐蔽'
   const result = score(s)
   const reason = scanBlock(s)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
@@ -122,13 +139,17 @@ export function Panel({
           {role.skill}
           <CircleHelp size={13} />
         </button>
-        <button onClick={() => show('guide')}>
+        <button
+          onClick={() => show('intel')}
+          title={reachLabel(p.role, s.map) + ' · ' + nearby + ' 站有信号'}
+        >
           {p.shield && <ShieldCheck size={14} />}
-          {seen ? <Eye size={15} /> : <EyeOff size={15} />}
+          {visible ? <Eye size={15} /> : <EyeOff size={15} />}
           {!onBoard(p) ? '已离场' : vision}
+          {!escape && nearby > 0 && onBoard(p) && <b className="contact-count">{nearby} 站</b>}
         </button>
       </div>
-      <div className="panel-inner">
+      <div className="panel-inner" data-hand={phoneViewport && itemsOpen}>
         <section className="action">
           {!s.pending && !end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
           {!escape && isMove ? (
@@ -348,14 +369,30 @@ export function Panel({
           <ArrowLeftRight size={15} />
           {escape ? '反侦察' : '扫描与情报'}
           <span>
-            {escape
-              ? s.intel.echoes.length
-                ? '本方假信号 ' + s.intel.echoes.length + ' 个'
-                : '可见全体追方'
-              : s.intel.energy + '/10 情报 · ' + s.intel.reports.length + ' 次扫描'}
+            视野 {range.sight} 站 · {nearby} 站有信号
           </span>
         </button>
       </div>
+      {phoneViewport && (
+        <div className="quick-panel">
+          <button aria-pressed={!itemsOpen} onClick={() => showItems(false)}>
+            <Dices />
+            行动
+          </button>
+          <button aria-pressed={itemsOpen} onClick={() => showItems(true)}>
+            <Layers2 />
+            道具 {p.hand.length}
+          </button>
+          <button onClick={() => show('intel')}>
+            <Radar />
+            情报
+          </button>
+          <button onClick={() => show('log')}>
+            <Activity />
+            动态
+          </button>
+        </div>
+      )}
       {bill && isMove && <TurnDetails s={s} id={p.id} close={() => showBill(false)} />}
       {detail && (
         <Dialog title={cards[detail].name} close={() => setDetail(null)}>
@@ -367,6 +404,7 @@ export function Panel({
               disabled={!human || !canUseCard(s, detail)}
               onClick={() => {
                 card(detail)
+                showItems(false)
                 setDetail(null)
               }}
             >

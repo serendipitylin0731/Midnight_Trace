@@ -22,7 +22,8 @@ import { cards } from '../game/cards'
 import { abilities, skillChoices, skillTypes } from '../game/abilities'
 import { links, linkNames, linkDetail } from '../game/links'
 import { roles, organizations, teams } from '../game/roles'
-import type { GameState, CardId } from '../game/types'
+import { reachLabel } from '../game/sight'
+import type { GameState, CardId, BoardMap } from '../game/types'
 import { Dialog, Face, ItemArt, teamName, teamColor, ExitIcon } from './shared'
 import { Stock } from './Loadout'
 import { Drills } from './Drills'
@@ -52,7 +53,7 @@ function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
         </div>
       </div>
       <p>
-        每座城市固定一套规则。选好城市后，在「人数与席位」选择双方人数并分配玩家与电脑的席位。两队互相盲选角色、技能，再各自从地图上的候选区域选择起点。全部锁定后公开双方阵容，逃方的起点和任务进度始终对追方保密。
+        每张地图固定一套规则。选好地图后，在「人数与席位」选择双方人数并分配玩家与电脑的席位。两队互相盲选角色、技能，再各自从地图上的候选区域选择起点。全部锁定后公开双方阵容，追方看不到逃方的部署选择和任务进度。
       </p>
       <div className="book-pair">
         <article className="runner">
@@ -74,7 +75,7 @@ function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
         <article className="hunter">
           <h4>追踪者 · 在外围集结</h4>
           <p>
-            默认看不见逃方。掷骰后可放弃移动、消耗情报进行扫描，获得范围内的信号总数。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。
+            近处能看见匿名信号。掷骰后可放弃移动、消耗情报进行扫描，获得范围内的信号总数。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。
           </p>
         </article>
       </div>
@@ -178,10 +179,21 @@ function Atlas({ s }: { s: GuideInfo }) {
       <p>
         蓝色联络站打勾代表你已经停靠，变暗代表这次无法计入。灰色虚影代表上次目击。地图上的编号与徽记可点开查看，彩色机会点的含义见下方列表。
       </p>
+      <h3>个人视野</h3>
+      <p>
+        沿轨道计算最少站数，换乘不额外加站。蓝色虚环代表你的视野，橙色感叹号表示站内有敌方信号。点角色下方的视野按钮查看附近各站。视野自动更新，只属于本人，不消耗情报，也不留下目击历史。
+      </p>
+      <p>
+        追方只知道站内有没有信号，同站多人也只亮一次，隐身免显，假人会亮。逃方始终可见所有追方，站点详情会提示是否进入对手的视野。双方都能在视野内发现敌方陷阱。
+      </p>
       <h3>区域扫描与反侦察</h3>
       <p>
-        追方共享 6 点初始情报，每轮补 1 点，最多 10 点。第 2 轮起，可放弃本次移动，在任意站点放圈。小圈 3
-        点、区域 5 点、广域 7 点。线路监听 6 点，只覆盖选定站附近的一段线路。电磁干扰使下一次多耗 2 点。
+        扫描图上的蓝环标出可选中心。以本人所在站为起点，圆心和线路监听中心均须在角色投放距离内。绿色是实际覆盖范围，可以延伸到蓝环外。扫描增幅只影响覆盖范围。小图的视野上限为
+        2 站，投放距离随地图规模缩放，数值见盲选面板。
+      </p>
+      <p>
+        追方共享 6 点初始情报，每轮补 1 点，最多 10 点。第 2 轮起，可放弃本次移动，在投放范围内选站放圈。小圈
+        3 点、区域 5 点、广域 7 点。线路监听 6 点，只覆盖选定站附近的一段线路。电磁干扰使下一次多耗 2 点。
       </p>
       <p>
         落圈时可免费预览范围。确认扫描后，队友共享当时的总信号数，不能获知个人方向、距离或站名。全队需间隔一整轮，本人需间隔两轮。若第
@@ -232,7 +244,7 @@ function Atlas({ s }: { s: GuideInfo }) {
       <p>
         {' '}
         本局配置 {v.chances} 处机会站，每 {v.refresh}{' '}
-        轮刷新。停靠才领取，每队各领一次，站点类型公开，结果保密。友方装置可见，对方装置隐藏。装置从放置这一轮起生效
+        轮刷新。停靠才领取，每队各领一次，站点类型公开，结果保密。己方装置可见，敌方支援装置和视野外的陷阱隐藏。装置从放置这一轮起生效
         3 轮，同队在同站后放的会覆盖先放的。
       </p>
       {Object.values(sites).map((site) => (
@@ -269,7 +281,7 @@ function Atlas({ s }: { s: GuideInfo }) {
 }
 type Page = { key: string; group: string; tags: string[]; text: string; body: ReactNode }
 const sorted = ['角色', '联动', '道具', '事件']
-function pages(tab: number) {
+function pages(tab: number, map: BoardMap) {
   const rows: Page[] = []
   if (tab === 2) {
     for (const [id, r] of Object.entries(roles)) {
@@ -279,13 +291,23 @@ function pages(tab: number) {
         key: id,
         group: teamName[r.side],
         tags: [org.name],
-        text: [r.name, org.name, r.desc, r.skill, ...skills.flatMap((a) => [a.name, a.desc])].join(' '),
+        text: [
+          r.name,
+          org.name,
+          r.desc,
+          r.skill,
+          reachLabel(id, map),
+          ...skills.flatMap((a) => [a.name, a.desc]),
+        ].join(' '),
         body: (
           <details className="book-role">
             <summary>
               <Face id={id} />
               <div>
-                <b style={{ color: teamColor[r.side] }}>{r.name}</b>　<small>{org.name}</small>
+                <b style={{ color: teamColor[r.side] }}>{r.name}</b>　
+                <small>
+                  {org.name} · {reachLabel(id, map)}
+                </small>
                 <p>
                   <strong>{r.skill}</strong>　{r.desc}
                 </p>
@@ -407,8 +429,8 @@ function pages(tab: number) {
   }
   return rows
 }
-function Library({ tab }: { tab: number }) {
-  const rows = useMemo(() => pages(tab), [tab])
+function Library({ tab, map }: { tab: number; map: BoardMap }) {
+  const rows = useMemo(() => pages(tab, map), [tab, map])
   const [group, filter] = useState('')
   const [tag, setTag] = useState('')
   const [query, search] = useState('')
@@ -466,7 +488,7 @@ function Library({ tab }: { tab: number }) {
           <small>
             {
               [
-                '点角色展开四种可选主动与组织补给。',
+                '点角色查看五级主动技能与组织补给。视野和投放按当前地图显示。',
                 '按同队相邻席位配对，末席配首席，离场后联动保留。',
                 '每次行动限一张，可和主动技能同回合使用。',
                 '全城事件有预告，偶遇随机发生，岔路由你决定。',
@@ -515,7 +537,7 @@ export function Guide({
       {tab === 6 ? (
         <Drills finish={() => setTab(0)} />
       ) : tab >= 2 ? (
-        <Library tab={tab} key={tab} />
+        <Library tab={tab} key={tab} map={map} />
       ) : (
         <div className="scroll-inner guide" key={tab}>
           {tab === 0 ? <Intro s={s} practice={() => setTab(6)} /> : <Atlas s={s} />}

@@ -47,5 +47,7 @@ export function openLandscape(root: HTMLElement) {
   return true
 }
 export const phoneViewport =
-  window.parent !== window && new URL(location.href).searchParams.get('metro-screen') === 'landscape'
+  typeof window !== 'undefined' &&
+  window.parent !== window &&
+  new URL(location.href).searchParams.get('metro-screen') === 'landscape'
 if (phoneViewport) document.documentElement.classList.add('phone-play')

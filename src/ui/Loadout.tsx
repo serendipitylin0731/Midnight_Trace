@@ -1,3 +1,4 @@
+import { reachLabel } from '../game/sight'
 import { knownSkills, permittedSkill, pool, type Roster } from '../game/availability'
 import { Showcase } from './Showcase'
 import { packages } from '../game/supplies'
@@ -17,7 +18,7 @@ import {
 import { roles, organizations, roleIds, teams } from '../game/roles'
 import { abilities, skillChoices, skillTypes, skillBlock } from '../game/abilities'
 import { pairing, linkDetail, linkNames } from '../game/links'
-import type { GameState, Player, Settings } from '../game/types'
+import type { BoardMap, GameState, Player, Settings } from '../game/types'
 import { seats } from './session'
 import { Dialog, Face, teamColor, teamName } from './shared'
 import './loadout.css'
@@ -38,7 +39,13 @@ export function Stock({ role }: { role: string }) {
   )
 }
 
-export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'partner'> }) {
+export function CharacterTraits({
+  p,
+  map,
+}: {
+  map: BoardMap
+  p: Pick<Player, 'role' | 'ability' | 'partner'>
+}) {
   const hero = roles[p.role],
     org = organizations[hero.org],
     bond = pairing(p.role, p.partner),
@@ -49,6 +56,12 @@ export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'p
         {org.name} · {hero.skill}
       </b>
       <p>{hero.desc}</p>
+      <b>{reachLabel(p.role, map)}</b>
+      <p>
+        {hero.side === 'hunter'
+          ? '近距只显示信号有无，投放限制圆心和监听中心。'
+          : '始终看见所有追踪者，近距可发现敌方陷阱。'}
+      </p>
       <b>
         <Zap size={14} />
         {ability.name} · 主动 · 冷却 {ability.cooldown} 轮
@@ -72,12 +85,14 @@ export function CharacterTraits({ p }: { p: Pick<Player, 'role' | 'ability' | 'p
 
 export function Loadout({
   units,
+  map,
   seat,
   settings,
   close,
   change,
 }: {
   units: Roster
+  map: BoardMap
   seat: Seat
   settings: Settings
   close: () => void
@@ -208,7 +223,8 @@ export function Loadout({
             <Showcase role={role} />
           </div>
           <p className="trait-preview">
-            <b style={{ color: teamColor[side] }}>{hero.skill} · 被动</b>　{hero.desc}
+            <b style={{ color: teamColor[side] }}>{hero.skill} · 被动</b>　{hero.desc}{' '}
+            <strong className="trait-distance">{reachLabel(role, map)}</strong>
           </p>
           <h4>
             <Zap size={16} /> 主动技能 <small>解锁 {known.length} / 5 · 选一项带入</small>
@@ -328,7 +344,7 @@ export function SkillBar({
       {open && (
         <Dialog title={roles[p.role].name + ' · 技能与联动'} close={() => setOpen(false)}>
           <div className="scroll-inner">
-            <CharacterTraits p={p} />
+            <CharacterTraits p={p} map={s.map} />
             {now && s.triggers.length > 0 && (
               <p className="trait-live">本次已触发　{s.triggers.join('、')}</p>
             )}
