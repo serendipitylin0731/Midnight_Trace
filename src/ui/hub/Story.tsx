@@ -14,6 +14,7 @@ import {
   Ticket,
   TrainFront,
 } from 'lucide-react'
+import { StoryChannel, Tracks, tracks } from './ChapterScene'
 import { cityBoard, modes } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { asset } from '../assets'
@@ -165,6 +166,12 @@ export function StoryPage({
   const mask = choice ? (story.flags[choice.id] ?? 0) : 0
   const reward = choice?.reward ?? 'swift'
   const claimed = choice ? !!mask : story.lesson === tutorialParts
+  const completed = chapter ? section.filter((t) => story.flags[t.id]).length : story.lesson
+  const startOpen = !chapter || unlocked(story, section[0])
+  const finished = completed === tracks[chapter].length
+  const eventTitle = choice?.title ?? lessons[part][0]
+  const eventCode = choice?.id ?? '0-' + (part + 1)
+  const firstMission = choice ? stages[stages.indexOf(choice) - 1]?.id : undefined
   const location = choice?.city ?? '上海'
   const board = cityBoard(location)
   const scene = cityScene(board.id)
@@ -223,7 +230,7 @@ export function StoryPage({
                 <span>
                   <b>{title}</b>
                   <small>
-                    {index ? '第 ' + index + ' 章' : '第零章 · 新手'}　{count}/{total}
+                    {index ? '第 ' + index + ' 章' : '新手教学'}　{count}/{total}
                   </small>
                 </span>
                 {locked ? (
@@ -237,58 +244,88 @@ export function StoryPage({
             )
           })}
         </div>
-        <div className="story-main" ref={playlist}>
-          <div className="chapter-art">
-            <img key={scene.file} src={asset(scene.file)} alt={board.title} />
-            <span>
-              <MapPin size={16} />
-              {board.title}　·　{chapter ? modes[board.mode!].name : '实操教学'}
-            </span>
-            <h2>{chapters[chapter][0]}</h2>
-            <p>{chapters[chapter][1]}</p>
-          </div>
-          <div className="station-path">
-            {chapter
-              ? section.map((t) => (
-                  <button key={t.id} data-stage={t.id} aria-pressed={choice === t} onClick={() => choose(t)}>
-                    <i>{t.id}</i>
-                    <span>
-                      {t.title}
-                      <small>
-                        {cityBoard(t.city).title}　
-                        {!unlocked(story, t) ? (
-                          <LockKeyhole size={13} />
+        <div className="story-main">
+          <div className="operation-map">
+            <div className="chapter-art">
+              <img key={scene.file} src={asset(scene.file)} alt={board.title} />
+              <div className="chapter-copy">
+                <small>CHAPTER　{pad(chapter)}</small>
+                <h2>{chapters[chapter][0]}</h2>
+                <p>{chapters[chapter][1]}</p>
+              </div>
+              <span>
+                <MapPin size={15} />
+                {board.title}　·　{chapter ? modes[board.mode!].name : '实操教学'}
+              </span>
+            </div>
+            <div className="station-path" key={chapter} role="group" aria-label={'第 ' + chapter + ' 章站点'}>
+              <Tracks chapter={chapter} completed={completed} />
+              {tracks[chapter].map(([x, y], i) => {
+                const t = section[i]
+                const code = t?.id ?? '0-' + (i + 1)
+                const done = i < completed
+                const can = t ? unlocked(story, t) : i <= story.lesson
+                const selected = t ? choice === t : part === i
+                return (
+                  <button
+                    key={code}
+                    data-lesson={t ? undefined : i}
+                    data-stage={t?.id}
+                    aria-pressed={selected}
+                    className={done ? 'passed' : can ? 'next' : 'sealed'}
+                    onClick={() => (t ? choose(t) : select(i))}
+                    style={{ left: x + '%', top: y + '%' }}
+                  >
+                    <i>
+                      {can ? (
+                        done ? (
+                          <Check size={21} />
                         ) : (
-                          <Rating mask={story.flags[t.id] ?? 0} />
+                          <TrainFront size={21} />
+                        )
+                      ) : (
+                        <LockKeyhole size={19} />
+                      )}
+                    </i>
+                    <span>
+                      <b>{code}</b>
+                      {t?.title ?? lessons[i][0]}
+                      <small>
+                        {t ? (
+                          can ? (
+                            <Rating mask={story.flags[t.id] ?? 0} />
+                          ) : (
+                            cityBoard(t.city).title
+                          )
+                        ) : done ? (
+                          '已完成'
+                        ) : can ? (
+                          '可训练'
+                        ) : (
+                          '待解锁'
                         )}
                       </small>
                     </span>
                   </button>
-                ))
-              : lessons.map(([title], i) => (
-                  <button key={i} data-lesson={i} aria-pressed={i === part} onClick={() => select(i)}>
-                    <i>{pad(i + 1)}</i>
-                    <span>
-                      {title}
-                      <small>
-                        {i > story.lesson ? (
-                          <>
-                            <LockKeyhole size={12} /> 待解锁
-                          </>
-                        ) : i < story.lesson ? (
-                          <>
-                            <Check size={12} /> 已完成
-                          </>
-                        ) : (
-                          '开始训练'
-                        )}
-                      </small>
-                    </span>
-                  </button>
-                ))}
+                )
+              })}
+            </div>
+            <StoryChannel
+              chapter={chapter}
+              key={'channel-' + chapter}
+              open={startOpen}
+              done={finished}
+              file={scene.file}
+              soundOn={hub.soundOn}
+            />
           </div>
           <div className="stage-detail">
-            <div key={choice?.id ?? part} className="stage-script">
+            <div key={choice?.id ?? part} className="stage-script" ref={playlist}>
+              <div className="operation-title">
+                <i>{eventCode}</i>
+                <h3>{eventTitle}</h3>
+                {enabled ? choice ? <Rating mask={mask} /> : null : <LockKeyhole size={17} />}
+              </div>
               <strong>
                 {choice ? (
                   <>
@@ -303,6 +340,12 @@ export function StoryPage({
                   </>
                 )}
               </strong>
+              {!enabled && (
+                <p className="lock-condition">
+                  需先完成
+                  {choice ? (firstMission ? '主线 ' + firstMission : '第零章') : '第零章第 ' + part + ' 节'}
+                </p>
+              )}
               <p>{choice?.story ?? lessons[part][2]}</p>
               {choice ? (
                 <TransitGoals stage={choice} mask={mask} />
@@ -310,6 +353,11 @@ export function StoryPage({
                 <div className="lesson-overview">
                   <b>在棋盘上完成操作，逐步解锁下一节。</b>每节结束自动保存进度，教学不会覆盖已有对局。
                 </div>
+              )}
+              {choice && (
+                <p className="mode-brief">
+                  <b>{modes[board.mode!].name}</b>　{modes[board.mode!].desc}
+                </p>
               )}
               {choice && mask > 0 && <p className="stage-clue">{choice.clue}</p>}
             </div>
@@ -326,7 +374,7 @@ export function StoryPage({
                 <ChevronRight size={17} />
               </button>
               {!choice && <Loot value={trainingPrize} />}
-              {choice && <small>主目标通关 · 星星可分次补齐</small>}
+              {choice && <small>主目标通关 · 可补星</small>}
               <button className={'begin-stage ' + (enabled ? 'signal-btn' : 'metal-btn')} onClick={advance}>
                 {!enabled ? (
                   <>
@@ -362,6 +410,10 @@ export function StoryPage({
             <p>
               每关指定一张地图和一个阵营，你控制本方 1
               号位，可以调整阵容、已解锁的技能和开局落点。其他席位由电脑行动。重玩会重新生成地图上的任务点。
+            </p>
+            <h3>章节通信</h3>
+            <p>
+              每章解锁时开放一段开场通信，完成该章后可阅读尾声。通信可以跳过或重看，阅读进度不影响关卡和奖励。
             </p>
             <h3>通关条件</h3>
             <p>

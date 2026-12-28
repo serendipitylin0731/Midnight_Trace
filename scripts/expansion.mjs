@@ -12,6 +12,7 @@ import { network } from '../src/game/rail.ts'
 import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
+import { transmissions } from '../src/ui/hub/transmissions.ts'
 import { stages, tutorialParts } from '../src/ui/hub/campaign.ts'
 import { heroIds, starterHeroes } from '../src/ui/hub/heroes.ts'
 
@@ -199,10 +200,75 @@ async function upgrade({ page, click, read, q }) {
   console.log('Verified upgrade after first real rewards, skill locks and reload')
 }
 
+async function chapterBrowser(phone) {
+  const profile = newProfile(Date.now())
+  profile.story = { lesson: 4, flags: Object.fromEntries(stages.map((t) => [t.id, 7])) }
+  const viewport = phone ? { width: 844, height: 390 } : defaults
+  const { page, q, click, read } = await open({ phone, viewport, init: [[key, profile]] })
+  await click('[data-page=story]')
+  for (let n = 0; n < 8; n++) {
+    await click('[data-chapter="' + n + '"]')
+    const ops = stages.filter((t) => t.chapter === n)
+    const count = ops.length || 4
+    assert.equal(await q('.station-path button').count(), count)
+    assert.equal(await q('.station-path .passed').count(), count)
+    for (let i = 0; i < count; i++) {
+      const t = ops[i]
+      await click(t ? '[data-stage="' + t.id + '"]' : '[data-lesson="' + i + '"]')
+      assert.equal(await q('.operation-title i').innerText(), t?.id ?? '0-' + (i + 1))
+      if (t) {
+        assert.ok((await q('.chapter-art').innerText()).includes(cityBoard(t.city).title))
+        assert.ok(!(await q('.story-main').innerText()).includes(t.city))
+        assert.equal(await q('.transit-goals li.complete').count(), 3)
+        assert.match(await q('.access-pass').innerText(), /已领取/)
+      }
+      const fits = await q('.operation-map').evaluate((el) => {
+        const rect = el.getBoundingClientRect()
+        const tags = [
+          ...el.querySelectorAll(
+            '.station-path button>span,.station-path button>i,.station-path button small,.read-scene',
+          ),
+        ]
+        return tags.every((t) => {
+          const bounds = t.getBoundingClientRect()
+          const top = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
+          return (
+            bounds.left >= rect.left - 1 &&
+            bounds.right <= rect.right + 1 &&
+            top?.closest('button') === t.closest('button')
+          )
+        })
+      })
+      assert.ok(fits, 'route controls reachable for ' + (t?.id ?? i) + ' at ' + viewport.width)
+    }
+    assert.equal(await q('.read-scene:enabled').count(), 2)
+    if (!phone)
+      for (const [i, chat] of transmissions[n].entries()) {
+        await q('.read-scene').nth(i).click()
+        for (const [j, line] of chat.lines.entries()) {
+          const text = await q('.transcript-line').innerText()
+          assert.ok(text.includes(line) && text.includes(roles[chat.voices[j % 2]].name))
+          await click('.advance-line')
+        }
+        assert.equal(await q('.chapter-comm').count(), 0)
+      }
+  }
+  assert.deepEqual((await read()).story, profile.story)
+  await page.close()
+  console.log('Verified all story nodes and transmission playback at', viewport.width, viewport.height)
+}
+
 async function tutorial() {
   const { page, q, click, read } = await open()
   await click('[data-page=story]')
   assert.equal(await q('[data-chapter]').count(), 8)
+  assert.equal(await q('.read-scene:enabled').count(), 1)
+  await click('[data-chapter="1"]')
+  await click('[data-stage="1-2"]')
+  assert.match(await q('.lock-condition').innerText(), /1-1/)
+  assert.equal(await q('.read-scene:enabled').count(), 0)
+  await click('.begin-stage')
+  assert.equal(await q('[data-lesson="0"]').getAttribute('aria-pressed'), 'true')
   await click('.begin-stage')
   const completed = []
   for (let i = 0; i < 36 && (await q('.academy').count()); i++) {
@@ -336,6 +402,13 @@ async function landscape(short, long, full) {
   }))
   assert.ok(area.bottom <= 1 && area.overflow <= 1, JSON.stringify(area))
   await click('[data-page=story]')
+  await click('[data-lesson="2"]')
+  assert.match(await q('.operation-title').innerText(), /追查信号/)
+  await click('[data-lesson="0"]')
+  await click('.read-scene')
+  await click('.advance-line')
+  assert.match(await q('.transcript-line').innerText(), /飞影/)
+  await click('.comm-actions button:first-child')
   await click('.begin-stage')
   await click('.guided')
   assert.equal(await q('.academy').getAttribute('data-step'), 'roll')
@@ -451,6 +524,8 @@ try {
   await maps()
   await dossier()
   await recruitment()
+  await chapterBrowser(false)
+  await chapterBrowser(true)
   await tutorial()
   await stageResult()
   assert.deepEqual(errors, [])

@@ -5,6 +5,7 @@ import { cityBoard, boards } from '../src/maps/catalog'
 import { castSkill, roll, useCard, move, decide, probe, visiblePlayers } from '../src/game/engine'
 import { roles } from '../src/game/roles'
 import { score } from '../src/game/score'
+import { transmissions } from '../src/ui/hub/transmissions'
 import { cityScene } from '../src/ui/hub/cities'
 import { instructions, trainingBoard, itinerary } from '../src/ui/hub/training'
 import { fresh, packSession, resumeSession } from '../src/ui/session'
@@ -263,4 +264,21 @@ test('每级材料累计准确，招募保底和已得卡折抵，不能靠反�
   assert.equal(progress.missing.copies, 14)
   assert.equal(progress.futureDays, 5)
   assert.equal(progress.cap, 67)
+})
+
+test('每章具有不同的开场和尾声，通信使用现有英雄，文字中不添加真实城名', () => {
+  assert.equal(transmissions.length, chapters.length)
+  const seen = new Set<string>()
+  for (const chat of transmissions.flat()) {
+    assert.equal(chat.voices.length, 2)
+    assert.ok(roles[chat.voices[0]] && roles[chat.voices[1]] && chat.voices[0] !== chat.voices[1])
+    assert.ok(chat.lines.length >= 2 && chat.lines.every((line) => line.trim()))
+    assert.ok(!seen.has(chat.title))
+    seen.add(chat.title)
+    for (const { board } of boards)
+      assert.equal(
+        [chat.title, ...chat.lines].some((s) => s.includes(board.name)),
+        false,
+      )
+  }
 })
