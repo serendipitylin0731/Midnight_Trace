@@ -1,0 +1,118 @@
+import { roles } from '../../game/roles'
+import { contracts } from '../contracts'
+import { stageById, stars, tutorialParts } from './campaign'
+import { byId, kinds } from './collection'
+import { bonus } from './heroes'
+import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
+
+export type RewardKind = 'tickets' | 'passes' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item'
+export interface RewardItem {
+  kind: RewardKind
+  name: string
+  amount: number
+  total?: number
+  id?: string
+  detail?: string
+}
+export interface Award {
+  title: string
+  source: string
+  items: RewardItem[]
+  details: string[]
+  tasks?: Quest[]
+}
+
+// Derive receipts from a single committed transaction. The view never credits
+// anything, and a new browser tab cannot replay a previously shown reward.
+export function awardFor(before: Profile, next: Profile, action: Action): Award | undefined {
+  if (before === next) return
+  const items: RewardItem[] = []
+  const details: string[] = []
+  let title: string
+  let source: string
+  let tasks: Quest[] | undefined
+  let hero: string | undefined
+  switch (action.type) {
+    case 'refresh':
+    case 'claim': {
+      const rollover = action.type === 'refresh'
+      tasks = groups.flatMap((g) => {
+        if (rollover && (g === 'road' || before[g].key === next[g].key)) return []
+        const claimed = g === 'road' ? next.road : next[g].claimed
+        return quests(before, g).filter((q) => ready(q) && (rollover || claimed.includes(q.id)))
+      })
+      if (!tasks.length) return
+      const check = tasks.length === 1 && tasks[0].id === 'day-check'
+      title = rollover ? '任务奖励补发' : check ? '签到成功' : '任务奖励'
+      source = rollover
+        ? '上期已完成的任务 · ' + tasks.length + ' 项'
+        : tasks.length === 1
+          ? tasks[0].name
+          : '一键领取 · ' + tasks.length + ' 项任务'
+      break
+    }
+    case 'lesson':
+      if (before.story.lesson >= tutorialParts || next.story.lesson !== tutorialParts) return
+      title = '第零章通关奖励'
+      source = '首次完成四节实操'
+      hero = 'swift'
+      break
+    case 'settle': {
+      const match = next.matches[0]
+      if (!match || match.id !== action.match.runId || before.matches.some((m) => m.id === match.id)) return
+      const report = match.challenge
+      const stage = stageById(report?.id)
+      title = report?.added && report.added & 1 ? '主线首通奖励' : '对局奖励'
+      source = (stage ? stage.id + '　' + stage.title : action.match.s.map.title) + '　·　' + match.grade
+      if (report?.added) details.push('主线新增 ' + stars(report.added) + ' 星')
+      if (report?.hero) hero = stage?.reward
+      for (const id of match.tickets ?? []) {
+        const ticket = contracts.find((t) => t.id === id)
+        if (ticket) details.push('纪念票 · ' + ticket.name)
+      }
+      for (const badge of match.badges ?? []) details.push('护照荣誉 · ' + badge)
+      break
+    }
+    case 'swap': {
+      const item = byId[action.id]
+      if (!item || before.items.owned.includes(item.id) || !next.items.owned.includes(item.id)) return
+      title = '兑换成功'
+      source = '消耗 ' + (before.items.pieces - next.items.pieces) + ' 星屑　·　剩余 ' + next.items.pieces
+      items.push({ kind: 'item', name: item.name, id: item.id, amount: 1, detail: kinds[item.kind] })
+      break
+    }
+    default:
+      return
+  }
+  if (hero) {
+    const was = before.heroes.units[hero]
+    const unit = next.heroes.units[hero]
+    const name = roles[hero].name
+    if (!was && unit) {
+      items.push({ kind: 'hero', name, id: hero, amount: 1, detail: '新特员入队' })
+    } else if (was && unit && unit.copies > was.copies) {
+      items.push({
+        kind: 'hero',
+        name: name + '同名卡',
+        id: hero,
+        amount: unit.copies - was.copies,
+        total: unit.copies,
+      })
+    } else {
+      details.push(name + '同名卡已达上限，自动折为 ' + bonus.manuals + ' 本手册，已计入总数')
+    }
+  }
+  function grant(kind: RewardKind, name: string, from: number, total: number) {
+    if (total > from) items.push({ kind, name, amount: total - from, total })
+  }
+  grant('tickets', '招募券', before.heroes.tickets, next.heroes.tickets)
+  grant('passes', '寻访券', before.items.passes, next.items.passes)
+  grant('manuals', '训练手册', before.heroes.manuals, next.heroes.manuals)
+  grant('chips', '进阶芯片', before.heroes.chips, next.heroes.chips)
+  grant('xp', '生涯经验', before.xp, next.xp)
+  const was = levelOf(before.xp)
+  const now = levelOf(next.xp)
+  if (now.level > was.level) details.push('生涯等级 Lv.' + was.level + ' → Lv.' + now.level)
+  if (now.title !== was.title) details.push('新称号 · ' + now.title)
+  return items.length ? { title, source, items, details, tasks } : undefined
+}

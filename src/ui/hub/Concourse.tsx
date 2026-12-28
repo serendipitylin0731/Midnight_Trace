@@ -191,7 +191,7 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
 }
 
 function Duty({ hub }: { hub: HubState }) {
-  const { profile, go, show, apply, note } = hub
+  const { profile, go, show, apply } = hub
   const check = quests(profile, 'day')[0]
   const pending = unclaimed(profile).length
   const collect = () => {
@@ -199,11 +199,9 @@ function Duty({ hub }: { hub: HubState }) {
       go('tasks')
       return
     }
-    const { before, next } = apply({ type: 'claim', group: 'day', period: profile.day.key, id: check.id })
-    if (next.day.key === profile.day.key && next.items.passes > before.items.passes) {
-      sound('card', hub.soundOn)
-      note('签到成功　招募券 +1　手册 +2　寻访券 +1　经验 +20')
-    } else go('tasks')
+    const { award } = apply({ type: 'claim', group: 'day', period: profile.day.key, id: check.id })
+    if (award) sound('card', hub.soundOn)
+    else go('tasks')
   }
   return (
     <div className="hall-quick">

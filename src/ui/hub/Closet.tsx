@@ -53,12 +53,10 @@ export function Closet({
     }
   }
   function swap() {
-    const { next } = apply({ type: 'swap', id })
+    const { next, award } = apply({ type: 'swap', id })
     ask(false)
-    if (next.items.owned.includes(id)) {
-      sound('card', soundOn)
-      note('已收藏　' + t.name)
-    } else note('星屑不足')
+    if (award) sound('card', soundOn)
+    else note(next.items.owned.includes(id) ? '已在收藏中' : '星屑不足')
   }
   return (
     <section className="hub-screen closet-page">

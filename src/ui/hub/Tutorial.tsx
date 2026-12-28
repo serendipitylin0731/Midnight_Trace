@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowRight, Check, RotateCcw, TicketCheck } from 'lucide-react'
+import { ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { castSkill, decide, legalMoves, move, probe, roll, useCard } from '../../game/engine'
 import { matchMove } from '../../game/planner'
 import type { Roster } from '../../game/availability'
@@ -17,16 +17,18 @@ import { personalLogs, type Session } from '../session'
 import { Dialog, pad } from '../shared'
 import { sound } from '../sfx'
 import { byId } from './collection'
-import { trainingPrize, tutorialParts } from './campaign'
+import { tutorialParts } from './campaign'
 import { Coach } from './Coach'
 import { lessons } from './Story'
-import { Loot } from './Resources'
+import type { Award } from './rewards'
+import { RewardDialog } from './RewardDialog'
 import { instructions, itinerary, openingSeed, trainingBoard } from './training'
 import type { Apply } from './useProfile'
 import './tutorial.css'
 
 type Academy = {
   apply: Apply
+  saved: boolean
   first: number
   close: () => void
   enabled: boolean
@@ -59,6 +61,7 @@ const noop = () => {}
 // It cannot save a session, advance a bot or claim a normal match reward.
 function Lesson({
   apply,
+  saved,
   close,
   part,
   enabled,
@@ -73,6 +76,7 @@ function Lesson({
   const [chosen, choose] = useState<Move | null>(null)
   const [clip, play] = useState<Clip | null>(null)
   const [won, reward] = useState(false)
+  const [prize, setPrize] = useState<Award>()
   const [busy, wait] = useState<'rolling' | 'landed' | 'riding'>()
   const timer = useRef(0)
   const overlay = useDialogOpen()
@@ -96,7 +100,8 @@ function Lesson({
   function advance(after = s) {
     const complete = deck[index + 1].action === 'done'
     if (complete) {
-      const { before, next } = apply({ type: 'lesson', part })
+      const { before, next, award } = apply({ type: 'lesson', part })
+      setPrize(award)
       reward(next.story.lesson > before.story.lesson)
       sound('end', enabled)
     }
@@ -216,7 +221,9 @@ function Lesson({
           {action === 'market' && <Encounter s={s} close={noop} onChoose={(i) => activate(decide(s, i))} />}
         </div>
       )}
-      {done ? (
+      {prize ? (
+        <RewardDialog award={prize} close={() => setPrize(undefined)} saved={saved} confirm="查看结算" />
+      ) : done ? (
         <Dialog title={'第零章 · ' + lessons[part][0]} close={close} wide={final}>
           <div className="scroll-inner outcome lesson-result">
             {s.winner && <ResultPass s={s} />}
@@ -227,12 +234,7 @@ function Lesson({
               </h3>
             )}
             <p>{step.detail}</p>
-            {final && won && (
-              <div className="lesson-prize">
-                <TicketCheck size={18} /> 飞影特员卡 ×1
-                <Loot value={trainingPrize} labels />
-              </div>
-            )}
+            {final && won && <div className="lesson-prize"><Check size={16} />第零章首通奖励已到账</div>}
             <small>
               {won ? '本节已完成' : '重练完成'} · {pad(part + 1)} / {pad(tutorialParts)}
             </small>

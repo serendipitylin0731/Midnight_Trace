@@ -28,13 +28,6 @@
   margin-left: auto;
   color: #edf4ff;
 }
-.hero-id-banner .open-dossier {
-  right: 9.45em;
-  color: var(--hue);
-}
-.open-record .roster-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
 .open-record .roster-shelf {
   display: none;
 }

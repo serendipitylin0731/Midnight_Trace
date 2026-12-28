@@ -9,6 +9,8 @@ import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { useProfile } from './ui/hub/useProfile'
+import { LobbyAward, RewardDialog } from './ui/hub/RewardDialog'
+import type { Award } from './ui/hub/rewards'
 import { Costumes } from './ui/Look'
 import { byId } from './ui/hub/collection'
 import { unclaimed } from './ui/hub/progress'
@@ -80,6 +82,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     save('lobby-map', nextCity)
   }, [nextCity])
   const [lesson, setLesson] = useState<number>()
+  const [earned, markEarned] = useState<{ id?: string; award: Award }>()
   const challenge = validStage(session)
   const [landing, land] = useState<'hall' | 'tasks' | 'story'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
@@ -252,7 +255,8 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     select(null)
     sound(next.winner ? 'end' : event ? 'card' : 'go', enabled)
     if (next.winner) {
-      if (!watch) apply({ type: 'settle', match: finished })
+      const award = watch ? undefined : apply({ type: 'settle', match: finished }).award
+      markEarned(award ? { id: finished.runId, award } : undefined)
       show(action && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'finishing' : 'end')
     } else if (next.pending) show('event')
   }
@@ -368,6 +372,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         units={profile.heroes.units}
         skin={profile.items.equipped.die}
         first={lesson}
+        saved={profileSaved}
         apply={apply}
         enabled={enabled}
         close={() => {
@@ -660,7 +665,12 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         />
       )}
       {modal === 'stage' && challenge && <StageTracker session={session} close={close} />}
-      {modal === 'end' && s.winner && (
+      {home && !modal && career.pending && (
+        <LobbyAward award={career.pending} close={career.dismiss} saved={profileSaved} />
+      )}
+      {modal === 'end' && s.winner && (earned && earned.id === session.runId ? (
+        <RewardDialog award={earned.award} close={() => markEarned(undefined)} saved={profileSaved} confirm="查看结算" />
+      ) : (
         <Result
           home={returnHome}
           tasks={() => leaveBoard('tasks')}
@@ -675,7 +685,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           again={again}
           openBook={() => show('passport')}
         />
-      )}
+      ))}
     </div>
   )
 }

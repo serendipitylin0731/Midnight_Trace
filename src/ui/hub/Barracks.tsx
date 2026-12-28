@@ -1,9 +1,9 @@
-import { Activity, Expand } from 'lucide-react'
+import { Roster } from './Roster'
 import { Portrait } from './Portrait'
 import { TacticalData, TeamLinks, Development, panels, type PanelName } from './Dossier'
 import { profiles, badgeCode } from './profiles'
 import { reachLabel } from '../../game/sight'
-import { useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import {
   ArrowUp,
   BookOpenText,
@@ -13,6 +13,7 @@ import {
   ChevronRight,
   ChevronsUp,
   CircleHelp,
+  Expand,
   Cpu,
   Layers3,
   LockKeyhole,
@@ -166,7 +167,6 @@ function RecordCard({
   id,
   back,
   help,
-  expanded,
   visit,
   page,
   change,
@@ -180,7 +180,6 @@ function RecordCard({
   id: string
   back: () => void
   help: () => void
-  expanded: boolean
   page: PanelName
   change: (page: PanelName) => void
   visit: (id: string) => void
@@ -228,7 +227,7 @@ function RecordCard({
     }
     sound('end', hub.soundOn)
     announce(after)
-    if (expanded) change('技能配置')
+    change('技能配置')
     select(options[after - 1])
   }
   function equip() {
@@ -242,25 +241,23 @@ function RecordCard({
   return (
     <article className="hero-reader" data-reader={id} style={tone(id, look.variant)}>
       <div className="hero-id-banner">
-        {expanded ? <CostumeArt look={look} /> : <Face id={id} />}
+        <CostumeArt look={look} />
         <span className="reader-lines" />
-        {expanded && (
-          <button
-            className="portrait-inspect"
-            aria-label={'查看' + hero.name + '完整立绘'}
-            onClick={() => inspect(true)}
-          >
-            <span>
-              <Expand size={15} />
-              立绘
-            </span>
-          </button>
-        )}
-        {expanded && (
-          <div className="dossier-code">
-            {badgeCode(id)} <strong>{profiles[id][0]}</strong>
-          </div>
-        )}
+
+        <button
+          className="portrait-inspect"
+          aria-label={'查看' + hero.name + '完整立绘'}
+          onClick={() => inspect(true)}
+        >
+          <span>
+            <Expand size={15} />
+            立绘
+          </span>
+        </button>
+
+        <div className="dossier-code">
+          {badgeCode(id)} <strong>{profiles[id][0]}</strong>
+        </div>
         <div className="hero-id-copy">
           <span>
             <Insignia role={id} />
@@ -268,9 +265,9 @@ function RecordCard({
           </span>
           <h2>
             {hero.name}
-            {expanded && <small>{look.name}</small>}
+            <small>{look.name}</small>
           </h2>
-          {expanded && <p>“{profiles[id][1]}”</p>}
+          <p>“{profiles[id][1]}”</p>
           <strong>{level ? 'Lv.' + pad(level) + ' / 05' : '未拥有'}</strong>
           {level > 0 && (
             <div className="rank-meter">
@@ -280,13 +277,7 @@ function RecordCard({
             </div>
           )}
         </div>
-        {!expanded && (
-          <button className="open-dossier" onClick={() => visit(id)}>
-            <Activity size={16} />
-            数据面板
-          </button>
-        )}
-        {expanded && cycle && (
+        {cycle && (
           <div className="dossier-nav">
             <button onClick={() => cycle(-1)} aria-label="上一位特员">
               <ChevronLeft size={22} />
@@ -300,49 +291,41 @@ function RecordCard({
           <ChevronLeft size={15} />
           特员列表
         </button>
-        {expanded ? (
-          <div className="figure-actions">
-            {unit && (
-              <button
-                className="standby-access"
-                disabled={displayed}
-                onClick={() => {
-                  if (hub.apply({ type: 'showcase', id }).next.items.showcase === id)
-                    hub.note('大厅展示已更换为' + hero.name)
-                }}
-              >
-                {displayed ? '展示中' : '设为展示'}
-              </button>
-            )}
-            {skin && (
-              <button className="look-access" onClick={() => hub.go('closet', skin)}>
-                皮肤
-              </button>
-            )}
-            <button className="gallery-access" onClick={() => hub.preview(id)}>
-              <Box size={15} />
-              3D 展台
+        <div className="figure-actions">
+          {unit && (
+            <button
+              className="standby-access"
+              disabled={displayed}
+              onClick={() => {
+                if (hub.apply({ type: 'showcase', id }).next.items.showcase === id)
+                  hub.note('大厅展示已更换为' + hero.name)
+              }}
+            >
+              {displayed ? '展示中' : '设为展示'}
             </button>
-          </div>
-        ) : (
+          )}
+          {skin && (
+            <button className="look-access" onClick={() => hub.go('closet', skin)}>
+              皮肤
+            </button>
+          )}
           <button className="gallery-access" onClick={() => hub.preview(id)}>
             <Box size={15} />
             3D 展台
           </button>
-        )}
+        </div>
       </div>
       {portrait && <Portrait start={id} close={() => inspect(false)} />}
-      {expanded && (
-        <div className="dossier-tabs" role="group" aria-label="特员数据面板">
-          {panels.map((name) => (
-            <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="hero-info" key={expanded ? page : 'preview'}>
-        {expanded && page === '战术数据' ? (
+
+      <div className="dossier-tabs" role="group" aria-label="特员数据面板">
+        {panels.map((name) => (
+          <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="hero-info" key={page}>
+        {page === '战术数据' ? (
           <TacticalData
             id={id}
             profile={hub.profile}
@@ -351,9 +334,9 @@ function RecordCard({
             station={station}
             setStation={setStation}
           />
-        ) : expanded && page === '组织搭档' ? (
+        ) : page === '组织搭档' ? (
           <TeamLinks id={id} profile={hub.profile} visit={visit} />
-        ) : expanded && page === '培养计划' ? (
+        ) : page === '培养计划' ? (
           <Development id={id} profile={hub.profile} help={help} />
         ) : (
           <>
@@ -426,7 +409,7 @@ function RecordCard({
             ) : null}
           </>
         )}
-        {cardSource && (!expanded || page === '培养计划' || page === '技能配置') && (
+        {cardSource && (page === '培养计划' || page === '技能配置') && (
           <button className="hero-source" onClick={() => play(true)}>
             <Star size={14} />
             首通可得　{cardSource}
@@ -537,7 +520,7 @@ export function Barracks({
   const [org, group] = useState('all')
   const [text, search] = useState('')
   const [help, show] = useState(false)
-  const shelf = useRef<HTMLDivElement>(null)
+  const [order, sortBy] = useState('owned')
   const owned = ownedCount(h)
   const groups = side === 'all' ? [...teams.runner, ...teams.hunter] : teams[side as 'runner' | 'hunter']
   const filters = [
@@ -566,11 +549,18 @@ export function Barracks({
       ).includes(text.trim())
     )
   })
-  function visit(id: string) {
+  function priority(id: string) {
+    const unit = h.units[id]
+    if (order === 'level') return unit?.level ?? 0
+    if (order === 'copies') return unit?.copies ?? -1
+    return Number(!!unit)
+  }
+  if (order !== 'code') list.sort((a, b) => priority(b) - priority(a))
+  const visit = useCallback((id: string) => {
     change('战术数据')
     select(id)
     open(true)
-  }
+  }, [])
   function reset() {
     choose('全部')
     filter('all')
@@ -578,12 +568,24 @@ export function Barracks({
     search('')
     open(false)
   }
-  const display = opened || list.includes(picked) ? picked : (list[0] ?? picked)
   function filtering(fn: () => void) {
     open(false)
     fn()
-    shelf.current?.scrollTo(0, 0)
   }
+  function back() {
+    open(false)
+    if (!list.length) reset()
+  }
+  useEffect(() => {
+    if (!opened) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key !== 'Escape' || document.querySelector('.veil,dialog[open]')) return
+      e.preventDefault()
+      back()
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [opened, list.length])
   return (
     <section className={'hub-screen barracks' + (opened ? ' open-record' : '')}>
       <HubTitle
@@ -605,97 +607,105 @@ export function Barracks({
       </HubTitle>
       <div className="roster-layout">
         <div className="roster-shelf">
-          <div className="own-switch">
-            {filters.map(([label, n]) => (
-              <button key={label} aria-pressed={own === label} onClick={() => filtering(() => choose(label))}>
-                {label}
-                <small>{n}</small>
-              </button>
-            ))}
-          </div>
-          <div className="hero-filters">
-            <select
-              aria-label="按阵营筛选"
-              value={side}
-              onChange={(e) =>
-                filtering(() => {
-                  filter(e.target.value)
-                  group('all')
-                })
-              }
-            >
-              <option value="all">全部阵营</option>
-              <option value="runner">逃跑者</option>
-              <option value="hunter">追踪者</option>
-            </select>
-            <select
-              aria-label="按组织筛选"
-              value={org}
-              onChange={(e) => filtering(() => group(e.target.value))}
-            >
-              <option value="all">全部组织</option>
-              {groups.map((k) => (
-                <option value={k} key={k}>
-                  {organizations[k].name}
-                </option>
-              ))}
-            </select>
-            <label>
-              <Search size={15} />
-              <input
-                type="search"
-                placeholder="特员 / 技能"
-                aria-label="搜索特员或技能"
-                value={text}
-                onChange={(e) => filtering(() => search(e.target.value))}
-              />
-            </label>
-          </div>
-          <div className="hero-shelf-scroll" ref={shelf}>
-            {list.length ? (
-              <div className="hero-grid">
-                {list.map((id) => (
-                  <HeroTile key={id} heroes={h} id={id} selected={display === id} onClick={() => visit(id)} />
-                ))}
-              </div>
-            ) : (
-              <div className="empty-log">
-                <Search />
-                <p>
-                  {own === '可升级' && !filters[3][1]
-                    ? '还没有材料齐备的特员，完成主线或任务可以获得材料。'
-                    : '没有符合条件的特员'}
-                </p>
-                <button className="metal-btn" onClick={reset}>
-                  查看全部
+          <div className="file-toolbar">
+            <div className="own-switch" role="group" aria-label="持有状态">
+              {filters.map(([label, n]) => (
+                <button
+                  key={label}
+                  aria-pressed={own === label}
+                  onClick={() => filtering(() => choose(label))}
+                >
+                  {label}
+                  <small>{n}</small>
                 </button>
-              </div>
-            )}
+              ))}
+            </div>
+            <div className="hero-filters">
+              <select
+                aria-label="特员排序"
+                value={order}
+                onChange={(e) => filtering(() => sortBy(e.target.value))}
+              >
+                <option value="owned">已拥有优先</option>
+                <option value="code">档案编号</option>
+                <option value="level">等级优先</option>
+                <option value="copies">同名卡优先</option>
+              </select>
+              <select
+                aria-label="按阵营筛选"
+                value={side}
+                onChange={(e) =>
+                  filtering(() => {
+                    filter(e.target.value)
+                    group('all')
+                  })
+                }
+              >
+                <option value="all">全部阵营</option>
+                <option value="runner">逃跑者</option>
+                <option value="hunter">追踪者</option>
+              </select>
+              <select
+                aria-label="按组织筛选"
+                value={org}
+                onChange={(e) => filtering(() => group(e.target.value))}
+              >
+                <option value="all">全部组织</option>
+                {groups.map((k) => (
+                  <option value={k} key={k}>
+                    {organizations[k].name}
+                  </option>
+                ))}
+              </select>
+              <label>
+                <Search size={15} />
+                <input
+                  type="search"
+                  placeholder="特员 / 技能"
+                  aria-label="搜索特员或技能"
+                  value={text}
+                  onChange={(e) => filtering(() => search(e.target.value))}
+                />
+              </label>
+            </div>
           </div>
+          {list.length ? (
+            <Roster ids={list} heroes={h} picked={picked} visit={visit} opened={opened} />
+          ) : (
+            <div className="empty-log">
+              <Search />
+              <p>
+                {own === '可升级' && !filters[3][1]
+                  ? '还没有材料齐备的特员，完成主线或任务可以获得材料。'
+                  : '没有符合条件的特员'}
+              </p>
+              <button className="metal-btn" onClick={reset}>
+                查看全部
+              </button>
+            </div>
+          )}
         </div>
-        <RecordCard
-          hub={hub}
-          key={display + '-' + opened}
-          id={display}
-          board={board}
-          setBoard={setBoard}
-          station={station}
-          setStation={setStation}
-          expanded={opened}
-          visit={visit}
-          page={page}
-          change={change}
-          cycle={
-            list.length > 1 && list.includes(display)
-              ? (by) => select(list[(list.indexOf(display) + by + list.length) % list.length])
-              : undefined
-          }
-          back={() => {
-            open(false)
-            if (!list.length) reset()
-          }}
-          help={() => show(true)}
-        />
+        {opened && (
+          <RecordCard
+            hub={hub}
+            key={picked}
+            id={picked}
+            board={board}
+            setBoard={setBoard}
+            station={station}
+            setStation={setStation}
+            visit={visit}
+            page={page}
+            change={change}
+            cycle={
+              list.length > 1 && list.includes(picked)
+                ? (by) => select(list[(list.indexOf(picked) + by + list.length) % list.length])
+                : undefined
+            }
+            back={back}
+            help={() => show(true)}
+          />
+        )}
       </div>
       {help && <TrainingGuide close={() => show(false)} go={hub.go} />}
     </section>

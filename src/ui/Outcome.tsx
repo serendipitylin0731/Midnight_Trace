@@ -145,7 +145,7 @@ export function Result({
               {reward.payouts && <Loot value={reward.payouts} labels />}
             </span>
             <small>
-              {ready ? '领取任务奖励 · ' + ready : '返回大厅'} <ChevronsRight size={14} />
+              {ready ? '前往任务中心 · 待领 ' + ready : '返回大厅'} <ChevronsRight size={14} />
             </small>
           </button>
         )}

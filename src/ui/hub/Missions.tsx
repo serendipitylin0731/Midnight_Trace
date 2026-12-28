@@ -78,26 +78,12 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
     )
   }
   function collect(id?: string) {
-    const { before, next } =
+    const { award } =
       id && group !== 'jobs'
         ? apply({ type: 'claim', group, id, period: group === 'road' ? undefined : p[group].key })
         : apply({ type: 'claim' })
-    const tickets = next.items.passes - before.items.passes
-    if (tickets > 0) {
-      const h = next.heroes,
-        prev = before.heroes
-      const chips = h.chips - prev.chips
-      note(
-        '双券各 +' +
-          tickets +
-          '　手册 +' +
-          (h.manuals - prev.manuals) +
-          (chips ? '　芯片 +' + chips : '') +
-          '　经验 +' +
-          (next.xp - before.xp),
-      )
-      sound('card', soundOn)
-    } else note('已更新任务进度')
+    if (award) sound('card', soundOn)
+    else note('已更新任务进度')
   }
   const tip = { day: '每日 0 点刷新', week: '周一 0 点刷新', road: '永久任务', jobs: '每城双线委托' }[group]
   return (
@@ -153,7 +139,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
               <>
                 <div className="bonus-note">
                   <Coin />
-                  每张新委托纪念票额外奖励 2 张寻访券和 50 经验。
+                  每张新纪念票额外奖励招募券和寻访券各 2 张、生涯经验 50 点。
                 </div>
                 <Commissions collected={p.record.tickets} play={(id) => show('contract:' + id)} />
               </>

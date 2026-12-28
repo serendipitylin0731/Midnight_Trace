@@ -25,6 +25,7 @@ import './hub/story.css'
 import './hub/dossier.css'
 
 import './hub/concourse.css'
+import './hub/roster.css'
 interface LobbyProps extends Controls {
   landing: 'hall' | 'tasks' | 'story'
   play: (stage: Stage) => void

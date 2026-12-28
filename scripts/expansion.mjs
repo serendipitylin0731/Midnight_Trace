@@ -139,6 +139,8 @@ async function skaterSilhouette(img, thumb) {
 async function dossier() {
   const { q, page, click } = await open()
   await click('[data-page=heroes]')
+  assert.equal(await q('.hero-reader').count(), 0)
+  await q('[aria-label=特员排序]').selectOption('code')
   await click('[data-hero=swift]')
   for (const id of heroIds) {
     const owner = q('.hero-reader')
@@ -394,7 +396,7 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
   const visited = []
   const saved = await read(current)
   for (let i = 0; i < 50; i++) {
-    await q('[data-coached], .finish-lesson').first().waitFor()
+    await q('[data-coached], .finish-lesson, .reward-actions').first().waitFor()
     const action = await q('.academy').getAttribute('data-step')
     const part = Number(await q('.academy').getAttribute('data-part'))
     visited.push(action)
@@ -402,6 +404,13 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
       stages.push(part)
       assert.equal((await read()).story.lesson, part + 1)
       if (part === 3) {
+        if (start !== 3) {
+          assert.match(await q('.reward-body').innerText(), /飞影同名卡/)
+          assert.equal(await q('[data-reward=chips] b').innerText(), '+1')
+          assert.equal(await q('[data-reward=manuals] b').innerText(), '+5')
+          assert.equal(await q('[data-reward=tickets] b').innerText(), '+5')
+          await click('.reward-actions button')
+        } else assert.equal(await q('.reward-body').count(), 0)
         assert.match(await q('.final-pass').innerText(), /多数突围/)
         assert.match(await q('.arrival-count strong').innerText(), /2\s*\/\s*3/)
         assert.equal(await q('.lesson-prize').count(), start === 3 ? 0 : 1)
@@ -610,6 +619,12 @@ async function stageResult() {
   await click('.action-options button:first-child')
   await q('.departure-list>button').filter({ hasText: goal }).first().click()
   await click('.primary.go')
+  assert.match(await q('.reward-body').innerText(), /新增 3 星/)
+  assert.equal(await q('[data-reward=hero] strong').innerText(), roles[t.reward].name)
+  assert.equal(await q('[data-reward=hero] small').innerText(), '新特员入队')
+  const freshStatement = (await read()).matches[0]
+  for(const kind of ['tickets','chips','manuals']) assert.equal(await q('[data-reward='+kind+'] b').innerText(), '+' + freshStatement.payouts[kind])
+  await click('.reward-actions button')
   await q('.stage-recap').waitFor()
   assert.match(await q('.stage-recap').innerText(), /通关/)
   const record = await read()
