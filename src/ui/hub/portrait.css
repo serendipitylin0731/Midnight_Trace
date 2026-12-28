@@ -1,23 +1,4 @@
 /* Full-length art needs space above the dossier's name plate. */
-.open-record .hero-reader[data-reader='skater'] .hero-id-banner {
-  display: grid;
-  grid-template-rows: max(8%, 3.9em) minmax(0, 1fr) auto calc(9% + 2.5em);
-}
-.open-record .hero-reader[data-reader='skater'] .hero-id-copy {
-  position: relative;
-  grid-row: 3;
-  inset-block: auto;
-}
-.open-record .hero-id-banner > .costume-art[data-look='skater'] {
-  grid-row: 2 / 3;
-  inset: 0 0 .45em;
-  mask-image: none;
-}
-.open-record .hero-reader[data-reader='skater'] .reader-lines {
-  background:
-    linear-gradient(180deg, #07142466, transparent 14%, transparent 63%, #07162b99 82%, #06111eef),
-    repeating-linear-gradient(-55deg, transparent 0 27px, #d4ffff0a 27px 28px);
-}
 .open-record .hero-id-banner .portrait-inspect {
   inset: 12% 0 35%;
   padding: 0 5%;
@@ -29,9 +10,35 @@
   cursor: zoom-in;
   transform: none;
 }
-.open-record .hero-reader[data-reader="skater"] .portrait-inspect {
-  bottom: 48%;
-  padding-right: 2%;
+@media (orientation: landscape), (min-width: 991px) {
+  .open-record .hero-reader[data-reader='skater'] .hero-id-banner {
+    display: grid;
+    grid-template-rows: max(8%, 3.9em) minmax(0, 1fr) auto calc(9% + 2.5em);
+  }
+  .open-record .hero-reader[data-reader='skater'] .hero-id-copy {
+    position: relative;
+    grid-row: 3;
+    inset-block: auto;
+  }
+  .open-record .hero-id-banner > .costume-art[data-look='skater'] {
+    grid-row: 2 / 3;
+    inset: 0 0 0.45em;
+    mask-image: none;
+  }
+  .open-record .hero-reader[data-reader='skater'] .reader-lines {
+    background:
+      linear-gradient(180deg, #07142466, transparent 14%, transparent 63%, #07162b99 82%, #06111eef),
+      repeating-linear-gradient(-55deg, transparent 0 27px, #d4ffff0a 27px 28px);
+  }
+  .open-record .hero-reader[data-reader='skater'] .portrait-inspect {
+    bottom: 48%;
+    padding-right: 2%;
+  }
+}
+@media (orientation: landscape) and (max-width: 700px) {
+  .open-record .hero-reader[data-reader='skater'] .portrait-inspect svg {
+    display: none;
+  }
 }
 .portrait-inspect span {
   display: flex;

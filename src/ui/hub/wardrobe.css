@@ -8,7 +8,7 @@
   align-items: center;
   justify-content: center;
   margin-left: auto;
-  min-height: 2.15em;
+  min-height: max(26px, 2.15em);
   color: #fff1c5;
   padding: 0.3em 0.6em;
   font-size: 0.84em;
@@ -191,7 +191,7 @@
     padding: 0.3em 0.46em;
   }
   .wish-select h3 .all-wishes {
-    min-height: 2.08em;
+    min-height: 26px;
     padding: 0.21em 0.36em;
     font-size: 11px;
   }

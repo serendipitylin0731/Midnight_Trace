@@ -8,7 +8,6 @@
   --tile: #0e1c32e8;
   --stroke: #8cafd342;
   --notch: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
-  --display: 'Arial Black', Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
   position: fixed;
   inset: 0;
   isolation: isolate;
@@ -328,47 +327,6 @@
 .art-mode .hub-fade,
 .art-mode .hub-vignette {
   opacity: 0.18;
-}
-.signal-btn {
-  isolation: isolate;
-  position: relative;
-  overflow: hidden;
-  font-family: var(--display);
-  background: linear-gradient(110deg, #ffde53, #ffc525);
-  color: #0b1521;
-  border-radius: 3px;
-  box-shadow:
-    0 5px 22px #e79c0040,
-    inset 0 2px #fff49d,
-    inset 0 -3px #cc841a;
-}
-.signal-btn:after {
-  content: '';
-  position: absolute;
-  top: -25%;
-  left: 0;
-  width: 18%;
-  height: 150%;
-  background: linear-gradient(90deg, transparent, #fff7, transparent);
-  animation: pass-shine 6.5s ease-in-out infinite;
-  transform: translateX(-250%) skew(-28deg);
-  pointer-events: none;
-}
-.signal-btn:after {
-  animation: none;
-}
-.signal-btn:hover:after {
-  animation: pass-shine 3.5s ease-out 1;
-}
-@keyframes pass-shine {
-  0%,
-  71% {
-    transform: translateX(-250%) skew(-28deg);
-  }
-  95%,
-  100% {
-    transform: translateX(750%) skew(-28deg);
-  }
 }
 .hub-toast,
 .hub-save-alert {

@@ -700,6 +700,51 @@ async function migrationAndPrivacy() {
 }
 // Sample the animation as seen by the page, including the transitions
 // between train doors, the SSR spotlight and the ten result cards.
+async function rolloverReceipt() {
+  const previous = newProfile(Date.now() - 8 * 86400000)
+  previous.day.claimed.push('day-check')
+  previous.day.stats.games = 1
+  previous.week.stats.games = 2
+  previous.week.stats.wins = 2
+  const page = await freshPage(
+    844,
+    390,
+    (p) =>
+      p.addInitScript(
+        ([id, seed]) => {
+          if (!localStorage.getItem(id)) localStorage.setItem(id, JSON.stringify(seed))
+        },
+        [key, previous],
+      ),
+    true,
+  )
+  const q = (sel) => page.frameLocator('#phone-game').locator(sel)
+  const receipt = q('.reward-actions button')
+  await receipt.waitFor()
+  assert.equal(await q('.dialog-head h2').innerText(), '任务奖励补发')
+  assert.equal(await q('[data-reward=xp] b').innerText(), '+140')
+  await q('.reward-tasks summary').tap()
+  assert.deepEqual(await q('.reward-tasks b').allTextContents(), ['准点发车', '旗开得胜'])
+  await receipt.tap()
+  await q('[data-page=tasks]').tap()
+  await q('.quest.complete button').first().tap()
+  await receipt.waitFor()
+  assert.equal(await q('.dialog-head h2').innerText(), '签到成功')
+  assert.equal(await q('[data-reward=xp] b').innerText(), '+20')
+  await q('.dialog-head .icon-btn').tap()
+  await q('.quest.claimed button').waitFor()
+  assert.ok(await q('.take-all').isDisabled())
+  assert.equal((await read(page)).xp, 160)
+  await page.reload()
+  await q('.terminal').waitFor()
+  await q('[data-page=tasks]').tap()
+  assert.equal(await q('.reward-body').count(), 0)
+  assert.ok(await q('.take-all').isDisabled())
+  assert.equal((await read(page)).xp, 160)
+  await page.close()
+  console.log('Verified itemized rollover and a single task claim on touch, with no repeat after reload')
+}
+
 async function measureHub(width, height, phone = false) {
   const shell = await freshPage(
     width,
@@ -760,6 +805,7 @@ try {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await dimensions()
+    await rolloverReceipt()
     await skaterInHall()
     await wardrobe()
     await lifecycle(1366, 768, true)

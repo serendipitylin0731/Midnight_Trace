@@ -1,0 +1,665 @@
+/* Interaction surfaces shared by the concourse, dialogs and live board.
+   Their containers own dimensions and positioning, including touch targets. */
+:root {
+  --key-glass:
+    linear-gradient(118deg, #9dd6ff12 0 22%, transparent 22.6%),
+    linear-gradient(168deg, #213d5aef, #10233be8 78%);
+  --key-edge: inset 0 1px 0 #e1f4ff2e, inset 0 -2px 0 #020f226b, 0 3px 7px #0109162b;
+  --key-line: #9ac6e96e;
+  --key-type: #eaf5ff;
+  --key-gold:
+    linear-gradient(117deg, #ffffff3d 0 10%, transparent 10.5% 13%, #ffffff38 13.4% 15%, transparent 15.5%),
+    radial-gradient(ellipse at 36% 0%, #fff88b, transparent 65%),
+    linear-gradient(116deg, #ffd034, #ffdb4d 41%, #ffb21e);
+  --key-cut: polygon(0 0.52em, 0.52em 0, 100% 0, 100% calc(100% - 0.52em), calc(100% - 0.52em) 100%, 0 100%);
+}
+
+/* The gold face is reserved for the current action. The lit lip and the
+   lower edge stay visible even where a dialog clips its children's shadows. */
+button.signal-btn {
+  font: 810 1em var(--display);
+}
+button:is(.primary, .signal-btn) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 3px;
+  clip-path: var(--key-cut);
+}
+button:is(.primary, .signal-btn, .launch-game):is(:enabled, .rolling) {
+  --lip: 3px;
+  background: var(--key-gold);
+  color: #141e2c;
+  text-shadow: 0 1px #fff7bd80;
+  box-shadow:
+    inset 0 1px #ffffe4,
+    inset 0 2px #fff4a9ac,
+    inset 0 calc(-1 * var(--lip)) #b56813a6,
+    inset 0 -5px 10px #ff8f002e;
+  opacity: 1;
+}
+button.launch-game:enabled {
+  --lip: 0.28em;
+}
+button.primary.big {
+  font-style: italic;
+  letter-spacing: 0.08em;
+}
+button:is(.primary, .signal-btn) > svg {
+  stroke-width: 2.4;
+}
+button:is(.signal-btn, .primary):disabled:not(.rolling) {
+  color: #a8bfd3;
+  opacity: 1;
+  background:
+    repeating-linear-gradient(119deg, #a2caff06 0 2px, transparent 2px 7px),
+    linear-gradient(105deg, #30435a, #25364d);
+  box-shadow:
+    inset 0 1px #c1d9ff30,
+    inset 0 -2px #00102264;
+  text-shadow: none;
+}
+button:is(.primary, .signal-btn, .launch-game):focus-visible {
+  outline: 2px solid #14223a;
+  outline-offset: -5px;
+}
+button:is(.primary, .signal-btn, .launch-game):enabled:active {
+  --lip: 1px;
+  filter: brightness(0.94) saturate(1.2);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  button:is(.signal-btn, .primary, .launch-game):hover:enabled:not(:active) {
+    filter: brightness(1.09);
+  }
+  button:is(.signal-btn, .primary:not(.big), .launch-game):hover:enabled::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(111deg, transparent 32%, #ffffff96 49%, #ffffff30 50%, transparent 64%);
+    animation: key-glint 0.56s ease-out both;
+  }
+}
+@keyframes key-glint {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Secondary actions, return controls and icon keys. */
+button:is(
+  .metal-btn,
+  .secondary,
+  .reader-return,
+  .return-route,
+  .return-grid,
+  .reveal-hud,
+  .make-default,
+  .try-skin,
+  .gallery-to-hero,
+  .resume-game,
+  .review-ticket,
+  .change-frame
+),
+:is(.figure-actions, .file-nav, .dossier-nav, .portrait-controls, .coach-buttons) button,
+button:is(.portrait-close, .model-prev, .model-next, .profile-edit, .reverse-route, .route-locate),
+.portrait-inspect > span,
+.dialog-head button.icon-btn,
+.game > header nav :is(.icon-btn, .guide-btn),
+.pocket-tools button.bare-control,
+.actor-label > button:not(:first-child) {
+  color: var(--key-type);
+  background: var(--key-glass);
+  border-color: var(--key-line);
+  box-shadow: var(--key-edge);
+  border-radius: 4px;
+  text-shadow: 0 1px 3px #06112470;
+}
+button:is(.metal-btn, .secondary, .reader-return, .return-route, .return-grid, .review-ticket) {
+  font-weight: 720;
+}
+:is(.dialog-head, .game > header nav) :is(button.icon-btn, button.guide-btn),
+.pocket-tools .bare-control,
+.coach-buttons button {
+  box-shadow:
+    inset 0 0 0 1px #9dcaff40,
+    var(--key-edge);
+}
+:is(.game > header nav, .coach-buttons) {
+  --key-glass: linear-gradient(145deg, #25446298, #0f2136a3);
+}
+button:is(.metal-btn, .secondary, .make-default):disabled,
+:is(.file-nav, .portrait-controls, .dossier-nav) button:disabled {
+  color: #a5bcd3;
+  border-color: #91a7bf35;
+  background: #18314988;
+  box-shadow: none;
+  opacity: 0.65;
+}
+.terminal .hub-heading > button:first-child {
+  clip-path: var(--key-cut);
+  background: linear-gradient(117deg, #fff 0 26%, #f3faff 27%, #c2d7eb);
+  box-shadow:
+    inset 0 1px white,
+    inset 0 -3px #587a9f69;
+}
+.terminal .hub-heading > button:first-child:focus-visible {
+  outline-offset: -4px;
+  outline-color: #1b467d;
+}
+@media (hover: hover) {
+  button:is(
+      .secondary,
+      .metal-btn,
+      .reader-return,
+      .reveal-hud,
+      .portrait-close,
+      .model-prev,
+      .model-next,
+      .profile-edit,
+      .reverse-route,
+      .route-locate,
+      .gallery-to-hero,
+      .resume-game,
+      .review-ticket,
+      .make-default
+    ):enabled:hover,
+  :is(
+      .actor-label,
+      .figure-actions,
+      .file-nav,
+      .dossier-nav,
+      .portrait-controls,
+      .pocket-tools,
+      .game > header nav
+    )
+    button:enabled:hover,
+  .portrait-inspect:hover > span {
+    --key-glass: linear-gradient(130deg, #375e81, #193654);
+    --key-type: #fff;
+    --key-line: #a1daff;
+    --key-edge: inset 0 1px #fff4, inset 0 -2px #00183375, 0 0 12px #319aff32;
+    border-color: #a1daff;
+  }
+  :is(.dialog-head, .coach-buttons) button.icon-btn:hover,
+  button:is(.portrait-close, .leave-lesson):hover,
+  .coach-buttons button.leave-lesson:hover {
+    background: linear-gradient(144deg, #be4e63, #852947);
+    color: white;
+  }
+  .terminal .hub-heading > button:first-child:hover {
+    background: var(--key-gold);
+  }
+  button:is(.metal-btn, .secondary, .reader-return, .make-default):enabled:hover > svg {
+    color: #ffdf6a;
+  }
+}
+
+/* Grouped choices. A bottom track marks the current section; filters and
+   pool switches use a solid selected face, including the two team colours. */
+:is(.file-toolbar .own-switch, .standby .switch-track, .task-sections) button[aria-pressed='true'] {
+  background: var(--key-gold);
+  border-color: #ffe58a;
+  color: #141e2c;
+  box-shadow:
+    inset 0 1px #fff6b9,
+    inset 0 -2px #c2852187;
+  text-shadow: none;
+}
+:is(.file-toolbar .own-switch, .standby .switch-track) button,
+.pool-switch button[aria-pressed='true'] {
+  clip-path: var(--key-cut);
+}
+.pool-switch button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 1px #fffc,
+    inset 0 -2px #0d365138;
+}
+:is(.pool-switch, .own-switch, .chapters, .task-sections, .switch-track) button:focus-visible {
+  outline-offset: -4px;
+}
+:is(.pool-switch, .own-switch, .task-sections, .standby .switch-track)
+  button[aria-pressed='true']:focus-visible {
+  outline-color: #132849;
+}
+.file-toolbar .own-switch button[aria-pressed='false'],
+.file-toolbar .hero-filters :is(select, label),
+:is(.supply-counter, .archive-open:not(.warning), .blind-back),
+.blind-tools button,
+.switch-target button,
+:is(.action-options, .chapters, .skill-track, .grade-goals)
+  button:enabled:not([aria-pressed='true'], .locked) {
+  background: var(--key-glass);
+  box-shadow: var(--key-edge);
+  border-color: var(--key-line);
+  color: var(--key-type);
+}
+.file-toolbar .hero-filters label {
+  cursor: text;
+}
+.file-toolbar .hero-filters option {
+  background-color: #102039;
+}
+/* Keep the chapter index and the selected filter visible while navigating. */
+.chapters button[aria-pressed='true'] {
+  background:
+    linear-gradient(110deg, #ffdf7152 0 1.5%, transparent 1.8% 20%, #fff1 20.5% 21%, transparent 21.5%),
+    linear-gradient(112deg, #485677, #203957 63%);
+  box-shadow:
+    inset 4px 0 #ffda52,
+    var(--key-edge);
+}
+.chapters button[aria-pressed='true'] > i,
+.chapters button[aria-pressed='true'] svg {
+  text-shadow: 0 0 12px #ffbb294d;
+}
+.dossier-tabs button svg {
+  width: 1.16em;
+  height: 1.16em;
+  stroke-width: 2.2;
+}
+:is(.switch-track, .dossier-tabs) button[aria-pressed='true'],
+.dialog .preset-tabs button.selected {
+  background:
+    linear-gradient(115deg, #ffe79b08 18%, transparent 18.8% 79%, #ffda4908 80%),
+    linear-gradient(0deg, #fac74430, transparent 94%);
+  box-shadow: inset 0 -1px #fff8b080;
+  color: #ffe174;
+  text-shadow: 0 0 14px #ffdd434a;
+}
+:is(.dossier-tabs, .preset-tabs) button:focus-visible {
+  outline-offset: -3px;
+}
+:is(.tabs, .segments, .filter-org, .count-tools, .skill-samples) button,
+.setup .city-filters button {
+  border-radius: 4px;
+  box-shadow:
+    inset 0 1px #accfff1c,
+    inset 0 -1px #00122450;
+}
+:is(.tabs, .segments) button.on,
+.count-tools button[aria-pressed='true'],
+.setup .city-filters button[aria-pressed='true'],
+.setup .public-seats button[aria-pressed='true'] {
+  background: linear-gradient(118deg, #64503188, #353445);
+  border-color: #ffdf73;
+  color: #ffe476;
+  box-shadow:
+    inset 0 1px #f7d3805a,
+    inset 0 -2px #ffcc40;
+}
+:is(.tabs, .segments, .filter-org, .count-tools, .skill-samples) button:not(.on, [aria-pressed='true']) {
+  background: linear-gradient(135deg, #24415cca, #162b43cb);
+  color: #c1d3e9;
+}
+:is(.sweep-kinds, .intel-log) button[aria-pressed='true'] {
+  background: linear-gradient(122deg, #13554e, #143040);
+  box-shadow:
+    inset 0 -2px #59eac9,
+    inset 0 1px #d1fff34d;
+  border-color: #62ebd1;
+}
+:is(.sweep-kinds, .intel-log, .ability-options, .story-choices, .cast-grid, .city-options, .public-seats)
+  button:enabled,
+button.story-choice {
+  border-radius: 5px;
+}
+:is(.sweep-kinds, .ability-options) button:enabled:not([aria-pressed='true']) {
+  background: var(--key-glass);
+  box-shadow: var(--key-edge);
+}
+:is(.ability-options, .cast-grid) button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 -3px var(--accent),
+    inset 0 1px #fff5,
+    0 0 0.8em color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.dialog .setup .city-options button:not(.on) {
+  box-shadow: var(--key-edge);
+  background: linear-gradient(120deg, #1c3854, #0d2037 90%);
+}
+.dialog .setup .city-options button.on {
+  background: linear-gradient(110deg, #534221, #273047);
+  box-shadow:
+    inset 0 -3px #ffda4c,
+    inset 0 1px #fff8ad7d,
+    0 0.3em 1em #dca1131c;
+}
+@media (max-width: 720px), (max-height: 350px) {
+  .dossier-tabs button svg {
+    display: none;
+  }
+}
+
+/* Controls that float on the playing surface. Retain the independent
+   contrast of the line legend, station markers and ability colours. */
+.game > header .new-btn,
+.game .action-options button:first-child:enabled {
+  color: #ffe172;
+  background: linear-gradient(124deg, #56472b, #322b24);
+  border-color: #d9b050ab;
+  box-shadow:
+    inset 0 1px #ffdc6640,
+    inset 0 -2px #20120494;
+}
+:is(.map-tools, .chart-tools) button,
+button.hud:not(.legend),
+.blind-tools button,
+button.station-go:not(.chosen),
+.action .action-options button {
+  background: var(--key-glass);
+  border-color: var(--key-line);
+  box-shadow: var(--key-edge);
+  color: var(--key-type);
+}
+:is(.map-tools, .chart-tools) button {
+  --key-glass: linear-gradient(132deg, #274461cc, #0b1e34f5);
+  --key-edge: inset 0 1px #cedfff1f, inset 0 -1px #0613244d;
+}
+.board button.hud,
+.board .tool-stack,
+.action button.probe {
+  border-radius: 5px;
+}
+.game .station-go.chosen {
+  background: var(--key-gold);
+  clip-path: var(--key-cut);
+  color: #141e2c;
+  box-shadow:
+    inset 0 1px #fffad1,
+    inset 0 -2px #cc8b1f;
+}
+.action .probe {
+  box-shadow:
+    inset 0 1px #d6fff71c,
+    inset 0 -2px #0e211ba6,
+    0 3px 6px #0003;
+  background: linear-gradient(117deg, #1c534d, #0b2933 70%);
+}
+.action .probe small {
+  color: #ace7dc;
+}
+.phone-play .quick-panel button {
+  background: linear-gradient(140deg, #20364e, #132335);
+  box-shadow:
+    inset 0 1px #ccedff29,
+    inset 0 -2px #0615229d;
+  border-radius: 4px;
+  color: #c3d6e9;
+}
+.phone-play .quick-panel button[aria-pressed='true'] {
+  background: linear-gradient(110deg, color-mix(in srgb, var(--team) 19%, #142237), #102337);
+  box-shadow:
+    inset 0 2px var(--team),
+    inset 0 -2px #0615229d;
+}
+.phone-play .quick-panel button[aria-pressed='true'] svg {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--team) 45%, transparent));
+}
+
+@media (hover: hover) {
+  :is(
+      .task-sections,
+      .own-switch,
+      .pool-switch,
+      .switch-track,
+      .dossier-tabs,
+      .preset-tabs,
+      .switch-target,
+      .tabs,
+      .segments,
+      .sweep-kinds,
+      .intel-log,
+      .filter-org,
+      .skill-samples,
+      .public-seats,
+      .city-options,
+      .city-filters,
+      .chapters,
+      .count-tools,
+      .skill-track,
+      .ability-options,
+      .cast-grid,
+      .blind-tools,
+      .action-options,
+      .map-tools,
+      .chart-tools,
+      .quick-panel
+    )
+    button:enabled:hover,
+  .file-toolbar .hero-filters :is(label, select):hover,
+  button:is(
+      .probe,
+      .station-go,
+      .story-choice,
+      .mission,
+      .supply-counter,
+      .blind-back,
+      .archive-open,
+      .hud
+    ):hover:enabled {
+    filter: brightness(1.18);
+    border-color: #c1e4ff9c;
+  }
+  button:is(
+      .link-btn,
+      .target-more,
+      .figure-link,
+      .hero-source,
+      .earn-route,
+      .fund-route,
+      .book-link,
+      .intel-open,
+      .access-pass
+    ):hover:enabled {
+    color: #ffe478;
+    text-shadow: 0 0 9px #ffcf4c55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:enabled:active {
+    scale: none;
+    filter: brightness(0.85);
+  }
+  .hall-quick button:hover,
+  .station-gates button:hover:not(:disabled),
+  .launch-game:hover > .dash,
+  .pocket-tools .bare-control:last-child:hover svg {
+    transform: none;
+  }
+  .hall-quick button:hover span {
+    transform: skew(-9deg);
+  }
+}
+
+/* Square tap targets around the header. The brand, city and round remain
+   text links so that the running order can use the rest of the row. */
+.game > header nav :is(.icon-btn, .guide-btn),
+.dialog-head .icon-btn {
+  flex: none;
+  min-width: 32px;
+  min-height: 32px;
+}
+.game > header .city,
+.game > header .round {
+  min-height: 32px;
+  border-radius: 4px;
+}
+.game > header .home-brand .back-symbol {
+  border-radius: 4px;
+  background: linear-gradient(117deg, #ffe45e19, #bc83330a);
+  box-shadow: inset 0 0 0 1px #ffdc574f;
+  min-height: 34px;
+  min-width: 32px;
+}
+@media (min-width: 1051px) {
+  .game > header nav .guide-btn:has(span) {
+    padding-inline: 0.65em;
+  }
+}
+@media (max-width: 420px) {
+  .game > header nav {
+    gap: 5px;
+  }
+  .game > header .new-btn svg {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .game > header nav :is(.icon-btn, .guide-btn) {
+    min-width: 25px;
+    min-height: 28px;
+  }
+}
+button:is(.song-toggle, .resume-game:enabled) {
+  background: var(--key-gold);
+  box-shadow:
+    inset 0 1px #fff9bd,
+    inset 0 -2px #bb6a1f94,
+    0 4px 12px #040a1640;
+  color: #162238;
+  text-shadow: none;
+}
+button.blind-seat {
+  border-radius: 5px;
+  box-shadow: var(--key-edge);
+}
+button.blind-seat.active {
+  box-shadow:
+    inset 3px 0 var(--accent),
+    var(--key-edge);
+}
+button.blind-seat .face {
+  border-radius: 4px;
+}
+
+/* Small actions in side sheets and playback controls. Keep destructive and
+   selected options distinct, and leave route colours and portraits intact. */
+:is(
+    .book-controls,
+    .replay-actions,
+    .slot-actions,
+    .directory-controls,
+    .trial-actions,
+    .formation-foot,
+    .shift,
+    .story-channel
+  )
+  > button:not(.primary, .link-btn, .remove, .resume-game, .remove-yes, .remove-slot),
+:is(.directory-menu, .trial-nav, .trial-signals, .book-switch, .contact-tags, .directory-controls)
+  button:not([aria-pressed='true'], .on),
+.station-story button.story-choice:not(:hover, :focus-visible) {
+  background: var(--key-glass);
+  color: var(--key-type);
+  box-shadow: var(--key-edge);
+  border-radius: 4px;
+  border-color: var(--key-line);
+}
+:is(.directory-menu, .trial-nav, .trial-signals, .book-switch, .contact-tags, .directory-controls)
+  button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 -2px currentColor,
+    inset 0 1px #ffffff26;
+}
+:is(.slot-actions, .book-controls) :is(.remove, .remove-slot, .remove-yes):enabled {
+  color: #ffacb1;
+  background: linear-gradient(132deg, #542e43, #291e31);
+  border-color: #ff777955;
+  box-shadow: var(--key-edge);
+}
+.slot-actions .remove-yes:enabled {
+  background: linear-gradient(132deg, #ff9797, #fa5d74);
+  color: #1d1729;
+  font-weight: 800;
+}
+:is(.handover, .dialog-foot) > button.link-btn {
+  border-radius: 4px;
+  color: #cfe1f5;
+  background: #10223898;
+  box-shadow: inset 0 0 0 1px #aad7ff40;
+  padding: 0.6em 0.94em;
+}
+@media (hover: hover) {
+  .game > header button:is(.round, .city):hover,
+  .station-kit button:hover,
+  .game > header .home-brand:hover .back-symbol {
+    color: #ffe579;
+    background: #ffe96c12;
+    box-shadow: inset 0 -2px #ffde54;
+  }
+  :is(
+      .book-controls,
+      .replay-actions,
+      .slot-actions,
+      .directory-controls,
+      .trial-actions,
+      .formation-foot,
+      .shift,
+      .story-channel,
+      .directory-menu,
+      .trial-nav,
+      .trial-signals,
+      .book-switch,
+      .contact-tags,
+      .blind-list
+    )
+    > button:enabled:hover {
+    filter: brightness(1.19);
+  }
+}
+
+/* Compact shortcuts still need finger room, even in a short landscape pane. */
+:is(.next-title, .data-toolbar, .profile-links, .closet-filter) button,
+.setup-heading button.link-btn,
+button:is(.target-more, .recruit-funds, .make-default, .all-wishes) {
+  min-height: 27px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+:is(.next-title, .data-toolbar) button,
+.setup-heading button.link-btn,
+.recruit-copy button.target-more,
+.profile-links button.profile-edit {
+  background: linear-gradient(120deg, #2a4967ae, #142a46ba);
+  box-shadow:
+    inset 0 0 0 1px #a2cbf043,
+    var(--key-edge);
+  padding: 0.26em 0.58em;
+  color: #d9edff;
+  font-weight: 650;
+}
+:is(.next-title, .data-toolbar) button > svg,
+button.target-more > svg,
+.setup-heading button.link-btn > svg {
+  color: #8acfff;
+}
+.profile-links button.profile-edit {
+  font-weight: 600;
+  border: 0;
+}
+.recruit-panel button.recruit-funds {
+  box-shadow: inset 0 0 0 1px #65f4d54a;
+  border-radius: 3px;
+  background: #12514d70;
+  padding-inline: 0.54em;
+}
+.page-hall .pocket-tools button {
+  min-height: 24px;
+}
+.page-hall .pocket-tools .bare-control {
+  min-width: 24px;
+}
+@media (hover: hover) {
+  :is(.next-title, .data-toolbar, .closet-filter, .profile-links) button:hover,
+  .setup-heading button.link-btn:hover,
+  button:is(.target-more, .recruit-funds):hover {
+    color: #fff2b1;
+    box-shadow:
+      inset 0 0 0 1px #ffdf6b80,
+      var(--key-edge);
+  }
+}

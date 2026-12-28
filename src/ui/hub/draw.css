@@ -286,9 +286,6 @@
   width: clamp(145px, 12vw, 238px);
   font-size: 1em;
 }
-.pull-buttons button:active:not(:disabled) {
-  transform: skew(-7deg) scale(0.98);
-}
 .pull-buttons button.pull-ten {
   width: clamp(181px, 15.8vw, 320px);
 }

@@ -67,6 +67,11 @@
     linear-gradient(180deg, #08142283, transparent 17%, transparent 45%, #07172aa6 73%, #06111ef2),
     repeating-linear-gradient(-55deg, transparent 0 27px, #d4ffff0a 27px 28px);
 }
+.open-record .hero-id-copy,
+.open-record .dossier-code {
+  /* These labels sit above the clickable illustration. */
+  pointer-events: none;
+}
 .open-record .hero-id-copy {
   transform: none;
   left: 7.5%;
@@ -613,25 +618,13 @@
     padding: 0.57em 0.8em;
   }
 }
-@media (max-width: 750px) and (orientation: portrait), (max-width: 990px) and (orientation: portrait) {
+@media (max-width: 990px) and (orientation: portrait) {
   .barracks.open-record .hero-reader {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: clamp(105px, 23dvh, 275px) auto minmax(0, 1fr) auto;
+    grid-template-rows: clamp(142px, 25dvh, 295px) auto minmax(0, 1fr) auto;
   }
   .open-record .hero-id-banner {
     grid-row: 1;
-  }
-  .open-record .hero-id-banner > .costume-art {
-    inset: 2% 5% -60% 27%;
-    mask-image: linear-gradient(95deg, transparent, #000 45%);
-  }
-  .open-record .hero-id-copy {
-    font-size: 12px;
-    left: 4%;
-    bottom: 9%;
-  }
-  .open-record .hero-id-copy h2 {
-    font-size: 2.25em;
   }
   .open-record .hero-id-copy p,
   .open-record .rank-meter {
@@ -913,6 +906,15 @@
     height: 30px;
   }
 }
+@media (orientation: landscape) and (max-width: 640px) {
+  .open-record .dossier-code {
+    padding-left: 0;
+    font-size: 10px;
+  }
+  .open-record .dossier-code span {
+    display: none;
+  }
+}
 @media (orientation: landscape) and (max-width: 764px) {
   .open-record .hero-id-banner .figure-actions svg {
     display: none;
@@ -938,21 +940,106 @@
     font-size: 1.77em;
   }
 }
-@media (orientation: portrait) and (max-width: 850px) {
-  .open-record .hero-id-copy {
-    bottom: 7%;
+/* In a vertical window the ID banner is a short horizontal strip. Leave
+   the middle for the picture and stack the four actions clear of its face. */
+@media (max-width: 990px) and (orientation: portrait) {
+  .open-record .hero-id-banner {
+    --tool-width: clamp(72px, 17vw, 118px);
+    --tool-height: clamp(28px, 4.9dvh, 42px);
+    --tool-gap: clamp(4px, 0.74dvh, 10px);
+    --art-left: min(39%, 246px);
+  }
+  .open-record .hero-id-banner > .costume-art {
+    inset: 2% calc(3% + var(--tool-width)) -41% var(--art-left);
+    --position-art: center top;
+    mask-image: linear-gradient(180deg, #000 48%, transparent 73%);
+  }
+  .open-record .hero-id-banner > .costume-art[data-look='skater'] {
+    inset-block: 2%;
+    mask-image: none;
+    --position-art: center center;
+  }
+  .open-record .hero-id-banner .reader-lines {
+    background:
+      linear-gradient(102deg, #09182fa8, transparent 57%),
+      repeating-linear-gradient(-55deg, transparent 0 26px, #ebf7ff0c 26px 27px);
+  }
+  .open-record .hero-id-banner .hero-id-copy {
+    bottom: 8%;
+    left: 4%;
+    width: max-content;
+    font-size: clamp(11px, 2.65vw, 17px);
+  }
+  .open-record .hero-id-copy > span {
+    gap: 0;
+    font-size: 0.92em;
+  }
+  .open-record .hero-id-copy h2 {
+    font-size: 2.05em;
+  }
+  .open-record .hero-id-copy h2 small {
+    display: block;
+    font-size: 0.54em;
+    margin: 0.13em 0 0.45em 0;
+  }
+  .open-record .hero-id-banner .reader-return {
+    min-height: var(--tool-height);
+    top: 4%;
+    left: 4%;
+  }
+  .open-record .hero-id-banner .portrait-inspect {
+    inset: 4% 2% 4% var(--art-left);
+    align-items: flex-start;
+    padding: 0;
   }
   .open-record .hero-id-banner .figure-actions {
     left: auto;
     right: 2%;
-    bottom: 7%;
-    gap: 0.35em;
+    bottom: 4%;
+    gap: var(--tool-gap);
     flex-direction: column;
   }
-  .open-record .hero-id-banner .figure-actions button {
-    width: 100%;
-    min-height: 29px;
-    padding: 0.32em 0.51em;
-    font-size: 11px;
+  .open-record .hero-id-banner .figure-actions button,
+  .open-record .hero-id-banner .portrait-inspect span {
+    flex: none;
+    width: var(--tool-width);
+    min-height: var(--tool-height);
+    padding: 0.3em 0.4em;
+    justify-content: center;
+    font-size: clamp(11px, 2.6vw, 15px);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .open-record .hero-info:has(.skill-track) {
+    padding-block: 0.55em;
+  }
+  .open-record .hero-info > .skill-heading {
+    font-size: 1.07em;
+  }
+  .open-record .hero-info > .skill-heading + p,
+  .open-record .tech-detail p {
+    margin: 0.25em 0;
+  }
+  .open-record .base-sight {
+    margin: 0 0 0.48em;
+  }
+  .open-record .skill-track {
+    margin: 0.4em 0 0.48em;
+  }
+  .open-record .skill-track button {
+    min-height: 42px;
+    padding: 0.4em 0.08em;
+  }
+  .open-record .tech-detail {
+    padding: 0.38em 0.85em;
+  }
+  .open-record .hero-info .next-title {
+    padding-top: 0.34em;
+    margin-top: 0.51em;
+  }
+  .open-record .hero-info .training-costs {
+    margin-top: 0.32em;
+    gap: 1.26em;
   }
 }

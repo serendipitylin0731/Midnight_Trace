@@ -136,6 +136,160 @@ async function skaterSilhouette(img, thumb) {
   }
 }
 
+async function rosterNavigation(phone) {
+  const { page, q, click } = await open({ phone, viewport: phone ? { width: 844, height: 390 } : defaults })
+  const cards = q('.hero-shelf-scroll .file-card')
+  const shelf = q('.hero-shelf-scroll')
+  const left = () => shelf.evaluate((el) => el.scrollLeft)
+  const focused = () => q('.file-card:focus').getAttribute('data-hero')
+  await click('[data-page=heroes]')
+  await cards.first().waitFor()
+  assert.equal(await q('.hero-reader').count(), 0)
+  assert.equal(await cards.count(), heroIds.length)
+  const layout = await shelf.evaluate((node) => {
+    const views = Array.from(node.querySelectorAll('.file-card'), (b) => b.getBoundingClientRect())
+    const box = node.getBoundingClientRect()
+    return {
+      rows: new Set(views.map((v) => Math.round(v.top))).size,
+      cols: new Set(views.map((v) => Math.round(v.left))).size,
+      outside: views.some((v) => v.top < box.top - 1 || v.bottom > box.bottom + 1),
+      half: views.some((v) => v.left < box.right - 1 && v.right > box.right + 1),
+      width: box.width,
+    }
+  })
+  assert.equal(layout.rows, 2)
+  assert.equal(layout.cols, Math.ceil(heroIds.length / 2))
+  assert.ok(!layout.outside && !layout.half && layout.width > page.viewportSize().width * 0.84)
+  const ids = await cards.evaluateAll((nodes) => nodes.map((b) => b.dataset.hero))
+  assert.deepEqual(new Set(ids), new Set(heroIds))
+  assert.ok(ids.slice(0, starterHeroes.length).every((id) => starterHeroes.includes(id)))
+  await click('[aria-label=下一组特员]')
+  assert.ok((await left()) > layout.width * 0.9)
+  await click('[aria-label=上一组特员]')
+  assert.equal(await left(), 0)
+  await q('.file-nav input').press('End')
+  await q('[aria-label=下一组特员]:disabled').waitFor()
+  assert.equal(
+    await q('.file-card')
+      .last()
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().right <=
+          el.closest('.hero-shelf-scroll').getBoundingClientRect().right + 1,
+      ),
+    true,
+  )
+  await click('.file-card:last-child')
+  await q('.hero-reader').waitFor()
+  if (phone) await click('.reader-return')
+  else await page.keyboard.press('Escape')
+  await shelf.waitFor()
+  assert.equal(await q('.hero-reader').count(), 0)
+  assert.equal(await focused(), ids.at(-1))
+  assert.ok((await left()) > layout.width)
+  if (!phone) {
+    await page.keyboard.press('Home')
+    assert.equal(await focused(), ids[0])
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowDown')
+    assert.equal(await focused(), ids[3])
+    await page.keyboard.press('End')
+    assert.equal(await focused(), ids.at(-1))
+    await page.keyboard.press('Home')
+    const box = await shelf.boundingBox()
+    await page.mouse.move(box.x + box.width * 0.72, box.y + 36)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width * 0.35, box.y + 36, { steps: 6 })
+    await page.mouse.up()
+    assert.equal(await q('.hero-reader').count(), 0)
+    const from = await left()
+    assert.ok(from > 200)
+    await page.mouse.wheel(0, 180)
+    await page.waitForFunction((old) => document.querySelector('.hero-shelf-scroll').scrollLeft > old, from)
+    assert.ok((await left()) > from)
+  }
+  await q('[aria-label=特员排序]').selectOption('code')
+  assert.equal(await left(), 0)
+  assert.deepEqual(await cards.evaluateAll((nodes) => nodes.map((b) => b.dataset.hero)), heroIds)
+  await q('[aria-label=按阵营筛选]').selectOption('hunter')
+  assert.equal(await cards.count(), heroIds.filter((id) => roles[id].side === 'hunter').length)
+  await q('[aria-label=搜索特员或技能]').fill('只查不存在的人')
+  await click('.roster-shelf .empty-log button')
+  assert.equal(await cards.count(), heroIds.length)
+  await q('[aria-label=搜索特员或技能]').fill('滑轮')
+  await click('[data-hero=skater]')
+  await q('.portrait-inspect').waitFor()
+  await click('.reader-return')
+  assert.equal(await q('[aria-label=搜索特员或技能]').inputValue(), '滑轮')
+  if (phone) {
+    // In a rotated iframe the physical gesture is vertical, yet it should
+    // still move along the array of columns. Check native scrolling, not just
+    // the page controls or an injected scrollLeft change.
+    await q('[aria-label=搜索特员或技能]').fill('')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.locator('#root[data-layout=rotated]').waitFor()
+    const { x, y, width, height } = await shelf.boundingBox()
+    const session = await page.context().newCDPSession(page)
+    const touch = (type, at) =>
+      session.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: at ? [{ id: 1, x: x + width * 0.68, y: y + height * at }] : [],
+      })
+    await touch('touchStart', 0.78)
+    for (let step = 1; step <= 8; step++) await touch('touchMove', 0.78 - step * 0.06)
+    await touch('touchEnd')
+    await q('[aria-label=上一组特员]:enabled').waitFor()
+    assert.ok((await left()) > 0)
+    assert.equal(await q('.hero-reader').count(), 0)
+    await session.detach()
+  }
+  await page.close()
+  console.log(
+    'Verified two-row roster, navigation, scrolling, filters and focus return on',
+    phone ? 'touch' : 'desktop',
+  )
+}
+
+async function dossierControls() {
+  const { page, q, click } = await open()
+  await click('[data-page=heroes]')
+  for (const id of ['radar', 'skater']) {
+    await click('[data-hero=' + id + ']')
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+      [768, 1024],
+      [568, 320],
+      [844, 390],
+      [1440, 900],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const targets = q(
+        '.hero-id-banner .portrait-inspect span, .hero-id-banner .figure-actions button, .reader-return',
+      )
+      const issues = await targets.evaluateAll((views) =>
+        views.flatMap((el) => {
+          const r = el.getBoundingClientRect()
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+          return hit?.closest('button') === el.closest('button') ? [] : [el.outerHTML.slice(0, 110)]
+        }),
+      )
+      assert.deepEqual(issues, [], id + ' ' + width + '×' + height)
+      if (id === 'skater' && height > width) {
+        const panel = await q('.hero-id-banner').boundingBox()
+        const art = await q('.hero-id-banner > .costume-art').boundingBox()
+        assert.ok(Math.min(art.height, art.width * 1.5) > panel.height * 0.55)
+      }
+      await click('.portrait-inspect span')
+      await q('.portrait-stage img:not(.previous-art)').evaluate((img) => img.decode())
+      await click('.portrait-close')
+    }
+    await click('.reader-return')
+  }
+  await page.close()
+  console.log('Verified portrait and outfit button hit areas at six window sizes')
+}
+
 async function dossier() {
   const { q, page, click } = await open()
   await click('[data-page=heroes]')
@@ -623,7 +777,8 @@ async function stageResult() {
   assert.equal(await q('[data-reward=hero] strong').innerText(), roles[t.reward].name)
   assert.equal(await q('[data-reward=hero] small').innerText(), '新特员入队')
   const freshStatement = (await read()).matches[0]
-  for(const kind of ['tickets','chips','manuals']) assert.equal(await q('[data-reward='+kind+'] b').innerText(), '+' + freshStatement.payouts[kind])
+  for (const kind of ['tickets', 'chips', 'manuals'])
+    assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + freshStatement.payouts[kind])
   await click('.reward-actions button')
   await q('.stage-recap').waitFor()
   assert.match(await q('.stage-recap').innerText(), /通关/)
@@ -802,6 +957,9 @@ try {
   await landscape(320, 568, false)
   await landscape(430, 932, false)
   await maps()
+  await rosterNavigation(false)
+  await rosterNavigation(true)
+  await dossierControls()
   await dossier()
   await recruitment()
   await ticketScreen()

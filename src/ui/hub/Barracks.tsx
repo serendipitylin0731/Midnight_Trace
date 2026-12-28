@@ -21,6 +21,7 @@ import {
   Shield,
   Star,
   Target,
+  Users,
   Zap,
 } from 'lucide-react'
 import { roles, organizations, teams } from '../../game/roles'
@@ -256,7 +257,8 @@ function RecordCard({
         </button>
 
         <div className="dossier-code">
-          {badgeCode(id)} <strong>{profiles[id][0]}</strong>
+          <span>{badgeCode(id)}</span>
+          <strong>{profiles[id][0]}</strong>
         </div>
         <div className="hero-id-copy">
           <span>
@@ -318,11 +320,15 @@ function RecordCard({
       {portrait && <Portrait start={id} close={() => inspect(false)} />}
 
       <div className="dossier-tabs" role="group" aria-label="特员数据面板">
-        {panels.map((name) => (
-          <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
-            {name}
-          </button>
-        ))}
+        {panels.map((name) => {
+          const Icon = { 战术数据: Target, 技能配置: Zap, 组织搭档: Users, 培养计划: BookOpenText }[name]
+          return (
+            <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
+              <Icon aria-hidden />
+              {name}
+            </button>
+          )
+        })}
       </div>
       <div className="hero-info" key={page}>
         {page === '战术数据' ? (

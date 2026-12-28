@@ -31,18 +31,8 @@
   position: relative;
   flex: none;
 }
-.hub-screen button.signal-btn {
-  font-weight: 810;
-  color: #151b24;
-}
 .hub-screen button.metal-btn {
-  color: #e5f2ff;
-  background: linear-gradient(135deg, #213952ec, #152740e0);
   border: 1px solid #6382a180;
-}
-.hub-screen button.metal-btn:hover:not(:disabled) {
-  border-color: #9edbffbb;
-  background: #213b58;
 }
 .hub-heading {
   display: flex;

@@ -83,10 +83,12 @@
   min-width: 0;
   min-height: 0;
   container-type: size;
-  overflow: auto hidden;
+  /* The phone shell can be rotated by 90 degrees. Accept both gesture
+     axes and let the grid height constrain the actual scroll to columns. */
+  overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  touch-action: pan-x pinch-zoom;
+  touch-action: manipulation;
   position: relative;
 }
 .hero-shelf-scroll::-webkit-scrollbar {

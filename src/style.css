@@ -1,6 +1,7 @@
 :root {
   font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   color: #f0f5fb;
+  --display: 'Arial Black', Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
   --yellow: #ffda52;
   --muted: #8a9baf;
   --rail: #253241;
@@ -38,7 +39,9 @@ button {
     color 0.17s,
     opacity 0.17s,
     border-color 0.17s,
-    filter 0.2s,
+    filter 0.16s,
+    box-shadow 0.16s,
+    scale 0.14s ease-out,
     transform 0.2s;
   -webkit-tap-highlight-color: transparent;
 }
@@ -46,7 +49,8 @@ button:hover {
   color: #fff;
 }
 button:active:not(:disabled) {
-  transform: scale(0.98);
+  scale: 0.974;
+  transition-duration: 65ms;
 }
 button:disabled {
   cursor: default;
@@ -720,29 +724,9 @@ nav {
   color: #eaf3ff;
 }
 .primary {
-  border-radius: 8px;
   min-height: 43px;
   padding: 10px 21px;
-  color: #181d21;
-  background: var(--yellow);
   font-weight: 780;
-  box-shadow: 0 2px 0 #cb9f2f;
-  position: relative;
-  overflow: hidden;
-}
-.primary:disabled {
-  background: #354155;
-  box-shadow: none;
-  color: #b3c2d3;
-  opacity: 1;
-}
-.primary:hover:not(:disabled) {
-  background: #ffe37b;
-  color: #0b161d;
-  transform: translateY(-1px);
-}
-.primary:active:not(:disabled) {
-  transform: translateY(1px);
 }
 .big {
   width: 100%;
@@ -750,9 +734,6 @@ nav {
   font-size: 20px;
   gap: 10px;
   letter-spacing: 1px;
-  box-shadow:
-    0 3px 0 #c2992f,
-    0 5px 22px #ffd23410;
 }
 .big:before,
 .big:after {
@@ -782,10 +763,6 @@ nav {
 }
 .rolling svg {
   animation: roll 0.36s ease-out;
-}
-.rolling:disabled {
-  background: var(--yellow);
-  color: #181d21;
 }
 @keyframes roll {
   to {
@@ -1919,9 +1896,6 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .primary:hover:not(:disabled) {
-    transform: none;
-  }
   * {
     animation: none !important;
     transition: none !important;

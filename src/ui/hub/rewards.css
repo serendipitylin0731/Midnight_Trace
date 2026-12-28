@@ -218,15 +218,7 @@
 .reward-actions .primary {
   min-width: 10.6em;
   min-height: 2.75em;
-  background: var(--gold);
-  color: #101927;
-  box-shadow: inset 0 -3px #c0852d7d;
-  border-radius: 2px;
-  border: none;
   font-size: 1em;
-}
-.reward-actions .primary:hover {
-  background: #ffea91;
 }
 @keyframes show-reward {
   from {

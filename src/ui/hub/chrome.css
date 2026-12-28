@@ -113,27 +113,6 @@
   background: linear-gradient(115deg, #43381e, #222c36);
   color: #ffdd64;
 }
-.game .primary:not(:disabled),
-.blind-room .primary:not(:disabled),
-.handover .primary {
-  background: linear-gradient(120deg, #ffe987, #ffda47 32%, #ffbd32);
-  box-shadow:
-    inset 0 1px #fff39e,
-    inset 0 -3px #c78e18,
-    0 3px 17px #ffd52e21;
-  border-radius: 5px;
-  color: #161926;
-}
-.game .primary:hover:not(:disabled),
-.blind-room .primary:hover:not(:disabled) {
-  filter: brightness(1.08);
-}
-.game .panel .primary.big:not(:disabled) {
-  background:
-    repeating-linear-gradient(-60deg, #ffffff08 0 6px, #ffd33300 6px 12px),
-    linear-gradient(112deg, #ffe472, #ffce39);
-  font-style: italic;
-}
 .game .panel {
   background: linear-gradient(145deg, #132134, #0b1727 67%);
 }

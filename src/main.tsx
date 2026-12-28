@@ -62,6 +62,7 @@ import './style.css'
 import './ui/hub/chrome.css'
 import { openLandscape } from './ui/phone'
 import './ui/phone.css'
+import './ui/controls.css'
 
 function App() {
   const career = useProfile()
@@ -668,24 +669,31 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
       {home && !modal && career.pending && (
         <LobbyAward award={career.pending} close={career.dismiss} saved={profileSaved} />
       )}
-      {modal === 'end' && s.winner && (earned && earned.id === session.runId ? (
-        <RewardDialog award={earned.award} close={() => markEarned(undefined)} saved={profileSaved} confirm="查看结算" />
-      ) : (
-        <Result
-          home={returnHome}
-          tasks={() => leaveBoard('tasks')}
-          backToStory={() => leaveBoard('story')}
-          reward={profile.matches.find((m) => m.id === session.runId)}
-          ready={unclaimed(profile).length}
-          recent={recent}
-          session={session}
-          passport={record}
-          close={close}
-          setup={() => show('setup')}
-          again={again}
-          openBook={() => show('passport')}
-        />
-      ))}
+      {modal === 'end' &&
+        s.winner &&
+        (earned && earned.id === session.runId ? (
+          <RewardDialog
+            award={earned.award}
+            close={() => markEarned(undefined)}
+            saved={profileSaved}
+            confirm="查看结算"
+          />
+        ) : (
+          <Result
+            home={returnHome}
+            tasks={() => leaveBoard('tasks')}
+            backToStory={() => leaveBoard('story')}
+            reward={profile.matches.find((m) => m.id === session.runId)}
+            ready={unclaimed(profile).length}
+            recent={recent}
+            session={session}
+            passport={record}
+            close={close}
+            setup={() => show('setup')}
+            again={again}
+            openBook={() => show('passport')}
+          />
+        ))}
     </div>
   )
 }
