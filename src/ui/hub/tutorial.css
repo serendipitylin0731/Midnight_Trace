@@ -12,19 +12,68 @@
 .coach-mask[hidden] {
   display: none;
 }
-.coach-mask:not([data-ready]) {
-  background: #010916b8;
-}
-.coach-mask:not([data-ready]) .coach-hole {
+.coach-mask:not([data-ready]) > * {
   visibility: hidden;
 }
+.coach-mask:not([data-ready])[data-mode='explain'] {
+  background: #010814b8;
+}
+.coach-mask[data-ready] .coach-card {
+  animation: coach-in 0.16s ease-out;
+}
+.coach-hole::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 200vmax #010814b8;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.coach-mask[data-mode='explain'] .coach-hole::before {
+  opacity: 1;
+}
+.academy .scan-receipt .pulse-stamp::before {
+  animation-duration: 0.8s;
+  animation-iteration-count: 1;
+}
+.coach-mask[data-mode='explain'] [data-side] {
+  border-color: #6adabb;
+}
+.coach-card button {
+  pointer-events: auto;
+}
+.coach-card .start-practice {
+  margin-top: 12px;
+  padding: 7px 15px;
+  font-size: 14px;
+}
+.coach-mask[data-compact='true'] .coach-card {
+  padding-bottom: 8px;
+}
+.coach-mask[data-compact='true'] #coach-copy strong {
+  font-size: 14px;
+}
+.coach-card[data-side='parked']::after {
+  display: none;
+}
+.academy > .game > .scan-receipt {
+  position: fixed;
+  inset: 0;
+  z-index: 36;
+}
+.academy {
+  background: #081729;
+}
+
 .coach-hole {
   position: absolute;
   border-radius: 11px;
   border: 2px solid #adffe7;
   box-shadow:
-    0 0 0 200vmax rgba(1, 8, 20, 0.78),
-    0 0 0 4px #5eedc23b;
+    0 0 0 2px #08283e,
+    0 0 16px 3px #5eedc289,
+    inset 0 0 0 2px #092333;
 }
 .coach-hole.round-hole {
   border-radius: 50%;
@@ -40,11 +89,11 @@
 @keyframes lesson-pulse {
   from {
     opacity: 0.82;
-    inset: -3px;
+    transform: scale(1);
   }
   to {
     opacity: 0;
-    inset: -12px;
+    transform: scale(1.16, 1.24);
   }
 }
 /* Keep the lit window and the button's pointer hit area stationary. */
@@ -56,7 +105,7 @@
   outline: none;
 }
 .academy .chart-world:has([data-coached]) *,
-.academy .map:has([data-coached]) * {
+.academy:not([data-step='route']) .map:has([data-coached]) * {
   pointer-events: none !important;
 }
 .academy .chart-world circle[data-coached],
@@ -66,6 +115,9 @@
   stroke-width: 112px;
   pointer-events: all !important;
   cursor: pointer;
+}
+.academy .map circle[data-coached] {
+  stroke-width: 32px;
 }
 .academy .board:has([data-coached]) .station-pop {
   visibility: hidden;
@@ -83,7 +135,6 @@
   border-radius: 12px;
   color: white;
   text-align: left;
-  animation: coach-in 0.16s ease-out;
 }
 .coach-card::after {
   position: absolute;
@@ -238,6 +289,12 @@
   }
   .coach-top {
     margin-bottom: 0;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .coach-top:has([aria-label='定位教学站点']) :is(small, span) {
+    font-size: 11px;
+    letter-spacing: 0;
   }
   .coach-progress {
     margin-top: 8px;
@@ -285,8 +342,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .coach-card,
-  .coach-hole::after {
+  .coach-mask[data-ready] .coach-card,
+  .coach-hole::after,
+  .coach-hole::before {
+    transition: none;
     animation: none;
   }
   .coach-hole::after {

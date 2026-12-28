@@ -168,7 +168,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'equip',
       title: '带上折光步',
-      detail: '点选「折光步」。升级特员能解锁更多技能，每场只能带入一项主动技能。',
+      detail: '点选「折光步」。每场只能带一项主动技能，A级及以上特员可通过升级解锁更多选择。',
       target: '[data-ability="swift"]',
       ui: true,
     },
@@ -282,7 +282,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'review',
       title: '核对扫描代价',
-      detail: '小圈覆盖南京东路和豫园。点下方按钮核对范围和代价，线路监听也只能覆盖一段。',
+      detail: '小圈覆盖南京东路和豫园。点亮起的按钮核对范围和代价，线路监听也只能覆盖一段。',
       target: '.scan-commit[data-armed="false"] .primary',
       ui: true,
     },

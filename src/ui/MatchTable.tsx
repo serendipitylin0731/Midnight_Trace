@@ -157,7 +157,7 @@ export function MatchTable({
         <Board
           goal={goal}
           setGoal={setGoal}
-          key={revision + viewer}
+          key={framing ? revision : revision + viewer}
           clip={clip}
           suspended={suspended}
           framing={framing}

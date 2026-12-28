@@ -340,14 +340,19 @@ export function Board({
   const frameKey = framing?.join('|')
   useLayoutEffect(() => {
     if (!measured || !framing?.length) return
-    setView(
-      frameStops(
-        framing.map((n) => pos[n]),
-        w,
-        h,
-        Math.min(maxZoom, Math.max(3.2, 5400 / w)),
-      ),
-    )
+    const pane = root.current!
+    const center = () =>
+      setView(
+        frameStops(
+          framing.map((n) => pos[n]),
+          w,
+          h,
+          Math.min(maxZoom, Math.max(3.2, 5400 / w)),
+        ),
+      )
+    center()
+    pane.addEventListener('tutorial-center', center)
+    return () => pane.removeEventListener('tutorial-center', center)
   }, [frameKey, measured, w, h])
   useEffect(() => {
     // Never re-center the real camera using the initial 1000×740 placeholder.

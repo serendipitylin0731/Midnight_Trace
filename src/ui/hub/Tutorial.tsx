@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react'
 import { castSkill, decide, legalMoves, move, probe, roll, useCard } from '../../game/engine'
 import { matchMove } from '../../game/planner'
@@ -19,6 +19,7 @@ import { sound } from '../sfx'
 import { byId } from './collection'
 import { tutorialParts } from './campaign'
 import { Coach } from './Coach'
+import { afterAction } from './sequence'
 import { lessons } from './Story'
 import type { Award } from './rewards'
 import { RewardDialog } from './RewardDialog'
@@ -78,7 +79,8 @@ function Lesson({
   const [won, reward] = useState(false)
   const [prize, setPrize] = useState<Award>()
   const [busy, wait] = useState<'rolling' | 'landed' | 'riding'>()
-  const timer = useRef(0)
+  const root = useRef<HTMLDivElement>(null)
+  const pending = useRef<GameState | null>(null)
   const overlay = useDialogOpen()
   const deck = instructions[part].filter((step) => phoneViewport || step.action !== 'hand')
   const step = deck[index]
@@ -96,7 +98,23 @@ function Lesson({
   )
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useLayoutEffect(() => {
+    if (!busy || !pending.current) return
+    const result = pending.current
+    return afterAction(
+      root.current!,
+      () => {
+        if (busy === 'rolling') {
+          set(result)
+          wait('landed')
+        } else {
+          pending.current = null
+          advance(result)
+        }
+      },
+      clip?.duration,
+    )
+  }, [busy, clip])
   function advance(after = s) {
     const complete = deck[index + 1].action === 'done'
     if (complete) {
@@ -122,12 +140,8 @@ function Lesson({
     sound('roll', enabled)
     const after = roll({ ...s, seed: part === 2 ? 1 : 0 })
     if (reduced) return advance(after)
+    pending.current = after
     wait('rolling')
-    timer.current = window.setTimeout(() => {
-      wait('landed')
-      set(after)
-      timer.current = window.setTimeout(() => advance(after), 720)
-    }, 520)
   }
   function activate(after: GameState) {
     if (busy || after === s) return
@@ -145,10 +159,14 @@ function Lesson({
     advance(after)
   }
   function select(m: Move | null) {
-    if (action !== 'route' || !m || busy) return
+    if ((action !== 'route' && action !== 'move') || busy) return
     const expected = itinerary(s, part)
-    if (!expected || !matchMove(m, expected)) return
     choose(m)
+    if (!m || !expected || !matchMove(m, expected)) {
+      if (action === 'move') update(index - 1)
+      return
+    }
+    if (action === 'move') return
     sound('select', enabled)
     advance()
   }
@@ -160,14 +178,15 @@ function Lesson({
     choose(null)
     const trip = tripForView(s, after, m, actor.side, 1, actor.id)
     if (reduced || !trip) return advance(after)
+    pending.current = after
     set(after)
     play(trip)
     wait('riding')
-    timer.current = window.setTimeout(() => advance(after), trip.duration + (trip.signal ? 720 : 340))
   }
 
   return (
     <div
+      ref={root}
       className="academy"
       data-step={busy ?? action}
       data-part={part}
@@ -178,8 +197,6 @@ function Lesson({
     >
       {deploying ? (
         <Blind scenario={s} ticket={ticket} units={units} start={deploy} cancel={close} />
-      ) : seeingReport ? (
-        <Receipt report={s.intel.reports.at(-1)!} s={s} close={() => advance()} />
       ) : (
         <div className="game">
           <MatchTable
@@ -195,7 +212,7 @@ function Lesson({
             goal=""
             setGoal={noop}
             clip={clip}
-            suspended={overlay}
+            suspended={overlay || seeingReport}
             spotlight={busy === 'rolling' || busy === 'landed'}
             rolling={busy === 'rolling'}
             moves={moves}
@@ -217,6 +234,7 @@ function Lesson({
             paused={false}
             toggle={noop}
           />
+          {seeingReport && <Receipt report={s.intel.reports.at(-1)!} s={s} close={() => advance()} />}
           {scanning && <Scan s={s} p={actor} closeUp="南京东路" close={noop} choose={noop} send={scan} />}
           {action === 'market' && <Encounter s={s} close={noop} onChoose={(i) => activate(decide(s, i))} />}
         </div>
@@ -234,7 +252,12 @@ function Lesson({
               </h3>
             )}
             <p>{step.detail}</p>
-            {final && won && <div className="lesson-prize"><Check size={16} />第零章首通奖励已到账</div>}
+            {final && won && (
+              <div className="lesson-prize">
+                <Check size={16} />
+                第零章首通奖励已到账
+              </div>
+            )}
             <small>
               {won ? '本节已完成' : '重练完成'} · {pad(part + 1)} / {pad(tutorialParts)}
             </small>
@@ -257,8 +280,8 @@ function Lesson({
         </Dialog>
       ) : (
         <Coach
-          key={index}
           part={part}
+          summary={lessons[part]}
           step={step}
           index={index}
           total={deck.length - 1}

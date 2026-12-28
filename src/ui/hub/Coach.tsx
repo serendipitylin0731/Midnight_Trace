@@ -1,9 +1,11 @@
-import { useLayoutEffect, useRef } from 'react'
-import { RotateCcw, X } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { RotateCcw, X, LocateFixed, ChevronRight, ChevronsDown, ChevronsUp } from 'lucide-react'
+import { afterAction } from './sequence'
 import { pad } from '../shared'
 import type { Instruction } from './training'
 
 type Props = {
+  summary: readonly string[]
   step: Instruction
   part: number
   index: number
@@ -33,13 +35,23 @@ function stationRadius(node: SVGElement, x: number, y: number, size: number) {
   return fit(Math.ceil(Math.hypot(dx, dy)) + 6, mark, 60)
 }
 
-// Limit the transparent area to the real control, including when the device
-// turns or an inner scroll pane reflows after a font or an image loads.
+// Keep the hint clear of its control when panels reflow or the phone turns.
 function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
   const box = node.getBoundingClientRect()
   const dot = node instanceof SVGElement
+  const bounds = node.closest('.board')?.getBoundingClientRect()
   const x = box.left + box.width / 2,
     y = box.top + box.height / 2
+  const offscreen =
+    bounds && (x < bounds.left + 12 || y < bounds.top + 12 || x > bounds.right - 12 || y > bounds.bottom - 12)
+  hole.hidden = !!offscreen
+  if (offscreen) {
+    note.style.left = Math.max(8, bounds!.right - note.offsetWidth - 18) + 'px'
+    note.style.top = Math.max(8, bounds!.bottom - note.offsetHeight - 18) + 'px'
+    note.dataset.side = 'parked'
+    note.parentElement!.dataset.ready = 'true'
+    return
+  }
   const halfW = dot ? stationRadius(node, x, y, box.width) : box.width / 2 + 4
   const halfH = dot ? halfW : box.height / 2 + 4
   const w = innerWidth,
@@ -78,7 +90,14 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
 
 // The overlay has no proxy for the highlighted button. A permitted pointer or
 // keyboard interaction goes directly to the live component under the window.
-export function Coach({ step, part, index, total, busy, close, repeat, proceed }: Props) {
+export function Coach({ summary, step, part, index, total, busy, close, repeat, proceed }: Props) {
+  const [explained, begin] = useState(false)
+  const [compact, fold] = useState(false)
+  const intro = !explained && !index
+  const browse = step.action === 'route' || step.action === 'move'
+  function center() {
+    mask.current?.parentElement?.querySelector('.board')?.dispatchEvent(new Event('tutorial-center'))
+  }
   const mask = useRef<HTMLDivElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const ring = useRef<HTMLDivElement>(null)
@@ -88,6 +107,7 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
   })
   useLayoutEffect(() => {
     const layer = mask.current!
+    delete layer.dataset.ready
     const academy = layer.parentElement!
     const note = card.current!
     const hole = ring.current!
@@ -107,7 +127,14 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
     function reposition() {
       if (target?.isConnected) place(target, hole, note)
     }
-    let start = performance.now()
+    let following = 0
+    const motion = new MutationObserver(() => {
+      if (!following)
+        following = requestAnimationFrame(() => {
+          following = 0
+          reposition()
+        })
+    })
     function reveal(node: Element) {
       if (node instanceof SVGElement) {
         node.closest('.board,.tactical-chart')?.scrollIntoView({ block: 'center', behavior: 'instant' })
@@ -140,20 +167,30 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
         reveal(target)
         resize.observe(target)
         resize.observe(note)
+        const camera = target.closest('.camera-layer')
+        const world = camera?.querySelector('svg.map > g')
+        if (camera) motion.observe(camera, { attributes: true, attributeFilter: ['style', 'class'] })
+        if (world) motion.observe(world, { attributes: true, attributeFilter: ['transform'] })
       }
       reposition()
-      // The standard dialog enters with a short translation. ResizeObserver
-      // alone can't see transforms, so track its position through that motion.
-      if (performance.now() - start < 320) frame = requestAnimationFrame(mount)
     }
     function refit() {
-      if (busy) return
+      if (busy || !target) return
       cancelAnimationFrame(frame)
-      start = performance.now()
       if (target?.isConnected) reveal(target)
       mount()
     }
-    if (!busy) mount()
+    const cancelStart = busy ? undefined : afterAction(academy, mount)
+    const canExplore = (hit: Element) =>
+      browse &&
+      target &&
+      hit.closest(
+        'svg.map, .picked .small-tip,.board button[aria-label="放大"],.board button[aria-label="缩小"]',
+      )
+    const nudge = () => {
+      if (!target || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+      hole.animate([{ filter: 'brightness(1.85)' }, { filter: 'none' }], { duration: 320 })
+    }
     const cancel = (e: Event) => {
       if (e.cancelable) e.preventDefault()
       e.stopImmediatePropagation()
@@ -161,7 +198,11 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
     const guard = (e: Event) => {
       const hit = e.target
       if (!(hit instanceof Element)) return
-      if (!busy && hit.closest('.coach-buttons button')) return
+      if (!busy && (hit.closest('.coach-card button') || canExplore(hit))) return
+      if (e.type === 'wheel' || e.type === 'touchmove') {
+        if (target && hit.closest('.scroll-inner,.hero-grid,.scan-controls,.loadout') && !busy) return
+        return cancel(e)
+      }
       if (target instanceof SVGElement && e instanceof PointerEvent) {
         const rect = hole.getBoundingClientRect()
         if (
@@ -172,11 +213,15 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
           return
         }
       }
-      if (target && target.contains(hit)) return
+      if (target && target.contains(hit)) {
+        if (e.type === 'click') begin(true)
+        return
+      }
       if (target instanceof SVGElement && e.type === 'pointerup' && hit === target.ownerSVGElement) {
         const { clientX, clientY } = e as PointerEvent
         if (target.contains(document.elementFromPoint(clientX, clientY))) return
       }
+      if (e.type === 'pointerdown') nudge()
       cancel(e)
     }
     const key = (e: KeyboardEvent) => {
@@ -206,21 +251,24 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
       'click',
       'dblclick',
       'pointerdown',
-      'pointermove',
       'pointerup',
       'mousedown',
       'contextmenu',
       'touchstart',
+      'wheel',
+      'touchmove',
     ]
     for (const event of events) window.addEventListener(event, guard, { capture: true, passive: false })
-    for (const event of ['wheel', 'touchmove'])
-      window.addEventListener(event, cancel, { capture: true, passive: false })
+
     window.addEventListener('keydown', key, true)
     window.addEventListener('resize', refit)
     window.addEventListener('scroll', reposition, true)
     return () => {
+      cancelStart?.()
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(following)
       resize.disconnect()
+      motion.disconnect()
       selected.disconnect()
       if (target) {
         delete target.dataset.coached
@@ -231,14 +279,24 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
       if (prior === null) active?.removeAttribute('aria-describedby')
       else active?.setAttribute('aria-describedby', prior)
       for (const event of events) window.removeEventListener(event, guard, true)
-      for (const event of ['wheel', 'touchmove']) window.removeEventListener(event, cancel, true)
       window.removeEventListener('keydown', key, true)
       window.removeEventListener('resize', refit)
       window.removeEventListener('scroll', reposition, true)
     }
-  }, [busy, step])
+  }, [busy, step, browse])
+  useLayoutEffect(() => {
+    const layer = mask.current!
+    const el = layer.parentElement!.querySelector('[data-coached]')
+    if (el && !busy) place(el, ring.current!, card.current!)
+  }, [intro, compact, busy])
   return (
-    <div ref={mask} className="coach-mask" hidden={busy}>
+    <div
+      ref={mask}
+      className="coach-mask"
+      data-mode={intro ? 'explain' : 'play'}
+      data-compact={!intro && compact}
+      hidden={busy}
+    >
       <div ref={ring} className={'coach-hole' + (step.station ? ' round-hole' : '')} aria-hidden />
       <div className="coach-card" ref={card}>
         <div className="coach-top">
@@ -247,6 +305,16 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
             {pad(index + 1)} / {pad(total)}
           </small>
           <div className="coach-buttons">
+            {browse && (
+              <button aria-label="定位教学站点" title="定位教学站点" onClick={center}>
+                <LocateFixed />
+              </button>
+            )}
+            {!intro && (
+              <button aria-label={compact ? '展开提示' : '收起提示'} onClick={() => fold(!compact)}>
+                {compact ? <ChevronsUp /> : <ChevronsDown />}
+              </button>
+            )}
             <button aria-label="重新练习本节" title="重新练习本节" onClick={repeat}>
               <RotateCcw />
             </button>
@@ -256,8 +324,25 @@ export function Coach({ step, part, index, total, busy, close, repeat, proceed }
           </div>
         </div>
         <div id="coach-copy" role="status" aria-live="polite" aria-atomic="true">
-          <strong>{step.title}</strong>
-          <p>{step.detail}</p>
+          <strong>{intro ? summary[0] : step.title}</strong>
+          {intro ? (
+            <>
+              <p>{summary[2]}</p>
+              <button
+                className="primary start-practice"
+                onClick={() => {
+                  begin(true)
+                  mask.current?.parentElement
+                    ?.querySelector<HTMLElement>('[data-coached]')
+                    ?.focus({ preventScroll: true })
+                }}
+              >
+                开始实操 <ChevronRight size={16} />
+              </button>
+            </>
+          ) : (
+            !compact && <p>{step.detail}</p>
+          )}
         </div>
         <div className="coach-progress" aria-hidden>
           <i style={{ width: ((index + 1) * 100) / total + '%' }} />
