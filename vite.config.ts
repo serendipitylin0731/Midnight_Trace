@@ -17,6 +17,8 @@ export default defineConfig(({ mode }) => ({
                 if (id.endsWith('/maps/networks.json')) return 'networks'
                 // Cache static rule tables separately from the frequently changing interface.
                 if (/\/game\/(cards|links|mastery|roles|stories)\.ts$/.test(id)) return 'catalog'
+                if (/\/ui\/hub\/(collection|profiles|transmissions)\.ts$/.test(id)) return 'catalog'
+                if (id.includes('/src/game/')) return 'rules'
               },
             },
     },
