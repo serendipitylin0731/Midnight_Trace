@@ -160,6 +160,7 @@ export function validSave(match: Session, map: BoardMap) {
   const officer = (id: string) => ids.has(id) && id.startsWith('hunter')
   if (
     !isRecord(intel) ||
+    'local' in intel ||
     !whole(intel.energy, 0, 10) ||
     !whole(intel.noise, 0, 2) ||
     !whole(intel.next, 2, rounds + 2) ||

@@ -52,6 +52,7 @@ test('探测通知以实际返回结果为准，隐身者的车站和距离不�
   const g = createGame(m, m.settings, 1109)
   g.round = 2
   g.turn = g.settings.runners
+  g.players[g.turn].station = '静安寺'
   for (const p of g.players) if (p.side === 'runner') p.hidden = true
   const s = roll(g)
   const p = s.players[s.turn]

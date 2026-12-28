@@ -1,3 +1,4 @@
+import { nearStations } from './sight'
 import { absorb, log, receive } from './effects'
 import type { DeviceId, GameState, Player, Side } from './types'
 
@@ -8,8 +9,9 @@ export const devices: Record<DeviceId, { name: string; good: boolean; desc: stri
   snare: { name: '黏胶轨枕', good: false, desc: '对方经过后下次行动点 −1。' },
   tape: { name: '警戒带', good: false, desc: '对方经过后主动技能延后 1 轮。' },
 }
-export function visibleDevices(s: GameState, side: Side) {
-  return s.devices.filter((d) => d.side === side)
+export function visibleDevices(s: GameState, side: Side, viewer?: Player) {
+  const near = viewer?.side === side && s.devices.length ? nearStations(s.map, viewer) : null
+  return s.devices.filter((d) => d.side === side || (!devices[d.kind].good && near?.has(d.station)))
 }
 export function place(s: GameState, p: Player, kind: DeviceId) {
   s.devices = s.devices.filter((d) => d.station !== p.station || d.side !== p.side)

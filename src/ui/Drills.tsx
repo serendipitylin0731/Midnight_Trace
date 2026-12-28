@@ -100,9 +100,7 @@ function Scan({ example, next }: Lesson) {
   return (
     <>
       <h3>同一片区域，真假信号如何变化？</h3>
-      <p>
-        独立练习中，飞影在豫园，另一位逃方在花桥。试着把小圈放在不同车站，切换隐身或在南京东路放置一个假人。
-      </p>
+      <p>追方在静安寺，可在蓝环标出的 5 站内放圈。飞影在豫园，另一位逃方在范围外的花桥。试试隐身和假人。</p>
       <div className="lesson-map">
         <TacticalChart
           map={example.map}
@@ -110,9 +108,11 @@ function Scan({ example, next }: Lesson) {
           exits={[]}
           meetings={[]}
           pins={[
+            { station: '静安寺', color: '#ff808a', label: '追' },
             { station: '豫园', color: '#4af8cb', label: hidden ? '隐' : '人' },
             ...(decoy ? [{ station: '南京东路', color: '#ff9ee0', label: '假' }] : []),
           ]}
+          scope={example.scope}
           area={result.area}
           target={center}
           accent="#5ff4cf"
@@ -126,7 +126,7 @@ function Scan({ example, next }: Lesson) {
         />
       </div>
       <div className="trial-signals">
-        <b>{done ? result.report.count + ' 个信号' : '预览 · ' + center}</b>
+        <b>{result.block || (done ? result.report?.count + ' 个信号' : '预览 · ' + center)}</b>
         <button
           aria-pressed={hidden}
           onClick={() => {
@@ -169,7 +169,7 @@ function Scan({ example, next }: Lesson) {
           <RotateCcw />
           重试
         </button>
-        <button className="primary" onClick={done ? next : () => finish(true)}>
+        <button className="primary" disabled={!!result.block} onClick={done ? next : () => finish(true)}>
           {done ? (
             <>
               体验结算

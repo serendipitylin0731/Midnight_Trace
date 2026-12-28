@@ -1,4 +1,5 @@
 import { connector, lineName, network } from './rail'
+import { centerBlock } from './sight'
 import { onBoard } from './score'
 import type { BoardMap, GameState, Line, Player, Side, Station } from './types'
 
@@ -34,6 +35,8 @@ export interface ScanReport extends Footprint {
   mixed?: boolean
 }
 export interface Intelligence {
+  /** Seat observation only. Never persisted or forwarded to another seat. */
+  local?: string[]
   energy: number
   next: number
   ready: Record<string, number>
@@ -169,16 +172,16 @@ export function typicalScans(map: BoardMap) {
 export function price(s: GameState, kind: SweepKind) {
   return sweeps[kind].price + s.intel.noise
 }
-export function scanBlock(s: GameState, kind: SweepKind = 'focus') {
+export function scanBlock(s: GameState, kind: SweepKind = 'focus', center?: string) {
   const p = s.players[s.turn]
-  if (p.side !== 'hunter' || s.winner) return '仅追方行动时可用'
+  if (p.side !== 'hunter' || !onBoard(p) || s.winner) return '仅追方行动时可用'
   if (s.round === 1) return '第 2 轮起开放'
   if (s.round < s.intel.next) return '全队第 ' + s.intel.next + ' 轮可用'
   const ready = s.intel.ready[p.id] ?? 0
   if (ready > s.round) return '本人第 ' + ready + ' 轮可用'
   if (s.phase !== 'move') return '先掷骰，再选择探测'
   if (s.intel.energy < price(s, kind)) return '情报点不足'
-  return ''
+  return center === undefined ? '' : centerBlock(s.map, p, center)
 }
 export function footprint(s: GameState, order: ScanOrder): Footprint | null {
   if (

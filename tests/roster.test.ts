@@ -237,5 +237,5 @@ test('远哨本次就获得行动点，需在本人探测前使用', () => {
   assert.equal(sent.points, start.points + 1)
   assert.equal(sent.players[start.turn + 1].ready, 4)
   assert.equal(radiusFor(sent, 'line'), radiusFor(start, 'line') + 1)
-  assert.equal(canCast(probe(start, { kind: 'focus', center: '人民广场' })), false)
+  assert.equal(canCast(probe(start, { kind: 'focus', center: start.players[start.turn].station })), false)
 })

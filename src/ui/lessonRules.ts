@@ -1,6 +1,7 @@
 import { cityBoard } from '../maps/catalog'
 import { createGame, legalMoves, move, probe, useCard } from '../game/engine'
 import { footprint, type SweepKind } from '../game/intel'
+import { centerBlock, projection } from '../game/sight'
 import { score } from '../game/score'
 
 // A disposable exercise, never a clone of a player's live match. Setting
@@ -54,16 +55,18 @@ export function practiceBoard() {
       },
     }
     const order = { kind, center }
-    const area = footprint(frame, order)!
+    const block = centerBlock(map, frame.players[2], center)
+    const area = block ? null : footprint(frame, order)
     const result = probe(frame, order)
     return {
+      block,
       area,
-      report: result.intel.reports.at(-1)!,
+      report: result.intel.reports.at(-1),
       energy: result.intel.energy,
       next: result.intel.next,
     }
   }
-  return { regular, express, points: game.points, scan, map }
+  return { regular, express, points: game.points, scan, map, scope: projection(map, after.players[2]) }
 }
 
 export type FinalStatus = '撤离' | '被捕' | '滞留'

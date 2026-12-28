@@ -44,6 +44,9 @@ interface ChartProps {
   target: string
   pick: (name: string) => void
   area?: Footprint | null
+  /** Blue rings mark legal projection centers, independently of the selected footprint. */
+  scope?: ReadonlyMap<string, number>
+  signals?: readonly string[]
   scanning?: boolean
   focus?: string[]
   showCoverage?: boolean
@@ -62,6 +65,8 @@ export function TacticalChart({
   pick,
   area,
   scanning,
+  scope,
+  signals,
   focus,
   showCoverage,
   label,
@@ -192,6 +197,7 @@ export function TacticalChart({
   const names = new Set([
     hit,
     target,
+    ...(signals ?? []),
     ...(path ? zone : []),
     ...pins.map((p) => p.station),
     ...meetings,
@@ -334,9 +340,21 @@ export function TacticalChart({
         {all.map((n) => {
           const [x, y] = map.stations[n],
             highlight = selected.has(n) && !scanning,
-            inside = inZone.has(n)
+            inside = inZone.has(n),
+            allowed = scope?.has(n),
+            signal = signals?.includes(n)
           return (
             <g key={n} transform={'translate(' + x + ' ' + y + ') scale(' + size + ')'}>
+              {allowed && (
+                <circle
+                  r={inside ? 11.7 : 8.5}
+                  stroke="#76baff"
+                  strokeWidth="1.85"
+                  strokeOpacity=".94"
+                  fill="#298ef4"
+                  fillOpacity=".17"
+                />
+              )}
               <circle
                 r={highlight ? 6 : inside ? 5 : 2.55}
                 fill={inside || highlight ? accent : chances.includes(n) ? '#bd8cff' : '#72869e'}
@@ -352,7 +370,20 @@ export function TacticalChart({
                 />
               )}
               {(inside || target === n) && (
-                <circle r={target === n ? 13 : 9} fill="none" stroke={accent} strokeWidth="1.8" />
+                <circle
+                  r={target === n ? 13 : 9}
+                  fill="none"
+                  stroke={scope && !allowed && target === n ? '#ff8592' : accent}
+                  strokeWidth="1.8"
+                />
+              )}
+              {signal && (
+                <g transform="translate(7 -8)">
+                  <circle r="6.6" fill="#ffb551" stroke="#452106" strokeWidth="1.35" />
+                  <text textAnchor="middle" fill="#241507" y="3.6" fontWeight="900" fontSize="11">
+                    !
+                  </text>
+                </g>
               )}
             </g>
           )
@@ -363,7 +394,7 @@ export function TacticalChart({
             cy={center[1]}
             r={16 * size}
             fill="none"
-            stroke="#ffefb8"
+            stroke={scope && !scope.has(target) ? '#ff8592' : '#ffefb8'}
             strokeDasharray="4 2"
             strokeWidth={2 * size}
           />
@@ -420,6 +451,7 @@ export function TacticalChart({
               <button key={n} onClick={() => jump(n)}>
                 {n}
                 <small>
+                  {scope && (scope.has(n) ? scope.get(n) + ' 站 · ' : '超距 · ')}
                   {graph.lines
                     .get(n)
                     ?.map((l) => l.id)
@@ -454,7 +486,9 @@ export function TacticalChart({
               .get(hit)
               ?.map((l) => l.id)
               .join('/')}{' '}
-        {showCoverage && ' · 覆盖 ' + zone.length + ' 站'}
+        {scope && hit && (scope.has(hit) ? ' · 相距 ' + scope.get(hit) + ' 站' : ' · 超出投放范围')}
+        {signals?.includes(hit) && ' · 有信号'}
+        {showCoverage && area && ' · 覆盖 ' + zone.length + ' 站'}
       </div>
     </div>
   )

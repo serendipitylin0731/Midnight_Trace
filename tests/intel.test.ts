@@ -16,9 +16,10 @@ function scanStage() {
   s.players[1].station = '南京东路'
   s.players[1].hidden = true
   s.players[2].station = '花桥'
+  Object.assign(s.players[3], { station: '江苏路', role: 'hound', ability: 'hound' })
   return roll(s)
 }
-test('扫描只返回匿名总数，隐身不计，假人计入。落圈坐标不受出发站限制', () => {
+test('扫描只返回匿名总数，隐身不计，假人计入。投放范围内可自由落圈', () => {
   const s = scanStage()
   s.intel.echoes.push({ kind: 'decoy', station: order.center, path: [], through: 3 })
   const before = JSON.stringify(s)
@@ -251,9 +252,12 @@ test('分席提问标明可监听站数，反向监听只交付截获的区间',
   s.meetings = ['人民广场', '龙阳路', '三林南', '浦东1号2号航站楼']
   const { prompt } = tacticsQuestion(s)
   assert.match(prompt, /人民广场\([^ ]*2#7/)
-  assert.match(prompt, /龙阳路\([^ ]*磁浮#0/)
-  assert.match(prompt, /三林南\([^ ]*机场#3/)
-  assert.match(prompt, /浦东1号2号航站楼\([^ ]*2#4/)
+  assert.doesNotMatch(prompt, /龙阳路\([^ ]*磁浮#0/)
+  const local = (station: string) =>
+    tacticsQuestion({ ...s, players: s.players.map((p, i) => (i === s.turn ? { ...p, station } : p)) }).prompt
+  assert.match(local('龙阳路'), /龙阳路\([^ ]*磁浮#0/)
+  assert.match(local('三林南'), /三林南\([^ ]*机场#3/)
+  assert.match(local('浦东1号2号航站楼'), /浦东1号2号航站楼\([^ ]*2#4/)
   const after = probe(s, { kind: 'line', center: '人民广场', line: '2' })
   assert.match(tacticsQuestion(after).prompt, /人民广场 · 2 号线监听 · 1 个信号/)
   const runner = roll({ ...after, turn: 0 })

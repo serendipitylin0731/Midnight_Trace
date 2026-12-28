@@ -207,7 +207,7 @@ export const cards: Record<CardId, Card> = {
   },
   cloak: {
     name: '隐身卡',
-    desc: '到站后隐身至下次行动，不计入扫描信号。遇到追方仍会被抓。',
+    desc: '到站后隐身至下次行动，躲过近距视野和扫描。遇到追方仍会被抓。',
     side: 'runner',
     family: '隐匿',
     effect: { cloak: true },

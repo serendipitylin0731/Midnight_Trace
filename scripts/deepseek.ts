@@ -192,7 +192,7 @@ async function play(index: number, game: Position) {
           const { prompt, available } = draftQuestion(map, s, side, i, o)
           await ask(prompt, game, (a) => {
             const role = available[indexOf(a.role, available.length)],
-              skill = indexOf(a.skill, 4)
+              skill = indexOf(a.skill, role ? skillChoices(role).length : 0)
             if (!role || skill < 0) return false
             crew.push(role)
             s.abilities![side + (i + 1)] = skillChoices(role)[skill]
@@ -242,7 +242,7 @@ async function play(index: number, game: Position) {
             center: a.center,
             line: a.line == null ? undefined : String(a.line),
           }
-          if (!footprint(next, order) || scanBlock(next, order.kind)) return false
+          if (!footprint(next, order) || scanBlock(next, order.kind, order.center)) return false
           next = probe(next, order)
           game.actions++
         } else game.planned = true

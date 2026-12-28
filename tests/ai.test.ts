@@ -21,7 +21,7 @@ test('一个席位只有一套独立视野，未轮到时不能查询', () => {
   assert.equal(view.seed, 0)
   assert.deepEqual(view.logs, [])
 })
-test('追方的本机视野及 DeepSeek 提问不受未公开的坐标、联络、道具与假信号影响', () => {
+test('追方的本机视野及 DeepSeek 提问不受未公开的坐标、联络、道具与视野外假信号影响', () => {
   const g = createGame(m, m.settings, 94)
   g.turn = g.settings.runners
   g.round = 4
@@ -35,7 +35,7 @@ test('追方的本机视野及 DeepSeek 提问不受未公开的坐标、联络�
     hand: ['jam'],
     visits: [s.meetings[0]],
   })
-  t.intel.echoes = [{ station: '外环路', kind: 'ghost', path: ['莘庄'], through: 4 }]
+  t.intel.echoes = [{ station: '滴水湖', kind: 'ghost', path: ['临港大道'], through: 4 }]
   assert.deepEqual(observe(s, p.id), observe(t, p.id))
   assert.deepEqual(tacticsQuestion(s), tacticsQuestion(t))
   assert.deepEqual(decisionQuestion(s, s.meetings[0]), decisionQuestion(t, s.meetings[0]))

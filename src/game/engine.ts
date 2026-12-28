@@ -102,7 +102,7 @@ export function visibleChances(s: GameState, side: Side) {
 // atomically so neither a card nor a move can be played after seeing the count.
 export function probe(state: GameState, order: ScanOrder): GameState {
   const area = footprint(state, order)
-  if (!area || scanBlock(state, area.kind)) return state
+  if (!area || scanBlock(state, area.kind, area.center)) return state
   const s = copyState(state)
   const actor = s.players[s.turn]
   const report = resolveSweep(s, area)

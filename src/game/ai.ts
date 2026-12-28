@@ -2,7 +2,8 @@ import { intelView, scanBlock, type ScanOrder } from './intel'
 import { needsMeeting, needsStamp, objectives, willEscape } from './operations'
 import { decide } from './engine'
 import { cards } from './cards'
-import { devices } from './devices'
+import { localSignals, projection } from './sight'
+import { devices, visibleDevices } from './devices'
 import type { Reward } from './stories'
 import { abilities, canCast } from './abilities'
 import { roles } from './roles'
@@ -153,6 +154,12 @@ function contacts(state: GameState, side: Side): Contact[] {
         result.push({ ...last, age: Math.max(1, state.round - last.round + (side === 'hunter' ? 1 : 0)) })
     }
   }
+  // A local return may be a decoy. It supplies no player identifier or line.
+  if (side === 'hunter')
+    for (const station of state.intel.local ?? []) {
+      if (!result.some((c) => c.age === 0 && c.station === station))
+        result.push({ station, line: null, age: 0 })
+    }
   // A positive sweep suggests a place to patrol, never a specific seat or stop.
   const last = state.intel.reports.at(-1)
   if (side === 'hunter' && last && last.count && last.heat !== false && state.round - last.round < 3) {
@@ -405,7 +412,13 @@ function planMove(state: GameState, prefer: Preference): Move {
   let top = choices[0],
     best = -Infinity
   for (const m of choices) {
-    const device = state.devices.some((d) => devices[d.kind].good && m.path.includes(d.station)) ? 0.68 : 0
+    const device = state.devices.reduce(
+      (score, d) =>
+        !m.path.includes(d.station)
+          ? score
+          : score + (devices[d.kind].good ? 0.68 : d.side !== actor.side && !actor.shield ? -1.15 : 0),
+      0,
+    )
     const site = state.sites[m.to]
     const reward = site === 'event' ? 0.24 : site === 'market' || site === 'choice' ? 1.07 : 0.75
     const value =
@@ -457,7 +470,11 @@ function patrolOrder(s: GameState): ScanOrder | null {
   const others = s.players.filter((x) => x.side === 'hunter' && x !== p)
   const routes = network(s, 'hunter')
   const last = s.intel.reports.at(-1)
-  const targets = s.round < 7 && s.meetings.length ? s.meetings : [...s.meetings, ...s.exits]
+  const legal = projection(s.map, p)
+  const targets = (s.round < 7 && s.meetings.length ? s.meetings : [...s.meetings, ...s.exits]).filter((n) =>
+    legal.has(n),
+  )
+  if (!targets.length) return null
   const weight = (n: string) =>
     Math.min(...others.map((x) => routes(x).cost[n])) + (n === last?.center ? -9 : 0)
   const center = targets.reduce((a, b) => (weight(a) >= weight(b) ? a : b))
@@ -572,11 +589,11 @@ export function observe(game: GameState, id: string): GameState {
     lost: game.lost,
     meetings: game.meetings,
     gap: game.gap,
-    intel: intelView(game, actor.side),
+    intel: { ...intelView(game, actor.side), local: localSignals(game, actor) },
     sightings,
     exits: game.exits,
     initialExits: game.initialExits,
-    devices: game.devices.filter((d) => d.side === actor.side),
+    devices: visibleDevices(game, actor.side, actor),
     chances: visibleChances(game, actor.side),
     claimed: { runner: [], hunter: [] },
     seed: 0,
