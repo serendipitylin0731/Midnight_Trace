@@ -99,6 +99,43 @@ async function maps() {
   await page.close()
   console.log('Verified 21 loaded backgrounds, title-only labels and map persistence')
 }
+// A regression check for this approved pose. Two separate columns of
+// opaque pixels lead to the shoes, the deck joins them, and wheels sit
+// below. Check the actual decoded assets shipped at both sizes.
+async function skaterSilhouette(img, thumb) {
+  const result = await img.evaluate(async (full, source) => {
+    const small = new Image()
+    small.src = source
+    await Promise.all([small.decode(), full.decode()])
+    function scan(image) {
+      const canvas = document.createElement('canvas')
+      const w = (canvas.width = image.naturalWidth)
+      const h = (canvas.height = image.naturalHeight)
+      const ctx = canvas.getContext('2d', { willReadFrequently: true })
+      ctx.drawImage(image, 0, 0)
+      const alpha = ctx.getImageData(0, 0, w, h).data
+      function coverage(y, left, right) {
+        const row = Math.floor(y * h) * w
+        let solid = 0
+        for (let x = Math.floor(left * w); x < right * w; x++) if (alpha[(row + x) * 4 + 3] > 128) solid++
+        return solid / w
+      }
+      const split = [0.64, 0.74, 0.82, 0.88, 0.96].every(
+        (y) => coverage(y, 0, 0.45) > 0.055 && coverage(y, 0.55, 1) > 0.055 && coverage(y, 0.45, 0.55) < 0.01,
+      )
+      return { split, board: coverage(0.93, 0.2, 0.75) > 0.49, width: w }
+    }
+    return { original: scan(full), small: scan(small), url: full.currentSrc }
+  }, thumb)
+  assert.deepEqual(result.original, { split: true, board: true, width: 1024 })
+  assert.ok(result.small.split && result.small.board)
+  if (offline) assert.ok(result.url.startsWith('blob:') && thumb.startsWith('blob:'))
+  else if (new URL(thumb).pathname.includes('/faces/')) {
+    assert.match(new URL(result.url).search, /^\?v=[a-f0-9]{12}$/)
+    assert.equal(new URL(result.url).search, new URL(thumb).search)
+  }
+}
+
 async function dossier() {
   const { q, page, click } = await open()
   await click('[data-page=heroes]')
@@ -120,16 +157,16 @@ async function dossier() {
     await click('[aria-label=下一位特员]')
   }
   await click('.reader-return')
+  const thumb = await q('[data-hero=skater] .face').evaluate(
+    (el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)/)[1],
+  )
   await click('[data-hero=skater]')
   const figure = await q('.hero-id-banner > .costume-art').boundingBox()
   const nameplate = await q('.hero-id-copy').boundingBox()
   assert.ok(figure.y + figure.height <= nameplate.y, 'Full-length art overlaps the name')
   await click('.portrait-inspect')
   const picture = q('.portrait-stage .costume-art')
-  await picture
-    .locator('img')
-    .last()
-    .evaluate((i) => i.decode())
+  await skaterSilhouette(picture.locator('img:not(.previous-art)'), thumb)
   const bounds = await picture.boundingBox()
   assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= defaults.height)
   assert.equal(await picture.getAttribute('data-look'), 'skater')
@@ -384,6 +421,16 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         t = el.getBoundingClientRect()
       const x = t.left + t.width / 2,
         y = t.top + t.height / 2
+      const station = el.getAttribute('data-chart-stop')
+      const label = station
+        ? el.ownerSVGElement.querySelector('[data-chart-label="' + CSS.escape(station) + '"]')
+        : el.closest('[data-stop]')?.querySelector('.stop-label')
+      if (label) {
+        const b = label.getBoundingClientRect()
+        const dx = Math.max(Math.abs(b.left - x), Math.abs(b.right - x))
+        const dy = Math.max(Math.abs(b.top - y), Math.abs(b.bottom - y))
+        if (Math.hypot(dx, dy) > h.width / 2 - 1) throw Error('Clipped station label: ' + label.textContent)
+      }
       return {
         visible: el.contains(document.elementFromPoint(x, y)),
         lit: x >= h.left && x <= h.right && y >= h.top && y <= h.bottom,

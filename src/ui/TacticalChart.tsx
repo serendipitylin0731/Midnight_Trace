@@ -419,6 +419,7 @@ export function TacticalChart({
         {labels.map(({ x, y, name }) => (
           <text
             key={name}
+            data-chart-label={name}
             x={x}
             y={y}
             stroke="#071422"

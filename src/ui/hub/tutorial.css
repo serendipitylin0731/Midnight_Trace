@@ -63,7 +63,7 @@
 .academy .map circle[data-coached] {
   vector-effect: non-scaling-stroke;
   stroke: transparent;
-  stroke-width: 50px;
+  stroke-width: 112px;
   pointer-events: all !important;
   cursor: pointer;
 }

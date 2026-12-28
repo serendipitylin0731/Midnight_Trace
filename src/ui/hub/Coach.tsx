@@ -18,6 +18,21 @@ function fit(x: number, min: number, max: number) {
   return Math.max(min, Math.min(max, x))
 }
 
+// Include the station name, even if the map's label solver has placed it
+// above the marker. Keep unrelated stations outside the window.
+function stationRadius(node: SVGElement, x: number, y: number, size: number) {
+  const station = node.getAttribute('data-chart-stop')
+  const label = station
+    ? node.ownerSVGElement?.querySelector('[data-chart-label="' + CSS.escape(station) + '"]')
+    : node.closest('[data-stop]')?.querySelector('.stop-label')
+  const mark = Math.max(30, size / 2 + 6)
+  if (!label) return mark
+  const text = label.getBoundingClientRect()
+  const dx = Math.max(Math.abs(text.left - x), Math.abs(text.right - x))
+  const dy = Math.max(Math.abs(text.top - y), Math.abs(text.bottom - y))
+  return fit(Math.ceil(Math.hypot(dx, dy)) + 6, mark, 60)
+}
+
 // Limit the transparent area to the real control, including when the device
 // turns or an inner scroll pane reflows after a font or an image loads.
 function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
@@ -25,7 +40,7 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
   const dot = node instanceof SVGElement
   const x = box.left + box.width / 2,
     y = box.top + box.height / 2
-  const halfW = dot ? Math.max(31, box.width / 2 + 4) : box.width / 2 + 4
+  const halfW = dot ? stationRadius(node, x, y, box.width) : box.width / 2 + 4
   const halfH = dot ? halfW : box.height / 2 + 4
   const w = innerWidth,
     h = innerHeight
