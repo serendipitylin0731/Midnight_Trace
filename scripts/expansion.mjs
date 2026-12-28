@@ -580,7 +580,10 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         assert.ok(await q('.lesson-result').evaluate((el) => el.scrollHeight <= el.clientHeight + 2))
       }
       await click('.finish-lesson')
+      // The previous result stays painted until the next network is ready.
+      await q('.academy[data-part="' + part + '"]').waitFor({ state: 'detached' })
       if (part === 3) break
+      await q('.academy[data-part="' + (part + 1) + '"]').waitFor()
       continue
     }
     assert.equal(await q('[data-coached]').count(), 1)
@@ -638,7 +641,22 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
       assert.equal(await q('.scan-plot .tactical-chart').getAttribute('data-selected'), '南京东路')
       assert.match(await q('.scan-commit').innerText(), /6 → 3/)
     }
-    if (action === 'receipt') assert.match(await q('.scan-receipt h1').innerText(), /1\s*个信号/)
+    if (action === 'receipt') {
+      assert.match(await q('.scan-receipt h1').innerText(), /1\s*个信号/)
+      assert.ok(
+        await q('.scan-receipt p').evaluate((el) => {
+          const info = el.getBoundingClientRect()
+          const card = document.querySelector('.coach-card').getBoundingClientRect()
+          return (
+            card.right <= info.left ||
+            card.left >= info.right ||
+            card.bottom <= info.top ||
+            card.top >= info.bottom
+          )
+        }),
+        'The coach must leave the signal warning and actual cost visible',
+      )
+    }
     if (action === 'move' && part === 0) assert.match(await q('.leg-summary').innerText(), /南京东路/)
     if (action === 'route' && part === 0) {
       if (!phone && (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {

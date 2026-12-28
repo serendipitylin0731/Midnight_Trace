@@ -74,9 +74,14 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
     nh = note.offsetHeight
   const gap = h < 490 ? 16 : 23,
     pad = 9
+  // The cost and the warning about echoes are wider than the receipt button.
+  // Keep the full two-line message readable on both sides of that button.
+  const text = node.closest('.scan-receipt')?.querySelector('p')?.getBoundingClientRect()
+  const safeLeft = text ? Math.min(left, text.left) : left
+  const safeRight = text ? Math.max(right, text.right) : right
   const options = [
-    { side: 'left', space: left - nw, tx: left - nw - gap, ty: y - nh / 2 },
-    { side: 'right', space: w - right - nw, tx: right + gap, ty: y - nh / 2 },
+    { side: 'left', space: safeLeft - nw, tx: safeLeft - nw - gap, ty: y - nh / 2 },
+    { side: 'right', space: w - safeRight - nw, tx: safeRight + gap, ty: y - nh / 2 },
     { side: 'above', space: top - nh, tx: x - nw / 2, ty: top - nh - gap },
     { side: 'below', space: h - bottom - nh, tx: x - nw / 2, ty: bottom + gap },
   ]

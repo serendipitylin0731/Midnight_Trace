@@ -1012,6 +1012,16 @@ h3 {
   backdrop-filter: blur(7px);
   padding: 16px;
 }
+/* The board and its instruction overlays can move underneath a dialog.
+   Use a single shaded layer instead of blurring the entire network each frame. */
+:is(.academy, .blind-room, .game:has(> .workspace)) .veil {
+  backdrop-filter: none;
+  background: radial-gradient(ellipse at 50% 30%, #0c2038bf, #020913e6 84%);
+}
+:is(.academy, .game:has(> .workspace)) .veil:has(.reward-body) {
+  backdrop-filter: none;
+  background: radial-gradient(ellipse at 50% 35%, #08234ccc, #020816eb 80%);
+}
 .dialog {
   width: min(100%, 515px);
   max-height: min(90dvh, 850px);

@@ -282,7 +282,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'review',
       title: '核对扫描代价',
-      detail: '小圈覆盖南京东路和豫园。点亮起的按钮核对范围和代价，线路监听也只能覆盖一段。',
+      detail: '小圈覆盖南京东路、豫园等站。点亮起的按钮核对代价。线路监听只覆盖一段。',
       target: '.scan-commit[data-armed="false"] .primary',
       ui: true,
     },
@@ -295,7 +295,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'receipt',
       title: '圈内有 1 个信号',
-      detail: '报告只给总数。假人会增加一个信号，隐身者不会被计入。收起报告交给队友。',
+      detail: '报告只给总数。假人算一个信号，隐身者不计。收起报告换人。',
       target: '.scan-receipt .primary',
     },
     roll('调度员接班', '全队扫描仍在冷却。调度员在老西门，沿 10 号线就能穿过两个可疑车站。'),

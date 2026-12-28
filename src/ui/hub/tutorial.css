@@ -143,6 +143,9 @@
   color: white;
   text-align: left;
 }
+.academy[data-step='receipt'] .coach-card {
+  max-width: max(244px, 30vw);
+}
 .coach-card::after {
   position: absolute;
   content: '';

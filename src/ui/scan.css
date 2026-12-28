@@ -209,6 +209,7 @@
   margin-bottom: 14px;
 }
 .scan-receipt.handover {
+  backdrop-filter: none;
   background: radial-gradient(circle at 50% 28%, #133537, #091323 66%);
 }
 .scan-receipt h1 strong {

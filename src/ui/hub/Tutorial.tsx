@@ -1,4 +1,13 @@
-import { useEffect, useContext, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import {
+  startTransition,
+  useEffect,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react'
 import type { PaneSize } from '../camera'
 import { PawnPainter, SharedPainter } from '../paintPawns'
 import { Costumes } from '../Look'
@@ -75,8 +84,8 @@ export function Tutorial({ first, ...props }: Academy) {
         {...props}
         part={part}
         pane={pane}
-        repeat={() => again((n) => n + 1)}
-        next={() => (part === tutorialParts - 1 ? props.close() : open(part + 1))}
+        repeat={() => startTransition(() => again((n) => n + 1))}
+        next={() => (part === tutorialParts - 1 ? props.close() : startTransition(() => open(part + 1)))}
       />
     </SharedPainter.Provider>
   )
@@ -116,6 +125,7 @@ function Lesson({
   const [chosen, choose] = useState<Move | null>(null)
   const [clip, play] = useState<Clip | null>(null)
   const [replay] = useState(() => part < cleared)
+  const entered = useRef(false)
   const paid = useRef(false)
   const [won, reward] = useState(false)
   const [prize, setPrize] = useState<Award>()
@@ -186,10 +196,16 @@ function Lesson({
   }
   function deploy(match: Session) {
     const first = match.s.players[0]
-    if (action !== 'depart' || first.station !== '人民广场' || first.role !== 'swift') return
+    if (entered.current || action !== 'depart' || first.station !== '人民广场' || first.role !== 'swift')
+      return
+    entered.current = true
     first.line = s.players[0].line
-    prepare(false)
-    advance({ ...match.s, seed: s.seed, meetings: s.meetings, exits: s.exits })
+    // Keep the deployment page in place while React builds the full network.
+    // Yield between components and commit the board and its guide together.
+    startTransition(() => {
+      prepare(false)
+      advance({ ...match.s, seed: s.seed, meetings: s.meetings, exits: s.exits })
+    })
   }
   function throwDie() {
     if (busy || action !== 'roll' || s.phase !== 'roll') return
