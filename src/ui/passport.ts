@@ -55,8 +55,8 @@ export const badges: Badge[] = [
   },
   {
     name: '雷达手',
-    description: '单人单局精确锁定 4 次',
-    test: (_, ps) => ps.some((p) => p.stats.locks >= 4),
+    description: '单局本人扫描两次有信号',
+    test: (_, ps) => ps.some((p) => p.stats.locks >= 2),
   },
   {
     name: '两线合围',

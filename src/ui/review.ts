@@ -7,6 +7,7 @@ export interface Footage {
   steps: TravelStep[]
 }
 export interface TravelStep {
+  scan?: number
   deposit?: number
   turn: number
   round: number
@@ -41,6 +42,8 @@ export function recordTrip(
     step = { turn: i, round: s.round, stops: [p.station, ...move.path.slice(0, visit)], lines }
     if (move.deposit) step.deposit = move.deposit
     if (out >= 0) step.out = out
+  } else if (next.intel.reports.length > s.intel.reports.length) {
+    step = { turn: i, round: s.round, stops: [p.station], lines: [], scan: s.intel.reports.length }
   } else {
     // An encounter choice completes the previous movement; it isn't a turn.
     const previous = steps.at(-1)
@@ -86,6 +89,10 @@ export function usableFootage(history: Footage | undefined, s: GameState): histo
       t.round < 1 ||
       t.round > s.round ||
       (t.out !== undefined && !person(t.out)) ||
+      (t.scan !== undefined &&
+        (!Number.isInteger(t.scan) ||
+          s.intel.reports[t.scan]?.hunterId !== s.players[t.turn].id ||
+          s.intel.reports[t.scan]?.round !== t.round)) ||
       !locations(t.stops) ||
       t.stops[0] !== positions[t.turn] ||
       !Array.isArray(t.lines) ||

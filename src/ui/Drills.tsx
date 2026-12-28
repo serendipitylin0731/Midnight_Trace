@@ -1,3 +1,4 @@
+import { TacticalChart } from './TacticalChart'
 import { useMemo, useState } from 'react'
 import { ArrowRight, ArrowRightLeft, Check, EyeOff, RadioTower, RotateCcw, TrainFront } from 'lucide-react'
 import { roles } from '../game/roles'
@@ -7,7 +8,7 @@ import './drills.css'
 
 type Drill = ReturnType<typeof practiceBoard>
 type Lesson = { example: Drill; next: () => void }
-const stages = ['途中换线', '轮流探测', '撤离结算']
+const stages = ['途中换线', '区域扫描', '撤离结算']
 
 function Ride({ example, next }: Lesson) {
   const [pass, setPass] = useState(false)
@@ -91,72 +92,93 @@ function Ride({ example, next }: Lesson) {
   )
 }
 function Scan({ example, next }: Lesson) {
-  const [veil, cloak] = useState(false)
-  const [count, advance] = useState(0)
-  const probes = veil ? example.veiled : example.shown
-  const last = probes[count - 1]
-  const actor = probes[count]
+  const [hidden, cloak] = useState(false)
+  const [decoy, place] = useState(false)
+  const [center, select] = useState('豫园')
+  const [done, finish] = useState(false)
+  const result = example.scan(center, hidden, decoy)
   return (
     <>
-      <h3>从三处车站探测同一目标</h3>
-      <p>现在你是追方。每人行动前探测一次，精确半径为 2 站。按顺序扫描，也可以比较隐身前后的线索。</p>
-      <div className="trial-probes">
-        {probes.map(({ role, clue }, i) => (
-          <div key={role} className={i === count ? 'ready' : i < count ? 'on' : ''}>
-            <Face id={role} />
-            <span>
-              <b>{roles[role].name}</b>
-              <small>{clue.from}</small>
-            </span>
-            <strong>
-              {i >= count
-                ? '待探测'
-                : clue.station
-                  ? '锁定 ' + clue.station
-                  : clue.direction + '方 · ' + (clue.band ?? '未知')}
-            </strong>
-          </div>
-        ))}
+      <h3>同一片区域，真假信号如何变化？</h3>
+      <p>
+        独立练习中，飞影在豫园，另一位逃方在花桥。试着把小圈放在不同车站，切换隐身或在南京东路放置一个假人。
+      </p>
+      <div className="lesson-map">
+        <TacticalChart
+          map={example.map}
+          options={Object.keys(example.map.stations)}
+          exits={[]}
+          meetings={[]}
+          pins={[
+            { station: '豫园', color: '#4af8cb', label: hidden ? '隐' : '人' },
+            ...(decoy ? [{ station: '南京东路', color: '#ff9ee0', label: '假' }] : []),
+          ]}
+          area={result.area}
+          target={center}
+          accent="#5ff4cf"
+          focus={['豫园', '南京东路']}
+          pick={(n) => {
+            select(n)
+            finish(false)
+          }}
+          scanning
+          showCoverage
+        />
       </div>
-      <div className="trial-signals" aria-live="polite">
-        <div>
-          <b>
-            {last?.exact
-              ? '已定位至 ' + last.exact
-              : last
-                ? '符合线索的车站 · ' + last.candidates.length
-                : '暂无线索'}
-          </b>
-          <button onClick={() => cloak(!veil)} aria-pressed={veil}>
-            <EyeOff size={15} />
-            模拟隐身 {veil ? '开' : '关'}
-          </button>
-        </div>
-        <p>
-          {!last
-            ? '先让静安寺的猎犬探测。'
-            : last.exact
-              ? '近距离锁定结果与追方全队共享。目标下次行动结束后，旧线索失效。'
-              : last.candidates.length === 1
-                ? '只剩 ' + last.candidates[0] + '。隐身会隐藏距离和精确定位，多个方向交叉仍可能推断出站点。'
-                : last.candidates.slice(0, 12).join('、') + (last.candidates.length > 12 ? '…' : '')}
+      <div className="trial-signals">
+        <b>{done ? result.report.count + ' 个信号' : '预览 · ' + center}</b>
+        <button
+          aria-pressed={hidden}
+          onClick={() => {
+            cloak(!hidden)
+            finish(false)
+          }}
+        >
+          <EyeOff size={14} />
+          {hidden ? '关闭隐身' : '开启隐身'}
+        </button>
+        <button
+          aria-pressed={decoy}
+          onClick={() => {
+            place(!decoy)
+            finish(false)
+          }}
+        >
+          {decoy ? '收回假人' : '放置假人'}
+        </button>
+        <p aria-live="polite">
+          {done
+            ? '已用完整行动和 3 点情报，剩余 ' +
+              result.energy +
+              ' 点。全队第 ' +
+              result.next +
+              ' 轮起可再扫。'
+            : '第 2 轮，团队有 7 点情报。小圈扫描消耗 3 点，并放弃本次全部移动。'}
         </p>
       </div>
       <div className="trial-actions">
-        <button className="minor" onClick={() => advance(0)} disabled={!count}>
+        <button
+          className="minor"
+          onClick={() => {
+            select('豫园')
+            finish(false)
+            place(false)
+            cloak(false)
+          }}
+        >
           <RotateCcw />
           重试
         </button>
-        <button className="primary" onClick={actor ? () => advance(count + 1) : next}>
-          {actor ? (
-            <>
-              <RadioTower />
-              {roles[actor.role].name}探测
-            </>
-          ) : (
+        <button className="primary" onClick={done ? next : () => finish(true)}>
+          {done ? (
             <>
               体验结算
               <ArrowRight />
+            </>
+          ) : (
+            <>
+              <RadioTower />
+              确认扫描
             </>
           )}
         </button>

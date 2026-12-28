@@ -270,3 +270,29 @@
     font-size: 11px;
   }
 }
+.atlas-key {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 7px;
+  margin: 13px 0;
+}
+.atlas-key > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #d4e4ee;
+  font-size: 12px;
+  border-radius: 8px;
+  background: #1a2a3c;
+  padding: 8px 10px;
+}
+.atlas-key > span > i:not([class]) {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 16px;
+}
+.lesson-map {
+  display: grid;
+  height: clamp(182px, 34dvh, 335px);
+  margin: 10px 0;
+}

@@ -361,3 +361,56 @@
   font-size: 12px;
   line-height: 1.7;
 }
+.public-seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
+}
+.public-seats h4 {
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+.public-seats button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #adc2d9;
+  background: #162434;
+  border: 1px solid #28394c;
+  border-radius: 10px;
+  margin-bottom: 5px;
+}
+.public-seats b {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.public-seats button[aria-pressed='true'] {
+  border-color: #c6ac65;
+  color: #ffdc85;
+  background: #2d2c23;
+}
+.public-seats button:hover {
+  border-color: #e0c775;
+}
+@media (max-width: 520px) {
+  .public-seats {
+    gap: 7px;
+  }
+  .public-seats button {
+    font-size: 11px;
+    padding: 11px 6px;
+  }
+  .public-seats h4 {
+    font-size: 12px;
+  }
+  .public-seats b {
+    gap: 3px;
+  }
+}

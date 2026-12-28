@@ -1,0 +1,254 @@
+.dialog.wide:has(.scan-room) {
+  width: min(100%, 1210px);
+  height: min(90dvh, 836px);
+}
+.signal-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #56e9d2;
+  font-size: 13px;
+  margin-right: 10px;
+  white-space: nowrap;
+}
+.scan-room {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 27vw, 334px);
+  padding: 14px;
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  background: linear-gradient(150deg, #0b1725, #122433);
+}
+.scan-plot {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.scope-footer,
+.scope-footer b,
+.intel-log h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.scope-footer {
+  justify-content: space-between;
+  padding: 12px 5px 1px;
+  color: #a8c4d5;
+  font-size: 13px;
+}
+.scope-footer b {
+  color: #69f1d4;
+}
+.scan-controls {
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  padding-right: 4px;
+}
+.scan-room .scan-controls p {
+  line-height: 1.7;
+  font-size: 13px;
+  color: #b4cada;
+  margin: 10px 0;
+}
+.sweep-kinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+.sweep-kinds button,
+.scan-room select {
+  background: #1b3041;
+  border: 1px solid #354c5e;
+  color: #d1dfef;
+  border-radius: 9px;
+  padding: 12px 9px;
+  font-size: 13px;
+}
+.sweep-kinds button {
+  justify-content: space-between;
+}
+.sweep-kinds button[aria-pressed='true'],
+.intel-log button[aria-pressed='true'] {
+  background: #133a39;
+  color: #6bffdb;
+  border-color: #50dfc5;
+}
+.sweep-kinds button b {
+  font-size: 12px;
+}
+.scan-room select {
+  width: 100%;
+  margin-top: 9px;
+}
+.jammed,
+.active-filter {
+  font-size: 12px;
+  line-height: 1.65;
+  margin-bottom: 7px;
+}
+.jammed {
+  color: #ffa192;
+}
+.active-filter {
+  color: #7ee7ec;
+}
+.scan-commit {
+  margin: 13px 0;
+}
+.scan-commit .primary {
+  width: 100%;
+  min-height: 42px;
+  font-size: 14px;
+}
+.scan-commit .row {
+  gap: 8px;
+}
+.scan-commit .secondary {
+  flex: none;
+}
+.scan-commit:has(.row) {
+  padding: 10px;
+  background: #332919;
+  border-radius: 11px;
+  border: 1px solid #926d31;
+}
+.scan-room .scan-commit p {
+  color: #ffe2a3;
+  margin-top: 0;
+}
+.scan-commit p svg {
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.scan-room .secondary {
+  font-size: 13px;
+}
+.scan-coverage {
+  color: #b6c7d8;
+  font-size: 13px;
+  background: #0f1e30;
+  border: 1px solid #2d4458;
+  border-radius: 9px;
+}
+.scan-coverage summary {
+  cursor: pointer;
+  padding: 11px;
+}
+.scan-coverage > div {
+  max-height: 190px;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+.scan-coverage button {
+  border-radius: 6px;
+  background: #1c354b;
+  font-size: 12px;
+  padding: 7px;
+  margin: 3px;
+  color: #cbdff3;
+}
+.intel-log {
+  margin: 16px 0;
+}
+.intel-log h4 {
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+.intel-log button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  color: #9dbbd2;
+  border-top: 1px solid #2f4256;
+  font-size: 12px;
+  line-height: 1.6;
+  padding: 10px 5px;
+}
+.intel-log button:hover {
+  color: #70f0d1;
+}
+.scan-old h3 {
+  font-size: 16px;
+  color: #65ecd0;
+  margin: 15px 0;
+}
+.scan-old {
+  margin-bottom: 14px;
+}
+.scan-receipt.handover {
+  background: radial-gradient(circle at 50% 28%, #133537, #091323 66%);
+}
+.scan-receipt h1 strong {
+  font-size: 72px;
+  color: #6ef9da;
+  line-height: 1.15;
+}
+.scan-receipt p {
+  line-height: 1.9;
+}
+.pulse-stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: #4effd012;
+  border: 1px solid #4bebbd;
+  color: #62fbd8;
+  box-shadow: 0 0 42px #4effd02b;
+}
+.pulse-stamp:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid #46ecbb;
+  border-radius: 50%;
+  animation: receive-scan 1.45s ease-out 2;
+}
+@keyframes receive-scan {
+  to {
+    transform: scale(1.64);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse-stamp:before {
+    animation: none;
+  }
+}
+@media (max-width: 760px) {
+  .scan-room {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    padding: 9px;
+    gap: 10px;
+  }
+  .scan-plot {
+    flex: none;
+    height: max(260px, 39dvh);
+  }
+  .scan-controls {
+    overflow: visible;
+    flex: none;
+    padding-right: 0;
+  }
+  .scope-footer {
+    padding-top: 7px;
+    font-size: 12px;
+  }
+  .sweep-kinds button {
+    padding: 9px;
+  }
+  .scan-room .scan-controls p {
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .signal-meter {
+    font-size: 11px;
+  }
+}

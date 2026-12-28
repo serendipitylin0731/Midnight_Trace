@@ -1,6 +1,7 @@
+import { price, scanBlock } from '../game/intel'
 import { TurnDetails } from './TurnDetails'
 import { Departures, noteForMove } from './Departures'
-import { needsStamp } from '../game/operations'
+import { needsStamp, needsMeeting } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
 import { useState } from 'react'
@@ -30,7 +31,7 @@ import type { Player, GameState, Move, CardId, GameLog } from '../game/types'
 import { lineName } from '../maps/catalog'
 import { cards } from '../game/cards'
 import { roles } from '../game/roles'
-import { cardBlock, visibleClues, probeRadius, canUseCard, visiblePlayers } from '../game/engine'
+import { cardBlock, canUseCard, visiblePlayers } from '../game/engine'
 import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
@@ -87,8 +88,7 @@ export function Panel({
   const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
   const vision = seen ? '位置已公开' : p.hidden ? '隐身中' : '位置隐蔽'
   const result = score(s)
-  const clues = visibleClues(s, p.side)
-  const myClues = clues.filter((c) => c.hunterId === p.id)
+  const reason = scanBlock(s)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
   const reasons = human && detail ? cardBlock(s, detail) : '等待你的回合'
   return (
@@ -129,25 +129,13 @@ export function Panel({
           {!s.pending && !end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
           {!escape && isMove ? (
             <div className="probe-control">
-              {!s.probed ? (
-                <button className="probe" onClick={scan}>
-                  <Radar size={18} />
-                  主动探测 <small>{probeRadius(s)} 站内精确 · 免费</small>
-                </button>
-              ) : (
-                myClues.map((c) => (
-                  <div key={c.runnerId}>
-                    <Radar size={15} />
-                    {roles[s.players.find((o) => o.id === c.runnerId)!.role].name}　
-                    {c.station ? '锁定 · ' + c.station : c.direction + '方 · ' + (c.band ?? '距离未知')}
-                  </div>
-                ))
-              )}
-              {s.probed && (
-                <button className="open-intel" onClick={() => show('intel')}>
-                  查看共享线索与候选站 <ChevronRight size={15} />
-                </button>
-              )}
+              <button className="probe" onClick={scan}>
+                <Radar size={18} />
+                {reason ? '扫描记录' : '区域扫描'}
+                <small>
+                  {reason || s.intel.energy + '/10 情报 · ' + price(s, 'focus') + ' 点起 · 放弃移动'}
+                </small>
+              </button>
             </div>
           ) : (
             <button className="mission" onClick={() => show('destinations')}>
@@ -157,7 +145,9 @@ export function Panel({
               {escape
                 ? needsStamp(s, p)
                   ? '先经过验票站'
-                  : (p.ticket ? '已验票 · ' : '') + result.majority + ' 人获胜'
+                  : needsMeeting(s, p)
+                    ? '联络 ' + p.visits.length + '/2 · 选站'
+                    : '前往出口 · ' + result.majority + ' 人获胜'
                 : '阻止多数人撤离'}
               <ChevronRight size={15} />
             </button>
@@ -205,15 +195,13 @@ export function Panel({
                       </div>
                     )}
                     <button className="primary go" onClick={() => confirm(chosen)}>
-                      {!escape && !s.probed
-                        ? '先探测，再确认路线'
-                        : chosen.path.length
-                          ? '前往 ' + chosen.to
-                          : chosen.line === p.line
-                            ? chosen.deposit
-                              ? '待命并预付换乘'
-                              : '原地待命'
-                            : '换乘 ' + lineName(chosen.line!, s.map)}
+                      {chosen.path.length
+                        ? '前往 ' + chosen.to
+                        : chosen.line === p.line
+                          ? chosen.deposit
+                            ? '待命并预付换乘'
+                            : '原地待命'
+                          : '换乘 ' + lineName(chosen.line!, s.map)}
                       <ArrowRight size={18} />
                     </button>
                     {chosen.legs.length > 1 && (
@@ -307,7 +295,7 @@ export function Panel({
                         (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
                       : !onBoard(p)
                         ? '等待队友完成行动'
-                        : '轮流探测' + ' · ' + teamName[active.side] + '行动中'}
+                        : teamName[active.side] + '行动中'}
             </div>
           )}
         </section>
@@ -352,8 +340,14 @@ export function Panel({
         </section>
         <button className="vision-bar" onClick={() => show(escape ? 'guide' : 'intel')}>
           <ArrowLeftRight size={15} />
-          轮流探测
-          <span>{escape ? '追方每人每轮 1 次' : '已共享 ' + clues.length + ' 条线索'}</span>
+          {escape ? '非对称视野' : '扫描与情报'}
+          <span>
+            {escape
+              ? s.intel.echoes.length
+                ? '本方假信号 ' + s.intel.echoes.length + ' 个'
+                : '可见全体追方'
+              : s.intel.energy + '/10 情报 · ' + s.intel.reports.length + ' 次扫描'}
+          </span>
         </button>
       </div>
       {bill && isMove && <TurnDetails s={s} id={p.id} close={() => showBill(false)} />}

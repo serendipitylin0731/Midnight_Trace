@@ -1,0 +1,261 @@
+import { useMemo, useState } from 'react'
+import { ChevronRight, Crosshair, History, Radar, Radio, MapPin, AlertTriangle } from 'lucide-react'
+import {
+  coverage,
+  footprint,
+  price,
+  reportText,
+  scanBlock,
+  sweepKinds,
+  sweeps,
+  type ScanOrder,
+  type ScanReport,
+  type SweepKind,
+} from '../game/intel'
+import { visibleChances, visiblePlayers } from '../game/engine'
+import { lineName, network } from '../game/rail'
+import { roles } from '../game/roles'
+import type { GameState, Player } from '../game/types'
+import { Dialog, teamColor } from './shared'
+import { TacticalChart } from './TacticalChart'
+import './scan.css'
+
+interface Control {
+  s: GameState
+  p: Player
+  close: () => void
+  choose: (n: string) => void
+  send: (order: ScanOrder) => void
+}
+export function Scan({ s, p, close, choose, send }: Control) {
+  const { map, intel } = s
+  const active = p.id === s.players[s.turn].id
+  const [history, show] = useState<number | null>(null)
+  const [center, select] = useState(p.station)
+  const [kind, set] = useState<SweepKind>('focus')
+  const [line, follow] = useState('')
+  const [verify, arm] = useState(false)
+  const lines = network(map).lines.get(center) ?? []
+  const route = lines.find((l) => l.id === line) ?? lines[0]
+  const order: ScanOrder = kind === 'line' ? { center, kind, line: route?.id } : { kind, center }
+  const old = history !== null ? intel.reports[history] : undefined
+  const preview = active ? s : { ...s, turn: s.players.indexOf(p), mods: { radar: p.signal } }
+  const area = old ?? footprint(preview, order)
+  const stations = area ? coverage(map, area) : []
+  const block = active ? scanBlock(s, kind) : '等待本人回合'
+  const cost = price(s, kind)
+  const all = useMemo(() => Object.keys(map.stations), [map])
+  const pins = visiblePlayers(s, 'hunter').map((q) => ({
+    station: q.station,
+    label: q.id.slice(-1),
+    color: teamColor[q.side],
+  }))
+  const reset = () => {
+    arm(false)
+    show(null)
+  }
+  const locate = (n: string) => {
+    reset()
+    select(n)
+    follow('')
+  }
+  const radius =
+    area?.kind === 'line' ? '沿线两侧各 ' + area.radius + ' 站' : '覆盖 ' + stations.length + ' 站'
+  return (
+    <Dialog
+      title="区域扫描"
+      close={close}
+      wide
+      actions={
+        <span className="signal-meter">
+          <Radio size={16} />
+          全队 {intel.energy}/10
+        </span>
+      }
+    >
+      <div className="scan-room">
+        <div className="scan-plot">
+          <TacticalChart
+            map={map}
+            exits={s.exits}
+            tickets={s.ops.checkpoints}
+            meetings={s.meetings}
+            chances={visibleChances(s, 'hunter')}
+            options={all}
+            pins={pins}
+            area={area}
+            target={area?.center ?? center}
+            accent="#5ff4cf"
+            pick={locate}
+            scanning
+            showCoverage
+          />
+          <div className="scope-footer">
+            <b>
+              <Crosshair size={16} />
+              {area?.center} {area?.line && ' · ' + lineName(area.line, map)}
+            </b>
+            <span>{old ? '第 ' + old.round + ' 轮记录' : radius}</span>
+          </div>
+        </div>
+        <div className="scan-controls">
+          {old ? (
+            <div className="scan-old">
+              <button onClick={reset} className="link-btn">
+                返回落圈
+              </button>
+              <h3>{reportText(old)}</h3>
+              <p>
+                由{roles[s.players.find((x) => x.id === old.hunterId)!.role].name}发起，消耗 {old.cost}{' '}
+                点。历史信号只反映扫描当时的区域。
+              </p>
+              <button className="secondary" onClick={() => locate(old.center)}>
+                用此站重新落圈
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="sweep-kinds">
+                {sweepKinds.map((id) => (
+                  <button
+                    key={id}
+                    aria-pressed={id === kind}
+                    onClick={() => {
+                      reset()
+                      set(id)
+                    }}
+                  >
+                    <span>{sweeps[id].name}</span>
+                    <b>{price(s, id)} 点</b>
+                  </button>
+                ))}
+              </div>
+              {kind === 'line' && (
+                <select
+                  aria-label="监听线路"
+                  value={route?.id}
+                  onChange={(e) => {
+                    arm(false)
+                    follow(e.target.value)
+                  }}
+                >
+                  {lines.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {lineName(l.id, map)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <p>点任意车站落圈，可反复预览。只返回区域信号总数。每个假信号计 1，隐身者不计。</p>
+              {p.filter && (
+                <div className="active-filter">
+                  {p.filter === 'heat'
+                    ? '热成像 · 额外判断是否有可见热源'
+                    : '信号鉴别 · 额外判断是否含假信号'}
+                </div>
+              )}
+              {!!intel.noise && <div className="jammed">受到干扰 · 已计入 {intel.noise} 点附加费</div>}
+              <div className="scan-commit">
+                {verify ? (
+                  <>
+                    <p>
+                      <AlertTriangle size={15} />
+                      {sweeps[kind].name} · {area?.center} · {stations.length} 站<br />
+                      本次 {s.points} 点移动全部放弃，情报 {intel.energy} → {intel.energy - cost}。全队第{' '}
+                      {s.round + 2} 轮、本人第 {s.round + 3} 轮起可再扫。
+                    </p>
+                    <div className="row">
+                      <button className="secondary" onClick={() => arm(false)}>
+                        返回
+                      </button>
+                      <button className="primary" disabled={!!block} onClick={() => send(order)}>
+                        确认消耗并扫描
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button className="primary" disabled={!!block} onClick={() => arm(true)}>
+                    <Radar size={16} />
+                    {block || '放弃移动 · 消耗 ' + cost + ' 点扫描'}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+          <details className="scan-coverage" key={area?.center + ':' + area?.kind}>
+            <summary>范围内的 {stations.length} 个车站</summary>
+            <div>
+              {stations.map((n) => (
+                <button key={n} onClick={() => choose(n)}>
+                  <MapPin size={12} />
+                  {n}
+                </button>
+              ))}
+            </div>
+          </details>
+          <div className="intel-log">
+            <h4>
+              <History size={15} /> 队内共享 · {intel.reports.length} 次扫描
+            </h4>
+            {!intel.reports.length ? (
+              <p>第二轮开放。每轮补充 1 点，上限 10。全队扫完后间隔一整轮，本人间隔两整轮。</p>
+            ) : (
+              intel.reports
+                .map((r, i) => (
+                  <button
+                    key={i}
+                    aria-pressed={i === history}
+                    onClick={() => {
+                      show(i)
+                      arm(false)
+                    }}
+                  >
+                    {reportText(r)} <ChevronRight size={13} />
+                  </button>
+                ))
+                .reverse()
+            )}
+          </div>
+        </div>
+      </div>
+    </Dialog>
+  )
+}
+
+export function Receipt({ report, s, close }: { report: ScanReport; s: GameState; close: () => void }) {
+  const n = coverage(s.map, report).length
+  return (
+    <div className="handover scan-receipt">
+      <div className="pulse-stamp">
+        <Radar size={46} />
+      </div>
+      <small>
+        追方共享 · 第 {report.round} 轮 · {sweeps[report.kind].name}
+      </small>
+      <h1>
+        <strong>{report.count}</strong> 个信号
+      </h1>
+      <h3>
+        {report.center}
+        {report.line ? ' · ' + lineName(report.line, s.map) : ''} · {n} 站
+      </h3>
+      <p>
+        {report.heat !== undefined
+          ? report.heat
+            ? '检测到可见热源。'
+            : '未检测到可见热源。'
+          : report.mixed !== undefined
+            ? report.mixed
+              ? '存在假信号。'
+              : '未发现假信号。'
+            : ''}
+        隐身者不会发出信号，假人可以误导扫描。
+        <br />
+        本次消耗 {report.cost} 点情报，已放弃移动。
+      </p>
+      <button className="primary" autoFocus onClick={close}>
+        收起报告并继续 <ChevronRight size={17} />
+      </button>
+    </div>
+  )
+}

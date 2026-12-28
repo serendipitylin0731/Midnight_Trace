@@ -1,0 +1,156 @@
+.tactical-chart {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #34516b;
+  border-radius: 14px;
+  background:
+    linear-gradient(#51739210 1px, transparent 1px), linear-gradient(90deg, #51739210 1px, transparent 1px),
+    radial-gradient(ellipse at 46% 42%, #142c42 0%, #0a192a 75%, #08131e);
+  background-size:
+    32px 32px,
+    32px 32px,
+    auto;
+}
+.chart-world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.chart-world text {
+  pointer-events: none;
+}
+.chart-readout,
+.chart-tools,
+.chart-search label,
+.chart-search > div {
+  background: #0b1626f5;
+  border: 1px solid #37526b;
+  border-radius: 9px;
+  box-shadow: 0 3px 16px #05091242;
+}
+.chart-readout,
+.chart-search label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #c2d9e9;
+  font-size: 12px;
+  padding: 8px 10px;
+}
+.chart-search {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  width: min(224px, 75%);
+  z-index: 2;
+}
+.chart-search > div {
+  margin-top: 5px;
+  max-height: min(30vh, 220px);
+  overflow: auto;
+}
+.chart-search > div button,
+.chart-search > div span {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: 9px 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.chart-search > div button:hover,
+.chart-search > div button:focus {
+  background: #1a354a;
+  color: #65efd8;
+}
+.chart-search small {
+  color: #a9bed1;
+  font-family: monospace;
+}
+.chart-search input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #ecf8ff;
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.chart-search label:focus-within {
+  border-color: #72e7e0;
+}
+.chart-search input::placeholder {
+  color: #93a8bb;
+}
+.chart-tools {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  display: grid;
+}
+.chart-tools button {
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  color: #c5d9ea;
+}
+.chart-tools button + button {
+  border-top: 1px solid #284055;
+}
+.chart-tools button:hover {
+  color: #5ae4d3;
+}
+.chart-readout {
+  max-width: calc(100% - 72px);
+  pointer-events: none;
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-readout svg {
+  flex-shrink: 0;
+}
+.sweep-preview path {
+  animation: chart-turn 4s linear infinite;
+  transform-origin: 0 0;
+}
+@keyframes chart-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sweep-preview path {
+    animation: none;
+  }
+}
+@media (max-width: 650px) {
+  .chart-readout {
+    font-size: 10px;
+    bottom: 6px;
+    left: 6px;
+    padding: 6px;
+  }
+  .chart-search {
+    left: 6px;
+    top: 6px;
+    width: 178px;
+  }
+  .chart-tools {
+    right: 6px;
+    bottom: 6px;
+  }
+  .chart-tools button {
+    height: 32px;
+    width: 32px;
+  }
+}

@@ -48,18 +48,24 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
           <b>{v.rounds}</b>轮上限
         </div>
       </div>
+      <p>
+        先在「人数与席位」决定玩家与电脑的席位。两队互相盲选角色、技能，再各自从地图上的候选区域选择起点。全部锁定后公开双方阵容，逃方的起点和任务进度始终对追方保密。
+      </p>
       <div className="book-pair">
         <article className="runner">
           <h4>逃跑者 · 从中心出发</h4>
           <p>
-            你能看见所有追方。停在黄色出口 <ExitIcon /> 即撤离，已用出口永久关闭。
+            你能看见所有追方。每人先在两处蓝色联络站停靠，两站相隔至少 {s.gap} 站。随后停在黄色出口{' '}
+            <ExitIcon /> 即撤离，已用出口永久关闭。
             {s.map.mode === 'relay' && '必须先验票。'}全队至少撤出{' '}
             <strong>{Math.floor(v.runners / 2) + 1} 人</strong>就能赢。
           </p>
         </article>
         <article className="hunter">
           <h4>追踪者 · 在外围集结</h4>
-          <p>每人掷骰后免费探测一次。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。</p>
+          <p>
+            默认看不见逃方。掷骰后可放弃移动、消耗情报进行扫描，获得范围内的信号总数。经过隐匿或显形的对手即停下抓人。设法把撤离人数压到半数以下。
+          </p>
         </article>
       </div>
       <p>全体逃方离场或末轮结束后结算。平分人数时为平局。全员撤离、全员抓获、超时封锁都有不同评价。</p>
@@ -82,9 +88,9 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
         <ArrowRight size={13} />
         <span>
           <RadioTower size={17} />
-          追方探测
+          追方可扫描
         </span>
-        <ArrowRight size={13} />
+        <b>或</b>
         <span>
           <MoveRight size={17} />
           确认行程
@@ -97,7 +103,7 @@ function Intro({ s, practice }: { s: GameState; practice: () => void }) {
         </li>
         <li>
           每人每次可发动一项主动技能、打一张道具。技能开局第 2
-          轮就绪，充能可提前。强化探测要在扫描前用，其余效果可根据线索决定。
+          轮就绪，充能可提前。扫描与移动二选一。强化道具和技能要在扫描前使用。
         </li>
         <li>
           点击高亮车站看走法，再确认移动。首次选线免费，途中可多次付费换乘。可经过队友，不能同站停留。逃方无法穿过追方。想指定必经站，在「可选路线」里选择「指定途经站」，再选终点。途经站本身不额外收费。
@@ -114,14 +120,69 @@ function Atlas({ s }: { s: GameState }) {
   const v = s.settings
   return (
     <>
-      <h3>只有追方需要探测</h3>
+      <h3>地图图例</h3>
+      <div className="atlas-key">
+        <span>
+          <i className="unit-key runner" />
+          逃跑者
+        </span>
+        <span>
+          <i className="unit-key hunter" />
+          追踪者
+        </span>
+        <span>
+          <i>●</i>普通车站
+        </span>
+        <span>
+          <i className="transfer-key" />
+          换乘站
+        </span>
+        <span>
+          <i style={{ color: '#62dcff' }}>◆</i>联络站 · 停靠
+        </span>
+        <span>
+          <ExitIcon />
+          撤离点 · 停靠
+        </span>
+        <span>
+          <TicketCheck size={15} />
+          验票站 · 经过
+        </span>
+        <span>
+          <i style={{ color: '#ff92d5' }}>假</i>己方诱饵
+        </span>
+        <span>
+          <i style={{ color: '#ffda52' }}>◉</i>本次可达
+        </span>
+        <span>
+          <i style={{ color: '#ff697d' }}>◌</i>可能被抓
+        </span>
+        <span>
+          <i style={{ color: '#5ff4cf' }}>◌</i>本轮扫描范围
+        </span>
+        <span>
+          <i>◌</i>追踪的目的地
+        </span>
+      </div>
       <p>
-        每位追踪者掷骰后主动探测一次，再确认行程。{v.radius}{' '}
-        站内精确锁定站名，远处显示八方位和最短站数区间（1–4、5–8、9–12、13 站以上）。信号增益最多精确到 7
-        站，隐身只留方向。
+        蓝色联络站打勾代表你已经停靠，变暗代表这次无法计入。灰色虚影代表上次目击。地图上的编号与徽记可点开查看，彩色机会点的含义见下方列表。
+      </p>
+      <h3>区域扫描与反侦察</h3>
+      <p>
+        追方共享 6 点初始情报，每轮补 1 点，最多 10 点。第 2 轮起，可放弃本次移动，在任意站点放圈。小圈 3
+        点、区域 5 点、广域 7 点。线路监听 6 点，只覆盖选定交路。电磁干扰使下一次多耗 2 点。
       </p>
       <p>
-        探测不花费行动点。队友共享线索，直至目标完成下次行动或离场。青色虚线圈标记符合线索的站。虚影显示曾经确认的位置和轮次。手牌与事件选项仅本人可见。
+        落圈时可免费预览范围。确认扫描后，队友共享当时的总信号数，不能获知个人方向、距离或站名。全队需间隔一整轮，本人需间隔两轮。若第
+        2 轮扫描，队友最早第 4 轮、本人第 5 轮再扫。
+      </p>
+      <p>
+        地图密度与基础范围决定圈的大小。未使用的扫描增幅可保留至下次行动，最多保留 3 级，本次总增幅最多 5
+        级。隐身不计信号，无法避免同站抓捕。主动暴露位置的技能会使你在地图上显形。
+      </p>
+      <p>
+        每个假人产生 1
+        个信号。热成像额外区分是否有未隐身真人，信号鉴别器额外提示有无假信号，两者只能装备一种。逃方用反向监听能截获上次扫描范围与轮次。
       </p>
       <h3>逃方如何预判追击</h3>
       <p>
@@ -401,8 +462,8 @@ function Library({ tab }: { tab: number }) {
     </>
   )
 }
-export function Guide({ state: s, close }: { state: GameState; close: () => void }) {
-  const [tab, setTab] = useState(0)
+export function Guide({ state: s, close, atlas }: { state: GameState; close: () => void; atlas?: boolean }) {
+  const [tab, setTab] = useState(atlas ? 1 : 0)
   return (
     <Dialog title="玩法指南" close={close} wide>
       <div className="tabs guide-tabs">

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TicketCheck } from 'lucide-react'
-import { needsStamp } from '../game/operations'
+import { needsStamp, needsMeeting, availableMeetings } from '../game/operations'
 import { ArrowRight, MapPin } from 'lucide-react'
 import type { GameState, Player } from '../game/types'
 import { suggestions } from './advice'
@@ -24,8 +24,18 @@ export function Destinations({
   close: () => void
   choose: (name: string) => void
 }) {
-  const [tickets, setTickets] = useState(needsStamp(s, p))
-  const targets = tickets ? s.ops.checkpoints : s.exits
+  const [area, setArea] = useState(
+    needsStamp(s, p) ? '验票站' : needsMeeting(s, p) || p.side === 'hunter' ? '联络站' : '撤离点',
+  )
+  const tickets = area === '验票站',
+    meeting = area === '联络站'
+  const targets = tickets
+    ? s.ops.checkpoints
+    : meeting
+      ? needsMeeting(s, p)
+        ? availableMeetings(s, p)
+        : s.meetings
+      : s.exits
   const list = suggestions(s, p, targets)
   return (
     <Dialog title="撤离路线" close={close}>
@@ -33,38 +43,44 @@ export function Destinations({
         {collected && (
           <PersonalCommission s={s} p={p} history={history} tickets={collected} choose={choose} />
         )}
-        {!!s.ops.checkpoints.length && (
-          <>
-            <div className="segments">
-              <button className={tickets ? 'on' : ''} onClick={() => setTickets(true)}>
-                验票站
-              </button>
-              <button className={tickets ? '' : 'on'} onClick={() => setTickets(false)}>
-                撤离点
-              </button>
-            </div>
-            <p>
-              {p.side === 'hunter'
-                ? '逃方的验票进度保密。'
-                : p.ticket
-                  ? '你已验票，可以撤离。'
-                  : '你还需要经过任一验票站。'}
-            </p>
-          </>
-        )}
+        <div className="segments">
+          {[...(s.ops.checkpoints.length ? ['验票站'] : []), '联络站', '撤离点'].map((n) => (
+            <button key={n} className={area === n ? 'on' : ''} onClick={() => setArea(n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <p className="note">
+          {p.side === 'hunter'
+            ? '逃方须在两个相隔至少 ' + s.gap + ' 站的联络站停靠。每个人的完成情况保密。'
+            : (p.visits.length ? '已联络 ' + p.visits.join('、') + '。' : '') +
+              (needsMeeting(s, p)
+                ? '亲自停靠两处联络站，间隔至少 ' +
+                  s.gap +
+                  ' 站，路过无效。' +
+                  (meeting ? '已筛选可完成联络的站点。' : '出口仅供预览。')
+                : '联络已完成。') +
+              (needsStamp(s, p) ? '还需途经一处验票站。' : '')}
+        </p>
         <div className="row origin">
-          <MapPin size={16} />从 {p.station} 出发，共 {list.length} 个{tickets ? '验票站' : '撤离点'}
+          <MapPin size={16} />从 {p.station} 出发，共 {list.length} 个{area}
         </div>
         <p className="note">
           {p.side === 'runner' ? '优先绕开追方，无法绕行的路线排在最后。' : '途经已知目标时会提前停下。'}
-          {needsStamp(s, p) && !tickets && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
+          {needsStamp(s, p) && area === '撤离点' && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
           {!!p.prepaid && '起步换线已计入本站预付。'}
         </p>
         <div className="destinations">
           {list.map(({ to: name, trip, blocked, avoided, stamp, contact }) => {
             return (
               <button key={name} disabled={!trip || p.captured || p.escaped} onClick={() => choose(name)}>
-                {tickets ? <TicketCheck className="stamp-ticket" size={20} /> : <ExitIcon size={20} />}
+                {meeting ? (
+                  <b style={{ color: '#62dcff', fontSize: 20 }}>◆</b>
+                ) : tickets ? (
+                  <TicketCheck className="stamp-ticket" size={20} />
+                ) : (
+                  <ExitIcon size={20} />
+                )}
                 <span>
                   <b>{name}</b>
                   {s.ops.shift?.closing.includes(name) && <em> · 第 {s.ops.shift.round} 轮关闭</em>}

@@ -57,6 +57,16 @@ export const items: Record<CardId, [number, string]> = {
   locker: [49, '#55dac1'],
   trace: [50, '#5cccff'],
   siren: [51, '#ffcf50'],
+  decoy: [72, '#55e9e3'],
+  ghost: [73, '#b299fc'],
+  double: [74, '#57ede4'],
+  handoff: [75, '#ff8ab9'],
+  scramble: [76, '#bf88fa'],
+  listen: [77, '#76c6ff'],
+  thermal: [78, '#ff9c64'],
+  audit: [79, '#ffd051'],
+  silence: [80, '#cb91ff'],
+  cache: [81, '#74e4cf'],
 }
 export const weather: Record<IncidentId, number> = {
   bypass: 52,
@@ -81,7 +91,7 @@ export const weather: Record<IncidentId, number> = {
   rhythm: 71,
 }
 
-function Illustration({ tile }: { tile: number }) {
+export function Illustration({ tile }: { tile: number }) {
   // The flashlight has a soft beam extending 12 source pixels left of its cell.
   const col = (tile % 4) - (tile === 41 || tile === 42 ? 12 / 362 : 0)
   const row = Math.floor((tile % 12) / 4)

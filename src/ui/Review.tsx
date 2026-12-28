@@ -1,3 +1,4 @@
+import { reportText } from '../game/intel'
 import { memo, useEffect, useMemo, useState } from 'react'
 import {
   ArrowRight,
@@ -275,11 +276,13 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
               )}
             </b>
             <small>
-              {step.lines.length
-                ? step.lines.map((l) => lineName(l, s.map)).join(' → ')
-                : step.deposit
-                  ? '预付换乘 ' + step.deposit + ' 点'
-                  : '原地待命'}{' '}
+              {step.scan !== undefined
+                ? reportText(s.intel.reports[step.scan])
+                : step.lines.length
+                  ? step.lines.map((l) => lineName(l, s.map)).join(' → ')
+                  : step.deposit
+                    ? '预付换乘 ' + step.deposit + ' 点'
+                    : '原地待命'}{' '}
               · {step.stops.length - 1} 站
             </small>
           </div>

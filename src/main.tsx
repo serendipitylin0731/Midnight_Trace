@@ -10,7 +10,11 @@ import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { emptyPassport, stamp, checkedPassport } from './ui/passport'
 import { contracts } from './ui/contracts'
-import { Intel } from './ui/Departures'
+import { Scan, Receipt } from './ui/Scan'
+import { Blind, spectate } from './ui/Blind'
+import { Lobby } from './ui/Lobby'
+import { Archive } from './ui/Archive'
+import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
 import { modes } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
@@ -31,8 +35,7 @@ import {
   ArrowRight,
   LockKeyhole,
 } from 'lucide-react'
-import { matchMove } from './game/planner'
-import { probe, canProbe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
+import { probe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
 import { network } from './game/rail'
 import { clearLayout } from './ui/layout'
@@ -48,7 +51,8 @@ import { Setup } from './ui/Setup'
 import { Dialog, Face, UnitName, LogList, pad, teamName } from './ui/shared'
 import {
   type Session,
-  fresh,
+  type Preparation,
+  newSeed,
   save,
   read,
   restore,
@@ -63,6 +67,8 @@ import './style.css'
 
 function App() {
   const [session, setSession] = useState(restore)
+  const [brief, setBrief] = useState<Preparation | null>(null)
+  const [receipt, setReceipt] = useState<ScanReport | null>(null)
   const [recent, setRecent] = useState(readRecent)
   const [recentSaved, setRecentSaved] = useState(true)
   const [currentSaved, setCurrentSaved] = useState(true)
@@ -95,13 +101,15 @@ function App() {
   const watch = humans.length === 0,
     human = !s.winner && humans.includes(active.id)
   const clock = useMemo(() => new MatchClock(session.elapsedMs), [revision])
+  const blocked = !!(session.waiting || brief || receipt)
   const timing =
+    !blocked &&
     (hasStarted(session) || rolling || !human) &&
     !s.winner &&
     !away &&
     !pass &&
     !paused &&
-    !['setup', 'guide', 'passport', 'sound'].includes(modal) &&
+    !['setup', 'guide', 'atlas', 'passport', 'sound'].includes(modal) &&
     !modal.startsWith('contract:')
   useLayoutEffect(() => {
     clock.set(timing, performance.now())
@@ -124,7 +132,18 @@ function App() {
     const next = resumeSession(entry.match)
     if (next) start(next, entry)
   }
+  function prepare(t: Preparation) {
+    if (!t.humans.length) {
+      start(spectate(t))
+      return
+    }
+    setBrief(t)
+    close()
+    setRolling(false)
+  }
   function start(next: Session, taking?: Recent) {
+    setBrief(null)
+    setReceipt(null)
     storeRecent(park(recent, clock.capture(session, performance.now()), taking))
     // Board objects live in the catalogue for the entire page lifetime.
     // A suspended match needs its state, not the searches of every AI turn.
@@ -147,7 +166,13 @@ function App() {
     sound('go', enabled)
   }
   function again(repeat = false) {
-    start(fresh(s.map, s.settings, humans, repeat ? session.seed : undefined))
+    const { runnerRoles, hunterRoles, abilities } = s.map.settings
+    prepare({
+      map: s.map,
+      settings: { ...s.settings, runnerRoles, hunterRoles, abilities },
+      humans,
+      seed: repeat ? session.seed : newSeed(),
+    })
   }
   function transition(next: GameState, step?: Move) {
     const actor = next.players[next.turn]
@@ -195,28 +220,21 @@ function App() {
     spot(true)
     sound('roll', enabled)
   }
-  function scan() {
-    if (!human || pass || !canProbe(s)) return
-    const next = probe(s)
-    spot(false)
-    tell(acknowledge(s, next, viewer))
+  function scan(order: ScanOrder) {
+    if (!human || pass || player.side !== 'hunter' || active !== player) return
+    const next = probe(s, order)
+    if (next === s) return
+    close()
+    setReceipt(next.intel.reports.at(-1)!)
+    transition(next)
     sound('scan', enabled)
-    setSession({ ...session, s: next })
-    // A lock can shorten a previously valid itinerary. Preserve an explicit
-    // waypoint only if the scanned board still offers exactly that trip.
-    select(chosen?.via ? (legalMoves(next, chosen.via).find((m) => matchMove(m, chosen)) ?? null) : null)
-    sound('card', enabled)
   }
   function confirm(m: Move) {
-    if (!human || pass) return
-    if (canProbe(s)) {
-      scan()
-      tell({ kind: 'probe', text: '已完成探测，请根据线索确认路线' })
-      return
-    }
+    if (!human || pass || blocked) return
     transition(move(s, m), m)
   }
   useEffect(() => {
+    if (session.waiting) return
     const persist = () => save('current', packSession(clock.capture(session, performance.now())))
     setCurrentSaved(persist())
     if (!timing) return
@@ -252,7 +270,7 @@ function App() {
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => {
-    if (human || s.winner || paused || modal || pass || overlay || away) return
+    if (blocked || human || s.winner || paused || modal || pass || overlay || away) return
     const bot = agents[active.id]
     timer.current = window.setTimeout(
       () => {
@@ -263,10 +281,10 @@ function App() {
       turnDelay(watch, speed),
     )
     return () => clearTimeout(timer.current)
-  }, [s, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
+  }, [s, blocked, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (pass || e.repeat) return
+      if (blocked || pass || e.repeat) return
       if (e.key === 'Escape') {
         if (modal) close()
         else if (document.querySelector('.veil'))
@@ -293,6 +311,18 @@ function App() {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  if (brief)
+    return (
+      <Blind
+        ticket={brief}
+        start={start}
+        cancel={() => {
+          setBrief(null)
+          show('setup')
+        }}
+      />
+    )
+  if (receipt) return <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
   if (pass)
     return (
       <div className="handover">
@@ -310,132 +340,139 @@ function App() {
     )
   return (
     <div className="game">
-      <header>
-        <div className="brand">
-          <img src={asset('mark.svg')} alt="" />
-          <div>
-            地铁追逃<small>METRO CHASE</small>
-          </div>
-        </div>
-        <span className="divider" />
-        <button className="city" onClick={() => show('setup')} title="切换地图">
-          <MapIcon size={17} />
-          {s.map.name}
-          <span>· {s.map.mode && s.map.mode !== 'full' ? modes[s.map.mode].name : s.map.title}</span>
-          <ChevronDown size={14} />
-        </button>
-        <div className="timeline">
-          <button className="round" onClick={() => show('roster')}>
-            回合 <strong>{pad(s.round)}</strong>
-            <span>/ {pad(s.settings.rounds)}</span>
-            <ChevronDown size={13} />
-          </button>
-          <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
-            {s.players.map((p, i) => (
-              <div className="row" key={p.id}>
-                {i > 0 && <ChevronRight size={14} />}
-                <button
-                  aria-label={roles[p.role].name + ' 角色信息'}
-                  title={
-                    p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
-                  }
-                  className={
-                    'portrait ' +
-                    p.side +
-                    (active.id === p.id ? ' current' : '') +
-                    (p.captured ? ' out' : p.escaped ? ' safe' : '')
-                  }
-                  onClick={() => show('player:' + p.id)}
-                >
-                  <Face id={p.role} />
-                </button>
+      {session.waiting ? (
+        <Lobby show={show} suspended={overlay || away} />
+      ) : (
+        <>
+          <header>
+            <div className="brand">
+              <img src={asset('mark.svg')} alt="" />
+              <div>
+                地铁追逃<small>METRO CHASE</small>
               </div>
-            ))}
-          </div>
-        </div>
-        <nav>
-          <button
-            className="icon-btn sound-btn"
-            aria-label="声音设置"
-            title="配乐与音效"
-            onClick={() => show('sound')}
-          >
-            {enabled || (theme.music && theme.volume > 0) ? <Volume2 size={20} /> : <VolumeX size={20} />}
-          </button>
-          <button
-            className="icon-btn book-btn"
-            title="城市护照"
-            aria-label="城市护照"
-            onClick={() => show('passport')}
-          >
-            <BookOpen size={19} />
-          </button>
-          <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
-            <CircleHelp size={18} />
-            <span>玩法指南</span>
-          </button>
-          <button className="new-btn" onClick={() => show('setup')}>
-            <Plus size={17} />
-            新对局
-          </button>
-        </nav>
-      </header>
-      <div className="workspace">
-        <Board
-          goal={goal}
-          setGoal={setGoal}
-          key={revision + viewer}
-          clip={clip}
-          suspended={overlay || away}
-          state={s}
-          side={player.side}
-          focus={player}
-          human={human}
-          moves={moves}
-          chosen={chosen}
-          select={select}
-          confirm={confirm}
-          openRules={() => show('guide')}
-          dispatch={() => show('dispatch')}
-          intel={() => show('intel')}
-        >
-          {spotlight && human && !overlay && !chosen && !s.usedCard && (
-            <DieThrow
-              die={rolling ? 0 : s.die}
-              max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
+            </div>
+            <span className="divider" />
+            <button className="city" onClick={() => show('setup')} title="切换地图">
+              <MapIcon size={17} />
+              {s.map.name}
+              <span>· {s.map.mode && s.map.mode !== 'full' ? modes[s.map.mode].name : s.map.title}</span>
+              <ChevronDown size={14} />
+            </button>
+            <div className="timeline">
+              <button className="round" onClick={() => show('roster')}>
+                回合 <strong>{pad(s.round)}</strong>
+                <span>/ {pad(s.settings.rounds)}</span>
+                <ChevronDown size={13} />
+              </button>
+              <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
+                {s.players.map((p, i) => (
+                  <div className="row" key={p.id}>
+                    {i > 0 && <ChevronRight size={14} />}
+                    <button
+                      aria-label={roles[p.role].name + ' 角色信息'}
+                      title={
+                        p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
+                      }
+                      className={
+                        'portrait ' +
+                        p.side +
+                        (active.id === p.id ? ' current' : '') +
+                        (p.captured ? ' out' : p.escaped ? ' safe' : '')
+                      }
+                      onClick={() => show('player:' + p.id)}
+                    >
+                      <Face id={p.role} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <nav>
+              <button
+                className="icon-btn sound-btn"
+                aria-label="声音设置"
+                title="配乐与音效"
+                onClick={() => show('sound')}
+              >
+                {enabled || (theme.music && theme.volume > 0) ? <Volume2 size={20} /> : <VolumeX size={20} />}
+              </button>
+              <button
+                className="icon-btn book-btn"
+                title="城市护照"
+                aria-label="城市护照"
+                onClick={() => show('passport')}
+              >
+                <BookOpen size={19} />
+              </button>
+              <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
+                <CircleHelp size={18} />
+                <span>玩法指南</span>
+              </button>
+              <button className="new-btn" onClick={() => show('setup')}>
+                <Plus size={17} />
+                新对局
+              </button>
+            </nav>
+          </header>
+          <div className="workspace">
+            <Board
+              goal={goal}
+              setGoal={setGoal}
+              key={revision + viewer}
+              clip={clip}
+              suspended={overlay || away}
+              state={s}
+              side={player.side}
+              focus={player}
+              human={human}
+              moves={moves}
+              chosen={chosen}
+              select={select}
+              confirm={confirm}
+              openRules={() => show('atlas')}
+              dispatch={() => show('dispatch')}
+              intel={() => show('intel')}
+            >
+              {spotlight && human && !overlay && !chosen && !s.usedCard && (
+                <DieThrow
+                  die={rolling ? 0 : s.die}
+                  max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
+                />
+              )}
+              {notice && !s.winner && !overlay && <Announcement info={notice} key={notice.text} />}
+            </Board>
+            <Panel
+              key={revision + viewer + s.turn}
+              speed={speed}
+              faster={() => {
+                const n = speed === 4 ? 1 : speed * 2
+                setSpeed(n)
+                save('speed', n)
+              }}
+              s={s}
+              player={player}
+              human={human}
+              entries={entries}
+              moves={moves}
+              chosen={chosen}
+              select={select}
+              confirm={confirm}
+              throwDie={throwDie}
+              rolling={rolling}
+              show={show}
+              card={(id) => activate(useCard(s, id))}
+              cast={() => activate(castSkill(s))}
+              scan={() => show('intel')}
+              watch={watch}
+              paused={paused}
+              toggle={() => setPaused(!paused)}
             />
-          )}
-          {notice && !s.winner && !overlay && <Announcement info={notice} key={notice.text} />}
-        </Board>
-        <Panel
-          key={revision + viewer + s.turn}
-          speed={speed}
-          faster={() => {
-            const n = speed === 4 ? 1 : speed * 2
-            setSpeed(n)
-            save('speed', n)
-          }}
-          s={s}
-          player={player}
-          human={human}
-          entries={entries}
-          moves={moves}
-          chosen={chosen}
-          select={select}
-          confirm={confirm}
-          throwDie={throwDie}
-          rolling={rolling}
-          show={show}
-          card={(id) => activate(useCard(s, id))}
-          cast={() => activate(castSkill(s))}
-          scan={scan}
-          watch={watch}
-          paused={paused}
-          toggle={() => setPaused(!paused)}
-        />
-      </div>
+          </div>
+        </>
+      )}
       {modal === 'intel' && player.side === 'hunter' && (
-        <Intel
+        <Scan
+          send={scan}
           s={s}
           p={player}
           close={close}
@@ -474,7 +511,6 @@ function App() {
       )}
       {(modal === 'setup' || modal.startsWith('contract:')) && (
         <Setup
-          speed={speed}
           session={session}
           history={{
             recent,
@@ -482,13 +518,24 @@ function App() {
             remove: (entry) => storeRecent(recent.filter((t) => t !== entry)),
             resume: continueRecent,
           }}
-          go={start}
+          go={prepare}
           close={close}
           tickets={record.tickets}
           request={contracts.find((c) => modal === 'contract:' + c.id)}
         />
       )}
-      {modal === 'guide' && <Guide state={s} close={close} />}
+      {modal === 'archive' && (
+        <Archive
+          recent={recent}
+          saved={recentSaved && currentSaved}
+          remove={(entry) => storeRecent(recent.filter((t) => t !== entry))}
+          resume={continueRecent}
+          close={close}
+        />
+      )}
+      {(modal === 'guide' || modal === 'atlas') && (
+        <Guide atlas={modal === 'atlas'} state={s} close={close} />
+      )}
       {modal === 'sound' && (
         <Mixer
           close={close}

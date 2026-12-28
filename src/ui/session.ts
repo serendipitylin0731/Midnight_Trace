@@ -1,3 +1,4 @@
+import type { Positions } from '../game/setup'
 import { usableFootage, type Footage } from './review'
 import { validSave, validSettings } from './saves'
 import type { BoardMap, GameState, Settings } from '../game/types'
@@ -5,7 +6,17 @@ import { createGame, visibleLogs } from '../game/engine'
 import { boards, entry } from '../maps/catalog'
 import { roleIds } from '../game/roles'
 
+export interface Preparation {
+  map: BoardMap
+  settings: Settings
+  humans: string[]
+  seed: number
+}
+export function newSeed() {
+  return crypto.getRandomValues(new Uint32Array(1))[0]
+}
 export interface Session {
+  waiting?: boolean
   board: string
   s: GameState
   humans: string[]
@@ -19,9 +30,10 @@ export function fresh(
   map: BoardMap,
   settings: Settings,
   humans = ['runner1'],
-  seed = Math.floor(Math.random() * 2 ** 32),
+  seed = newSeed(),
+  positions?: Positions,
 ): Session {
-  const s = createGame(map, settings, seed)
+  const s = createGame(map, settings, seed, positions)
   return {
     board: entry(map).id,
     elapsedMs: 0,
@@ -42,9 +54,14 @@ export function personalLogs(s: GameState, id: string) {
       (!peers.some((p) => l.text.includes(p.name)) && !l.text.startsWith('重掷得到')),
   )
 }
+function storageKey(key: string) {
+  return (
+    (['current', 'recent'].includes(key) || key.startsWith('settings:') ? 'metro:3.0:' : 'metro:2.0:') + key
+  )
+}
 export function save(key: string, value: unknown) {
   try {
-    localStorage.setItem('metro:2.0:' + key, JSON.stringify(value))
+    localStorage.setItem(storageKey(key), JSON.stringify(value))
     return true
   } catch {
     return false
@@ -52,7 +69,7 @@ export function save(key: string, value: unknown) {
 }
 export function read<T>(key: string, def: T): T {
   try {
-    return JSON.parse(localStorage.getItem('metro:2.0:' + key) ?? 'null') ?? def
+    return JSON.parse(localStorage.getItem(storageKey(key)) ?? 'null') ?? def
   } catch {
     return def
   }
@@ -80,7 +97,12 @@ export function resumeSession(value: unknown): Session | null {
   }
 }
 export function restore(): Session {
-  return resumeSession(read('current', null)) ?? fresh(boards[0].board, boards[0].board.settings)
+  return (
+    resumeSession(read('current', null)) ?? {
+      ...fresh(boards[0].board, boards[0].board.settings),
+      waiting: true,
+    }
+  )
 }
 export function settingsFor(map: BoardMap) {
   const value = read<Settings>('settings:' + entry(map).id, map.settings)

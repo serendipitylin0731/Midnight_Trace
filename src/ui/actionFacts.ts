@@ -1,5 +1,5 @@
 import type { GameState, Modifiers } from '../game/types'
-import { probeRadius } from '../game/engine'
+import { scanBlock, price } from '../game/intel'
 import { depositOnHold, travelRules } from '../game/planner'
 import { lineName } from '../game/rail'
 import { cards } from '../game/cards'
@@ -53,12 +53,17 @@ export function actionFacts(s: GameState, id: string) {
   }
   const status: string[] = []
   if (p.side === 'hunter')
-    status.push((s.probed ? '本次已探测' : '出发前需探测') + '，精确半径 ' + probeRadius(s) + ' 站。')
+    status.push(
+      '情报 ' +
+        s.intel.energy +
+        '/10 · ' +
+        (scanBlock(s) || '可消耗整次移动及至少 ' + price(s, 'focus') + ' 点情报进行扫描。'),
+    )
   if (p.shield) status.push('已有护盾，可挡一次负面效果。')
   if (s.lost) status.push('本次已扣除 ' + s.lost + ' 点减速。')
   if (p.bonus) status.push('下次行动点 ' + signed(p.bonus) + '。')
   if (p.savedPass) status.push('下次有 ' + p.savedPass + ' 次免费换乘。')
-  if (p.signal) status.push('下次探测半径 +' + p.signal + ' 站。')
+  if (p.signal) status.push('下次探测增幅 +' + p.signal + '。')
   const active = s.ops.now
   return {
     role: roles[p.role].name,
@@ -79,14 +84,6 @@ export function actionFacts(s: GameState, id: string) {
 export function acknowledge(prev: GameState, next: GameState, id: string): Alert | null {
   const p = prev.players[prev.turn]
   if (p.id !== id || prev === next || next.phase !== 'move' || prev.turn !== next.turn) return null
-  if (!prev.probed && next.probed) {
-    const scans = next.clues.filter((c) => c.hunterId === id && c.round === next.round)
-    const hits = scans.filter((c) => c.station).length
-    return {
-      kind: 'probe',
-      text: hits ? '精确定位 ' + hits + ' 人 · 线索已共享' : '已共享 ' + scans.length + ' 条方位线索',
-    }
-  }
   const card = next.usedCard !== prev.usedCard ? next.usedCard : null
   const cast = next.cast && !prev.cast
   if (!cast && !card) return null
@@ -104,8 +101,10 @@ export function acknowledge(prev: GameState, next: GameState, id: string): Alert
   if (!prev.mods.cloak && next.mods.cloak && !next.mods.expose) details.push('到站隐身')
   if (!prev.mods.expose && next.mods.expose) details.push('到站公开位置')
   if (!p.shield && next.players[prev.turn].shield) details.push('获得护盾')
-  if (p.side === 'hunter' && probeRadius(next) > probeRadius(prev))
-    details.push('精确半径 ' + probeRadius(next) + ' 站')
+  if ((next.mods.radar ?? 0) > (prev.mods.radar ?? 0)) details.push('扫描增幅 +' + next.mods.radar)
+  if (next.intel.echoes.length > prev.intel.echoes.length) details.push('已投放假信号')
+  if (next.players[prev.turn].filter && !p.filter) details.push('下次扫描生效')
+  if (next.intel.energy > prev.intel.energy) details.push('情报 ' + next.intel.energy + '/10')
   if (!details.length) details.push(card ? '已使用' : '已发动')
   return {
     kind: card ? 'card' : 'skill',

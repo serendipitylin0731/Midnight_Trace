@@ -1,0 +1,396 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Crosshair, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-react'
+import type { BoardMap } from '../game/types'
+import { coverage, type Footprint } from '../game/intel'
+import { network } from '../game/rail'
+import { trackPath } from './layout'
+import { bound } from './camera'
+import './tactical.css'
+
+type Pointer = { x: number; y: number }
+type Camera = Pointer & { z: number }
+export type Pin = { station: string; color: string; label: string }
+const world = { x: 500, y: 370, z: 1 }
+function frame(v: Camera) {
+  const z = bound(v.z, 1, 7)
+  return { z, x: bound(v.x, 500 / z, 1000 - 500 / z), y: bound(v.y, 370 / z, 740 - 370 / z) }
+}
+function scale(v: Camera, f: number, x = v.x, y = v.y) {
+  const z = bound(v.z * f, 1, 7)
+  return frame({ z, x: x + ((v.x - x) * v.z) / z, y: y + ((v.y - y) * v.z) / z })
+}
+function fit(map: BoardMap, stations: string[]) {
+  const xs = stations.map((n) => map.stations[n][0]),
+    ys = stations.map((n) => map.stations[n][1])
+  const left = Math.min(...xs),
+    right = Math.max(...xs),
+    top = Math.min(...ys),
+    bottom = Math.max(...ys)
+  return frame({
+    x: (left + right) / 2,
+    y: (top + bottom) / 2,
+    z: Math.min(3.7, 850 / (100 + right - left), 640 / (75 + bottom - top)),
+  })
+}
+interface ChartProps {
+  map: BoardMap
+  exits: string[]
+  meetings: string[]
+  tickets?: string[]
+  chances?: string[]
+  options: string[]
+  pins: Pin[]
+  accent: string
+  target: string
+  pick: (name: string) => void
+  area?: Footprint | null
+  scanning?: boolean
+  focus?: string[]
+  showCoverage?: boolean
+}
+export function TacticalChart({
+  map,
+  exits,
+  meetings,
+  tickets = [],
+  chances = [],
+  options,
+  pins,
+  accent,
+  target,
+  pick,
+  area,
+  scanning,
+  focus,
+  showCoverage,
+}: ChartProps) {
+  const root = useRef<SVGSVGElement>(null)
+  const [view, set] = useState<Camera>(() => (focus?.length ? fit(map, focus) : world))
+  const [pixel, setPixel] = useState(1)
+  useEffect(() => {
+    const box = root.current!
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect
+      setPixel(Math.max(0.2, Math.min(width / 1000, height / 740)))
+    })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [])
+  const [hover, setHover] = useState('')
+  const [query, search] = useState('')
+  const active = useRef(new Map<number, Pointer>())
+  const dragged = useRef(false)
+  const origin = useRef({ x: 0, y: 0 })
+  const hit = hover || target
+  const center = map.stations[target]
+  function jump(n: string) {
+    const [x, y] = map.stations[n]
+    set(frame({ x, y, z: Math.max(2.5, view.z) }))
+    setHover('')
+    pick(n)
+    search('')
+  }
+  const graph = network(map)
+  const all = Object.keys(map.stations)
+  const selected = new Set(options)
+  const zone = area ? coverage(map, area) : []
+  const inZone = new Set(zone)
+  const z = view.z
+  const size = Math.max(1 / Math.sqrt(z), Math.min(1.65, 0.78 / pixel / z))
+  const textUnit = Math.min(2.35, Math.max(0.75 / pixel / z, Math.min(1.14 / pixel / z, 1 / Math.sqrt(z))))
+  const showNames = z > 2.4 || (!scanning && z > 1.4)
+  const marks = new Set([...exits, ...meetings, ...tickets])
+  const filter = query.trim().toLowerCase()
+  const found = filter
+    ? options
+        .filter(
+          (n) =>
+            n.toLowerCase().includes(filter) ||
+            graph.lines.get(n)?.some((l) => l.id.toLowerCase() === filter),
+        )
+        .slice(0, 24)
+    : []
+  const paths = useMemo(
+    () =>
+      map.lines.map((l) => {
+        const xy = l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] }))
+        return <path key={l.id} d={trackPath(xy, l.loop)} stroke={l.color} />
+      }),
+    [map],
+  )
+  const coordinate = (x: number, y: number) => {
+    const m = root.current?.getScreenCTM()
+    return m ? new DOMPoint(x, y).matrixTransform(m.inverse()) : new DOMPoint(x, y)
+  }
+  useEffect(() => {
+    const svg = root.current!
+    function wheel(e: WheelEvent) {
+      e.preventDefault()
+      const at = coordinate(e.clientX, e.clientY)
+      set((v) => scale(v, Math.exp(-e.deltaY * 0.0016), at.x, at.y))
+    }
+    svg.addEventListener('wheel', wheel, { passive: false })
+    return () => svg.removeEventListener('wheel', wheel)
+  }, [])
+  function near(x: number, y: number, stations: string[]) {
+    const point = coordinate(x, y)
+    let best = '',
+      d = 19 / Math.max(0.2, root.current?.getScreenCTM()?.a ?? 1)
+    for (const n of stations) {
+      const [a, b] = map.stations[n],
+        gap = Math.hypot(a - point.x, b - point.y)
+      if (gap < d) {
+        best = n
+        d = gap
+      }
+    }
+    return best
+  }
+  const labels: { x: number; y: number; name: string; w: number }[] = []
+  const names = new Set([
+    hit,
+    target,
+    ...pins.map((p) => p.station),
+    ...meetings,
+    ...exits,
+    ...(showNames ? options : []),
+  ])
+  for (const n of names) {
+    if (!n) continue
+    const [x0, y0] = map.stations[n]
+    const w = (n.length * 12 + 4) * textUnit
+    const x = bound(x0, w / 2, 1000 - w / 2)
+    const y = y0 + (y0 > 700 ? -12 : 20) * textUnit
+    if (
+      n !== target &&
+      n !== hit &&
+      options.some((stop) => {
+        const [a, b] = map.stations[stop]
+        return Math.abs(x - a) < w / 2 + 4 * size && Math.abs(y - b - 4 * textUnit) < 6 * size + 5 * textUnit
+      })
+    )
+      continue
+    if (
+      !labels.some(
+        (t) => Math.abs(t.y - y) < 16 * textUnit && Math.abs(t.x - x) < (w + t.w) / 2 + 6 * textUnit,
+      )
+    )
+      labels.push({ x, y, w, name: n })
+  }
+  return (
+    <div className="tactical-chart">
+      <svg
+        ref={root}
+        viewBox={[view.x - 500 / z, view.y - 370 / z, 1000 / z, 740 / z].join(' ')}
+        className="chart-world"
+        aria-label={scanning ? '选择扫描中心' : '选择本方出生站'}
+        onPointerDown={(e) => {
+          if (!active.current.size) {
+            dragged.current = false
+            origin.current = { x: e.clientX, y: e.clientY }
+          } else dragged.current = true
+          active.current.set(e.pointerId, { x: e.clientX, y: e.clientY })
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const last = active.current.get(e.pointerId)
+          if (!last) {
+            if (e.pointerType === 'mouse') setHover(near(e.clientX, e.clientY, all))
+            return
+          }
+          const now = { x: e.clientX, y: e.clientY }
+          const other = [...active.current.values()].find((p) => p !== last)
+          active.current.set(e.pointerId, now)
+          if (!dragged.current && Math.hypot(now.x - origin.current.x, now.y - origin.current.y) < 5) return
+          dragged.current = true
+          setHover('')
+          const a = coordinate(last.x, last.y),
+            b = coordinate(now.x, now.y)
+          const k = other ? 2 : 1
+          const delta = other
+            ? Math.hypot(now.x - other.x, now.y - other.y) /
+              Math.max(1, Math.hypot(last.x - other.x, last.y - other.y))
+            : 1
+          const anchor = other ? coordinate((other.x + now.x) / 2, (other.y + now.y) / 2) : b
+          set((v) =>
+            scale({ x: v.x + (a.x - b.x) / k, y: v.y + (a.y - b.y) / k, z: v.z }, delta, anchor.x, anchor.y),
+          )
+        }}
+        onPointerUp={(e) => {
+          active.current.delete(e.pointerId)
+          if (dragged.current) return
+          const n = near(e.clientX, e.clientY, options)
+          if (n) {
+            pick(n)
+            setHover('')
+            search('')
+          }
+        }}
+        onPointerLeave={() => setHover('')}
+        onPointerCancel={(e) => active.current.delete(e.pointerId)}
+        onLostPointerCapture={(e) => active.current.delete(e.pointerId)}
+      >
+        <g strokeWidth={5 * size} opacity=".56" fill="none" strokeLinejoin="round">
+          {paths}
+        </g>
+        {area && area.kind !== 'line' && (
+          <g
+            className="sweep-preview"
+            transform={'translate(' + map.stations[area.center].slice(0, 2).join(' ') + ')'}
+          >
+            <circle r={area.radius} fill={accent} fillOpacity=".14" stroke={accent} strokeWidth={2 * size} />
+            <circle
+              r={area.radius * 0.62}
+              stroke={accent}
+              strokeDasharray="4 5"
+              strokeOpacity=".55"
+              fill="none"
+              strokeWidth={size}
+            />
+            <path
+              d={
+                'M0 0 L0 -' +
+                area.radius +
+                ' A' +
+                area.radius +
+                ' ' +
+                area.radius +
+                ' 0 0 1 ' +
+                area.radius * 0.7 +
+                ' -' +
+                area.radius * 0.714 +
+                'Z'
+              }
+              fill={accent}
+              opacity=".17"
+            />
+          </g>
+        )}
+        {all.map((n) => {
+          const [x, y] = map.stations[n],
+            highlight = selected.has(n) && !scanning,
+            inside = inZone.has(n)
+          return (
+            <g key={n} transform={'translate(' + x + ' ' + y + ') scale(' + size + ')'}>
+              <circle
+                r={highlight ? 6 : inside ? 5 : 2.55}
+                fill={inside || highlight ? accent : chances.includes(n) ? '#bd8cff' : '#72869e'}
+                stroke="#07111d"
+                strokeWidth="1.5"
+              />
+              {marks.has(n) && (
+                <path
+                  d={exits.includes(n) ? 'M-6 -6h12v12h-12Z' : 'M0 -8L8 0 0 8 -8 0Z'}
+                  fill={exits.includes(n) ? '#ffcf4e' : meetings.includes(n) ? '#54cfff' : '#b4a4ff'}
+                  stroke="#091726"
+                  strokeWidth="2"
+                />
+              )}
+              {(inside || target === n) && (
+                <circle r={target === n ? 13 : 9} fill="none" stroke={accent} strokeWidth="1.8" />
+              )}
+            </g>
+          )
+        })}
+        {labels.map(({ x, y, name }) => (
+          <text
+            key={name}
+            x={x}
+            y={y}
+            stroke="#071422"
+            strokeWidth={4 * textUnit}
+            paintOrder="stroke"
+            textAnchor="middle"
+            fontSize={12 * textUnit}
+            fontWeight="bold"
+            fill={target === name ? accent : '#cdddee'}
+          >
+            {name}
+          </text>
+        ))}
+        {pins.map(({ station, color, label }, i) => (
+          <g
+            key={i}
+            transform={'translate(' + map.stations[station].slice(0, 2).join(' ') + ') scale(' + size + ')'}
+          >
+            <circle r="10" fill="#0c1725" stroke={color} strokeWidth="2.4" />
+            <text textAnchor="middle" y="4.1" fontSize="11" fontWeight="900" fill={color}>
+              {label}
+            </text>
+          </g>
+        ))}
+        {center && (
+          <circle
+            cx={center[0]}
+            cy={center[1]}
+            r={16 * size}
+            fill="none"
+            stroke="#ffefb8"
+            strokeDasharray="4 2"
+            strokeWidth={2 * size}
+          />
+        )}
+      </svg>
+      <div className="chart-search">
+        <label>
+          <Search size={15} />
+          <input
+            value={query}
+            placeholder={scanning ? '站名或线路编号' : '搜索可部署站 / 线路'}
+            aria-label="查找站点"
+            onChange={(e) => search(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && found.length && !e.nativeEvent.isComposing) jump(found[0])
+              if (e.key === 'Escape' && query) {
+                e.preventDefault()
+                e.stopPropagation()
+                search('')
+              }
+            }}
+          />
+        </label>
+        {filter && (
+          <div>
+            {found.map((n) => (
+              <button key={n} onClick={() => jump(n)}>
+                {n}
+                <small>
+                  {graph.lines
+                    .get(n)
+                    ?.map((l) => l.id)
+                    .join(' · ')}
+                </small>
+              </button>
+            ))}
+            {!found.length && <span>没有可选的匹配站点</span>}
+          </div>
+        )}
+      </div>
+      <div className="chart-tools">
+        <button aria-label="定位选择" onClick={() => (center ? jump(target) : set(world))}>
+          <MapPin size={17} />
+        </button>
+        <button aria-label="放大地图" onClick={() => set(scale(view, 1.45))}>
+          <Plus size={18} />
+        </button>
+        <button aria-label="缩小地图" onClick={() => set(scale(view, 1 / 1.45))}>
+          <Minus size={18} />
+        </button>
+        <button aria-label="查看全网" onClick={() => set(world)}>
+          <LocateFixed size={17} />
+        </button>
+      </div>
+      <div className="chart-readout">
+        <Crosshair size={14} />
+        {hit || '拖动平移 · 滚轮或双指缩放'}
+        {hit &&
+          ' · ' +
+            graph.lines
+              .get(hit)
+              ?.map((l) => l.id)
+              .join('/')}{' '}
+        {showCoverage && ' · 覆盖 ' + zone.length + ' 站'}
+      </div>
+    </div>
+  )
+}

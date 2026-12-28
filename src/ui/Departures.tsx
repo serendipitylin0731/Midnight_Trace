@@ -1,9 +1,8 @@
 import { warningText } from '../game/threat'
 import { useMemo, useState } from 'react'
 import { ArrowRight, ChevronRight, Footprints, MapPinned, ScanLine, Search, Timer } from 'lucide-react'
-import { visibleChances, visiblePlayers, canProbe, legalMoves } from '../game/engine'
-import { evidence } from '../game/evidence'
-import { needsStamp, willEscape } from '../game/operations'
+import { visibleChances, visiblePlayers, legalMoves } from '../game/engine'
+import { needsStamp, needsMeeting, availableMeetings, willEscape } from '../game/operations'
 import { sites } from '../game/stories'
 import { roles } from '../game/roles'
 import { distance, lineName } from '../game/rail'
@@ -17,7 +16,9 @@ export function noteForMove(s: GameState, p: Player, m: Move) {
     if (needsStamp(s, p) && m.path.some((n) => s.ops.checkpoints.includes(n))) tags.push('验票')
     if (willEscape(s, p, m)) tags.push('撤离')
     else {
-      if (s.exits.includes(m.to)) tags.push('尚未验票')
+      if (s.exits.includes(m.to)) tags.push(needsMeeting(s, p) ? '尚缺联络' : '尚未验票')
+      if (m.path.length && availableMeetings(s, p).includes(m.to))
+        tags.push('联络 ' + (p.visits.length + 1) + '/2')
       const warning = warningText(s, m.to)
       if (warning) tags.push(warning)
     }
@@ -132,7 +133,6 @@ export function Departures({
         {!!p.prepaid && (
           <p className="rail-tip">本站预付 {p.prepaid} 点。起步换线的走法已抵扣，直接离站会清空预付。</p>
         )}
-        {canProbe(s) && <p className="rail-tip">确认移动前需免费探测一次。增强探测的能力请在扫描前发动。</p>}
         {rows.map(({ m, i, tags }) => (
           <button key={i} onClick={() => choose(m)}>
             <div className="journey-icon">
@@ -188,73 +188,6 @@ export function Departures({
               ? '暂无可用的途经路线，试试清除途经站或更改筛选条件。'
               : '没有匹配的走法。换个筛选条件或使用道具增加行动点。'}
           </p>
-        )}
-      </div>
-    </Dialog>
-  )
-}
-export function Intel({
-  s,
-  p,
-  close,
-  choose,
-}: {
-  s: GameState
-  p: Player
-  close: () => void
-  choose: (name: string) => void
-}) {
-  const contacts = evidence(s, p.side)
-  const [target, setTarget] = useState(contacts[0]?.id)
-  const selected = contacts.find((c) => c.id === target)
-  const ordered =
-    selected?.candidates
-      .slice()
-      .sort((a, b) => distance(s.map, p.station, a) - distance(s.map, p.station, b)) ?? []
-  return (
-    <Dialog title="共享探测" close={close}>
-      <div className="scroll-inner intel">
-        <div className="row contact-tags">
-          {contacts.map((c) => {
-            const hero = s.players.find((q) => q.id === c.id)!
-            return (
-              <button key={c.id} aria-pressed={target === c.id} onClick={() => setTarget(c.id)}>
-                <Face id={hero.role} />
-                <span>
-                  {roles[hero.role].name}
-                  <small>{c.exact ? '已锁定' : c.candidates.length + ' 个候选'}</small>
-                </span>
-              </button>
-            )
-          })}
-        </div>
-        {selected ? (
-          <>
-            <h3>
-              <ScanLine size={16} />
-              共享线索
-            </h3>
-            {selected.reports.map((c) => (
-              <div className="clue-row" key={c.hunterId}>
-                <b>{roles[s.players.find((q) => q.id === c.hunterId)!.role].name}</b>
-                <small>{c.from}</small>
-                <ArrowRight size={14} />
-                {c.station ?? c.direction + ' · ' + (c.band ?? '距离未知')}
-              </div>
-            ))}
-            <h3>{selected.exact ? '已知位置' : '符合全部线索的车站'}</h3>
-            <p>按离你最近的站数排序，未计换乘。选择车站可规划路线。目标完成下次行动后，本组线索失效。</p>
-            {ordered.map((n) => (
-              <button className="intel-station" key={n} onClick={() => choose(n)}>
-                {n}
-                <Lines state={s} name={n} />
-                <small>{distance(s.map, p.station, n)} 站</small>
-                <ChevronRight size={14} />
-              </button>
-            ))}
-          </>
-        ) : (
-          <p>还没有共享线索。追踪者掷骰后可以免费探测一次，按各自所在站返回探测结果。</p>
         )}
       </div>
     </Dialog>

@@ -21,7 +21,7 @@ interface Props {
 export function Formation({ settings, initial, close, apply }: Props) {
   const [s, change] = useState(settings)
   const [book, browse] = useState(false)
-  const [side, switchSide] = useState(initial)
+  const side = initial
   const [pick, choose] = useState<number | null>(null)
   const [message, say] = useState('')
   const [preview, focus] = useState(0)
@@ -62,22 +62,7 @@ export function Formation({ settings, initial, close, apply }: Props) {
   return (
     <Dialog title="联动编排" close={close} wide>
       <div className="tactics-tools">
-        <div className="segments">
-          {(['runner', 'hunter'] as const).map((id) => (
-            <button
-              key={id}
-              className={id === side ? 'on' : ''}
-              aria-pressed={id === side}
-              onClick={() => {
-                switchSide(id)
-                choose(null)
-                say('')
-              }}
-            >
-              {teamName[id]}
-            </button>
-          ))}
-        </div>
+        <b style={{ color: teamColor[side] }}>{teamName[side]} · 队内可见</b>
         <button className="link-btn to-book" onClick={() => browse(true)}>
           <Bookmark size={15} />
           常用阵容

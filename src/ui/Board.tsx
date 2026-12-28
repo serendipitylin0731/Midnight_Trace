@@ -8,8 +8,8 @@ import type { Clip } from './motion'
 import { Arrival } from './Arrival'
 import { eligibleExits } from '../game/setup'
 import { Passages } from './Passages'
-import { needsStamp, willEscape } from '../game/operations'
-import { evidence as collectEvidence } from '../game/evidence'
+import { needsStamp, needsMeeting, availableMeetings, willEscape } from '../game/operations'
+import { coverage } from '../game/intel'
 import { DispatchButton } from './Dispatch'
 import { TicketCheck } from 'lucide-react'
 import { sites } from '../game/stories'
@@ -32,7 +32,7 @@ import {
   ScanLine,
   ListTree,
 } from 'lucide-react'
-import { visibleClues, visiblePlayers, visibleChances } from '../game/engine'
+import { visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, portrait, Lines, ExitIcon, teamName } from './shared'
@@ -152,7 +152,6 @@ export function Board({
   const full = !!map.deployment
   const maxZoom = full ? 10 : 5
   const [fallback, setFallback] = useState(false)
-  const [clueFilter, setClueFilter] = useState('')
   const [search, setSearch] = useState(false)
   const [query, setQuery] = useState('')
   const { view, setView, fly, surface, current, mini, preview, finish } = useCamera(w, h)
@@ -168,7 +167,10 @@ export function Board({
   const pointers = useRef(new Map<number, Point>())
   const z = view.z
   const units = useMemo(() => visiblePlayers(s, side), [s, side])
-  const stopsToFind = useMemo(() => [...s.ops.checkpoints, ...s.exits], [s.ops.checkpoints, s.exits])
+  const stopsToFind = useMemo(
+    () => [...s.meetings, ...s.ops.checkpoints, ...s.exits],
+    [s.meetings, s.ops.checkpoints, s.exits],
+  )
   const chances = useMemo(() => visibleChances(s, side), [s, side])
   const occupiedKey = units.map((u) => u.station).join('|')
   const chanceKey = chances.join('|')
@@ -430,12 +432,13 @@ export function Board({
     return !compact && !moves.length && top > 21 && y < h && x > 25 && x < w - 25
   }
   const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
-  const intelligence = useMemo(() => collectEvidence(s, side), [s, side])
-  const clueIDs = intelligence.map((r) => r.id)
-  const currentTarget = clueIDs.includes(clueFilter) ? clueFilter : ''
-  const suspects = new Set(
-    intelligence.flatMap((r) => (r.exact || (currentTarget && r.id !== currentTarget) ? [] : r.candidates)),
+  const report = side === 'hunter' ? s.intel.reports.at(-1) : s.intel.intercepted
+  const lastZone = useMemo(
+    () => new Set(report && report.round === s.round ? coverage(map, report) : []),
+    [map, report, s.round],
   )
+  const echoes = side === 'runner' ? s.intel.echoes : []
+  const meetings = new Set(availableMeetings(s, focus))
   const canMove = moves.length > 0
   const pressure = side === 'runner' ? pursuit(s) : null
   const near = pressure?.get(hit)
@@ -452,13 +455,15 @@ export function Board({
   const installed = installations.find((d) => d.station === hit)
   const type = s.exits.includes(hit)
     ? '撤离点'
-    : s.ops.checkpoints.includes(hit)
-      ? '验票站'
-      : chances.includes(hit)
-        ? (feature?.name ?? '机会站')
-        : interchange.has(hit)
-          ? '换乘站'
-          : '普通站'
+    : s.meetings.includes(hit)
+      ? '联络站'
+      : s.ops.checkpoints.includes(hit)
+        ? '验票站'
+        : chances.includes(hit)
+          ? (feature?.name ?? '机会站')
+          : interchange.has(hit)
+            ? '换乘站'
+            : '普通站'
   return (
     <main
       className={'board' + (canMove ? ' picking' : '') + (suspended ? ' suspended' : '')}
@@ -642,6 +647,8 @@ export function Board({
                   selected = hit === n || chosen?.to === n,
                   exit = s.exits.includes(n),
                   stamp = s.ops.checkpoints.includes(n),
+                  meeting = s.meetings.includes(n),
+                  echo = echoes.find((e) => e.station === n),
                   retiring = s.ops.shift?.closing.includes(n),
                   chance = chances.includes(n),
                   site = sites[s.sites[n]],
@@ -660,8 +667,7 @@ export function Board({
                 const danger =
                   reach &&
                   pressure?.get(n)?.close &&
-                  (!exit ||
-                    (needsStamp(s, focus) && !moves.some((m) => m.to === n && willEscape(s, focus, m))))
+                  (!exit || !moves.some((m) => m.to === n && willEscape(s, focus, m)))
                 const label = labels[n]
                 const pretty = stationCaption(n)
                 const style =
@@ -671,7 +677,7 @@ export function Board({
                       ? teamColor[player.side]
                       : exit
                         ? '#ffdf76'
-                        : stamp
+                        : stamp || meeting
                           ? '#84deff'
                           : large
                             ? '#e3ecf7'
@@ -684,7 +690,11 @@ export function Board({
                     data-stop={n}
                     className="station"
                     role="button"
-                    aria-label={n + (reach ? ' 可达' : '')}
+                    aria-label={
+                      n +
+                      (meeting ? ' 联络站' : exit ? ' 撤离点' : stamp ? ' 验票站' : '') +
+                      (reach ? ' 可达' : '')
+                    }
                     tabIndex={reach ? 0 : -1}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') {
@@ -709,10 +719,18 @@ export function Board({
                           strokeDasharray="5 3"
                         />
                       )}
+                      {echo && (
+                        <g transform="translate(12 -14)" pointerEvents="none">
+                          <circle r="8" fill="#0b2335" stroke="#ff94de" strokeWidth="2" />
+                          <text textAnchor="middle" y="3.6" fill="#ffb9e8" fontSize="10" fontWeight="900">
+                            假
+                          </text>
+                        </g>
+                      )}
                       {tracked === n && (
                         <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
                       )}
-                      {suspects.has(n) && (
+                      {lastZone.has(n) && (
                         <circle
                           r={chance ? 15 : 12}
                           fill="#28f2c426"
@@ -725,7 +743,7 @@ export function Board({
                       {reach && (
                         <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />
                       )}
-                      {!chance && !exit && !stamp && (
+                      {!chance && !exit && !stamp && !meeting && (
                         <g>
                           <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
                           <ellipse
@@ -758,6 +776,26 @@ export function Board({
                             strokeWidth="2"
                           />
                           <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
+                        </g>
+                      ) : meeting ? (
+                        <g
+                          className="meeting-mark"
+                          opacity={side === 'runner' && !meetings.has(n) ? 0.56 : 1}
+                        >
+                          <path
+                            d="M0 -15L14 0 0 15 -14 0Z"
+                            fill="#62dcff"
+                            stroke="#062435"
+                            strokeWidth="2.3"
+                          />
+                          {side === 'runner' && focus.visits.includes(n) ? (
+                            <path d="M-6 0L-2 4 6 -5" stroke="#084054" strokeWidth="3" fill="none" />
+                          ) : (
+                            <>
+                              <circle r="5.3" fill="none" stroke="#083242" strokeWidth="2.3" />
+                              <circle r="2" fill="#083242" />
+                            </>
+                          )}
                         </g>
                       ) : stamp ? (
                         <g className="checkpoint">
@@ -842,33 +880,6 @@ export function Board({
                   </g>
                 )
               })}
-              {visibleClues(s, side)
-                .filter((c, i, a) => a.findIndex((v) => v.hunterId === c.hunterId) === i)
-                .map((c) => (
-                  <g
-                    key={c.round + c.hunterId}
-                    pointerEvents="none"
-                    transform={'translate(' + pos[c.from].x + ' ' + pos[c.from].y + ') scale(' + k + ')'}
-                  >
-                    <circle
-                      r="62"
-                      fill="none"
-                      strokeDasharray="3 6 8 6"
-                      stroke="#64fff3"
-                      strokeWidth="1.5"
-                      className="scan-circle marks"
-                    />
-                    <path d="M0 0 L-12 -65 A66 66 0 0 1 44 -49 Z" fill="#43ffd24a" className="scan-sector" />
-                    <ellipse
-                      rx="50"
-                      ry="35"
-                      className="scan-circle"
-                      stroke="#3bf6cf"
-                      fill="#3bf6cf22"
-                      strokeWidth="2"
-                    />
-                  </g>
-                ))}
               {history.map((p) => {
                 const last = s.sightings[p.id],
                   pt = pos[last.station]
@@ -1037,6 +1048,29 @@ export function Board({
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
             {interchange.has(hit) && <Passages map={map} station={hit} modifier={modifier} />}
           </div>
+          {s.meetings.includes(hit) && (
+            <div className="station-explain">
+              {side === 'hunter'
+                ? '逃方需要在两处联络站停靠，进度保密'
+                : focus.visits.includes(hit)
+                  ? '此站已联络'
+                  : !needsMeeting(s, focus)
+                    ? '两处联络已完成'
+                    : meetings.has(hit)
+                      ? '停在这里完成第 ' + (focus.visits.length + 1) + ' 次联络，路过无效'
+                      : '距首站太近，两站至少相隔 ' + s.gap + ' 站'}
+            </div>
+          )}
+          {s.exits.includes(hit) && needsMeeting(s, focus) && (
+            <div className="station-explain">尚需停靠 {2 - focus.visits.length} 处联络站</div>
+          )}
+          {echoes
+            .filter((e) => e.station === hit)
+            .map((e, i) => (
+              <div key={i} className="station-explain">
+                本方假信号 · 持续至第 {e.through} 轮
+              </div>
+            ))}
           {s.ops.checkpoints.includes(hit) && (
             <div className="station-explain stamp-ticket">逃方途经验票，首次领证时赠下家一次免费换乘。</div>
           )}
@@ -1088,20 +1122,19 @@ export function Board({
               key={i}
               onClick={() => (chosen === m ? confirm(m) : select(m))}
             >
-              {!s.probed && side === 'hunter' && chosen === m
-                ? '探测后确认'
-                : m.via
-                  ? '途经 ' + m.via
-                  : m.path.length
-                    ? m.legs.length > 1
-                      ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
-                      : '前往 · ' + lineName(m.line!, map)
-                    : m.line === focus.line
-                      ? m.deposit
-                        ? '待命预付换乘'
-                        : '原地待命'
-                      : '仅换乘 ' + lineName(m.line!, map)}{' '}
+              {m.via
+                ? '途经 ' + m.via
+                : m.path.length
+                  ? m.legs.length > 1
+                    ? m.legs.map((l) => l.line).join(' → ') + ' · 途中换乘'
+                    : '前往 · ' + lineName(m.line!, map)
+                  : m.line === focus.line
+                    ? m.deposit
+                      ? '待命预付换乘'
+                      : '原地待命'
+                    : '仅换乘 ' + lineName(m.line!, map)}{' '}
               <span>
+                {meetings.has(m.to) && m.path.length > 0 && '联络 '}
                 {needsStamp(s, focus) && m.path.some((n) => s.ops.checkpoints.includes(n)) && (
                   <TicketCheck size={14} />
                 )}
@@ -1122,6 +1155,9 @@ export function Board({
           <small>
             {advice.stops.length - 1} 站 · 预计 {advice.cost} 点（{focus.prepaid ? '已计预付' : '基础费用'}）
           </small>
+          {needsMeeting(s, focus) && s.exits.includes(tracked) && (
+            <small className="blocked-route">仅预览出口 · 尚缺 {2 - focus.visits.length} 处联络</small>
+          )}
           {guidance?.stamp && s.exits.includes(tracked) && (
             <small className="via-route">途经{guidance.stamp}验票</small>
           )}
@@ -1205,7 +1241,9 @@ export function Board({
             <small>
               {query
                 ? '匹配车站'
-                : '撤离点 ' +
+                : '联络站 ' +
+                  s.meetings.length +
+                  ' · 撤离点 ' +
                   s.exits.length +
                   (s.ops.checkpoints.length ? ' · 验票站 ' + s.ops.checkpoints.length : '')}
             </small>
@@ -1213,6 +1251,7 @@ export function Board({
               <button key={n} onClick={() => jump(n)}>
                 {n}
                 <Lines state={s} name={n} />
+                {s.meetings.includes(n) && <small className="station-tag ticket">联络</small>}
                 {s.exits.includes(n) && <small className="station-tag">撤离</small>}
                 {s.ops.checkpoints.includes(n) && <small className="station-tag ticket">验票</small>}
               </button>
@@ -1331,8 +1370,16 @@ export function Board({
                 strokeWidth="13"
               />
             )}
-            {[...suspects].map((n) => (
+            {[...lastZone].map((n) => (
               <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
+            ))}
+            {s.meetings.map((n) => (
+              <path
+                key={n}
+                d="M0 -12L12 0 0 12 -12 0Z"
+                fill="#62dcff"
+                transform={'translate(' + map.stations[n][0] + ' ' + map.stations[n][1] + ')'}
+              />
             ))}
             {s.ops.checkpoints.map((n) => (
               <rect
@@ -1414,6 +1461,7 @@ export function Board({
           <ExitIcon />
           撤离点
         </span>
+        <span style={{ color: '#62dcff' }}>◆ 联络站</span>
         {s.ops.checkpoints.length > 0 && (
           <span className="stamp-ticket">
             <TicketCheck size={16} />
@@ -1431,21 +1479,21 @@ export function Board({
           换乘站
         </span>
       </button>
-      {clueIDs.length > 0 && (
+      {side === 'hunter' && report && 'count' in report && (
         <div className="history hud candidates">
-          <button aria-label="查看共享探测" onClick={intel} className="intel-open">
-            <ScanLine size={14} />
-            {suspects.size ? '候选 ' + suspects.size + ' 站' : '已锁定'} <ArrowRight size={12} />
+          <button onClick={intel} className="intel-open">
+            <ScanLine size={14} />R{report.round} · {report.center} · {Number(report.count)} 个信号{' '}
+            <ArrowRight size={12} />
           </button>
-          {clueIDs.length > 1 &&
-            ['', ...clueIDs].map((id) => (
-              <button key={id} className={currentTarget === id ? 'on' : ''} onClick={() => setClueFilter(id)}>
-                {id ? roles[s.players.find((p) => p.id === id)!.role].name : '全部'}
-              </button>
-            ))}
         </div>
       )}
-      {!clueIDs.length && history.length > 0 && (
+      {side === 'runner' && report && (
+        <div className="history hud">
+          <ScanLine size={15} />
+          已截获 R{report.round} · {report.center} 周边
+        </div>
+      )}
+      {!report && history.length > 0 && (
         <div className="history hud">
           <ScanLine size={15} />
           {history.map((p) => roles[p.role].name + ' 上次目击 · ' + s.sightings[p.id].station).join(' / ')}

@@ -1,3 +1,5 @@
+import { sweepKinds, type Footprint } from '../game/intel'
+import { distance } from '../game/rail'
 import { eligibleExits } from '../game/setup'
 import type { Settings, BoardMap } from '../game/types'
 import type { Session } from './session'
@@ -27,7 +29,7 @@ export const knobs: [Values, string, number, number][] = [
   ['hunterDie', '追方骰面', 2, 8],
   ['rounds', '回合上限', 5, 30],
   ['gates', '撤离点数', 6, 22],
-  ['radius', '侦测站数', 1, 4],
+  ['radius', '扫描基础范围', 1, 4],
   ['transfer', '换乘修正', -1, 1],
   ['chances', '机会站数', 0, 70],
   ['refresh', '机会刷新间隔', 1, 6],
@@ -68,6 +70,10 @@ export function validSave(match: Session, map: BoardMap) {
   const line = (id: string | null, at?: string) =>
     id === null || map.lines.some((l) => l.id === id && (!at || l.stops.includes(at)))
   if (
+    !stations(s.meetings) ||
+    s.meetings.length < 2 ||
+    new Set(s.meetings).size !== s.meetings.length ||
+    !whole(s.gap, 1, 14) ||
     !Array.isArray(s.players) ||
     s.players.length !== runners + hunters ||
     !whole(s.round, 1, rounds) ||
@@ -90,6 +96,11 @@ export function validSave(match: Session, map: BoardMap) {
       cast.has(p.role) ||
       !skillChoices(p.role).includes(p.ability) ||
       roles[p.partner]?.side !== side ||
+      !stations(p.visits) ||
+      p.visits.length > (p.side === 'runner' ? 2 : 0) ||
+      p.visits.some((n) => !s.meetings.includes(n)) ||
+      (p.visits.length === 2 && distance(map, p.visits[0], p.visits[1]) < s.gap) ||
+      (p.filter !== undefined && (!['heat', 'audit'].includes(p.filter) || p.side !== 'hunter')) ||
       !station(p.station) ||
       !line(p.line, p.station) ||
       !isRecord(p.stats) ||
@@ -143,16 +154,39 @@ export function validSave(match: Session, map: BoardMap) {
     !isRecord(s.sightings) ||
     !Object.values(s.sightings).every((t) => t && station(t.station) && line(t.line, t.station)) ||
     !Array.isArray(s.devices) ||
-    s.devices.some((d) => !d || !station(d.station) || !Object.hasOwn(devices, d.kind)) ||
-    !Array.isArray(s.clues) ||
-    s.clues.some(
-      (c) =>
-        !c ||
-        !ids.has(c.runnerId) ||
-        !ids.has(c.hunterId) ||
-        !station(c.from) ||
-        (c.station !== null && !station(c.station)),
-    )
+    s.devices.some((d) => !d || !station(d.station) || !Object.hasOwn(devices, d.kind))
+  )
+    return false
+  const intel = s.intel
+  const area = (a: Footprint) =>
+    a &&
+    station(a.center) &&
+    sweepKinds.includes(a.kind) &&
+    whole(a.round, 1, s.round) &&
+    whole(a.radius, 1, 300) &&
+    (a.kind === 'line' ? !!a.line && line(a.line, a.center) : a.line === undefined)
+  const officer = (id: string) => ids.has(id) && id.startsWith('hunter')
+  if (
+    !isRecord(intel) ||
+    !whole(intel.energy, 0, 10) ||
+    !whole(intel.noise, 0, 2) ||
+    !whole(intel.next, 2, rounds + 2) ||
+    !isRecord(intel.ready) ||
+    !Object.entries(intel.ready).every(([id, r]) => officer(id) && whole(r, 1, rounds + 3)) ||
+    !Array.isArray(intel.echoes) ||
+    intel.echoes.some(
+      (e) =>
+        !e ||
+        !['decoy', 'ghost', 'double', 'handoff'].includes(e.kind) ||
+        !station(e.station) ||
+        !stations(e.path) ||
+        !whole(e.through, s.round, rounds + 3),
+    ) ||
+    !Array.isArray(intel.reports) ||
+    intel.reports.some(
+      (r) => !area(r) || !officer(r.hunterId) || !whole(r.cost, 3, 9) || !whole(r.count, 0, 100),
+    ) ||
+    (intel.intercepted !== undefined && !area(intel.intercepted))
   )
     return false
   if (s.usedCard !== null && !Object.hasOwn(cards, s.usedCard)) return false

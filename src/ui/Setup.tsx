@@ -1,10 +1,3 @@
-import { typicalGame, timeLabel } from './duration'
-import { Formation } from './Formation'
-import { Link2 } from 'lucide-react'
-import { Loadout } from './Loadout'
-import { pairing } from '../game/links'
-import { abilities, equipped } from '../game/abilities'
-import { draftLineup } from '../game/lineup'
 import { sizePresets } from '../teamSizes'
 import { Archive, type ArchiveControls } from './Archive'
 import { deploymentZone } from '../game/setup'
@@ -24,11 +17,10 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { ChevronRight, Bot, UserRound, SlidersHorizontal, RotateCcw, ArrowRight } from 'lucide-react'
-import { Dialog, Face, teamName, teamColor } from './shared'
-import { fresh, save, seats, settingsFor, type Session } from './session'
+import { Dialog, teamName, teamColor } from './shared'
+import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
 import { boards, entry, cityBoard, modes, modeIds, type Mode } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
-import { roles, organizations } from '../game/roles'
 import { trackPath } from './layout'
 
 import { knobs } from './saves'
@@ -56,7 +48,7 @@ function MiniMap({ map }: { map: BoardMap }) {
 
 const tabs = [
   ['地图与赛制', MapIcon],
-  ['阵容与技能', UsersRound],
+  ['人数与席位', UsersRound],
   ['对局参数', SlidersHorizontal],
 ] as const
 const modeIcons = { full: Route, express: ArrowLeftRight, night: MoonStar, relay: TicketCheck, orbit: Orbit }
@@ -66,7 +58,6 @@ function today() {
 }
 
 export function Setup({
-  speed,
   session,
   history,
   go,
@@ -74,10 +65,9 @@ export function Setup({
   request,
   tickets,
 }: {
-  speed: number
   session: Session
   history: ArchiveControls
-  go: (game: Session) => void
+  go: (game: Preparation) => void
   close: () => void
   request?: Contract
   tickets: string[]
@@ -96,11 +86,8 @@ export function Setup({
   )
   const settings = draft[key],
     list = seats(settings)
-  const pace = typicalGame(map, settings)
   const zone = deploymentZone(map, settings)
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
-  const [picking, setPicking] = useState('')
-  const [arranging, arrange] = useState(false)
   const [browsing, browse] = useState(false)
   const [touched, setTouched] = useState<string[]>([])
   const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)
@@ -108,7 +95,6 @@ export function Setup({
     if (valid.length === list.length) setHumans(seats(next).map((p) => p.id))
     else if (valid.length && !seats(next).some((p) => humans.includes(p.id)))
       setHumans([valid[0].startsWith('runner') ? 'runner1' : 'hunter1'])
-    setPicking('')
   }
   function change(patch: Partial<Settings>) {
     const next = { ...settings, ...patch }
@@ -117,28 +103,13 @@ export function Setup({
     adjust(next)
     setDraft({ ...draft, [key]: next })
     if (!touched.includes(key)) setTouched([...touched, key])
-    setPicking('')
   }
   function create() {
     if (!ok) return
     for (const id of touched) save('settings:' + id, draft[id])
-    go(fresh(map, settings, valid, seed === '' ? undefined : Number(seed)))
+    go({ map, settings, humans: valid, seed: seed === '' ? newSeed() : Number(seed) })
   }
-  const seat = list.find((p) => p.id === picking)
   if (browsing) return <Archive {...history} close={() => browse(false)} />
-  if (arranging)
-    return (
-      <Formation
-        settings={settings}
-        initial={valid[0]?.startsWith('hunter') ? 'hunter' : 'runner'}
-        close={() => arrange(false)}
-        apply={(next) => {
-          change(next)
-          arrange(false)
-        }}
-      />
-    )
-  if (seat) return <Loadout seat={seat} settings={settings} close={() => setPicking('')} change={change} />
   return (
     <Dialog
       title="新对局"
@@ -231,7 +202,7 @@ export function Setup({
                 <strong>
                   {settings.runners} 对 {settings.hunters}
                 </strong>{' '}
-                · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
+                · 每人联络 2 站 · {settings.gates} 个随机出口 · {settings.rounds} 轮上限
               </div>
               <button className="link-btn" onClick={() => setTab(2)}>
                 调整参数 <ChevronRight size={14} />
@@ -264,98 +235,43 @@ export function Setup({
                 ))}
               </div>
             </div>
-            {pace && (
-              <details className="duration">
-                <summary>
-                  <strong>{timeLabel(pace, valid, speed)}</strong>
-                  <span>平均 {pace.rounds.toFixed(1)} 轮</span>
-                  <span>估算依据</span>
-                </summary>
-                <p>
-                  程序模拟每局平均行动 {pace.actions.toFixed(1)} 次，每名逃方约{' '}
-                  {((pace.actions - pace.hunterActions) / pace.runners).toFixed(1)} 次，每名追方约{' '}
-                  {(pace.hunterActions / pace.hunters).toFixed(1)} 次。
-                  {valid.length > 0 && '按每次真人操作 30 秒估算，选角和交接另计。'}
-                  {valid.length < list.length && '电脑按 ' + speed + ' 倍速估算。'}
-                  实际时长取决于路线和操作节奏。
-                </p>
-              </details>
-            )}
-            <div className="row draft-help">
-              <small>点头像换角色和技能。同队相邻席位联动。</small>
-              <button className="link-btn to-formation" onClick={() => arrange(true)}>
-                <Link2 size={15} />
-                联动编排
-              </button>
-              <button
-                className="link-btn"
-                onClick={() => change(draftLineup(settings, Math.floor(Math.random() * 4294967296)))}
-              >
-                <Shuffle size={14} />
-                随机阵容
-              </button>
+            <p className="note">
+              先决定各席位由谁操作。双方分开确认角色与技能，再从各自区域选择出生站。两队都锁定后才公开阵容，逃方起点仍保密。
+            </p>
+            <div className="public-seats">
+              {(['runner', 'hunter'] as const).map((side) => (
+                <section key={side}>
+                  <h4 style={{ color: teamColor[side] }}>
+                    {teamName[side]} · {side === 'runner' ? '中心区' : '外围区'}
+                  </h4>
+                  {list
+                    .filter((p) => p.side === side)
+                    .map((p) => {
+                      const manual = valid.includes(p.id)
+                      return (
+                        <button
+                          key={p.id}
+                          aria-pressed={manual}
+                          onClick={() =>
+                            setHumans(manual ? humans.filter((n) => n !== p.id) : [...humans, p.id])
+                          }
+                        >
+                          <span>
+                            {teamName[side]} {p.index + 1}
+                          </span>
+                          <b>
+                            {manual ? <UserRound size={15} /> : <Bot size={16} />}
+                            {manual ? '玩家' : '电脑'}
+                          </b>
+                        </button>
+                      )
+                    })}
+                </section>
+              ))}
             </div>
-            {list.map((p) => {
-              const side = list.filter((q) => q.side === p.side)
-              const bond = pairing(p.role, side[(p.index + 1) % side.length].role)!
-              const role = roles[p.role],
-                org = organizations[role.org],
-                skill = abilities[equipped(p.role, settings.abilities?.[p.id])],
-                manual = humans.includes(p.id),
-                open = picking === p.id
-              return (
-                <div className="seat" key={p.id}>
-                  <div className="row">
-                    <button
-                      aria-label={p.id + ' · 配置' + role.name}
-                      aria-description={
-                        org.name + ' · 被动 ' + role.skill + ' · 主动 ' + skill.name + ' · 联动 ' + bond.name
-                      }
-                      className="seat-info"
-                      onClick={() => setPicking(open ? '' : p.id)}
-                    >
-                      <Face id={p.role} />
-                      <span className="seat-character">
-                        <strong style={{ color: teamColor[p.side] }}>{role.name}</strong>
-                        <small className="seat-index">
-                          {teamName[p.side]} {p.index + 1}
-                        </small>
-                        <small className="seat-compact-org" style={{ color: org.color }}>
-                          {org.name}
-                        </small>
-                      </span>
-                      <span className="seat-skill">
-                        <span>
-                          <i>被动</i>
-                          {role.skill}
-                        </span>
-                        <span>
-                          <i>主动</i>
-                          {skill.name}
-                        </span>
-                      </span>
-                      <span className="seat-bond">
-                        <span style={{ color: org.color }}>{org.name}</span>
-                        <small>
-                          <Link2 aria-hidden="true" size={13} />
-                          {bond.name}
-                        </small>
-                      </span>
-                      <ChevronRight className="seat-arrow" size={15} />
-                    </button>
-                    <button
-                      className={'seat-mode' + (manual ? ' manual' : '')}
-                      aria-pressed={manual}
-                      aria-label={role.name + ' · ' + (manual ? '切换为 AI' : '切换为玩家')}
-                      onClick={() => setHumans(manual ? humans.filter((h) => h !== p.id) : [...humans, p.id])}
-                    >
-                      {manual ? <UserRound size={15} /> : <Bot size={16} />}
-                      {manual ? '玩家' : 'AI'}
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+            <p className="note">
+              本机轮流交接，队友可以一起商量。电脑席位在本机离线行动。正式出发后开始计时，交接与暂停不计时。
+            </p>
           </>
         )}
         {tab === 2 && (
@@ -373,7 +289,7 @@ export function Setup({
                 }}
               >
                 <RotateCcw size={13} />
-                恢复推荐参数与阵容
+                恢复推荐参数
               </button>
             </div>
             {mode === 'full' && (
@@ -389,7 +305,7 @@ export function Setup({
                   ))}
                 </div>
                 <p className="note">
-                  切换规模会调整人数、骰面、探测与出口。推荐阵容随规模更新，保留自选角色和技能。
+                  切换规模会调整人数、骰面、探测与出口。进入盲选后可自行选择角色、技能及站位。
                 </p>
               </>
             )}
@@ -399,8 +315,8 @@ export function Setup({
               {zone && (
                 <>
                   <br />
-                  {zone !== map.deployment && '海湾通道狭窄，大队扩大集结区。'}追方在距{map.runnerStarts[0]}{' '}
-                  {zone.min}–{zone.max} 站的区域出发。
+                  {zone !== map.deployment && '海湾通道狭窄，大队扩大集结区。'}追方优先从距
+                  {map.runnerStarts[0]} {zone.min}–{zone.max} 站的区域出发，候选不足时向外扩展。
                   {zone.near && (
                     <>
                       近端从{zone.near.pool.join('、')}中开{zone.near.count}处。
@@ -439,13 +355,13 @@ export function Setup({
               ))}
             </div>
             <p className="note">
-              骰面从 1
-              到上限等概率掷出。每名追方每轮探测一次，侦测范围内可定位未隐身的逃方。出口至少比总人数多 1
+              骰面从 1 到上限等概率掷出。第 2
+              轮起可用情报点和本次全部移动扫描一个区域。全队至少隔一轮才能再次使用。出口至少比总人数多 1
               个。全城事件从第 2 轮开始，间隔设为 0 可关闭。
             </p>
             <div className="seed-pick">
               <label>
-                开局种子
+                地图种子
                 <input
                   value={seed}
                   placeholder="留空随机"
@@ -457,7 +373,7 @@ export function Setup({
               </label>
               <button className="link-btn" onClick={() => setSeed(String(today()))}>
                 <CalendarClock size={14} />
-                今日同局
+                今日地图
               </button>
               <button className="link-btn" onClick={() => setSeed('')}>
                 <Dices size={14} />
@@ -466,7 +382,7 @@ export function Setup({
             </div>
             <p className="note" role="status">
               {ok
-                ? '配置按城市和赛制分别保存。相同版本、棋盘、配置和种子可复现开局。'
+                ? '配置按城市和赛制分别保存。相同种子可复现公共站点和可选区域，私密部署单独决定。'
                 : '请输入 0 到 4294967295 的整数。'}
             </p>
           </div>
@@ -487,11 +403,11 @@ export function Setup({
         {tab === 0 && (
           <button className="secondary select-team" onClick={() => setTab(1)}>
             <UsersRound size={16} />
-            配置阵容
+            选择席位
           </button>
         )}
         <button className="primary" onClick={create} disabled={!ok}>
-          开始新对局 <ArrowRight size={17} />
+          {valid.length ? '进入盲选' : '开始观战'} <ArrowRight size={17} />
         </button>
       </div>
     </Dialog>

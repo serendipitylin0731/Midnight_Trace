@@ -1,11 +1,11 @@
 import { cityBoard } from '../maps/catalog'
 import { createGame, legalMoves, move, probe, useCard } from '../game/engine'
-import { evidence } from '../game/evidence'
+import { footprint, type SweepKind } from '../game/intel'
 import { score } from '../game/score'
 
 // A disposable exercise, never a clone of a player's live match. Setting
 // stations and the initial die avoids randomness. Everything the player tests
-// below (a pass, a journey, three probes and scoring) goes through game rules.
+// below (a pass, a journey, a paid scan and scoring) goes through game rules.
 export function practiceBoard() {
   const map = cityBoard('shanghai', 'full')
   const game = createGame(
@@ -22,7 +22,7 @@ export function practiceBoard() {
     },
     72103,
   )
-  const stops = ['人民广场', '徐家汇', '静安寺', '世纪大道', '老西门']
+  const stops = ['人民广场', '花桥', '静安寺', '世纪大道', '老西门']
   for (const [i, p] of game.players.entries()) p.station = stops[i]
   game.players[0].line = '2'
   game.phase = 'move'
@@ -35,15 +35,35 @@ export function practiceBoard() {
   const regular = route({ ...game, points: 3 })!
   const express = route(paid)!
   const after = move(paid, express)
-  function scans(hidden: boolean) {
-    let s = { ...after, players: after.players.map((p, i) => (i === 0 ? { ...p, hidden } : p)) }
-    return [2, 3, 4].map((turn) => {
-      s = probe({ ...s, phase: 'move', turn, probed: false, locked: false })
-      const summary = evidence(s, 'hunter').find((x) => x.id === s.players[0].id)!
-      return { ...summary, role: s.players[turn].role, clue: summary.reports.at(-1)! }
-    })
+  // A fixed, isolated training position. The learner can change the
+  // center, the runner's cloak and the presence of a decoy independently.
+  function scan(center: string, hidden: boolean, decoy: boolean, kind: SweepKind = 'focus') {
+    const frame: typeof after = {
+      ...after,
+      turn: 2,
+      round: 2,
+      phase: 'move',
+      points: 3,
+      usedCard: null,
+      mods: {},
+      players: after.players.map((p, i) => (i === 0 ? { ...p, hidden } : p)),
+      intel: {
+        ...after.intel,
+        energy: 7,
+        echoes: decoy ? [{ kind: 'decoy', station: '南京东路', through: 3, path: [] }] : [],
+      },
+    }
+    const order = { kind, center }
+    const area = footprint(frame, order)!
+    const result = probe(frame, order)
+    return {
+      area,
+      report: result.intel.reports.at(-1)!,
+      energy: result.intel.energy,
+      next: result.intel.next,
+    }
   }
-  return { regular, express, points: game.points, shown: scans(false), veiled: scans(true) }
+  return { regular, express, points: game.points, scan, map }
 }
 
 export type FinalStatus = '撤离' | '被捕' | '滞留'

@@ -139,13 +139,15 @@ export function Result({
           </div>
         </div>
         {details && (
-          <small className="report-note">锁定按本人的精确探测次数统计，同次探测锁定多人会分别计数。</small>
+          <small className="report-note">
+            “有信号”统计扫描结果大于零的次数。一次收到多个信号只计一次，假信号也计入。
+          </small>
         )}
         <div className={'report-grid' + (details ? ' details' : '')}>
           <div className="stat-head">
             <span>角色</span>
             {details ? (
-              ['站数', '换线', '机会', '出牌', '技能', '探测', '锁定'].map((t) => <span key={t}>{t}</span>)
+              ['站数', '换线', '机会', '出牌', '技能', '扫描', '有信号'].map((t) => <span key={t}>{t}</span>)
             ) : (
               <>
                 <span>终点</span>
