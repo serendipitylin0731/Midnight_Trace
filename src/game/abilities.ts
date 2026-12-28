@@ -13,7 +13,6 @@ export type Condition =
   | 'locked'
   | 'alone'
   | 'nearGate'
-  | 'smallHand'
   | 'bigHand'
 export interface Ability {
   id: string
@@ -27,7 +26,13 @@ type Spec = [id: string, name: string, desc: string, cooldown: number, effect: E
 const specs: Spec[] = [
   // One personal technique, one organization technique, and two public alternatives.
   ['swift', '折光步', '本次 +1 点，首次付费换乘免费。', 4, { points: 1, pass: 1 }],
-  ['guide', '抄表', '每次换乘减 2 点。经过换线则下次行动点 +1。', 4, { discount: 2, after: 'refund' }],
+  [
+    'guide',
+    '抄表',
+    '骰面至少为 2，每次换乘减 2 点。换线则下次行动点 +1。',
+    4,
+    { dice: 'two', discount: 2, after: 'refund' },
+  ],
   ['lucky', '重开彩券', '重掷取高，另抽一张道具。', 4, { dice: 'best', draw: 1 }],
   [
     'medic',
@@ -36,7 +41,7 @@ const specs: Spec[] = [
     3,
     { shield: true, gift: { clean: true, bonus: 1 } },
   ],
-  ['scout', '夜行衣', '本次移动后隐身，并获得一次免费换乘。', 3, { cloak: true, pass: 1 }],
+  ['scout', '夜行衣', '抽一张道具，本次免费换乘一次，移动后隐身。', 4, { draw: 1, cloak: true, pass: 1 }],
   ['comet', '燃点', '本次 +3 点，到站后公开位置，下次 −1 点。', 5, { points: 3, expose: true, bonus: -1 }],
   ['skater', '滑行线', '本次普通线路每第 2 站免费，但整次只能直行。', 4, { stride: 2, direct: true }],
   ['kite', '引风', '本次 +1 点。不换线且走至少 3 站，下次 +1 点。', 4, { points: 1, after: 'straight' }],
@@ -64,8 +69,8 @@ const specs: Spec[] = [
     4,
     { connector: true, stride: 3, cloak: true },
   ],
-  ['amber', '封存', '抽两张道具。手牌最多 1 张时可用。', 4, { draw: 2 }, 'smallHand'],
-  ['lark', '加演', '下家下次 +2 点，自己本次移动后隐身。', 5, { gift: { bonus: 2 }, cloak: true }],
+  ['amber', '封存', '抽一张道具。本次领取机会站奖励则下次行动点 +1。', 3, { draw: 1, after: 'loot' }],
+  ['lark', '加演', '下家下次 +1 点，自己本次移动后隐身。', 4, { gift: { bonus: 1 }, cloak: true }],
   [
     'mint',
     '薄荷糖',
@@ -81,7 +86,7 @@ const specs: Spec[] = [
     4,
     { shield: true, dice: 'best', after: 'loot' },
   ],
-  ['swallow', '投递', '自己与下家各获得一张加速卡。', 6, { card: 'boost', gift: { card: 'boost' } }],
+  ['swallow', '投递', '自己获得护盾，送给下家一张加速卡。', 6, { shield: true, gift: { card: 'boost' } }],
   [
     'lamp',
     '守夜',
@@ -123,7 +128,13 @@ const specs: Spec[] = [
     4,
     { shield: true, radar: 2, after: 'junction' },
   ],
-  ['radar', '全频', '本次探测半径 +3，下家下一次探测半径 +1。', 4, { radar: 3, gift: { signal: 1 } }],
+  [
+    'radar',
+    '全频',
+    '重掷取高，本次探测半径 +3，下家下一次探测半径 +1。',
+    4,
+    { dice: 'best', radar: 3, gift: { signal: 1 } },
+  ],
   ['lynx', '突袭令', '本轮已有目标显形时，行动点 +1 并免首次付费换乘。', 3, { points: 1, pass: 1 }, 'locked'],
   ['ram', '重锤', '本次 +2 点，下次 −1 点，同时获得护盾。', 5, { points: 2, bonus: -1, shield: true }],
   [
@@ -191,11 +202,17 @@ const specs: Spec[] = [
   [
     'outpost',
     '远哨',
-    '探测半径 +1，下家技能提前 1 轮，自己下次行动点 +1。',
+    '本次探测半径和行动点各 +1，下家技能提前 1 轮。',
     4,
-    { radar: 1, gift: { charge: 1 }, bonus: 1 },
+    { radar: 1, gift: { charge: 1 }, points: 1 },
   ],
-  ['infra', '红外扫街', '本次探测半径 +2 且每次换乘减 1 点。', 3, { radar: 2, discount: 1 }],
+  [
+    'infra',
+    '红外扫街',
+    '本次行动点 +1，探测半径 +2，每次换乘减 1 点。',
+    4,
+    { points: 1, radar: 2, discount: 1 },
+  ],
   [
     'nova',
     '星标',
@@ -219,14 +236,20 @@ const specs: Spec[] = [
   ],
 
   ['rush', '换挡', '本次行动点 +2。下次行动点 −1。', 4, { points: 2, bonus: -1 }],
-  ['chart', '双程月票', '本次和下次各免首次付费换乘。', 3, { pass: 1, savePass: 1 }],
+  [
+    'chart',
+    '双程月票',
+    '本次和下次各免首次付费换乘。本次换线则下次行动点 +1。',
+    3,
+    { pass: 1, savePass: 1, after: 'refund' },
+  ],
   ['luck', '即开即用', '抽一张道具，本次骰面 1 点时改为 2 点。', 3, { draw: 1, dice: 'two' }],
   [
     'care',
     '互助',
-    '自己和下家各缩短 1 轮冷却并获得护盾。',
+    '自己和下家各缩短 1 轮冷却并获得护盾。下家另抽一张道具。',
     4,
-    { shield: true, charge: 1, gift: { shield: true, charge: 1 } },
+    { shield: true, charge: 1, gift: { shield: true, charge: 1, draw: 1 } },
   ],
   [
     'veil',
@@ -247,11 +270,11 @@ const specs: Spec[] = [
   [
     'wall',
     '固守',
-    '本次探测半径 +1，自己和下家各获护盾。',
-    3,
-    { radar: 1, shield: true, gift: { shield: true } },
+    '本次探测半径和行动点各 +1，自己和下家各获护盾。',
+    4,
+    { points: 1, radar: 1, shield: true, gift: { shield: true } },
   ],
-  ['wave', '波束', '本次探测半径 +2，骰面至少为 2。', 3, { radar: 2, dice: 'two' }],
+  ['wave', '波束', '本次探测半径 +2，骰面至少为 3。', 4, { radar: 2, dice: 'three' }],
   ['pace', '稳步', '本次行动点 +1。', 3, { points: 1 }],
   [
     'assist',
@@ -297,9 +320,6 @@ export function unmet(s: GameState, when?: Condition): string {
       break
     case 'nearGate':
       if (!byGate(s, p)) return '需要身处撤离站附近'
-      break
-    case 'smallHand':
-      if (p.hand.length > 1) return '最多持有一张道具'
       break
     case 'bigHand':
       if (p.hand.length < 2) return '至少持有两张道具'

@@ -96,7 +96,7 @@ test('每名角色可带 4 项主动之一进入对局，所有 62 项都能发�
         rolled.points = 1
         const actor = rolled.players[rolled.turn]
         actor.shield = true
-        actor.hand = skill.when === 'smallHand' ? [] : ['shield', 'reroll']
+        actor.hand = ['shield', 'reroll']
         if (skill.when === 'locked') rolled.players[0].revealed = true
         const before = JSON.stringify(rolled)
         assert.ok(canCast(rolled), id)
@@ -209,4 +209,32 @@ test('自动获得的换乘优惠可放弃，主动打出换乘卡后不能再�
   const paid = useCard(staged, 'transfer')
   assert.equal(paid.usedCard, 'transfer')
   assert.equal(canCast(paid), false)
+})
+
+test('投递只给下家加速，封存可以在已有两张牌时发动', () => {
+  const start = roll({ ...state('swallow'), round: 2 })
+  start.players[0].hand = ['shield']
+  start.players[0].shield = false
+  start.players[1].hand = []
+  const sent = castSkill(start)
+  assert.deepEqual(sent.players[0].hand, ['shield'])
+  assert.equal(sent.players[0].shield, true)
+  assert.deepEqual(sent.players[1].hand, ['boost'])
+  const amber = roll({ ...state('amber'), round: 2 })
+  amber.players[0].hand = ['shield', 'boost']
+  const opened = castSkill(amber)
+  assert.equal(opened.players[0].hand.length, 3)
+  assert.ok(opened.afters.includes('loot'))
+  assert.equal(opened.players[0].ready, 5)
+})
+
+test('远哨本次就获得行动点，需在本人探测前使用', () => {
+  const start = roll({ ...state('outpost'), round: 2 })
+  const ally = start.players[start.turn + 1]
+  ally.ready = 5
+  const sent = castSkill(start)
+  assert.equal(sent.points, start.points + 1)
+  assert.equal(sent.players[start.turn + 1].ready, 4)
+  assert.equal(probeRadius(sent), probeRadius(start) + 1)
+  assert.equal(canCast(probe(start)), false)
 })
