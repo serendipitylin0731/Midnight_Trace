@@ -172,6 +172,15 @@ test('加分须同局完成主目标，跨局只补新星，不重复给首通�
   assert.equal(first.matches[0].result, 'loss')
   assert.deepEqual(first.matches[0].payouts, { tickets: 6, manuals: 11, chips: 2 })
   assert.equal(updateProfile(first, { type: 'settle', match: g }, now), first)
+  const maxed = structuredClone(start)
+  maxed.heroes.units.ink = { level: 5, copies: 0, ability: 'ink' }
+  const recycled = updateProfile(maxed, { type: 'settle', match: g }, now)
+  assert.equal(recycled.matches[0].challenge?.hero, 'recycled')
+  assert.deepEqual(recycled.matches[0].payouts, { tickets: 6, manuals: 13, chips: 3 })
+  assert.deepEqual(
+    parseBackup(backupData(recycled, now))?.profile.matches[0].payouts,
+    recycled.matches[0].payouts,
+  )
   actor.stats.changes = 0
   actor.escaped = true
   const second = settleStage(first.story, first.heroes, g)

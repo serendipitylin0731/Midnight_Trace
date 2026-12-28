@@ -292,7 +292,7 @@ async function lifecycle(width, height, motion = false) {
   assert.equal((await profile()).name, '天桥夜航')
   const outside = q('.career-data .switch-track button')
   await outside.nth(2).click()
-  assert.equal(await q('.tally-grid>div').count(), 12)
+  assert.equal(await q('.tally-grid>div').count(), 16)
   await tab(page, 3)
   await q('.wish-options button').nth(1).click()
   await click('.pool-help button')

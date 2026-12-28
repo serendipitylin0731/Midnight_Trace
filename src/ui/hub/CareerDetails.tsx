@@ -18,6 +18,8 @@ import { Review } from '../Review'
 import type { Session } from '../session'
 import { Dialog, Face, teamName } from '../shared'
 import { levelOf, levelTitles, titleUnlocked, type Profile, type Entry } from './progress'
+import { stars, stageById } from './campaign'
+import { Loot } from './Resources'
 import { When } from './Kit'
 
 export const grades = { win: '胜利', loss: '落败', draw: '平局', mixed: '同屏' }
@@ -83,6 +85,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
   if (review && footage?.history?.steps.length && footage.s.winner)
     return <Review s={footage.s} history={footage.history} back={() => view(false)} />
   const board = cityBoard(m.board)
+  const t = stageById(m.challenge?.id)
   const a = m.actions
   const rows = a
     ? ([
@@ -140,6 +143,23 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
           <Sparkles size={17} />
           已入账　{m.xp} XP　·　寻访券 × {m.passes}
         </h3>
+        {m.payouts && <Loot value={m.payouts} labels />}
+        {t && m.challenge && (
+          <div className="record-stage">
+            <b>
+              主线 {t.id} · {t.title}　
+              {m.challenge.earned ? stars(m.challenge.earned) + ' 星' : '主目标未达成'}
+            </b>
+            <small>
+              {m.challenge.added ? '新增 ' + stars(m.challenge.added) + ' 星' : '本局没有新增星星'}
+              {m.challenge.hero &&
+                '　' +
+                  roles[t.reward].name +
+                  ' · ' +
+                  ({ new: '新英雄', copy: '同名卡 +1', recycled: '已转为材料' } as const)[m.challenge.hero]}
+            </small>
+          </div>
+        )}
         {m.badges?.map((name) => (
           <p key={name}>
             <Medal size={15} /> 荣誉 · {name}

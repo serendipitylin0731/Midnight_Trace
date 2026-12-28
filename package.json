@@ -19,7 +19,8 @@
     "formats": "tsx scripts/formats.ts",
     "check:docs": "npm run handbook -- --check && npm run lines -- --check && npm run formats -- --check",
     "stress": "tsx scripts/stress.mjs",
-    "smoke:hub": "tsx scripts/hub.mjs"
+    "smoke:hub": "tsx scripts/hub.mjs",
+    "smoke:expansion": "tsx scripts/expansion.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",

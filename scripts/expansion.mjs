@@ -1,0 +1,383 @@
+// Real UI, disposable browser contexts. Each battle uses a stationary position
+// or a single final human action. No matches are simulated and no traces saved.
+import assert from 'node:assert/strict'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { launchBrowser } from './browser.mjs'
+import { boards, cityBoard } from '../src/maps/catalog.ts'
+import { cityScene } from '../src/ui/hub/cities.ts'
+import { roles } from '../src/game/roles.ts'
+import { network } from '../src/game/rail.ts'
+import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session.ts'
+import { profileKey } from '../src/ui/hub/profileStore.ts'
+import { newProfile } from '../src/ui/hub/progress.ts'
+import { stages, tutorialParts } from '../src/ui/hub/campaign.ts'
+import { heroIds, starterHeroes } from '../src/ui/hub/heroes.ts'
+
+const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
+const offline = url.startsWith('file:')
+const browser = await launchBrowser()
+const errors = []
+const key = storageKey(profileKey),
+  current = storageKey('current')
+const defaults = { width: 1366, height: 768 }
+async function open({ phone = false, viewport = defaults, init } = {}) {
+  const page = await browser.newPage({
+    viewport,
+    hasTouch: phone,
+    isMobile: phone,
+    screen: viewport,
+    reducedMotion: 'reduce',
+    offline,
+  })
+  page.setDefaultTimeout(8000)
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || m.text().includes('Too many active WebGL contexts'))
+      errors.push(m.text().slice(0, 170))
+  })
+  if (offline)
+    page.on('request', (r) => {
+      if (/^https?:/.test(r.url())) errors.push('External request')
+    })
+  if (init)
+    await page.addInitScript((entries) => {
+      if (localStorage.getItem(entries[0][0])) return
+      for (const [key, value] of entries) localStorage.setItem(key, JSON.stringify(value))
+    }, init)
+  await page.goto(url)
+  const surface = phone ? page.frameLocator('#phone-game') : page
+  const q = (selector) => surface.locator(selector)
+  const click = async (selector) => {
+    const locator = q(selector).first()
+    if (phone) await locator.tap()
+    else await locator.click()
+  }
+  const read = (name = key) => q('body').evaluate((_, id) => JSON.parse(localStorage.getItem(id)), name)
+  await q('.hub-tabs').waitFor()
+  return { page, q, click, read }
+}
+async function maps() {
+  const { page, q, click } = await open()
+  const seen = new Set()
+  for (const { board: m } of boards) {
+    const art = q('.terminal-art.city-art')
+    await art.evaluate((img) => img.decode())
+    const location = await art.getAttribute('data-city')
+    assert.equal(location, m.id)
+    assert.equal(await art.evaluate((img) => img.naturalWidth > 640), true)
+    const src = await art.evaluate((img) => img.currentSrc)
+    assert.ok(!seen.has(src))
+    seen.add(src)
+    if (!offline) assert.ok(src.endsWith('/' + cityScene(m.id).file))
+    assert.ok((await q('.station-preview').innerText()).includes(m.title))
+    assert.ok(!(await q('.station-preview').innerText()).includes(m.name))
+    assert.ok((await q('.place-tag').innerText()).includes(m.title))
+    if (seen.size < boards.length) await click('[aria-label="下一张地图"]')
+  }
+  await page.reload()
+  assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
+  await click('.station-preview')
+  const picker = await q('.city-options').innerText()
+  for (const { board: m } of boards) {
+    assert.ok(picker.includes(m.title), m.title)
+    assert.ok(!picker.includes(m.name), m.name)
+  }
+  await page.close()
+  console.log('Verified 21 loaded backgrounds, title-only labels and map persistence')
+}
+async function recruitment() {
+  const { page, q, click, read } = await open()
+  await click('[data-page=heroes]')
+  const cards = q('.hero-grid [data-hero]')
+  assert.equal(await cards.count(), heroIds.length)
+  await click('.own-switch button:nth-child(2)')
+  assert.equal(await cards.count(), starterHeroes.length)
+  await click('.own-switch button:nth-child(3)')
+  assert.equal(await cards.count(), heroIds.length - starterHeroes.length)
+  await click('[data-hero=crane]')
+  assert.equal(await q('.promote').count(), 0)
+  await click('.reader-actions .signal-btn')
+  assert.equal(await q('[data-pool=runner]').getAttribute('aria-pressed'), 'true')
+  await click('[data-pool=hunter]')
+  assert.equal(await q('[data-pool=hunter]').getAttribute('aria-pressed'), 'true')
+  await click('[data-pool=cosmetic]')
+  assert.equal(await q('.recruit-buttons').count(), 0)
+  await click('[data-pool=runner]')
+  await click('.recruit-buttons .pull-ten')
+  assert.equal(await q('.arrival-card').count(), 10)
+  assert.ok((await q('.arrival-card.on-target').count()) >= 2)
+  const first = await read()
+  const hero = first.heroes.units.crane
+  assert.ok(hero.copies >= 1 && hero.level === 1)
+  assert.ok(first.heroes.journal.every((drop) => roles[drop.id].side === 'runner'))
+  assert.equal(first.heroes.tickets, 0)
+  assert.equal(first.items.passes, 10)
+  await click('.arrival-footer .signal-btn')
+  await click('.promote')
+  await click('.advance-confirm + .dialog-foot .primary')
+  await q('.level-flash').waitFor()
+  await click('.dialog-foot .primary')
+  const { heroes: h } = await read()
+  assert.deepEqual(h.units.crane, { level: 2, copies: hero.copies - 1, ability: roles.crane.org })
+  assert.equal(h.manuals, 0)
+  assert.equal(h.chips, 0)
+  await page.reload()
+  await click('[data-page=heroes]')
+  await click('[data-hero=crane]')
+  assert.equal((await read()).heroes.units.crane.ability, roles.crane.org)
+  assert.equal(await q('.skill-track button').count(), 5)
+  assert.ok(await q('.make-default').isDisabled())
+  await click('.skill-track button:last-child')
+  assert.equal(await q('.make-default').count(), 0)
+  assert.match(await q('.tech-detail').innerText(), /5 级解锁/)
+  await page.close()
+  console.log(
+    'Verified all, owned and missing heroes, pool separation, ten draws, upgrade, skill locks and reload',
+  )
+}
+
+async function tutorial() {
+  const { page, q, click, read } = await open()
+  await click('[data-page=story]')
+  assert.equal(await q('[data-chapter]').count(), 8)
+  await click('.begin-stage')
+  const completed = []
+  for (let i = 0; i < 36 && (await q('.academy').count()); i++) {
+    const action = await q('.academy').getAttribute('data-step')
+    const index = Number(await q('.academy').getAttribute('data-part'))
+    if (action === 'deploy' || action === 'route') await click('.guided')
+    else if (action === 'market') await click('.academy-options button')
+    else if (action === 'choice') await click('[data-answer="' + (index === 3 ? 0 : 1) + '"]')
+    else {
+      if (action === 'scope') {
+        assert.equal(await q('[data-sight=signal]').count(), 1)
+        assert.equal(await q('[data-sight=signal]').first().getAttribute('data-station'), '南京东路')
+        assert.equal(await q('[data-station=豫园]').getAttribute('data-sight'), 'clear')
+      }
+      if (action === 'scan') {
+        await click('[data-center=花桥]')
+        assert.equal(await q('.lesson-action').isDisabled(), true)
+        assert.match(await q('.academy-scanner').innerText(), /超出投放范围/)
+        await click('[data-center=南京东路]')
+      }
+      if (action === 'done') completed.push(index)
+      await click('.lesson-action')
+      if (action === 'roll') await q('[data-step=roll]').waitFor({ state: 'hidden' })
+    }
+  }
+  assert.deepEqual(completed, [0, 1, 2, 3])
+  const after = await read()
+  assert.equal(after.story.lesson, tutorialParts)
+  assert.equal(after.heroes.units.swift.copies, 1)
+  assert.equal(after.heroes.tickets, 15)
+  assert.equal(await read(current), null)
+  await click('[data-chapter="1"]')
+  await click('[data-stage="1-1"]')
+  assert.match(await q('.chapter-art').innerText(), /三角突围/)
+  assert.doesNotMatch(await q('.chapter-art').innerText(), /石家庄/)
+  await click('.begin-stage')
+  await click('.blind-lock .primary')
+  await click('.blind-tools button:last-child')
+  await click('.blind-lock .primary')
+  await click('.story-hud')
+  assert.match(await q('.dialog').innerText(), /主线 1-1/)
+  await page.reload()
+  await q('.story-hud').waitFor()
+  assert.equal((await read(current)).stage, '1-1')
+  assert.equal((await read()).heroes.units.swift.copies, 1)
+  await page.close()
+  console.log('Verified all four guided lessons, handoff to the first chapter and in-game objectives')
+}
+
+async function stageResult() {
+  const t = stages[0],
+    m = cityBoard(t.city)
+  const fixture = fresh(m, m.settings, ['runner1'], 42)
+  fixture.stage = t.id
+  const { s } = fixture
+  const [actor, mate] = s.players
+  const [goal, used] = s.exits
+  const stop = [...network(m).adjacent.get(goal)][0]
+  s.round = 3
+  actor.station = stop
+  actor.visits = [s.meetings[0]]
+  actor.stats.changes = 1
+  mate.escaped = true
+  mate.retiredAt = 2
+  mate.station = used
+  mate.visits = [s.meetings[1]]
+  s.exits = s.exits.filter((n) => n !== used)
+  fixture.history.origins = s.players.map((p) => p.station)
+  const p = newProfile(Date.now())
+  p.story.lesson = tutorialParts
+  assert.equal(resumeSession(packSession(fixture))?.stage, t.id)
+  const { page, q, click, read } = await open({
+    init: [
+      [key, p],
+      [current, packSession(fixture)],
+    ],
+  })
+  await click('.continue-trip')
+  await click('.primary.big')
+  await click('.action-options button:first-child')
+  await q('.departure-list>button').filter({ hasText: goal }).first().click()
+  await click('.primary.go')
+  await q('.stage-recap').waitFor()
+  assert.match(await q('.stage-recap').innerText(), /通关/)
+  const record = await read()
+  assert.equal(record.matches[0].challenge.earned, 7)
+  assert.equal(record.story.flags[t.id], 7)
+  assert.equal(record.heroes.units[t.reward].level, 1)
+  assert.equal(record.heroes.tickets, 10 + record.matches[0].payouts.tickets)
+  await page.reload()
+  await q('.stage-recap').waitFor()
+  assert.deepEqual(await read(), record)
+  await click('.stage-recap .link-btn')
+  assert.equal(await q('[data-stage="1-2"]').getAttribute('aria-pressed'), 'true')
+  await click('[data-page=career]')
+  await click('.log-strip')
+  assert.match(await q('.record-stage').innerText(), /3 星/)
+  assert.match(await q('.recap .resource-row').innerText(), /招募券/)
+  await page.close()
+  console.log('Verified three stars, first clear, next stage and no repeat rewards after reload')
+}
+// Exercise actual touch events through the rotated frame and after resizing it.
+async function landscape(short, long, full) {
+  const { page, q, click, read } = await open({ phone: true, viewport: { width: short, height: long } })
+  async function check(orientation) {
+    await page.locator('#root[data-layout="' + orientation + '"]').waitFor()
+    const rect = await page.locator('#phone-game').boundingBox()
+    const size = page.viewportSize()
+    assert.ok(Math.abs(rect.width - size.width) <= 1.1 && Math.abs(rect.height - size.height) <= 1.1)
+    assert.equal(await q('body').evaluate(() => innerWidth > innerHeight), true)
+  }
+  await check('rotated')
+  await click('[data-page=heroes]')
+  await q('.hero-grid').waitFor()
+  await page.setViewportSize({ width: long, height: short })
+  await check('wide')
+  await q('.hero-grid').waitFor()
+  await click('[data-hero=swift]')
+  await q('.hero-info').waitFor()
+  await click('[data-page=story]')
+  await click('.begin-stage')
+  await click('.guided')
+  assert.equal(await q('.academy').getAttribute('data-step'), 'roll')
+  await click('.leave-lesson')
+  await click('[data-page=draw]')
+  await click('[data-pool=hunter]')
+  await click('.pull-one')
+  await click('.arrival-footer .metal-btn')
+  assert.equal((await read()).heroes.tickets, 9)
+  await click('[data-page=hall]')
+  await click('.launch-game')
+  const displayed = await q('.city-options button').evaluateAll(
+    (btns) =>
+      btns.filter((b) => {
+        const box = b.getBoundingClientRect(),
+          view = b.closest('.setup').getBoundingClientRect()
+        return box.y >= view.y && box.bottom <= view.bottom
+      }).length,
+  )
+  assert.ok(displayed >= 4, 'Visible maps in phone layout')
+  await click('.setup-foot .primary')
+  await click('.blind-seat')
+  assert.equal(await q('.ability-options button').count(), 5)
+  assert.equal(await q('.ability-options button:enabled').count(), 1)
+  await click('.dialog-foot .primary')
+  await click('.blind-lock .primary')
+  await click('.blind-tools button:last-child')
+  await click('.blind-lock .primary')
+  await q('.panel .primary.big').waitFor()
+  const before = await read(current)
+  assert.ok(before.runId)
+  async function board() {
+    const ok = await q('.workspace').evaluate((root) => {
+      const box = (sel) => root.querySelector(sel).getBoundingClientRect()
+      const map = box('.board'),
+        panel = box('.panel'),
+        bar = box('.quick-panel')
+      return (
+        map.width >= innerWidth * 0.6 &&
+        map.height >= innerHeight * 0.8 &&
+        Math.abs(map.right - panel.left) < 1 &&
+        bar.bottom <= innerHeight + 1 &&
+        document.documentElement.scrollHeight <= innerHeight + 1
+      )
+    })
+    assert.ok(ok, 'Map, action and tools visible simultaneously')
+  }
+  await board()
+  await click('.quick-panel button:nth-child(2)')
+  await q('.panel .hand').waitFor()
+  await click('.quick-panel button:nth-child(3)')
+  await q('.near-report').waitFor()
+  await click('.dialog-head .icon-btn')
+  await click('.quick-panel button:first-child')
+  await click('.primary.big')
+  await q('.rolled-face').waitFor()
+  const rolled = await read(current)
+  assert.equal(rolled.s.phase, 'move')
+  if (full) {
+    await page.setViewportSize({ width: short, height: long })
+    await check('rotated')
+    await q('.rolled-face').waitFor()
+    assert.equal((await read(current)).runId, before.runId)
+    assert.equal(Number(await q('.rolled-face').innerText()), rolled.s.die)
+    await board()
+    await click('[aria-label="定位我的角色"]')
+    await page.waitForTimeout(350)
+    // Transform a known SVG center from CSS pixels inside the game to real
+    // touchscreen coordinates. Tap the station instead of invoking a handler.
+    const marker = await q('svg.map .station[aria-label*="可达"]').evaluateAll((stops) => {
+      for (const el of stops) {
+        const g = el.querySelector('g'),
+          matrix = g.getScreenCTM()
+        const { x, y } = new DOMPoint(0, 0).matrixTransform(matrix)
+        const rect = el.closest('.board').getBoundingClientRect()
+        if (
+          x > rect.x + 28 &&
+          x < rect.right - 65 &&
+          y > rect.y + 50 &&
+          y < rect.bottom - 49 &&
+          document.elementFromPoint(x, y)?.closest('svg.map')
+        ) {
+          return { x, y, n: el.dataset.stop }
+        }
+      }
+    })
+    assert.ok(marker, 'Reachable station under the rotated playfield')
+    const tap = await page.locator('#phone-game').evaluate((frame, p) => {
+      const tr = new DOMMatrix(getComputedStyle(frame).transform)
+      const { x, y } = new DOMPoint(p.x, p.y).matrixTransform(tr)
+      return { x, y }
+    }, marker)
+    await page.touchscreen.tap(tap.x, tap.y)
+    await q('.station-pop').waitFor()
+    assert.ok((await q('.station-pop').innerText()).includes(marker.n), marker.n)
+    await page.setViewportSize({ width: long, height: short })
+    await check('wide')
+    await board()
+  }
+  await click('.home-brand')
+  await click('.continue-trip')
+  await q('.rolled-face').waitFor()
+  assert.equal((await read(current)).runId, before.runId)
+  assert.equal(Number(await q('.rolled-face').innerText()), rolled.s.die)
+  await page.close()
+  console.log('Verified touch, portrait-to-landscape continuity and live HUD', short, long)
+}
+
+try {
+  await landscape(390, 844, true)
+  await landscape(320, 568, false)
+  await landscape(430, 932, false)
+  await maps()
+  await recruitment()
+  await tutorial()
+  await stageResult()
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

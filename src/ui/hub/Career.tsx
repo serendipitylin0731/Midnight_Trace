@@ -11,6 +11,8 @@ import {
   TicketCheck,
   UsersRound,
 } from 'lucide-react'
+import { storyStars, passed } from './campaign'
+import { trained, ownedCount } from './heroes'
 import { cityBoard } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { asset } from '../assets'
@@ -33,6 +35,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
       <strong>{grades[m.result]}</strong>
       <span>
         <b>
+          {m.challenge && '主线 ' + m.challenge.id + ' · '}
           {cityBoard(m.board).title}　{m.grade}
         </b>
         <small>
@@ -93,6 +96,10 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
     ['获得信号', stats.locks, '次'],
     ['触发机会', stats.finds, '次'],
     ['双方同屏', stats.mixed, '局'],
+    ['主线通关', passed(p.story), '关'],
+    ['主线星数', storyStars(p.story), '星'],
+    ['拥有英雄', ownedCount(p.heroes), '名'],
+    ['英雄升级', trained(p.heroes), '次'],
   ]
   return (
     <section className="hub-screen career-page">

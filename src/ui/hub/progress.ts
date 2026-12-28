@@ -13,7 +13,6 @@ import {
   settleStage,
   trainingPrize,
   tutorialParts,
-  starReward,
   passed,
   type Story,
   type StoryReport,
@@ -336,15 +335,15 @@ function settle(p: Profile, match: Session, at: number): Profile {
   const passes = 1 + record.newTickets.length * 2
   const counts = actions(people)
   const resultStory = settleStage(p.story, p.heroes, match)
-  const extra = starReward(resultStory.report?.added ?? 0)
   const earnings = { tickets: 3 + record.newTickets.length * 2, manuals: 4, chips: 1 }
   const heroes = supply(resultStory.heroes, earnings)
   const entry: Entry = {
     challenge: resultStory.report,
+    // Include salvage when a first-clear card exceeds that hero's copy cap.
     payouts: {
-      tickets: earnings.tickets + extra.tickets,
-      manuals: earnings.manuals + extra.manuals,
-      chips: earnings.chips + extra.chips,
+      tickets: heroes.tickets - p.heroes.tickets,
+      manuals: heroes.manuals - p.heroes.manuals,
+      chips: heroes.chips - p.heroes.chips,
     },
     actions: counts,
     badges: record.latest,

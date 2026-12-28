@@ -270,3 +270,19 @@ button.log-strip:hover {
     display: none;
   }
 }
+
+.record-stage {
+  display: grid;
+  gap: 5px;
+  margin: 12px 0;
+  padding: 11px 13px;
+  background: #192e48;
+  border-left: 2px solid #f8d073;
+  color: #ffe3a5;
+}
+.record-stage small {
+  color: #b9d3ea;
+}
+.recap .resource-row {
+  flex-wrap: wrap;
+}
