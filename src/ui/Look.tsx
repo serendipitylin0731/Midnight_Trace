@@ -5,9 +5,9 @@ import { asset } from './assets'
 import './look.css'
 
 export const Costumes = createContext<Worn>({})
-export function useLook(role: string) {
+export function useLook(role: string, variant?: string) {
   const worn = useContext(Costumes)
-  return appearance(role, worn[role])
+  return appearance(role, variant ?? worn[role])
 }
 export function lookStyle(look: Look): CSSProperties {
   return {

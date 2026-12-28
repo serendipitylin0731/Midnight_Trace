@@ -1,133 +1,131 @@
 import { useCallback, useState, type CSSProperties } from 'react'
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronRight,
+  CircleHelp,
   Crown,
-  History,
   GalleryHorizontalEnd,
-  ChevronLeft,
-  RefreshCw,
-  Search,
-  Target,
-  TicketCheck,
-  Zap,
+  History,
+  Shirt,
 } from 'lucide-react'
-import { roles, roleIds, organizations } from '../../game/roles'
-import type { Side } from '../../game/types'
+import { roles, rankColor } from '../../game/roles'
 import { abilities } from '../../game/abilities'
-import { Dialog, Face, teamName, pad } from '../shared'
-import { sound } from '../sfx'
-import { DrawRoom } from './DrawRoom'
-import { PassIcon } from './Resources'
-import { When, type HubState } from './Kit'
 import { asset } from '../assets'
+import { Dialog, Face, pad } from '../shared'
+import { CostumeArt } from '../Look'
+import { appearance } from '../appearance'
+import { sound } from '../sfx'
 import { Admission } from './Admission'
-import { profiles } from './profiles'
-import { PoolHeading, type Pool, type PoolChoice } from './PoolHeading'
-import { HeroTile, tone, Costs } from './Barracks'
-import { type RecruitDrop, type Heroes, guarantee, focusChance, readyUpgrade, bonus } from './heroes'
-
+import { tone } from './Barracks'
+import {
+  banners,
+  bannerById,
+  baseRates,
+  fares,
+  featuredIds,
+  guarantee,
+  highGuarantee,
+  bonusRate,
+  upRates,
+  rates,
+  type Banner,
+} from './banners'
+import { heroIds, bonus, readyUpgrade, type RecruitDrop, type Heroes } from './heroes'
+import { byId } from './collection'
+import { HubTitle, When, type HubState } from './Kit'
+import { PassIcon } from './Resources'
 const results = { new: '新特员', copy: '同名卡 +1', recycled: '转为材料' }
-
-function Chances({ h, side, close }: { h: Heroes; side: Side; close: () => void }) {
-  const target = h.target[side]
-  const count = roleIds(side).length
-  const left = guarantee - h.misses[side]
+function Chances({
+  h,
+  banner: b,
+  owned,
+  close,
+}: {
+  h: Heroes
+  banner: Banner
+  owned: boolean
+  close: () => void
+}) {
+  const odds = rates(h.pity, h.dry)
   return (
-    <Dialog title={teamName[side] + '招募 · 概率公示'} close={close}>
-      <div className="scroll-inner pull-notes hero-odds">
+    <Dialog title="招募详情" close={close}>
+      <div className="scroll-inner pull-notes">
+        <h3>{b.title} · 概率提升</h3>
         <p>
-          每次消耗 1 张招募券，获得 1 张{teamName[side]}
-          特员卡。十连逐张结算，概率与单抽一致。特员皮肤与站台背景使用独立的寻访券。
+          抽到 SR 时，{roles[b.sr].name}占 {upRates.SR}%。抽到 S 时，
+          {b.s.map((id) => roles[id].name).join('、')}各占 {upRates.S / 2}
+          %。同级的其余概率由未置顶的特员均分。保底也遵守这一比例。
         </p>
-        <h3>下一抽</h3>
-        <div className="rate-table">
-          <span>指定 · {roles[target].name}</span>
-          <b>{left === 1 ? 100 : focusChance}%</b>
-          <span>其余 {count - 1} 人均分</span>
-          <b>{left === 1 ? '0' : ((100 - focusChance) / (count - 1)).toFixed(3)}% / 人</b>
+        <div className="odds-table">
+          <div>
+            <b>等级</b>
+            <b>基础概率</b>
+            <b>下一抽</b>
+          </div>
+          {(['SR', 'S', 'A', 'B'] as const).map((rank) => (
+            <div key={rank}>
+              <b style={{ color: rankColor[rank] }}>{rank}</b>
+              <span>{baseRates[rank]}%</span>
+              <strong>{odds[rank]}%</strong>
+            </div>
+          ))}
         </div>
-        <h3>定向招募</h3>
+        <h3>跨池累计</h3>
         <p>
-          普通抽取中目标概率为 {focusChance}%。连续 {guarantee - 1}{' '}
-          抽未获得指定特员，下一抽必得。抽到后重新计数。两个阵营单独累计，更换目标保留进度。再抽 {left}{' '}
-          次内必得{roles[target].name}。
+          每次获得 1 名特员。连续 {guarantee - 1} 次未出 SR，下一次必得 SR。连续 {highGuarantee - 1} 次未出 S
+          或 SR，下一次必得 S 或 SR。两种保底同时触发时优先 SR。获得相应等级后重新计数，十连逐次计算。
         </p>
-        <h3>特员与同名卡</h3>
+        {b.bonus && (
+          <>
+            <h3>额外掉落 · {byId[b.bonus].name}</h3>
+            <p>
+              {owned
+                ? '你已拥有，后续不会重复掉落。'
+                : '每次招募有 ' + bonusRate + '% 独立概率额外获得，至多一次。'}
+              皮肤不占用特员或保底名额，获得对应特员后可装备。仅本池可获取。
+            </p>
+          </>
+        )}
+        <h3>当期名单 · {heroIds.length} 名</h3>
+        {(['SR', 'S', 'A', 'B'] as const).map((rank) => (
+          <p key={rank}>
+            <b style={{ color: rankColor[rank] }}>{rank}　</b>
+            {heroIds
+              .filter((id) => roles[id].rank === rank)
+              .map((id) => roles[id].name + (featuredIds(b).includes(id) ? ' ↑' : ''))
+              .join('、')}
+          </p>
+        ))}
         <p>
-          首次获得特员可立即上阵。重复卡用于该特员升级，持有数量足够升至满级后，多出的每张卡自动兑换{' '}
-          {bonus.manuals} 本训练手册。进阶芯片通过每日前两局真人对局与第零章首通获得。
+          重复获得时转为一张同名卡，超出满级所需后改为训练手册 ×{bonus.manuals} 和进阶芯片 ×{bonus.chips}。
         </p>
-        <h3>招募券来源</h3>
-        <p>完成任务、主线或真人参与的完整对局均可获得招募券。所有奖励仅在本机生效。</p>
       </div>
     </Dialog>
   )
 }
-
-function HistoryLog({ h, close }: { h: Heroes; close: () => void }) {
+function Journal({ h, close }: { h: Heroes; close: () => void }) {
   return (
-    <Dialog title="特员招募记录" close={close}>
+    <Dialog title="招募记录" close={close}>
       <div className="scroll-inner pull-notes">
-        <p>累计招募 {h.total} 次，保留最近 50 次两个阵营的记录。</p>
-        {!h.journal.length && (
-          <div className="empty-log">
-            <History />
-            还没有招募记录
-          </div>
-        )}
+        <p>
+          共招募 {h.total} 次　·　显示最近 {h.journal.length} 次
+        </p>
         {h.journal.map((d) => (
-          <div className="recruit-record" key={d.number} style={tone(d.id)}>
+          <div key={d.number} className="dispatch-log">
             <Face id={d.id} />
             <span>
-              <b>{roles[d.id].name}</b>　
-              {d.guaranteed ? '保底' : d.target ? '定向' : teamName[roles[d.id].side]}
+              <b style={{ color: rankColor[roles[d.id].rank] }}>
+                {roles[d.id].rank}　{roles[d.id].name} {d.target ? '↑' : ''}
+              </b>
+              <small>
+                {d.banner ? bannerById(d.banner)?.title : '往期专列'}　·　{results[d.result]}
+                {d.guaranteed ? '　保底' : ''}
+              </small>
+              {d.costume && <small>额外获得　{byId[d.costume].name}</small>}
             </span>
-            <strong>{results[d.result]}</strong>
             <When at={d.at} />
           </div>
         ))}
-      </div>
-    </Dialog>
-  )
-}
-function Picker({
-  h,
-  side,
-  close,
-  set,
-}: {
-  h: Heroes
-  side: Side
-  close: () => void
-  set: (id: string) => void
-}) {
-  const [text, search] = useState('')
-  const list = roleIds(side).filter((id) =>
-    (roles[id].name + organizations[roles[id].org].name).includes(text.trim()),
-  )
-  return (
-    <Dialog title={'选择招募目标 · ' + teamName[side]} wide close={close}>
-      <div className="scroll-inner target-list">
-        <div className="target-bar">
-          <p>更换目标保留保底进度</p>
-          <label className="target-search">
-            <Search size={15} />
-            <input
-              aria-label="搜索招募目标"
-              value={text}
-              placeholder="特员名或组织"
-              onChange={(e) => search(e.target.value)}
-            />
-          </label>
-        </div>
-        <div className="hero-grid">
-          {list.map((id) => (
-            <HeroTile key={id} id={id} heroes={h} onClick={() => set(id)} selected={h.target[side] === id} />
-          ))}
-        </div>
-        {!list.length && <div className="empty-log">未找到匹配的特员</div>}
       </div>
     </Dialog>
   )
@@ -138,23 +136,27 @@ function Recruited({
   close,
   hub,
   again,
-  target,
 }: {
   drops: RecruitDrop[]
   close: () => void
   hub: HubState
   again: () => void
-  target: string
 }) {
   const [view, show] = useState<'start' | 'review' | 'summary'>(() =>
     matchMedia('(prefers-reduced-motion: reduce)').matches ? 'summary' : 'start',
   )
   const open = view === 'summary'
   const finish = useCallback(() => show('summary'), [])
-  const highlights = drops.filter((d) => d.target)
+  const extras = drops.flatMap((d) => (d.costume ? [byId[d.costume]] : []))
+  const recycled = drops.filter((d) => d.result === 'recycled').length
   const fresh = drops.filter((d) => d.result === 'new')
   const h = hub.profile.heroes
-  const primary = highlights.length ? target : (fresh[0] ?? drops[0]).id
+  const primary = (
+    drops.find((d) => roles[d.id].rank === 'SR') ??
+    drops.find((d) => d.target) ??
+    fresh[0] ??
+    drops[0]
+  ).id
   return (
     <Dialog
       title={open ? '招募结果' : view === 'review' ? '招募回顾' : '专列进站'}
@@ -181,31 +183,50 @@ function Recruited({
               <button
                 key={d.number}
                 className={'arrival-card' + (d.target ? ' on-target' : '')}
-                style={{ ...tone(d.id), animationDelay: Math.min(0.65, 0.08 * i) + 's' }}
+                style={
+                  {
+                    ...tone(d.id),
+                    '--rarity': rankColor[roles[d.id].rank],
+                    animationDelay: Math.min(0.65, 0.08 * i) + 's',
+                  } as CSSProperties
+                }
                 onClick={() => hub.go('heroes', d.id)}
               >
                 <Face id={d.id} />
+                <strong>{roles[d.id].rank}</strong>
                 <b>{roles[d.id].name}</b>
                 <small className={'got-' + d.result}>{results[d.result]}</small>
-                {d.target && (
+                {(d.target || d.guaranteed) && (
                   <em>
                     <Crown size={13} />
-                    {d.guaranteed ? '保底' : '定向'}
+                    {d.guaranteed ? (d.target ? '保底 UP' : '保底') : 'UP'}
                   </em>
                 )}
               </button>
             ))}
           </div>
+          {extras.map((t) => (
+            <button className="extra-arrival" key={t.id} onClick={() => hub.go('skins', t.role)}>
+              <Face id={t.role!} variant={t.id} />
+              额外获得皮肤　{t.name}
+              <ArrowRight size={16} />
+            </button>
+          ))}
+          {!!recycled && (
+            <p className="recycle-note">
+              超出培养需要的同名卡已转为训练手册 ×{bonus.manuals * recycled} 和进阶芯片 ×
+              {bonus.chips * recycled}。
+            </p>
+          )}
           <div className="arrival-footer">
             <p>
-              {highlights.length
-                ? '定向获得 ' + roles[target].name + ' ×' + highlights.length
-                : '再招募 ' + (guarantee - h.misses[roles[target].side]) + ' 次内必得 ' + roles[target].name}
+              消耗 {fares[drops.length as 1 | 10]} 张　·　剩余 {h.tickets} 张　·　{guarantee - h.pity} 抽内获
+              SR
             </p>
             <button className="metal-btn" onClick={close}>
               完成
             </button>
-            {h.tickets >= drops.length && (
+            {h.tickets >= fares[drops.length as 1 | 10] && (
               <button className="metal-btn" onClick={again}>
                 再招募 {drops.length} 次
               </button>
@@ -221,181 +242,172 @@ function Recruited({
   )
 }
 
-function Recruit(hub: HubState & PoolChoice & { side: Side }) {
-  const { side, go, apply, note, soundOn, choosePool } = hub
-  const h = hub.profile.heroes,
-    target = h.target[side]
-  const hero = roles[target],
-    org = organizations[hero.org],
-    unit = h.units[target]
-  const others = roleIds(side).filter((id) => id !== target)
-  const left = guarantee - h.misses[side]
-  const [dialog, to] = useState('')
-  const close = () => to('')
-  const [batch, reveal] = useState<{ drops: RecruitDrop[]; target: string }>()
+export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
+  const { heroes: h, items } = hub.profile
+  const [banner, choose] = useState(bannerById(start ?? '') ?? banners[0])
+  const [view, show] = useState<'rules' | 'history'>()
+  const [batch, reveal] = useState<RecruitDrop[]>()
+  const [feature, inspect] = useState(banner.sr)
+  const [sr, s1, s2] = featuredIds(banner)
+  const primary = roles[feature]
+  const extra = banner.bonus && byId[banner.bonus]
   function recruit(count: 1 | 10) {
-    const { before, next } = apply({ type: 'recruit', side, count, target, expectedTotal: h.total })
-    if (before.heroes.total === next.heroes.total) {
-      note('已同步本机进度，请确认招募目标和余额')
-      reveal(undefined)
+    const { next, before } = hub.apply({ type: 'recruit', banner: banner.id, count, expectedTotal: h.total })
+    if (next.heroes.total !== before.heroes.total + count) {
+      hub.note('招募券不足或余额已更新')
       return
     }
-    sound('scan', soundOn)
-    reveal({ drops: next.heroes.journal.slice(0, count).reverse(), target })
+    sound('go', hub.soundOn)
+    reveal(next.heroes.journal.slice(0, count).reverse())
   }
-  function shift(n: number) {
-    const list = roleIds(side)
-    setTarget(list[(list.indexOf(target) + n + list.length) % list.length])
-  }
-  function setTarget(id: string) {
-    apply({ type: 'target', id })
-    close()
-    sound('select', soundOn)
+  function pick(b: Banner) {
+    if (b === banner) return
+    choose(b)
+    inspect(b.sr)
+    sound('select', hub.soundOn)
   }
   return (
-    <section className={'hub-screen recruit-room recruit-' + side} style={tone(target)}>
-      <PoolHeading
-        pool={side}
-        choosePool={choosePool}
-        go={go}
-        rules={() => to('rules')}
-        history={() => to('history')}
-      />
-      <div className="recruit-stage">
-        <img className="pool-painting" key={side} src={asset('recruit-' + side + '.webp')} alt="" />
-        <div className="recruit-decoration" />
-        <div className="recruit-portraits" key={target}>
-          <span className="recruit-orbit" />
-          <span className="recruit-orbit thin" />
-          {[-1, 1].map((sign, i) => (
-            <span key={i} className="recruit-backed" style={{ '--sign': sign } as CSSProperties}>
-              <Face id={others[side === 'runner' ? 3 + i * 14 : 5 + i * 12]} />
-            </span>
+    <section className="hub-screen banner-page" style={{ '--poster': banner.color } as CSSProperties}>
+      <HubTitle title="特员招募" caption="RECRUIT" go={hub.go}>
+        <button className="metal-btn banner-info" onClick={() => show('history')} aria-label="招募记录">
+          <History size={16} />
+          <span>记录</span>
+        </button>
+        <button className="metal-btn banner-info" onClick={() => show('rules')} aria-label="概率与保底">
+          <CircleHelp size={16} />
+          <span>概率与保底</span>
+        </button>
+        <button className="pass-wallet" onClick={() => hub.go('bag')} title="招募券">
+          <PassIcon />
+          {h.tickets}
+          <ChevronRight size={15} />
+        </button>
+      </HubTitle>
+      <div className="banner-layout">
+        <div className="banner-rail" aria-label="当期招募池">
+          {banners.map((b, i) => (
+            <button
+              key={b.id}
+              data-banner={b.id}
+              aria-pressed={b === banner}
+              onClick={() => pick(b)}
+              style={{ '--accent': b.color } as CSSProperties}
+            >
+              <Face id={b.sr} variant="" />
+              <small>VOL. {pad(i + 1)}</small>
+              <b>{b.title}</b>
+              <span>SR　{roles[b.sr].name}</span>
+            </button>
           ))}
-          <button
-            className="recruit-center"
-            onClick={() => hub.preview(target)}
-            aria-label={'查看 ' + hero.name + ' 的 3D 模型'}
-          >
-            <Face id={target} />
-            <strong>
-              {org.name}　/　{pad(roleIds(side).indexOf(target) + 1)}
-            </strong>
-            <span>
-              3D <ArrowUpRight size={14} />
-            </span>
-          </button>
         </div>
-        <div className="recruit-copy">
-          <span className="target-badge">
-            <Target size={16} />
-            {teamName[side]} · 定向招募
-          </span>
-          <h1>{hero.name}</h1>
-          <p className="role-caption">{profiles[target][0]}</p>
-          <div className="featured-org">
-            <b>{org.name}</b>
-            {unit ? '已拥有　Lv.' + unit.level : '尚未拥有'}
-          </div>
-          <div className="switch-target">
-            <button aria-label="上一位招募目标" onClick={() => shift(-1)}>
-              <ChevronLeft size={16} />
-            </button>
-            <button className="recruit-change metal-btn" onClick={() => to('target')}>
-              <RefreshCw size={15} />
-              更换目标
-            </button>
-            <button aria-label="下一位招募目标" onClick={() => shift(1)}>
-              <ChevronRight size={16} />
-            </button>
-          </div>
-          <div className="target-skill">
-            <b>
-              <Zap size={16} />
-              {abilities[target].name}
-            </b>
-            <p>{abilities[target].desc}</p>
-          </div>
-          <button className="target-more" onClick={() => go('heroes', target)}>
-            查看特员档案 <ChevronRight size={16} />
-          </button>
-        </div>
-        <div className="recruit-panel">
-          <div className="recruit-status">
-            <span>
-              本池仅出 {others.length + 1} 名{teamName[side]}特员
-            </span>
-            <div className="recruit-progress">
-              再抽 <b>{left}</b> 次内必得 <strong>{hero.name}</strong>
-            </div>
-            <div className="recruit-gauge">
-              {Array.from({ length: guarantee }, (_, i) => (
-                <i key={i} className={i < h.misses[side] ? 'filled' : ''} />
+        <article className="banner-panel">
+          <div className="banner-stage" key={banner.id}>
+            <img className="banner-bg" src={asset('recruit-' + roles[sr].side + '.webp')} alt="" />
+            <span className="transit-orbit" />
+            <span className="transit-rails" />
+            <div className="banner-cast">
+              {[s1, s2, sr].map((id) => (
+                <CostumeArt
+                  key={id}
+                  look={appearance(id)}
+                  className={'banner-member ' + (id === sr ? 'lead' : id === s1 ? 'west' : 'east')}
+                />
               ))}
             </div>
-            <small>下次定向概率 {left === 1 ? 100 : focusChance}%　·　更换目标保留进度</small>
-          </div>
-          {unit && unit.level < 5 && (
-            <div className="current-cost">
-              <b>下次升级所需</b>
-              <Costs id={target} h={h} />
+            <div className="banner-copy">
+              <small>特员招募　/　概率提升</small>
+              <h2>{banner.title}</h2>
+              <p>{banner.subtitle}</p>
+              <div className="banner-headliners">
+                {featuredIds(banner).map((id) => (
+                  <button
+                    key={id}
+                    aria-pressed={id === feature}
+                    style={{ '--rank': rankColor[roles[id].rank] } as CSSProperties}
+                    onClick={() => inspect(id)}
+                  >
+                    <Face id={id} variant="" />
+                    <span>{roles[id].rank}</span>
+                    <b>{roles[id].name}</b>
+                  </button>
+                ))}
+              </div>
+              <button className="banner-bio" onClick={() => hub.go('heroes', feature)}>
+                <b>
+                  {primary.name}　/　{abilities[feature].name}
+                  <ChevronRight size={16} />
+                </b>
+                <span>{abilities[feature].desc}</span>
+              </button>
             </div>
-          )}
-          <button className="recruit-funds" onClick={() => go('tasks')}>
-            <TicketCheck size={17} /> 招募券 {h.tickets}
-            <ChevronRight size={14} />
-          </button>
-          <div className="recruit-buttons">
-            {([1, 10] as const).map((n) => (
+            {extra && (
               <button
-                key={n}
-                className={n === 1 ? 'metal-btn pull-one' : 'signal-btn pull-ten'}
-                onClick={() => recruit(n)}
-                disabled={h.tickets < n}
+                className="banner-extras"
+                onClick={() => hub.go('skins', extra.role + '@' + extra.id)}
+                title={extra.name}
               >
-                {n === 1 ? '单抽' : '十连抽'}
+                <Face id={extra.role!} variant={extra.id} />
                 <span>
-                  <PassIcon />× {n}
+                  <small>
+                    <Shirt size={13} />
+                    {items.owned.includes(extra.id) ? '已获得' : '额外掉落 · ' + bonusRate + '%'}
+                  </small>
+                  <b>{extra.name.split(' · ').at(-1)}</b>
                 </span>
+                <ChevronRight size={15} />
+              </button>
+            )}
+          </div>
+          <div className="banner-sales">
+            <div className="pity-counter">
+              <b>{guarantee - h.pity} 抽内必得 SR</b>
+              <span>
+                <i style={{ width: (h.pity / guarantee) * 100 + '%' }} />
+              </span>
+              <small>各池共享　·　{highGuarantee - h.dry} 抽内获 S 或 SR</small>
+            </div>
+            {([1, 10] as const).map((count) => (
+              <button
+                key={count}
+                data-recruit={count}
+                className={count === 1 ? 'draw-one' : 'draw-ten'}
+                disabled={h.tickets < fares[count]}
+                onClick={() => recruit(count)}
+              >
+                <span>
+                  <PassIcon />
+                  {fares[count]}
+                </span>
+                <strong>招募 {count} 次</strong>
               </button>
             ))}
           </div>
-          {h.tickets < 10 && (
-            <button className="fund-route" onClick={() => go('tasks')}>
-              完成任务赚取招募券
-              <ArrowRight size={14} />
-            </button>
-          )}
-        </div>
+        </article>
       </div>
-      {dialog === 'rules' && <Chances h={h} side={side} close={close} />}
-      {dialog === 'history' && <HistoryLog h={h} close={close} />}
-      {dialog === 'target' && <Picker h={h} side={side} close={close} set={setTarget} />}
+      {h.tickets < fares[10] && (
+        <button className="banner-source" onClick={() => hub.go('tasks')}>
+          主线首通和任务可获得招募券
+          <ChevronRight size={14} />
+        </button>
+      )}
+      {view === 'rules' && (
+        <Chances
+          h={h}
+          banner={banner}
+          owned={!!extra && items.owned.includes(extra.id)}
+          close={() => show(undefined)}
+        />
+      )}
+      {view === 'history' && <Journal h={h} close={() => show(undefined)} />}
       {batch && (
         <Recruited
-          key={batch.drops[0].number}
-          drops={batch.drops}
-          close={() => reveal(undefined)}
+          key={batch[0].number}
           hub={hub}
-          again={() => {
-            if (batch.target !== target) {
-              reveal(undefined)
-              note('招募目标已变化，请重新确认')
-              return
-            }
-            recruit(batch.drops.length as 1 | 10)
-          }}
-          target={batch.target}
+          drops={batch}
+          close={() => reveal(undefined)}
+          again={() => recruit(batch.length as 1 | 10)}
         />
       )}
     </section>
-  )
-}
-export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
-  const [pool, choosePool] = useState<Pool>(start === 'cosmetic' || start === 'hunter' ? start : 'runner')
-  return pool === 'cosmetic' ? (
-    <DrawRoom {...hub} choosePool={choosePool} />
-  ) : (
-    <Recruit {...hub} side={pool} choosePool={choosePool} />
   )
 }

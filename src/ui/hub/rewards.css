@@ -105,7 +105,7 @@
   --tone: #58eaca;
   --low: #086157;
 }
-.rewards li[data-reward='passes'] {
+.rewards li[data-reward='coins'] {
   --tone: #ffda5c;
   --low: #884607;
 }

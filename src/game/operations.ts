@@ -101,8 +101,8 @@ function checkpoints(s: GameState) {
 }
 export function startOperations(s: GameState) {
   s.ops.checkpoints = s.map.mode === 'relay' ? checkpoints(s) : []
-  s.ops.shift = scheduleShift(s, 4)
-  s.ops.next = forecast(s, 2)
+  s.ops.shift = scheduleShift(s, s.round === 1 ? 4 : s.round + 2)
+  s.ops.next = forecast(s, s.round + 1)
 }
 export function changeRound(s: GameState) {
   const { shift, next } = s.ops

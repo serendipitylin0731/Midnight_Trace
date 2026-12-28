@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
-import { cityBoard, boards } from '../src/maps/catalog'
+import { cityBoard, boards, scaleOf } from '../src/maps/catalog'
 import { castSkill, roll, useCard, move, decide, probe, visiblePlayers } from '../src/game/engine'
 import { roles } from '../src/game/roles'
 import { score } from '../src/game/score'
@@ -23,7 +23,14 @@ import {
   settleStage,
   tutorialParts,
 } from '../src/ui/hub/campaign'
-import { newHeroes, todayChips, trainingPlan, grantHero } from '../src/ui/hub/heroes'
+import { validSave } from '../src/ui/saves'
+import { startStage, layout, conditions } from '../src/ui/hub/endgame'
+import { distance } from '../src/game/rail'
+import { cards } from '../src/game/cards'
+import { prizeFor } from '../src/ui/hub/campaign'
+import { matchReward } from '../src/ui/hub/progress'
+import { supply } from '../src/ui/hub/materials'
+import { newHeroes, todayChips, heroIds, lessonHeroes } from '../src/ui/hub/heroes'
 const now = Date.now()
 
 test('教学局面使用正式换乘费，打出换乘卡后合法到站完成联络', () => {
@@ -69,7 +76,7 @@ test('教学的隐身、假人、机会站、探测和隐身拦截共用对局�
   assert.ok(captured.players[0].captured)
   assert.equal(captured.players[follow.turn].station, '豫园')
 })
-test('教学末段以 2/3 多数撤离结算，飞影卡和资源只发一次，按顺序开关', () => {
+test('教学末段以 2/3 多数撤离结算，每节分别赠送一名 A 级特员及补给，按顺序开关', () => {
   const last = roll(trainingBoard(3))
   const finish = move(last, itinerary(last, 3)!)
   assert.equal(finish.winner, 'runner')
@@ -86,186 +93,183 @@ test('教学末段以 2/3 多数撤离结算，飞影卡和资源只发一次，
     assert.equal(updateProfile(p, { type: 'lesson', part }, now), p)
   }
   assert.ok(unlocked(p.story, stages[0]))
-  assert.equal(p.heroes.units.swift?.copies, 1)
-  assert.equal(p.heroes.tickets, 15)
+
+  assert.equal(p.heroes.tickets, 7)
+  assert.equal(p.heroes.chips, 4)
+  assert.equal(p.heroes.coins, 16)
   assert.equal(p.stats.games, 0)
   assert.equal(p.matches.length, 0)
-})
-function sheet(i = 0) {
-  const stage = stages[i],
-    map = cityBoard(stage.city)
-  const g = fresh(map, map.settings, [stage.side + '1'], 27123)
-  g.stage = stage.id
-  return g
-}
-test('主线 7 章横跨 21 幅完整地图，每关三目标可判定，阵营、特员和背景均有效', () => {
-  assert.equal(chapters.length, 8)
-  assert.equal(stages.length, 21)
-  assert.equal(new Set(stages.map((t) => t.reward)).size, 21)
-  assert.equal(new Set(boards.map(({ board: m }) => cityScene(m.id).file)).size, boards.length)
-  assert.equal(new Set(boards.map(({ board: m }) => m.title)).size, boards.length)
-  assert.deepEqual(new Set(stages.map((t) => t.city)), new Set(boards.map((e) => e.board.name)))
-  let story = checkedStory({ lesson: 4, flags: {} })
-  let heroes = newHeroes()
-  for (const [i, t] of stages.entries()) {
-    const g = sheet(i),
-      s = g.s
-    assert.equal(frontier(story)?.id, t.id)
-    assert.equal(t.chapter, Math.floor(i / 3) + 1)
-    assert.equal(roles[t.reward].side, t.side)
-    assert.ok(existsSync('public/' + cityScene(s.map.id).file))
-    assert.equal(cityBoard(s.map.title), s.map)
-    assert.equal(objectives(g).length, 3)
-    assert.ok(unlocked(story, t))
-    assert.equal(resumeSession(packSession(g))?.stage, t.id)
-    if (i + 1 < stages.length) assert.ok(!unlocked(story, stages[i + 1]))
-    // Synthetic score sheets exercise goal evaluation without playing a match.
-    const index = s.players.findIndex((p) => p.id === t.side + '1')
-    const actor = s.players[index]
-    if (t.side === 'runner') s.players.filter((p) => p.side === 'runner').forEach((p) => (p.escaped = true))
-    const track = s.map.lines.find((l) => l.service === 'orbit') ?? s.map.lines[0]
-    g.history!.steps.push({
-      turn: index,
-      round: 1,
-      stops: track.stops.slice(0, 8),
-      lines: [track.id, s.map.lines[1].id],
-    })
-    if (s.map.mode === 'relay') actor.ticket = true
-    actor.visits = s.meetings.slice(0, 1)
-    actor.stats = {
-      ...actor.stats,
-      stops: 11,
-      skills: 3,
-      changes: 3,
-      locks: 1,
-      probes: 2,
-      finds: 1,
-      catches: 1,
-      cards: 2,
-    }
-    s.phase = 'end'
-    s.winner = t.side
-    const result = settleStage(story, heroes, g)
-    assert.equal(result.report?.earned, 7, t.id + ' ' + JSON.stringify(objectives(g)))
-    assert.equal(result.report?.added, 7)
-    assert.ok(result.heroes.units[t.reward])
-    story = result.story
-    heroes = result.heroes
-  }
-  assert.equal(storyStars(story), 63)
-  assert.deepEqual(checkedStory(story), story)
-})
-test('加分须同局完成主目标，跨局只补新星，不重复给首通卡。普通局和已锁关没有主线奖励', () => {
-  const g = sheet(),
-    p = newProfile(now)
-  const actor = g.s.players[0]
-  g.s.phase = 'end'
-  g.s.winner = 'hunter'
-  actor.stats.changes = 1
-  assert.equal(settleStage(p.story, p.heroes, g).report, undefined)
-  const open = { lesson: 4, flags: {} }
-  assert.equal(settleStage(open, p.heroes, g).report?.earned, 0)
-  actor.visits = g.s.meetings.slice(0, 1)
-  const start = { ...p, story: open }
-  const first = updateProfile(start, { type: 'settle', match: g }, now)
-  assert.equal(first.story.flags['1-1'], 3)
-  assert.equal(first.matches[0].challenge?.hero, 'new')
-  assert.equal(first.matches[0].result, 'loss')
-  assert.deepEqual(first.matches[0].payouts, { tickets: 6, manuals: 14, chips: 2 })
-  assert.equal(updateProfile(first, { type: 'settle', match: g }, now), first)
-  const maxed = structuredClone(start)
-  maxed.heroes.units.ink = { level: 5, copies: 0, ability: 'ink' }
-  const recycled = updateProfile(maxed, { type: 'settle', match: g }, now)
-  assert.equal(recycled.matches[0].challenge?.hero, 'recycled')
-  assert.deepEqual(recycled.matches[0].payouts, { tickets: 6, manuals: 18, chips: 2 })
   assert.deepEqual(
-    parseBackup(backupData(recycled, now))?.profile.matches[0].payouts,
-    recycled.matches[0].payouts,
+    lessonHeroes.map((id) => roles[id].rank),
+    ['A', 'A', 'A', 'A'],
   )
-  actor.stats.changes = 0
-  actor.escaped = true
-  const second = settleStage(first.story, first.heroes, g)
-  assert.equal(second.report?.earned, 5)
-  assert.equal(second.report?.added, 4)
-  assert.equal(second.heroes.units.ink?.copies, 0)
-  assert.equal(second.story.flags['1-1'], 7)
-  assert.equal(settleStage(second.story, second.heroes, g).heroes, second.heroes)
-  assert.equal(validStage({ ...g, humans: ['hunter1'] }), undefined)
-  assert.equal(validStage({ ...g, stage: '7-3' }), undefined)
-  assert.equal(validStage({ ...g, stage: undefined }), undefined)
-  const port = parseBackup(backupData(first, now))!
-  assert.deepEqual(port.profile.story, first.story)
-  assert.deepEqual(port.profile.matches[0].challenge, first.matches[0].challenge)
-  assert.deepEqual(checkedStory({ lesson: 4, flags: { '1-1': 3, '1-2': 2, '1-3': 7 } }).flags, { '1-1': 3 })
+  assert.equal(Object.keys(p.heroes.units).length, 6)
+  for (const id of lessonHeroes) assert.equal(p.heroes.units[id]?.level, 1)
+  assert.equal(lessonHeroes.filter((id) => roles[id].side === 'runner').length, 2)
+  assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
 })
-
-test('芯片只由教学首通和每日前两局真人结算发放，两种模式共用，跨天保留余额', () => {
-  const noon = (day: number) => new Date(2026, 4, day, 12).getTime()
-  const start = noon(1)
-  let p = newProfile(start)
-  for (let i = 0; i < tutorialParts; i++) p = updateProfile(p, { type: 'lesson', part: i }, start)
-  assert.equal(p.heroes.chips, 1)
-  assert.equal(todayChips(0).left, 3)
-  const g = sheet()
-  const actor = g.s.players[0]
-  actor.visits = g.s.meetings.slice(0, 1)
-  actor.escaped = true
-  actor.stats.changes = 1
-  const end = { ...g, s: { ...g.s, phase: 'end' as const, winner: 'runner' as const } }
-  for (const invalid of [g, { ...end, humans: [] }]) {
-    assert.equal(updateProfile(p, { type: 'settle', match: invalid }, start), p)
+test('七章五十六个残局覆盖全地图及全部特员，每章两种视角，章末为大型战场', () => {
+  assert.equal(chapters.length, 8)
+  assert.equal(stages.length, 56)
+  assert.equal(new Set(stages.map((t) => t.title)).size, 56)
+  assert.equal(new Set(stages.map((t) => t.city)).size, boards.length)
+  assert.equal(new Set(boards.map(({ board: m }) => cityScene(m.id).file)).size, boards.length)
+  assert.deepEqual(new Set(stages.flatMap((t) => t.options)), new Set(heroIds))
+  for (let i = 1; i <= 7; i++) {
+    const chapter = stages.filter((t) => t.chapter === i)
+    assert.equal(chapter.length, 8)
+    assert.equal(chapter.filter((t) => t.side === 'runner').length, 4)
+    const boss = chapter[7]
+    assert.equal(boss.finale, true)
+    assert.equal(scaleOf(cityBoard(boss.city)), '大型')
+    assert.ok(chapter.slice(0, 7).every((t) => t.rounds < boss.rounds))
   }
-  const first = updateProfile(p, { type: 'settle', match: end }, start)
-  assert.equal(first.story.flags['1-1'], 7)
-  assert.equal(first.heroes.chips, 3)
-  assert.equal(todayChips(first.day.stats.games).left, 1)
-  assert.equal(updateProfile(first, { type: 'settle', match: end }, start), first)
-  p = updateProfile(first, { type: 'claim' }, start)
-  assert.equal(p.heroes.chips, 3)
-  const mixed = { ...end, stage: undefined, humans: ['runner1', 'hunter1'], runId: 'mixed' }
-  p = updateProfile(p, { type: 'settle', match: mixed }, start)
-  assert.equal(p.heroes.chips, 4)
-  assert.equal(todayChips(p.day.stats.games).left, 0)
-  const old = p.heroes
-  p = updateProfile(p, { type: 'settle', match: { ...mixed, runId: 'third' } }, start)
-  assert.equal(p.heroes.chips, 4)
-  assert.equal(p.heroes.manuals, old.manuals + 4)
-  assert.equal(p.heroes.tickets, old.tickets + 3)
-  const restored = parseBackup(backupData(p, start))!.profile
-  assert.equal(todayChips(restored.day.stats.games).left, 0)
-  const tomorrow = updateProfile(restored, { type: 'settle', match: { ...mixed, runId: 'again' } }, noon(2))
-  assert.equal(tomorrow.heroes.chips, 6)
-  const later = updateProfile(tomorrow, { type: 'refresh' }, noon(10))
-  assert.equal(later.heroes.chips, 6)
-  assert.equal(todayChips(later.day.stats.games).next, 2)
 })
-
-test('每级材料累计准确，招募保底和已得卡折抵，不能靠反复抽卡突破参战日限制', () => {
-  const h = newHeroes()
-  const goal = trainingPlan(h, 'crane', 5, 0)
-  assert.deepEqual(goal.cost, { copies: 23, manuals: 206, chips: 35 })
-  assert.equal(goal.futureDays, 11)
-  assert.equal(goal.cap, 120)
-  assert.equal(trainingPlan(h, 'swift', 2, 0).cap, 5)
-  assert.equal(trainingPlan(h, 'swift', 2, 1).futureDays, 1)
-  let packed = { ...h, misses: { ...h.misses, runner: 3 } }
-  assert.equal(trainingPlan(packed, 'crane', 2, 0).cap, 7)
-  for (let i = 0; i < 90; i++) packed = grantHero(packed, 'crane').next
-  assert.equal(packed.chips, 0)
-  assert.equal(trainingPlan(packed, 'crane', 5, 2).futureDays, 12)
-  assert.equal(trainingPlan(packed, 'crane', 5, 2).cap, 0)
-  const advanced = {
-    ...packed,
-    chips: 13,
-    units: { ...packed.units, crane: { level: 3, copies: 5, ability: 'crane' } },
+test('每个残局从独立部署的接管回合开始，所有可选试用席位及回放均有效', () => {
+  let count = 0
+  for (const t of stages) {
+    const map = cityBoard(t.city)
+    assert.ok(existsSync('public/' + cityScene(map.id).file))
+    assert.ok(map.exits.includes(t.gate))
+    assert.ok(t.options.length >= 3 && new Set(t.options).size === t.options.length)
+    assert.equal(new Set(t.goals.map((g) => g.text)).size, 3)
+    for (const id of t.options) {
+      const session = startStage(t, id, {}, 27123)
+      const { s } = session
+      const actor = s.players[s.turn]
+      assert.equal(s.round, s.settings.rounds - t.rounds + 1)
+      assert.ok(s.round > 1)
+      assert.equal(actor.id, session.humans[0])
+      assert.equal(actor.role, id)
+      assert.equal(actor.ability, id)
+      assert.equal(actor.side, t.side)
+      assert.deepEqual(actor.hand, conditions[t.scene].hand)
+      assert.ok(actor.hand.every((c) => ['both', actor.side].includes(cards[c].side)))
+      assert.equal(new Set(s.players.map((p) => p.station)).size, s.players.length)
+      assert.equal(new Set(s.players.map((p) => p.role)).size, s.players.length)
+      assert.equal(
+        s.logs.some((l) => l.text.includes('追逃开始')),
+        false,
+      )
+      assert.ok(validSave(session, s.map), t.id)
+      assert.equal(validStage(session), t)
+      const resumed = resumeSession(packSession(session))
+      assert.equal(resumed?.stage, t.id)
+      assert.deepEqual(resumed?.history, session.history)
+      assert.equal(objectives(session).length, 3)
+      assert.ok(!objectives(session)[0].done)
+      assert.equal(
+        visiblePlayers(s, 'hunter').some((p) => p.side === 'runner'),
+        t.scene === 'blackout',
+      )
+      count++
+    }
+    const second = startStage(t, t.options[1], {}, 14)
+    const a = layout(t)
+    assert.equal(a.routes.length, map.settings.runners)
+    for (const [i, r] of a.routes.entries()) {
+      const p = second.s.players[i]
+      if (p.escaped || p.captured) continue
+      assert.ok(second.s.exits.includes(r.route[0]))
+      assert.equal(p.station, r.route.at(-1))
+      for (let n = 1; n < r.route.length; n++) assert.equal(distance(map, r.route[n], r.route[n - 1]), 1)
+      assert.ok(r.cost <= t.rounds * Math.ceil(map.settings.runnerDie / 2) + 2, t.id)
+      if (p.visits.length !== (map.settings.contacts ?? 1)) {
+        assert.equal(p.visits.length + 1, map.settings.contacts)
+        assert.ok(
+          r.route.some((v) => a.meetings.includes(v) && p.visits.every((k) => distance(map, v, k) >= a.gap)),
+        )
+      }
+      if (map.mode === 'relay' && !p.ticket)
+        assert.ok(r.route.some((v) => second.s.ops.checkpoints.includes(v)))
+    }
   }
-  const progress = trainingPlan(advanced, 'crane', 5, 1)
-  assert.deepEqual(progress.cost, { copies: 19, manuals: 170, chips: 28 })
-  assert.equal(progress.missing.copies, 14)
-  assert.equal(progress.futureDays, 5)
-  assert.equal(progress.cap, 67)
+  assert.equal(count, 175)
 })
-
+test('首通发券、币和材料，补星和重访只发币，未达主目标或锁定关卡不发', () => {
+  const t = stages[0],
+    h = newHeroes(),
+    story = { lesson: 4, flags: {} }
+  const game = startStage(t, t.options[1], {}, 15)
+  const ending = { ...game.s, phase: 'end' as const, winner: 'hunter' as const }
+  game.s = ending
+  const fail = settleStage(story, h, game)
+  assert.equal(fail.report?.earned, 0)
+  assert.equal(fail.heroes, h)
+  const p0 = newProfile(now)
+  p0.story = story
+  const f = updateProfile(p0, { type: 'settle', match: game }, now)
+  assert.deepEqual(f.heroes, h)
+  assert.equal(f.xp, 0)
+  ending.players[0].escaped = true
+  ending.players[0].retiredAt = ending.settings.rounds
+  ending.players[1].captured = true
+  const first = settleStage(story, h, game)
+  assert.deepEqual(first.heroes, supply(h, prizeFor(t, true)))
+  assert.equal(first.report?.added, 1)
+  assert.equal(storyStars(first.story), 1)
+  for (const s of stages) {
+    const value = prizeFor(s, true)
+    assert.ok(value.tickets && value.coins && value.chips && value.manuals && Object.keys(value.stock).length)
+    assert.deepEqual(prizeFor(s, false), {
+      tickets: 0,
+      manuals: 0,
+      chips: 0,
+      coins: s.finale ? 4 : 2,
+      stock: {},
+    })
+  }
+  const settled = updateProfile(p0, { type: 'settle', match: game }, now)
+  assert.equal(updateProfile(settled, { type: 'settle', match: game }, now), settled)
+  assert.equal(settled.day.stats.openGames, 0)
+  assert.deepEqual(settled.matches[0].payouts, prizeFor(t, true))
+  assert.equal(frontier(first.story), stages[1])
+  ending.players[0].stats.skills = 1
+  ending.players[1].captured = false
+  const extra = settleStage(first.story, first.heroes, game)
+  assert.equal(extra.report?.added, 6)
+  assert.equal(storyStars(extra.story), 3)
+  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 2 }))
+  const again = settleStage(extra.story, extra.heroes, game)
+  assert.deepEqual(again.heroes, supply(extra.heroes, { coins: 2 }))
+  assert.equal(again.report?.added, 0)
+  assert.equal(again.story, extra.story)
+  assert.equal(settleStage({ lesson: 3, flags: {} }, h, game).heroes, h)
+  assert.equal(settleStage(story, h, { ...game, stage: undefined }).heroes, h)
+  assert.deepEqual(checkedStory({ lesson: 4, flags: { '1-1': 8, '1-2': 2, '99-99': 1 } }).flags, {})
+  assert.equal(checkedStory(first.story).flags[t.id], 1)
+  assert.ok(!validStage({ ...game, humans: ['hunter1'] }))
+})
+test('自由对局奖励随线网规模及胜负变化，观战和投降不发放，专精只计一席', () => {
+  const amounts: number[] = []
+  for (const city of ['徐州', '苏州', '上海']) {
+    const map = cityBoard(city)
+    const g = fresh(map, map.settings, ['runner1'], 83)
+    const win = matchReward(g, 'win', 0)
+    const lose = matchReward(g, 'loss', 1)
+    const draw = matchReward(g, 'draw', 2)
+    assert.ok(win.coins > draw.coins && draw.coins > lose.coins)
+    assert.equal(win.tickets, 0)
+    assert.deepEqual([win.chips, lose.chips, draw.chips], [2, 1, 0])
+    amounts.push(win.coins)
+    const p = newProfile(now)
+    g.s.phase = 'end'
+    g.s.winner = 'hunter'
+    assert.equal(updateProfile(p, { type: 'settle', match: { ...g, humans: [] } }, now), p)
+    assert.equal(updateProfile(p, { type: 'settle', match: { ...g, surrendered: 'runner' } }, now), p)
+    const first = updateProfile(p, { type: 'settle', match: g }, now)
+    assert.equal(first.heroes.chips, 2)
+    assert.equal(first.day.stats.openGames, 1)
+    assert.equal(first.heroes.tickets, p.heroes.tickets)
+    const next = updateProfile(first, { type: 'settle', match: { ...g, runId: 'b' } }, now)
+    assert.equal(next.heroes.chips, 3)
+    const later = updateProfile(next, { type: 'settle', match: { ...g, runId: 'd' } }, now + 86400000)
+    assert.equal(later.heroes.chips, 5)
+    assert.equal(todayChips(later.day.stats.openGames).left, 1)
+    assert.equal(later.day.stats.games, 1)
+  }
+  assert.ok(amounts[2] > amounts[1] && amounts[1] > amounts[0])
+})
 test('每章具有不同的开场和尾声，通信使用现有特员，文字中不添加真实城名', () => {
   assert.equal(transmissions.length, chapters.length)
   const seen = new Set<string>()

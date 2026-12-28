@@ -1,7 +1,53 @@
 import type { Side } from './types'
 
 /** The numeric order is also the tile order in the original portrait atlases. */
+export const ranks = ['B', 'A', 'S', 'SR'] as const
+export type Rank = (typeof ranks)[number]
+export const rankColor: Record<Rank, string> = { B: '#a7c5d9', A: '#68e6dd', S: '#ca98ff', SR: '#ffd264' }
+const ranked: Record<Rank, string[]> = {
+  B: [
+    'swift',
+    'medic',
+    'comet',
+    'pilot',
+    'bridge',
+    'mint',
+    'lamp',
+    'tide',
+    'hound',
+    'lynx',
+    'ram',
+    'sleeper',
+    'engineer',
+    'copper',
+    'flame',
+    'lens',
+  ],
+  A: [
+    'guide',
+    'scout',
+    'kite',
+    'ink',
+    'ferry',
+    'lark',
+    'bandage',
+    'swallow',
+    'clock',
+    'guard',
+    'dispatch',
+    'vanguard',
+    'matrix',
+    'helm',
+    'judge',
+    'heart',
+    'outpost',
+    'sonar',
+  ],
+  S: ['skater', 'compass', 'amber', 'dealer', 'rime', 'ace', 'falcon', 'doctor', 'fox', 'infra'],
+  SR: ['lucky', 'moon', 'crane', 'radar', 'nova', 'bastion'],
+}
 export interface Role {
+  rank: Rank
   name: string
   side: Side
   org: Organization
@@ -96,7 +142,9 @@ for (const side of ['runner', 'hunter'] as const) {
   const list = side === 'runner' ? runners : hunters
   for (const [i, [id, name, skill, desc]] of list.entries()) {
     const org = teams[side][i < 5 ? i : Math.floor((i - 5) / 4)]
-    roles[id] = { side, name, org, skill, desc, style: organizations[org].style }
+    const rank = ranks.find((k) => ranked[k].includes(id))
+    if (!rank) throw Error('缺少特员职级 ' + id)
+    roles[id] = { rank, side, name, org, skill, desc, style: organizations[org].style }
   }
 }
 export function roleIds(side: Side) {

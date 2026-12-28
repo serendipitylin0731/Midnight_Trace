@@ -6,7 +6,9 @@ import { roles } from '../src/game/roles'
 import { appearance, editions } from '../src/ui/appearance'
 import { createFigure } from '../src/ui/figures'
 import { releaseModel } from '../src/ui/stage'
-import { byId, collection, featured, wearing, skinOf } from '../src/ui/hub/collection'
+import { byId, collection, wearing, storePrice } from '../src/ui/hub/collection'
+import { skinPool } from '../src/ui/hub/banners'
+import { baseUnit } from '../src/ui/hub/heroes'
 import { newProfile, updateProfile } from '../src/ui/hub/progress'
 import { checkedProfile } from '../src/ui/hub/profileStore'
 import { backupData, parseBackup } from '../src/ui/hub/profileTransfer'
@@ -20,9 +22,14 @@ test('50 套独立原装、双阵营袖标及少量专属皮肤一一对应', ()
   for (const k of ['file', 'name', 'coat'] as const)
     assert.equal(new Set(all.map((id) => appearance(id)[k])).size, 50, k)
   assert.deepEqual(Object.keys(editions).sort(), outfits.map((t) => t.id).sort())
-  assert.equal(outfits.filter((t) => t.grade === '基础').length, 2)
-  for (const side of ['runner', 'hunter'])
-    assert.equal(featured.filter((t) => t.role && roles[t.role].side === side).length, 3)
+  assert.equal(outfits.length, 8)
+  assert.equal(outfits.filter((t) => skinPool(t.id)).length, 2)
+  for (const t of outfits) {
+    assert.ok(!('grade' in t))
+    const pool = skinPool(t.id)
+    if (pool) assert.equal(pool.sr, t.role)
+    assert.equal(storePrice(t), pool ? 0 : 16)
+  }
   for (const id of all) {
     const own = appearance(id)
     assert.equal(own.side, roles[id].side)
@@ -57,7 +64,8 @@ test('原装和皮肤均为 1024 × 1536 的透明 WebP，头像与棋盘共用�
 })
 test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其他人及养成数据', () => {
   const p = newProfile(now)
-  p.items.owned.push('violet', 'skin-scout')
+  p.heroes.units.scout = baseUnit('scout')
+  p.items.owned.push('violet', 'tracker', 'skin-scout', 'portrait-scout')
   const old = p.heroes
   const wear = updateProfile(p, { type: 'wear', id: 'skin-scout' }, now)
   const pair = updateProfile(wear, { type: 'wear', id: 'violet' }, now)
@@ -67,8 +75,6 @@ test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其�
   assert.ok(wearing(pair.items, byId['skin-scout']))
   assert.ok(wearing(pair.items, byId.violet))
   assert.ok(!wearing(pair.items, byId.tracker))
-  assert.equal(skinOf(pair.items, 'hound'), 'violet')
-  assert.equal(skinOf(pair.items, 'guard'), undefined)
   const display = updateProfile(pair, { type: 'showcase', id: 'hound' }, now)
   const free = updateProfile(display, { type: 'wear', id: 'tracker' }, now)
   assert.ok(!wearing(free.items, byId.violet))
@@ -78,7 +84,13 @@ test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其�
   assert.equal(reset.items.showcase, 'hound')
   assert.ok(!wearing(reset.items, byId.tracker))
   assert.equal(reset.heroes, old)
-  assert.equal(reset.items.passes, p.items.passes)
+  assert.equal(reset.heroes.coins, p.heroes.coins)
+  assert.equal(reset.items.lobbyLook, 'violet')
+  const pin = updateProfile(reset, { type: 'avatar', id: 'hound', look: 'tracker' }, now)
+  assert.equal(pin.items.lobbyLook, 'violet')
+  assert.equal(pin.items.avatarLook, 'tracker')
+  assert.equal(pin.items.skins.hound, undefined)
+  assert.equal(updateProfile(pin, { type: 'showcase', id: 'swift', look: 'tracker' }, now), pin)
   assert.deepEqual(parseBackup(backupData(reset, now))?.profile, reset)
   assert.equal(updateProfile(reset, { type: 'original', id: 'hound' }, now), reset)
   assert.equal(updateProfile(reset, { type: 'wear', id: 'sunrise' }, now), reset)
@@ -87,15 +99,8 @@ test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其�
 })
 test('皮肤不会招募特员，非本人或未拥有的皮肤不能写入展示和装备', () => {
   const p = newProfile(now)
-  // Temporarily remove a starter to exercise the locked-owner guard during a draw.
-  delete p.heroes.units.scout
-  const target = updateProfile(p, { type: 'wish', id: 'skin-scout' }, now)
-  const drawn = updateProfile(
-    target,
-    { type: 'draw', count: 1, wish: 'skin-scout', expectedTotal: 0 },
-    now,
-    () => 0,
-  )
+  p.heroes.coins = 16
+  const drawn = updateProfile(p, { type: 'swap', id: 'skin-scout' }, now)
   assert.equal(drawn.heroes.units.scout, undefined)
   assert.ok(drawn.items.owned.includes('skin-scout'))
   assert.equal(updateProfile(drawn, { type: 'wear', id: 'skin-scout' }, now), drawn)
@@ -104,9 +109,9 @@ test('皮肤不会招募特员，非本人或未拥有的皮肤不能写入展�
   // Recovery always reinstates missing starters. Moon is not a starter.
   drawn.items.showcase = 'moon'
   const recovered = checkedProfile(drawn, emptyPassport(), now)
-  assert.ok(recovered.heroes.units.scout)
+  assert.equal(recovered.heroes.units.scout, undefined)
   assert.equal(recovered.heroes.units.moon, undefined)
-  assert.deepEqual(recovered.items.skins, { scout: 'skin-scout' })
+  assert.deepEqual(recovered.items.skins, {})
   assert.equal(recovered.items.showcase, 'swift')
 })
 test('3.3 的大厅外观迁移到对应特员，恢复原装后不会再次被旧字段覆盖', () => {
@@ -116,14 +121,14 @@ test('3.3 的大厅外观迁移到对应特员，恢复原装后不会再次被�
     delete data.profile.items.showcase
     if (!data.profile.items.owned.includes(skin)) data.profile.items.owned.push(skin)
     data.profile.items.equipped.star = skin
-    const migrated = parseBackup(JSON.stringify(data))!.profile
+    data.profile.version = 2
+    const migrated = checkedProfile(data.profile, emptyPassport(), now)
     const id = byId[skin].role!
     assert.equal(migrated.items.showcase, id)
     assert.deepEqual(migrated.items.skins, { [id]: skin })
     const after = updateProfile(migrated, { type: 'original', id }, now)
     assert.deepEqual(parseBackup(backupData(after, now))?.profile.items.skins, {})
-    data.profile.items.skins = {}
-    assert.equal(parseBackup(JSON.stringify(data)), null)
+    assert.equal(after.items.lobbyLook, skin)
   }
 })
 function hasColor(mesh: THREE.Mesh, hex: number) {

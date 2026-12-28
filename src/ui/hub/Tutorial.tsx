@@ -252,10 +252,10 @@ function Lesson({
               </h3>
             )}
             <p>{step.detail}</p>
-            {final && won && (
+            {won && (
               <div className="lesson-prize">
                 <Check size={16} />
-                第零章首通奖励已到账
+                本节首通奖励已到账
               </div>
             )}
             <small>

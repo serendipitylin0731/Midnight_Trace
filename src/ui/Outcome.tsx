@@ -55,7 +55,7 @@ export function ResultPass({ s, seed }: { s: Session['s']; seed?: number }) {
         <small>
           {s.map.title}　·　{modes[s.map.mode ?? 'full'].name}　/　R{pad(s.round)}
         </small>
-        <h1>{r.grade}</h1>
+        <h1>{s.reason.endsWith('投降') ? s.reason : r.grade}</h1>
         <b>
           {winner === 'draw' ? <Flag size={16} /> : <Trophy size={16} />}
           {winner === 'draw' ? '平局' : teamName[winner] + '获胜'}
@@ -101,8 +101,8 @@ export function Result({
 }) {
   const { s, humans, seed } = session
   const average = localAverage(session, recent)
-  const earned = reward?.badges ?? passport.latest
-  const tickets = reward?.tickets ?? passport.newTickets
+  const earned = session.surrendered ? [] : (reward?.badges ?? passport.latest)
+  const tickets = session.surrendered ? [] : (reward?.tickets ?? passport.newTickets)
   const [details, change] = useState(false)
   const [replay, view] = useState(false)
   if (replay && s.winner && session.history?.steps.length)
@@ -136,12 +136,15 @@ export function Result({
             城市护照 <ChevronsRight size={14} />
           </button>
         </div>
-        {session.stage && <StoryResult session={session} back={backToStory} report={reward?.challenge} />}
+        {session.surrendered && <p className="note">本局已投降，无结算奖励。</p>}
+        {session.stage && !session.surrendered && (
+          <StoryResult session={session} back={backToStory} report={reward?.challenge} />
+        )}
         {reward && (
           <button className="match-gains" onClick={ready ? tasks : home}>
             <TicketCheck size={21} />
             <span>
-              <b>生涯经验 +{reward.xp}</b>　寻访券 +{reward.passes}
+              {reward.xp > 0 && <b>生涯经验 +{reward.xp}</b>}
               {reward.payouts && <Loot value={reward.payouts} labels />}
             </span>
             <small>

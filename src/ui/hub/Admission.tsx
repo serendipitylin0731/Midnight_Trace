@@ -93,7 +93,7 @@ export function Admission({
             <span>
               <b>
                 <TrainFront />
-                地铁追逃
+                零时暗线
               </b>
               <span>{teamName[role.side]}专列</span>
             </span>
@@ -123,9 +123,9 @@ export function Admission({
                     ? '首次加入'
                     : entry.result === 'copy'
                       ? '同名卡 +1'
-                      : '手册 +' + bonus.manuals}
+                      : '手册 +' + bonus.manuals + ' · 芯片 +' + bonus.chips}
                 </b>
-                {entry.target && (entry.guaranteed ? '定向保底' : '定向招募')}
+                {role.rank} {entry.target ? 'UP' : ''} {entry.guaranteed ? '保底' : ''}
               </span>
               <h1>{role.name}</h1>
               <strong>

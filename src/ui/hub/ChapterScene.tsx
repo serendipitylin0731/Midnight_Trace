@@ -156,41 +156,11 @@ export const tracks = [
     [63, 51],
     [87, 21],
   ],
-  [
-    [15, 51],
-    [50, 21],
-    [85, 46],
-  ],
-  [
-    [15, 18],
-    [50, 52],
-    [85, 22],
-  ],
-  [
-    [15, 46],
-    [50, 46],
-    [85, 16],
-  ],
-  [
-    [15, 52],
-    [50, 30],
-    [85, 14],
-  ],
-  [
-    [15, 24],
-    [50, 53],
-    [85, 29],
-  ],
-  [
-    [15, 18],
-    [50, 35],
-    [85, 54],
-  ],
-  [
-    [15, 50],
-    [50, 14],
-    [85, 50],
-  ],
+  ...chapters
+    .slice(1)
+    .map((_, n) =>
+      [12, 37, 63, 88, 88, 63, 37, 12].map((x, i) => [x, (i < 4 ? 13 : 64) + (((i + n) % 3) - 1) * 6]),
+    ),
 ]
 
 export function Tracks({ chapter, completed }: { chapter: number; completed: number }) {
@@ -204,7 +174,7 @@ export function Tracks({ chapter, completed }: { chapter: number; completed: num
       {stops.slice(1).map(([x, y], i) => {
         const [a, b] = stops[i]
         const mid = (x + a) * 5
-        const dx = Math.abs(y - b) * 2.5
+        const dx = Math.sign(x - a) * Math.min(Math.abs(x - a) * 3, Math.abs(y - b) * 2.5)
         const d =
           'M' + a * 10 + ' ' + b * 5 + 'H' + (mid - dx) + 'L' + (mid + dx) + ' ' + y * 5 + 'H' + x * 10
         return (

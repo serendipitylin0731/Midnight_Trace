@@ -6,17 +6,17 @@ import { cityBoard } from '../src/maps/catalog'
 import { pairing } from '../src/game/links'
 test('席位不动，角色携带已装技能交换，首尾搭档随编排更新', () => {
   const m = cityBoard('shanghai')
-  const s = { ...m.settings, abilities: { runner1: 'pace', runner3: 'assist' } }
+  const s = { ...m.settings, abilities: { runner2: 'master-guide', runner3: 'pace' } }
   const edited = switchSeats(s, 'runner', 0, 1)
   const after = createGame(m, edited, 21)
   const [a, b, c] = after.players
   assert.equal(a.role, 'guide')
-  assert.equal(a.ability, 'guide')
+  assert.equal(a.ability, 'master-guide')
   assert.equal(b.role, 'swift')
-  assert.equal(b.ability, 'pace')
+  assert.equal(b.ability, 'swift')
   assert.equal(b.id, 'runner2')
   assert.equal(c.partner, a.role)
-  assert.equal(c.ability, 'assist')
+  assert.equal(c.ability, 'pace')
   assert.equal(pairing(b.role, b.partner)?.name, '追风匿迹')
   assert.deepEqual(switchSeats(edited, 'runner', 1, 0), s)
   assert.equal(switchSeats(s, 'hunter', 1, 25), s)

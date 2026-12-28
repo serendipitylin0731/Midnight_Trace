@@ -18,9 +18,9 @@ import { contracts } from './ui/contracts'
 import { Scan, Receipt, CounterIntel } from './ui/Scan'
 import { Blind, spectate } from './ui/Blind'
 import { Lobby } from './ui/Lobby'
-import { Archive } from './ui/Archive'
 import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
+import { startStage } from './ui/hub/endgame'
 import { StageTracker } from './ui/hub/Story'
 import { Tutorial } from './ui/hub/Tutorial'
 import { unlocked, validStage, tutorialParts, type Stage } from './ui/hub/campaign'
@@ -39,8 +39,8 @@ import { clearSearchIndex } from './ui/lineIndex'
 import type { GameState, CardId, Move } from './game/types'
 import { lineName } from './maps/catalog'
 import { Destinations } from './ui/Destinations'
-import { Guide } from './ui/Guide'
-import { Setup } from './ui/Setup'
+import { MapLegend } from './ui/MapLegend'
+import { Setup, MapDrawer } from './ui/Setup'
 import { Dialog, Face, UnitName, LogList, teamName } from './ui/shared'
 import {
   type Session,
@@ -51,7 +51,6 @@ import {
   restore,
   personalLogs,
   packSession,
-  resumeSession,
   boardVisible,
   markBoard,
 } from './ui/session'
@@ -133,7 +132,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     !away &&
     !pass &&
     !paused &&
-    !['setup', 'guide', 'atlas', 'passport', 'sound', 'stage'].includes(modal) &&
+    !['setup', 'resign', 'maps', 'atlas', 'passport', 'sound', 'stage'].includes(modal) &&
     !modal.startsWith('contract:')
   useLayoutEffect(() => {
     clock.set(timing, performance.now())
@@ -175,16 +174,10 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     setRecent(entries)
     setRecentSaved(saveRecent(entries))
   }
-  function continueRecent(entry: Recent) {
-    if (!recent.includes(entry) || entry.match.s.winner) return
-    const next = resumeSession(entry.match)
-    if (next) start(next, entry)
-  }
-  function beginStage(t: Stage) {
+  function beginStage(t: Stage, role: string, skill: string) {
     if (!unlocked(profile.story, t)) return
-    const map = cityBoard(t.city)
     land('story')
-    prepare({ stage: t.id, map, settings: map.settings, humans: [t.side + '1'], seed: newSeed() })
+    start(startStage(t, role, profile.heroes.units, newSeed(), skill))
   }
   function prepare(t: Preparation) {
     if (!t.humans.length) {
@@ -223,9 +216,21 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     sound('go', enabled)
   }
   function again(repeat = false) {
+    if (challenge) {
+      const actor = s.players.find((p) => p.id === session.humans[0])!
+      start(
+        startStage(
+          challenge,
+          actor.role,
+          profile.heroes.units,
+          repeat ? session.seed : newSeed(),
+          actor.ability,
+        ),
+      )
+      return
+    }
     const { runnerRoles, hunterRoles, abilities } = s.map.settings
     prepare({
-      stage: challenge?.id,
       map: s.map,
       settings: { ...s.settings, runnerRoles, hunterRoles, abilities },
       humans,
@@ -367,6 +372,18 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
+  if (modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:'))
+    return (
+      <Setup
+        session={session}
+        initialCity={home ? nextCity : undefined}
+        initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
+        go={prepare}
+        close={() => show(!home && s.winner ? 'end' : '')}
+        tickets={record.tickets}
+        request={contracts.find((c) => modal === 'contract:' + c.id)}
+      />
+    )
   if (lesson !== undefined)
     return (
       <Tutorial
@@ -424,7 +441,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           play={beginStage}
           tutorial={setLesson}
           show={show}
-          suspended={overlay || away}
+          suspended={overlay || away || !!modal}
           enabled={enabled}
           profile={profile}
           saved={profileSaved && recentSaved && currentSaved}
@@ -467,7 +484,14 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           confirm={confirm}
           throwDie={throwDie}
           rolling={rolling}
-          show={show}
+          show={(target) => {
+            if (target === 'maps') {
+              if (!rolling) {
+                leaveBoard('hall')
+                show('maps')
+              }
+            } else show(target)
+          }}
           card={(id) => activate(useCard(s, id))}
           cast={() => activate(castSkill(s))}
           paused={paused}
@@ -525,49 +549,55 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           }}
         />
       )}
-      {(modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:')) && (
-        <Setup
-          session={session}
-          initialCity={home ? nextCity : undefined}
-          selectCity={home ? chooseCity : undefined}
-          initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
-          history={{
-            recent,
-            saved: recentSaved && currentSaved,
-            remove: (entry) => storeRecent(recent.filter((t) => t !== entry)),
-            resume: continueRecent,
+      {modal === 'maps' && (
+        <MapDrawer
+          current={nextCity}
+          close={close}
+          confirm={(id) => {
+            chooseCity(id)
+            close()
           }}
-          go={prepare}
-          close={close}
-          tickets={record.tickets}
-          request={contracts.find((c) => modal === 'contract:' + c.id)}
         />
       )}
-      {modal === 'archive' && (
-        <Archive
-          backLabel="返回大厅"
-          recent={recent}
-          saved={recentSaved && currentSaved}
-          remove={(entry) => storeRecent(recent.filter((t) => t !== entry))}
-          resume={continueRecent}
-          close={close}
-        />
-      )}
-      {(modal === 'guide' || modal === 'atlas') && (
-        <Guide
-          atlas={modal === 'atlas'}
-          state={s}
-          preview={home ? nextCity : undefined}
-          close={close}
-          tutorial={
-            home
-              ? () => {
-                  close()
-                  setLesson(profile.story.lesson < tutorialParts ? profile.story.lesson : 0)
+      {modal === 'atlas' && <MapLegend state={s} close={close} />}
+      {modal === 'resign' && !s.winner && !watch && (
+        <Dialog title="确认投降" close={close}>
+          <div className="scroll-inner">
+            <p>结束本局，{teamName[player.side]}认输。本局无法获得奖励或推进主线。</p>
+          </div>
+          <div className="dialog-foot">
+            <button className="secondary" onClick={close}>
+              继续行动
+            </button>
+            <button
+              className="primary"
+              onClick={() => {
+                clearTimeout(timer.current)
+                setRolling(false)
+                playClip(null)
+                select(null)
+                tell(null)
+                markEarned(undefined)
+                const finished: Session = {
+                  ...clock.capture(session, performance.now()),
+                  surrendered: player.side,
+                  pass: false,
+                  s: {
+                    ...s,
+                    phase: 'end',
+                    pending: null,
+                    winner: player.side === 'runner' ? 'hunter' : 'runner',
+                    reason: teamName[player.side] + '投降',
+                  },
                 }
-              : undefined
-          }
-        />
+                setSession(finished)
+                show('end')
+              }}
+            >
+              确认投降
+            </button>
+          </div>
+        </Dialog>
       )}
       {modal === 'sound' && (
         <Mixer

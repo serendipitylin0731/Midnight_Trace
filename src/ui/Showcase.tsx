@@ -1,30 +1,26 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Expand, Footprints, Minimize, Rotate3d, UserRound } from 'lucide-react'
 import * as THREE from 'three'
 import { roles } from '../game/roles'
 import { createFigure } from './figures'
 import { useLook } from './Look'
 import { createRenderer, lightStage, releaseModel } from './stage'
-import { Face, teamColor } from './shared'
+import { teamColor } from './shared'
 import './showcase.css'
 
-// Both sizes use the exact same rig and walking cycle as the board.
-export function Showcase({ role, display = false }: { role: string; display?: boolean }) {
+// A single canvas is part of the portrait. The uniform and the joints are
+// shared with the board figure. Manual rotation interrupts the slow turn.
+export function Showcase({ role, variant }: { role: string; variant?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [unavailable, fail] = useState(false)
-  const [large, enlarge] = useState(display)
-  const [moving, run] = useState(false)
-  const { variant: skin } = useLook(role)
-  const input = useRef({ role, skin, moving, large, angle: 0, touched: 0, left: 0, drag: false })
+  const { variant: skin } = useLook(role, variant)
+  const input = useRef({ role, skin, angle: 0, touched: 0, left: 0, drag: false, hold: 0 })
   const state = input.current
   const color = teamColor[roles[role].side]
   useLayoutEffect(() => {
     state.role = role
     state.skin = skin
-    state.moving = moving
-    state.large = large
     state.touched = performance.now()
-  }, [role, skin, moving, large])
+  }, [role, skin])
   useLayoutEffect(() => {
     const el = canvas.current!
     const renderer = createRenderer(el)
@@ -61,12 +57,8 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       const identity = state.skin ?? state.role
       const changed = selected !== identity
       const dirty = changed || state.touched > prev || el.clientWidth !== w || el.clientHeight !== h
-      if (
-        !dirty &&
-        ((!state.moving && reduced) ||
-          now - prev < (state.drag || state.moving || now - last < 320 ? 15 : 45))
-      )
-        return
+      if (!dirty && (reduced || now - prev < (state.drag || now - last < 320 ? 14 : 31))) return
+      const elapsed = Math.min(66, Math.max(0, now - prev))
       prev = now
       if (changed) {
         if (model) releaseModel(model.model)
@@ -75,6 +67,7 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
         el.dataset.look = identity
         scene.add(model.model)
         state.angle = model.facing
+        state.hold = now + 610
         last = now
       }
       if (w !== el.clientWidth || h !== el.clientHeight) {
@@ -92,10 +85,10 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       }
       if (!w || !h || !model) return
       const phase = reduced ? 1 : Math.min(1, (now - last) / 280)
-      const idle = state.drag || reduced ? 0 : Math.sin(now / 1700) * 0.068
-      model.model.rotation.y = state.angle + idle + 0.24 * Math.sign(model.facing) * (1 - phase) ** 3
+      if (!state.drag && !reduced && now > state.hold) state.angle += elapsed * 0.000245
+      model.model.rotation.y = state.angle + 0.24 * Math.sign(model.facing) * (1 - phase) ** 3
       model.model.scale.setScalar(1 - 0.19 * (1 - phase) ** 3)
-      model.animate(reduced && !state.moving ? 0 : now * 0.001, state.moving)
+      model.animate(reduced ? 0 : now * 0.001, false)
       renderer.render(scene, camera)
     }
     frame = requestAnimationFrame(render)
@@ -108,22 +101,26 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
       renderer.forceContextLoss()
     }
   }, [])
-  if (unavailable)
-    return display ? (
-      <div className="no-3d">
-        <Face id={role} />
-        <small>此设备无法显示 3D，已切换为角色画像。</small>
-      </div>
-    ) : null
+  if (unavailable) return null
   const name = roles[role].name
   return (
-    <div className={'showcase' + (large ? ' enlarged' : '')} style={{ color }}>
+    <div className="showcase" style={{ color }}>
       <div className="showcase-floor" />
       <canvas
         ref={canvas}
         role="img"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault()
+            state.angle += e.key === 'ArrowLeft' ? -Math.PI / 8 : Math.PI / 8
+            state.touched = performance.now()
+            state.hold = state.touched + 2000
+          }
+        }}
         aria-label={name + '的 3D 模型，左右拖动旋转'}
         onPointerDown={(e) => {
+          if (!e.isPrimary || e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
           state.left = e.clientX
           state.drag = true
@@ -136,43 +133,9 @@ export function Showcase({ role, display = false }: { role: string; display?: bo
         }}
         onLostPointerCapture={() => {
           state.drag = false
+          state.hold = performance.now() + 1800
         }}
       />
-      {!display && (
-        <button
-          className="showcase-expand"
-          aria-expanded={large}
-          title={large ? '收起模型' : '查看 3D 模型'}
-          aria-label={large ? '收起模型' : '查看 3D 模型'}
-          onClick={() => {
-            enlarge(!large)
-            run(false)
-          }}
-        >
-          {large ? <Minimize size={15} /> : <Expand size={14} />}
-        </button>
-      )}
-      {large && (
-        <>
-          {!display && <b>{name}</b>}
-          <div className="showcase-controls">
-            <button
-              title="向右旋转 45 度，或拖动模型"
-              onClick={() => {
-                state.angle += Math.PI / 4
-                state.touched = performance.now()
-              }}
-            >
-              <Rotate3d size={16} />
-              旋转
-            </button>
-            <button onClick={() => run(!moving)}>
-              {moving ? <UserRound size={16} /> : <Footprints size={16} />}
-              {moving ? '站立' : '跑动'}
-            </button>
-          </div>
-        </>
-      )}
     </div>
   )
 }

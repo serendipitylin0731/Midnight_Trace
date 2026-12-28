@@ -11,7 +11,7 @@ export function openLandscape(root: HTMLElement) {
     return false
   document.documentElement.classList.add('mobile-host')
   const frame = document.createElement('iframe')
-  frame.title = '地铁追逃 · 横屏游戏'
+  frame.title = '零时暗线 · 横屏游戏'
   frame.id = 'phone-game'
   frame.allow = 'fullscreen'
   frame.allowFullscreen = true

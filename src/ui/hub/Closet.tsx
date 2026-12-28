@@ -1,74 +1,116 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Box, Check, ChevronRight, LockKeyhole, Star, Sparkles } from 'lucide-react'
-import { Dialog } from '../shared'
-import { CostumeArt, Insignia } from '../Look'
+import { Check, ChevronLeft, LockKeyhole, Sparkles, Shirt } from 'lucide-react'
+import { Dialog, Face, teamName } from '../shared'
+import { CostumeArt, Insignia, lookStyle } from '../Look'
+import { Showcase } from '../Showcase'
 import { appearance } from '../appearance'
 import { roles } from '../../game/roles'
-import { asset } from '../assets'
 import { sound } from '../sfx'
-import { collection, kinds, byId, exchange, skinOf, wearing, type Kind, type Collectible } from './collection'
+import { byId, collection, kinds, storePrice, wearing, costumesFor, type Collectible } from './collection'
 import { Coin, Preview, HubTitle, tint, type HubState } from './Kit'
+import { OutfitPins } from './OutfitPins'
+import { skinPool, bonusRate } from './banners'
+import { isHero } from './heroes'
 
-export function Closet({
-  profile: p,
-  go,
-  start,
-  apply,
-  note,
-  soundOn,
-  preview,
-}: HubState & { start?: string }) {
+function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
+  const [asked, ask] = useState(false)
+  const { heroes, items } = hub.profile
+  const cost = storePrice(t)
+  const pool = skinPool(t.id)
+  const short = cost - heroes.coins
+  function buy() {
+    const { award } = hub.apply({ type: 'swap', id: t.id })
+    ask(false)
+    if (award) sound('card', hub.soundOn)
+    else hub.note('余额或收藏已变化，请重新查看')
+  }
+  if (pool)
+    return (
+      <div className="buy-item">
+        <small>
+          仅在「{pool.title}」招募时有 {bonusRate}% 概率额外获得
+        </small>
+        <button className="signal-btn" onClick={() => hub.go('draw', pool.id)}>
+          前往招募池
+        </button>
+      </div>
+    )
+  if (!cost)
+    return (
+      <button className="metal-btn" onClick={() => hub.go('heroes', t.role)}>
+        获得{roles[t.role!].name}后解锁
+      </button>
+    )
+  return (
+    <div className="buy-item">
+      <button className="signal-btn purchase" onClick={() => ask(true)} disabled={short > 0}>
+        <Coin />
+        {cost}　购买{t.kind === 'star' ? '皮肤' : '外观'}
+      </button>
+      {short > 0 && <small>还差 {short} 行程币 · 完成主线或自由对局可获得</small>}
+      {asked && (
+        <Dialog title="确认购买" close={() => ask(false)}>
+          <div className="confirm-swap">
+            <Sparkles size={26} />
+            <h3>{t.name}</h3>
+            <p>
+              消耗 {cost} 行程币，购买后剩余 {heroes.coins - cost} 行程币。
+            </p>
+            <div>
+              <button className="metal-btn" onClick={() => ask(false)}>
+                取消
+              </button>
+              <button className="signal-btn" onClick={buy} disabled={short > 0 || items.owned.includes(t.id)}>
+                确认购买
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  )
+}
+const tabs = ['scene', 'die', 'frame', 'avatar'] as const
+type Shelf = (typeof tabs)[number]
+const stock = collection.filter((t) => t.kind !== 'star')
+export function Closet({ start, ...hub }: HubState & { start?: string }) {
+  const { profile: p, go, apply, note, soundOn } = hub
   const { items } = p
-  const favorite = skinOf(items, items.showcase) ?? items.equipped.star
-  const [id, select] = useState(start ?? favorite)
+  const [id, select] = useState(start && stock.some((t) => t.id === start) ? start : items.equipped.scene)
+  const t = byId[id]
+  const kind = t.kind as Shelf
   const shelf = useRef<HTMLDivElement>(null)
   const [only, filter] = useState(false)
   useLayoutEffect(() => {
-    shelf.current
-      ?.querySelector('[aria-pressed=true]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [id, only])
-  const [asked, ask] = useState(false)
-  const t = byId[id]
-  const kind = t.kind
-  const members = collection.filter((i) => i.kind === kind)
-  const own = (i: Collectible) => items.owned.includes(i.id)
-  const list = members.filter((i) => !only || own(i)).sort((a, b) => Number(own(b)) - Number(own(a)))
-  const equipped = wearing(items, t)
-  const agent = kind === 'star' ? t.role : undefined
-  const recruited = !agent || !!p.heroes.units[agent]
-  const cost = exchange[t.grade]
+    shelf.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' })
+  }, [kind, only])
+  const own = (item: Collectible) => items.owned.includes(item.id)
+  const members = stock.filter((t) => t.kind === kind)
+  const list = members.filter((i) => !only || own(i))
+  const pick = (key: Shelf) => select(items.equipped[key])
   const role = byId[items.equipped.avatar].role
-  const pick = (key: Kind) =>
-    select(key === 'star' && (!only || items.owned.includes(favorite)) ? favorite : items.equipped[key])
+  const equipped = wearing(items, t) && !(kind === 'avatar' && items.avatarLook)
   function wear() {
-    if (agent && equipped) {
-      const { next } = apply({ type: 'original', id: agent })
-      if (!next.items.skins[agent]) note(roles[agent].name + '已恢复原装')
-      return
-    }
     if (wearing(apply({ type: 'wear', id }).next.items, t)) {
       sound('card', soundOn)
       note('已装备　' + t.name)
     }
   }
-  function swap() {
-    const { next, award } = apply({ type: 'swap', id })
-    ask(false)
-    if (award) sound('card', soundOn)
-    else note(next.items.owned.includes(id) ? '已在收藏中' : '星屑不足')
-  }
   return (
     <section className="hub-screen closet-page">
       <HubTitle title="我的收藏" caption="COLLECTION" go={go}>
         <div className="owned-count">
-          {items.owned.length} <span>/ {collection.length}</span>
+          <Coin /> {p.heroes.coins}{' '}
+          <span>
+            {' '}
+            ·　已拥有 {stock.filter(own).length} / {stock.length}
+          </span>
         </div>
       </HubTitle>
       <div className="closet-workspace">
         <div className="wardrobe">
           <div className="switch-track">
-            {(Object.keys(kinds) as Kind[]).map((key) => (
+            {tabs.map((key) => (
               <button aria-pressed={key === kind} onClick={() => pick(key)} key={key}>
                 {kinds[key]}
               </button>
@@ -101,7 +143,7 @@ export function Closet({
                 <div className="mini-art">
                   <Preview art={i} portrait={role} />
                 </div>
-                {i.grade !== '基础' && <small className="mini-rank">{i.grade}</small>}
+
                 {wearing(items, i) ? (
                   <span className="equipped-chip">
                     <Check size={13} />
@@ -118,145 +160,132 @@ export function Closet({
             ))}
           </div>
         </div>
-        <div className={'fitting view-' + kind} style={tint(t)} key={t.id}>
+
+        <div className={'fitting view-' + kind} style={tint(t)} key={id}>
           <div className="fitting-art">
-            {kind === 'star' && (
-              <img className="fitting-scene" src={asset(byId[items.equipped.scene].file!)} alt="" />
-            )}
-            {agent ? (
-              <CostumeArt look={appearance(agent, id)} className="asset-star" />
-            ) : (
-              <Preview art={t} portrait={role} />
-            )}
+            <Preview art={t} portrait={role} />
           </div>
-          {t.role && (
-            <button
-              className="gallery-access"
-              aria-label="查看 3D 棋子"
-              onClick={() => preview(t.role!, agent ? id : undefined)}
-            >
-              <Box size={16} /> 3D 棋子
-            </button>
-          )}
           <div className="fitting-label">
             <small>
-              {t.grade !== '基础' && <b>{t.grade}</b>}
-              {agent && <Insignia role={agent} />}
               {kinds[t.kind]} · {equipped ? '已装备' : own(t) ? '已收藏' : '未拥有'}
-              {!recruited && ' · 未招募'}
             </small>
             <h2>{t.name}</h2>
             <p>{t.text}</p>
             {own(t) ? (
               <div className="wear-actions">
-                {!recruited && agent ? (
-                  <button
-                    className="signal-btn"
-                    onClick={() => {
-                      apply({ type: 'target', id: agent })
-                      go('draw', roles[agent].side)
-                    }}
-                  >
-                    招募{roles[agent].name}
-                  </button>
-                ) : (
-                  <button
-                    className={equipped ? 'metal-btn' : 'signal-btn'}
-                    disabled={equipped && !agent}
-                    onClick={wear}
-                  >
-                    {equipped ? (
-                      agent ? (
-                        '恢复原装'
-                      ) : (
-                        <>
-                          <Check size={16} />
-                          已装备
-                        </>
-                      )
-                    ) : (
-                      '立即装备'
-                    )}
-                  </button>
-                )}
-                {agent && equipped && items.showcase !== agent ? (
-                  <button
-                    className="signal-btn"
-                    onClick={() => {
-                      if (apply({ type: 'showcase', id: agent }).next.items.showcase === agent) go('hall')
-                    }}
-                  >
-                    设为展示
-                    <ChevronRight size={14} />
-                  </button>
-                ) : agent && !equipped ? (
-                  <button className="metal-btn" onClick={() => go('heroes', agent)}>
+                <button className={equipped ? 'metal-btn' : 'signal-btn'} onClick={wear} disabled={equipped}>
+                  {equipped ? (
+                    <>
+                      <Check size={15} />
+                      已装备
+                    </>
+                  ) : (
+                    '装备'
+                  )}
+                </button>
+                {t.kind === 'avatar' && (
+                  <button className="metal-btn" onClick={() => go('heroes', t.role)}>
                     特员档案
-                    <ChevronRight size={14} />
-                  </button>
-                ) : (
-                  <button className="metal-btn" onClick={() => go('hall')}>
-                    回大厅
-                    <ChevronRight size={14} />
                   </button>
                 )}
               </div>
             ) : (
-              <div className="wear-actions">
-                <button className="signal-btn" onClick={() => ask(true)} disabled={items.pieces < cost}>
-                  <Coin piece />
-                  {cost} 兑换
-                </button>
-                <button
-                  className="metal-btn"
-                  onClick={() => {
-                    if (t.grade === 'SSR') apply({ type: 'wish', id })
-                    go('draw', 'cosmetic')
-                  }}
-                >
-                  {t.grade === 'SSR' ? (
-                    <>
-                      <Star size={15} />
-                      设为心愿
-                    </>
-                  ) : (
-                    <>
-                      前往寻访
-                      <ChevronRight size={15} />
-                    </>
-                  )}
-                </button>
-              </div>
-            )}
-            {!own(t) && (
-              <small className="cost-hint">
-                {items.pieces < cost
-                  ? '还差 ' + (cost - items.pieces) + ' 星屑，重复藏品会自动转化。'
-                  : '兑换后永久收藏，可随时更换。'}
-              </small>
+              <Purchase hub={hub} t={t} />
             )}
           </div>
         </div>
       </div>
-      {asked && (
-        <Dialog title="星屑兑换" close={() => ask(false)}>
-          <div className="confirm-swap">
-            <Sparkles size={28} />
-            <h3>{t.name}</h3>
-            <p>
-              消耗 {cost} 星屑兑换此藏品，兑换后剩余 {Math.max(0, items.pieces - cost)} 星屑。
-            </p>
-            <div>
-              <button className="metal-btn" onClick={() => ask(false)}>
-                取消
-              </button>
-              <button className="signal-btn" disabled={items.pieces < cost || own(t)} onClick={swap}>
-                确认兑换
-              </button>
-            </div>
+    </section>
+  )
+}
+
+export function Skins({ start, ...hub }: HubState & { start?: string }) {
+  const { go, profile, apply, note } = hub
+  const { items, heroes } = profile
+  const [request, preview] = start?.split('@') ?? []
+  const who = request && isHero(request) ? request : items.showcase
+  const variants = ['', ...costumesFor(who).map((t) => t.id)]
+  const equipped = items.skins[who] ?? ''
+  const [id, pick] = useState(variants.includes(preview) ? preview : equipped)
+  const t = byId[id]
+  const look = appearance(who, id)
+  const owned = !id || items.owned.includes(id)
+  const agent = roles[who]
+  function wear() {
+    const { next } = apply(id ? { type: 'wear', id } : { type: 'original', id: who })
+    if ((next.items.skins[who] ?? '') === id) {
+      sound('card', hub.soundOn)
+      note('出战服装已更换为' + look.name)
+    }
+  }
+  return (
+    <section className="hub-screen outfit-page">
+      <HubTitle title="特员皮肤" caption="WARDROBE" go={go}>
+        <div className="owned-count">
+          <Coin />
+          {heroes.coins}
+        </div>
+      </HubTitle>
+      <div className="outfit-room" style={lookStyle(look)}>
+        <div className="outfit-art">
+          <CostumeArt look={look} />
+          <button className="metal-btn outfit-back" onClick={() => go('heroes', who)}>
+            <ChevronLeft size={16} />
+            特员档案
+          </button>
+          <Showcase role={who} variant={id} />
+          <div className="outfit-name">
+            <span>
+              <Insignia role={who} />
+              {teamName[agent.side]}
+            </span>
+            <h1>{agent.name}</h1>
           </div>
-        </Dialog>
-      )}
+        </div>
+        <div className="outfit-select">
+          <div className="outfit-header">
+            <h2>
+              <Shirt />
+              {look.name}
+            </h2>
+            <span>{id ? (owned ? '已拥有' : '未拥有') : '初始服装'}</span>
+          </div>
+          <p>{t?.text ?? agent.name + '的初始服装。获得这名特员时一并解锁。'}</p>
+          <div className="outfit-options">
+            {variants.map((v) => {
+              const owned = !v || items.owned.includes(v)
+              return (
+                <button key={v} data-outfit={v || 'original'} aria-pressed={v === id} onClick={() => pick(v)}>
+                  <Face id={who} variant={v} />
+                  <strong>{appearance(who, v).name}</strong>
+                  <small>{!v ? '原装' : skinPool(v) ? '招募限定' : '商城'}</small>
+                  {owned && v === equipped && heroes.units[who] ? <Check /> : !owned ? <LockKeyhole /> : null}
+                </button>
+              )
+            })}
+          </div>
+          <div className="outfit-tools" key={id}>
+            {!owned ? (
+              <Purchase hub={hub} t={t} />
+            ) : heroes.units[who] ? (
+              <>
+                <button
+                  className={id === equipped ? 'metal-btn' : 'signal-btn'}
+                  disabled={id === equipped}
+                  onClick={wear}
+                >
+                  {id === equipped ? '出战中' : '设为出战服装'}
+                </button>
+                <OutfitPins hub={hub} id={who} variant={id} />
+              </>
+            ) : (
+              <button className="metal-btn" onClick={() => go('heroes', who)}>
+                获得特员后可使用
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
     </section>
   )
 }

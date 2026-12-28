@@ -141,7 +141,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
         )}
         <h3>
           <Sparkles size={17} />
-          已入账　{m.xp} XP　·　寻访券 × {m.passes}
+          行动结算　{m.xp > 0 && m.xp + ' XP'}
         </h3>
         {m.payouts && <Loot value={m.payouts} labels />}
         {t && m.challenge && (
@@ -154,7 +154,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
               {m.challenge.added ? '新增 ' + stars(m.challenge.added) + ' 星' : '本局没有新增星星'}
               {m.challenge.hero &&
                 '　' +
-                  roles[t.reward].name +
+                  '当期特员' +
                   ' · ' +
                   ({ new: '新特员', copy: '同名卡 +1', recycled: '已转为材料' } as const)[m.challenge.hero]}
             </small>
@@ -176,9 +176,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
             路线复盘
           </button>
         ) : (
-          <small className="footage-note">
-            本机未保留这一局的路线。可复盘当前结算和存档中最近 3 局有路线记录的比赛。
-          </small>
+          <small className="footage-note">仅支持复盘近期保留了路线记录的比赛。</small>
         )}
       </div>
     </Dialog>

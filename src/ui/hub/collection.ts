@@ -1,4 +1,5 @@
 import { roleIds, roles } from '../../game/roles'
+import { skinPool } from './banners'
 import { appearance, type Worn } from '../appearance'
 
 export const kinds = {
@@ -10,10 +11,8 @@ export const kinds = {
 } as const
 export type Kind = keyof typeof kinds
 export type Grade = 'SSR' | 'SR' | 'R' | '基础'
-export interface Collectible {
+interface Art {
   id: string
-  kind: Kind
-  grade: Grade
   name: string
   text: string
   accent: string
@@ -23,15 +22,11 @@ export interface Collectible {
   role?: string
   file?: string
 }
+export type Collectible = Art &
+  ({ kind: 'star'; role: string; grade?: never } | { kind: Exclude<Kind, 'star'>; grade: Grade })
 export const rarity: Record<Grade, string> = { SSR: '#ffcd58', SR: '#c4a0ff', R: '#71c9ff', 基础: '#a8bacb' }
-export const exchange: Record<Grade, number> = { SSR: 200, SR: 60, R: 20, 基础: 0 }
-export const duplicate: Record<Grade, number> = { SSR: 100, SR: 20, R: 5, 基础: 0 }
-export const firstPity = 10,
-  starPity = 40,
-  rarePity = 10
-export const baseRates = { SSR: 3, SR: 17, R: 80 }
+export const exchange: Record<Grade, number> = { SSR: 24, SR: 10, R: 4, 基础: 0 }
 export const starter = {
-  star: 'courier',
   scene: 'concourse',
   die: 'taxi',
   frame: 'platform',
@@ -41,7 +36,7 @@ const set: Collectible[] = []
 function illustration(
   kind: 'star' | 'scene',
   id: string,
-  grade: Grade,
+  grade: Grade | undefined,
   name: string,
   text: string,
   accent: string,
@@ -49,12 +44,10 @@ function illustration(
 ) {
   set.push({
     id,
-    kind,
-    grade,
+    ...(kind === 'star' ? { kind, role: role! } : { kind, grade: grade!, role }),
     name,
     text,
     accent,
-    role,
     file: id + '.webp',
     high: '#ffffff',
     low: accent,
@@ -64,7 +57,7 @@ function illustration(
 illustration(
   'star',
   'courier',
-  '基础',
+  undefined,
   '飞影 · 夜行信使',
   '趁关门铃还没响，先甩掉身后的脚步声。',
   '#46f5d4',
@@ -73,7 +66,7 @@ illustration(
 illustration(
   'star',
   'tracker',
-  '基础',
+  undefined,
   '猎犬 · 赤隼特勤',
   '听到了吗？下一班列车上，少了一个人。',
   '#ff677c',
@@ -83,7 +76,7 @@ illustration('scene', 'concourse', '基础', '城市原景', '走进各城的专
 illustration(
   'star',
   'sunrise',
-  'SSR',
+  undefined,
   '飞影 · 破晓特快',
   '穿过长夜的最后一条隧道，替城市追回第一束晨光。',
   '#ffd35a',
@@ -92,7 +85,7 @@ illustration(
 illustration(
   'star',
   'violet',
-  'SSR',
+  undefined,
   '猎犬 · 霓虹夜巡',
   '每一面车窗都是她的眼睛。午夜前，所有出口通向同一站。',
   '#da9bff',
@@ -107,7 +100,7 @@ const skinNotes: Record<string, string> = {
 for (const [role, text] of Object.entries(skinNotes)) {
   const id = 'skin-' + role
   const look = appearance(role, id)
-  illustration('star', id, 'SSR', roles[role].name + ' · ' + look.name, text, look.accent, role)
+  illustration('star', id, undefined, roles[role].name + ' · ' + look.name, text, look.accent, role)
 }
 illustration(
   'scene',
@@ -170,7 +163,7 @@ for (const role of [...roleIds('runner'), ...roleIds('hunter')]) {
     kind: 'avatar',
     grade: ['swift', 'hound'].includes(role) ? '基础' : 'R',
     name: agent.name,
-    text: '用于乘客头像。可在「特员招募」选择阵营，招募对应特员。',
+    text: '用于乘客头像。获得对应特员后自动解锁。',
     accent,
     high: '#fff',
     low: accent,
@@ -178,87 +171,54 @@ for (const role of [...roleIds('runner'), ...roleIds('hunter')]) {
   })
 }
 
-export const collection = [...set].sort(
-  (a, b) => ['SSR', 'SR', 'R', '基础'].indexOf(a.grade) - ['SSR', 'SR', 'R', '基础'].indexOf(b.grade),
-)
-export const byId: Record<string, Collectible> = Object.fromEntries(collection.map((t) => [t.id, t]))
-export const featured = collection.filter((t) => t.grade === 'SSR')
-export const basic = collection.filter((t) => t.grade === '基础').map((t) => t.id)
-const rare = collection.filter((t) => t.grade === 'SR')
-const regular = collection.filter((t) => t.grade === 'R')
-export type Draw = { id: string; refunded: number; number: number; at: number }
+export const collection = set
+export const byId: Record<string, Collectible> = Object.fromEntries(set.map((t) => [t.id, t]))
+export const basic = set.filter((t) => t.grade === '基础').map((t) => t.id)
+export const costumesFor = (role: string) => set.filter((t) => t.kind === 'star' && t.role === role)
+export const skinPrice = 16
+export const storePrice = (item: Collectible) =>
+  item.kind === 'star'
+    ? skinPool(item.id)
+      ? 0
+      : skinPrice
+    : item.kind === 'avatar'
+      ? 0
+      : exchange[item.grade]
 export type Inventory = {
-  passes: number
-  pieces: number
   owned: string[]
-  // Older saves used one lobby illustration. Remember the most recently worn tile for compatibility.
-  equipped: Record<Kind, string>
+  equipped: typeof starter
   showcase: string
+  // The two pins are independent of an operative's current match outfit.
+  lobbyLook: string
+  avatarLook: string
   skins: Worn
-  wish: string
-  total: number
-  pity: number
-  rarePity: number
-  journal: Draw[]
 }
 export function initialItems(): Inventory {
   return {
-    passes: 10,
-    pieces: 0,
-    owned: basic.slice(),
+    owned: [...basic],
     equipped: { ...starter },
     showcase: 'swift',
     skins: {},
-    wish: featured[0].id,
-    total: 0,
-    pity: 0,
-    rarePity: 0,
-    journal: [],
+    lobbyLook: '',
+    avatarLook: '',
   }
 }
-export function toStar(items: Inventory) {
-  return (items.total === items.pity ? firstPity : starPity) - items.pity
+export function addItems(items: Inventory, ids: string[]) {
+  const owned = new Set(items.owned)
+  for (const id of ids) if (Object.hasOwn(byId, id)) owned.add(id)
+  return owned.size === items.owned.length ? items : { ...items, owned: [...owned] }
 }
-export function chances(items: Inventory) {
-  if (toStar(items) <= 1) return { SSR: 100, SR: 0, R: 0 }
-  if (items.rarePity >= rarePity - 1) return { SSR: baseRates.SSR, SR: 100 - baseRates.SSR, R: 0 }
-  return baseRates
+export function unlockPortraits(items: Inventory, ids: string[]) {
+  return addItems(
+    items,
+    ids.map((id) => 'portrait-' + id),
+  )
 }
-// This isolated source is never passed to the match referee, board seeds or local opponents.
 export function randomUnit() {
   return crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296
 }
-export function redeem(items: Inventory, count: 1 | 10, now: number, random = randomUnit): Inventory {
-  if ((count !== 1 && count !== 10) || items.passes < count || !featured.some((t) => t.id === items.wish))
-    return items
-  const next = {
-    ...items,
-    passes: items.passes - count,
-    owned: items.owned.slice(),
-    journal: items.journal.slice(),
-  }
-  for (let i = 0; i < count; i++) {
-    const odds = chances(next)
-    const toss = random() * 100
-    const pool = toss < odds.SSR ? [byId[next.wish]] : toss < odds.SSR + odds.SR ? rare : regular
-    const pick = pool.length === 1 ? pool[0] : pool[Math.floor(random() * pool.length)]
-    const refunded = next.owned.includes(pick.id) ? duplicate[pick.grade] : 0
-    if (!refunded) next.owned.push(pick.id)
-    next.pieces += refunded
-    next.total++
-    next.pity = pick.grade === 'SSR' ? 0 : next.pity + 1
-    next.rarePity = pick.grade === 'R' ? next.rarePity + 1 : 0
-    next.journal.unshift({ id: pick.id, number: next.total, refunded, at: now })
-  }
-  next.journal = next.journal.slice(0, 50)
-  return next
-}
 export function wearing(items: Inventory, item: Collectible) {
-  if (item.kind !== 'star') return items.equipped[item.kind] === item.id
-  return items.skins[item.role!] === item.id
-}
-export function skinOf(items: Inventory, role: string) {
-  return items.skins[role] ?? featured.find((t) => t.role === role)?.id
+  return item.kind === 'star' ? items.skins[item.role] === item.id : items.equipped[item.kind] === item.id
 }
 export function originalOutfit(items: Inventory, role: string): Inventory {
   if (!items.skins[role]) return items
@@ -266,20 +226,19 @@ export function originalOutfit(items: Inventory, role: string): Inventory {
   delete skins[role]
   return { ...items, skins }
 }
-export function changeItem(items: Inventory, op: 'swap' | 'wear' | 'wish', id: string): Inventory {
-  if (!Object.hasOwn(byId, id)) return items
-  const t = byId[id]
-  if (op === 'wish') return t.grade === 'SSR' && items.wish !== id ? { ...items, wish: id } : items
-  if (op === 'wear') {
-    if (!items.owned.includes(id) || wearing(items, t)) return items
-    if (t.kind === 'star') {
-      const role = t.role!
-      const equipped = { ...items.equipped, star: id }
-      return { ...items, equipped, skins: { ...items.skins, [role]: id } }
-    }
-    return { ...items, equipped: { ...items.equipped, [t.kind]: id } }
+export function ownLook(items: Inventory, id: string, variant: string) {
+  const look = Object.hasOwn(byId, variant) && byId[variant]
+  return (
+    variant === '' || !!(look && look.kind === 'star' && look.role === id && items.owned.includes(variant))
+  )
+}
+export function wearItem(items: Inventory, t: Collectible): Inventory {
+  if (!items.owned.includes(t.id) || (wearing(items, t) && (t.kind !== 'avatar' || !items.avatarLook)))
+    return items
+  if (t.kind === 'star') return { ...items, skins: { ...items.skins, [t.role]: t.id } }
+  return {
+    ...items,
+    equipped: { ...items.equipped, [t.kind]: t.id },
+    ...(t.kind === 'avatar' ? { avatarLook: '' } : {}),
   }
-  const cost = exchange[t.grade]
-  if (op !== 'swap' || !cost || items.pieces < cost || items.owned.includes(id)) return items
-  return { ...items, pieces: items.pieces - cost, owned: [...items.owned, id] }
 }

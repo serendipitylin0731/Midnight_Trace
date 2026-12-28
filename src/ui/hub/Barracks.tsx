@@ -1,14 +1,14 @@
 import { Roster } from './Roster'
 import { Portrait } from './Portrait'
-import { TacticalData, TeamLinks, Development, panels, type PanelName } from './Dossier'
+import { TeamLinks, Development, panels, type PanelName } from './Dossier'
 import { profiles, badgeCode } from './profiles'
 import { reachLabel } from '../../game/sight'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import {
   ArrowUp,
   BookOpenText,
-  Box,
   Check,
+  Shirt,
   ChevronLeft,
   ChevronRight,
   ChevronsUp,
@@ -24,127 +24,61 @@ import {
   Users,
   Zap,
 } from 'lucide-react'
-import { roles, organizations, teams } from '../../game/roles'
-import { abilities, skillChoices, skillTypes } from '../../game/abilities'
+import { roles, organizations, teams, ranks, rankColor } from '../../game/roles'
+import { abilities, skillChoices, skillType, unlockLevels } from '../../game/abilities'
 import { knownSkills, maxLevel } from '../../game/availability'
 import { Dialog, Face, teamName, pad } from '../shared'
 import { CostumeArt, Insignia, useLook } from '../Look'
 import { appearance } from '../appearance'
-import { skinOf } from './collection'
+import { Showcase } from '../Showcase'
+import { OutfitPins } from './OutfitPins'
+import { stockEntries, materialById } from './materials'
+import { banners, featuredIds, fares, guarantee } from './banners'
 import { sound } from '../sfx'
-import { heroIds, isHero, ownedCount, prices, readyUpgrade, bonus, type Heroes } from './heroes'
+import { heroIds, isHero, ownedCount, priceAt, readyUpgrade, lessonHeroes, type Heroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
-import { Loot } from './Resources'
-import { stages, tutorialParts } from './campaign'
+import { Coin, MaterialIcon, Loot } from './Resources'
 
 export const tone = (id: string, skin?: string) =>
   ({ '--hue': appearance(id, skin).accent, '--group': organizations[roles[id].org].color }) as CSSProperties
-export function acquire(hub: HubState, id: string) {
-  hub.apply({ type: 'target', id })
-  hub.go('draw', roles[id].side)
+function acquire(hub: HubState, id: string) {
+  const banner = banners.find((b) => featuredIds(b).includes(id))
+  hub.go('draw', banner?.id)
 }
-export function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] }) {
+function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] }) {
   return (
-    <Dialog title="招募与培养" close={close}>
-      <div className="scroll-inner pull-notes training-guide">
-        <h3>从哪获得特员卡</h3>
+    <Dialog title="特员培养" close={close}>
+      <div className="scroll-inner pull-notes">
+        <h3>升级与技能</h3>
         <p>
-          在逃跑者或追踪者池中指定一名特员，最多 5 抽必得。同名卡只能给该特员升级。未拥有的特员首次获得时以 1
-          级加入。主线每关首通也送一张指定特员卡。
+          所有特员最高 5 级。B、A、S、SR 分别拥有 1、2、3、4
+          项主动技能。每场携带一项，被动特性始终生效。每升一级，自由对局额外获得一件对应的一阶材料。
         </p>
-        <h3>逐级解锁主动技能</h3>
+        <h3>同名卡</h3>
         <p>
-          所有特员从 1
-          级起拥有被动和专属主动。升级只增加可选技能，每局可带一项。设为默认后，下次盲选时仍可以更换。
+          重复招募同一名特员时获得。单抽消耗 {fares[1]} 张，十连消耗 {fares[10]} 张招募券，至多 {guarantee}{' '}
+          抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
-        {prices.map((price, i) => (
-          <div className="training-line" key={i}>
-            <strong>
-              Lv.{i + 2}　{['组织', '稳步', '交棒', '精研'][i]}
-            </strong>
-            <Loot value={price} labels />
-          </div>
-        ))}
-        <h3>获得升级材料</h3>
+        <h3>材料与行程币</h3>
         <p>
-          每完成一局有真人参与的比赛，获得 3 张招募券和 4 本训练手册。任务与主线也能获得这两种资源。
-          同名卡够升至满级后，每张多余卡自动转成 {bonus.manuals} 本手册。
+          主线首通发放培养补给，重访只掉落行程币。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得
+          2 枚、1 枚芯片。背包里可以将 4 件同类材料合成 1 件高阶材料。
         </p>
-        <h3>每日进阶芯片</h3>
-        <p>
-          每天第一局得 2 枚，第二局再得 1 枚，结算自动入账。第零章首次毕业另得 1
-          枚。主线与自由对局合并计数，按本机零点刷新。已获得的芯片永久保留。观战、重播和中途退出不发放。
-        </p>
-        <div className="study-links">
-          <button className="metal-btn" onClick={() => go('tasks')}>
-            去做任务
-          </button>
-          <button className="signal-btn" onClick={() => go('story')}>
-            挑战主线
-          </button>
-        </div>
+      </div>
+      <div className="dialog-foot">
+        <button className="link-btn" onClick={() => go('story')}>
+          主线行动
+        </button>
+        <button className="primary" onClick={() => go('bag')}>
+          前往背包
+        </button>
       </div>
     </Dialog>
   )
 }
-export function HeroTile({
-  id,
-  heroes,
-  onClick,
-  selected,
-}: {
-  id: string
-  heroes: Heroes
-  onClick: () => void
-  selected: boolean
-}) {
-  const unit = heroes.units[id],
-    hero = roles[id]
-  const ready = readyUpgrade(heroes, id)
-  const look = useLook(id)
-  const label = unit ? 'Lv.' + unit.level : '未拥有'
-  return (
-    <button
-      className={'hero-tile' + (unit ? '' : ' undiscovered')}
-      data-hero={id}
-      style={tone(id, look.variant)}
-      aria-label={hero.name + ' · ' + label}
-      aria-pressed={selected}
-      onClick={onClick}
-    >
-      <Face id={id} />
-      <span className="portrait-tint" />
-      <Insignia role={id} />
-      <span className="tile-rank">
-        {unit ? (
-          <b>{label}</b>
-        ) : (
-          <>
-            <LockKeyhole size={12} />
-            {label}
-          </>
-        )}
-      </span>
-      {ready && (
-        <i title="可升级">
-          <ChevronsUp size={17} />
-        </i>
-      )}
-      <span className="tile-name">
-        {hero.name}
-        {unit && (
-          <small>
-            <Layers3 />
-            {unit.copies}
-          </small>
-        )}
-      </span>
-    </button>
-  )
-}
-export function Costs({ h, id }: { h: Heroes; id: string }) {
+function Costs({ h, id }: { h: Heroes; id: string }) {
   const unit = h.units[id],
-    price = unit && prices[unit.level - 1]
+    price = unit && unit.level < maxLevel && priceAt(id, unit.level)
   if (!unit || !price) return null
   return (
     <div className="training-costs">
@@ -160,6 +94,16 @@ export function Costs({ h, id }: { h: Heroes; id: string }) {
         <Cpu className="chip-symbol" />
         芯片 <b>{h.chips}</b>/{price.chips}
       </span>
+      <span className={h.coins >= price.coins ? 'enough' : ''}>
+        <Coin />
+        行程币 <b>{h.coins}</b>/{price.coins}
+      </span>
+      {stockEntries(price.stock).map(([k, n]) => (
+        <span key={k} className={(h.stock[k] ?? 0) >= n ? 'enough' : ''}>
+          <MaterialIcon id={k} />
+          {materialById[k].name} <b>{h.stock[k] ?? 0}</b>/{n}
+        </span>
+      ))}
     </div>
   )
 }
@@ -172,10 +116,6 @@ function RecordCard({
   page,
   change,
   cycle,
-  board,
-  setBoard,
-  station,
-  setStation,
 }: {
   hub: HubState
   id: string
@@ -185,18 +125,12 @@ function RecordCard({
   change: (page: PanelName) => void
   visit: (id: string) => void
   cycle?: (by: number) => void
-  board: string
-  setBoard: (board: string) => void
-  station: string
-  setStation: (s: string) => void
 }) {
   const h = hub.profile.heroes,
     unit = h.units[id],
     hero = roles[id],
     level = unit?.level ?? 0
   const look = useLook(id)
-  const skin = skinOf(hub.profile.items, id)
-  const displayed = hub.profile.items.showcase === id
   const options = skillChoices(id)
   const [choice, select] = useState(unit?.ability ?? id)
   const [confirm, ask] = useState<number>()
@@ -205,18 +139,15 @@ function RecordCard({
   const [portrait, inspect] = useState(false)
   const available = knownSkills(id, h.units)
   const current = abilities[choice]
-  const number = options.indexOf(choice) + 1
-  const unlocked = number <= level
+  const levels = unlockLevels(id)
+  const number = levels[options.indexOf(choice)]
+  const unlocked = available.includes(choice)
   const can = readyUpgrade(h, id)
-  const price = prices[level - 1]
-  const nextSkill = abilities[options[level]]
-  const mission = stages.find((t) => t.reward === id)
-  const cardSource =
-    id === 'swift' && hub.profile.story.lesson < tutorialParts
-      ? '第零章教学'
-      : mission && !(hub.profile.story.flags[mission.id] & 1)
-        ? mission.id + ' ' + mission.title
-        : ''
+  const price = unit && level < maxLevel ? priceAt(id, level) : undefined
+  const nextSkill = abilities[options[levels.indexOf(level + 1)]]
+  const lesson = lessonHeroes.indexOf(id)
+  const cardSource = lesson >= hub.profile.story.lesson ? '第零章第 ' + (lesson + 1) + ' 节' : ''
+  const stats = hub.profile.usage[id]
   function promote() {
     if (!confirm) return
     const { before, next } = hub.apply({ type: 'upgrade', level: confirm, id })
@@ -228,8 +159,8 @@ function RecordCard({
     }
     sound('end', hub.soundOn)
     announce(after)
-    change('技能配置')
-    select(options[after - 1])
+    change('战术技能')
+    if (nextSkill) select(nextSkill.id)
   }
   function equip() {
     const { next } = hub.apply({ type: 'equip', id, skill: choice })
@@ -240,7 +171,12 @@ function RecordCard({
     announce(undefined)
   }
   return (
-    <article className="hero-reader" data-reader={id} style={tone(id, look.variant)}>
+    <article
+      className="hero-reader"
+      data-reader={id}
+      data-unowned={!unit || undefined}
+      style={tone(id, look.variant)}
+    >
       <div className="hero-id-banner">
         <CostumeArt look={look} />
         <span className="reader-lines" />
@@ -257,7 +193,9 @@ function RecordCard({
         </button>
 
         <div className="dossier-code">
-          <span>{badgeCode(id)}</span>
+          <span>
+            <em style={{ color: rankColor[hero.rank] }}>{hero.rank}</em>　{badgeCode(id)}
+          </span>
           <strong>{profiles[id][0]}</strong>
         </div>
         <div className="hero-id-copy">
@@ -273,7 +211,7 @@ function RecordCard({
           <strong>{level ? 'Lv.' + pad(level) + ' / 05' : '未拥有'}</strong>
           {level > 0 && (
             <div className="rank-meter">
-              {options.map((v, i) => (
+              {[1, 2, 3, 4, 5].map((v, i) => (
                 <i key={v} className={level > i ? 'lit' : ''} />
               ))}
             </div>
@@ -293,27 +231,12 @@ function RecordCard({
           <ChevronLeft size={15} />
           特员列表
         </button>
+        <Showcase role={id} />
         <div className="figure-actions">
-          {unit && (
-            <button
-              className="standby-access"
-              disabled={displayed}
-              onClick={() => {
-                if (hub.apply({ type: 'showcase', id }).next.items.showcase === id)
-                  hub.note('大厅展示已更换为' + hero.name)
-              }}
-            >
-              {displayed ? '展示中' : '设为展示'}
-            </button>
-          )}
-          {skin && (
-            <button className="look-access" onClick={() => hub.go('closet', skin)}>
-              皮肤
-            </button>
-          )}
-          <button className="gallery-access" onClick={() => hub.preview(id)}>
-            <Box size={15} />
-            3D 展台
+          <OutfitPins hub={hub} id={id} variant={look.variant} />
+          <button className="look-access" onClick={() => hub.go('skins', id)}>
+            <Shirt size={15} />
+            皮肤
           </button>
         </div>
       </div>
@@ -321,7 +244,7 @@ function RecordCard({
 
       <div className="dossier-tabs" role="group" aria-label="特员数据面板">
         {panels.map((name) => {
-          const Icon = { 战术数据: Target, 技能配置: Zap, 组织搭档: Users, 培养计划: BookOpenText }[name]
+          const Icon = { 战术技能: Zap, 组织搭档: Users, 培养计划: BookOpenText }[name]
           return (
             <button key={name} aria-pressed={name === page} onClick={() => change(name)}>
               <Icon aria-hidden />
@@ -331,16 +254,7 @@ function RecordCard({
         })}
       </div>
       <div className="hero-info" key={page}>
-        {page === '战术数据' ? (
-          <TacticalData
-            id={id}
-            profile={hub.profile}
-            board={board}
-            setBoard={setBoard}
-            station={station}
-            setStation={setStation}
-          />
-        ) : page === '组织搭档' ? (
+        {page === '组织搭档' ? (
           <TeamLinks id={id} profile={hub.profile} visit={visit} />
         ) : page === '培养计划' ? (
           <Development id={id} profile={hub.profile} help={help} />
@@ -348,7 +262,7 @@ function RecordCard({
           <>
             <div className="skill-heading">
               <Shield size={16} />
-              被动 · {hero.skill}
+              被动特性 · {hero.skill}
             </div>
             <p>{hero.desc}</p>
             <div className="base-sight">
@@ -359,20 +273,24 @@ function RecordCard({
               <Zap size={16} />
               主动技能{' '}
               <small>
-                已解锁 {available.length} / {maxLevel}　·　每局选一项
+                已解锁 {available.length} / {options.length}　·　每局选一项
               </small>
             </div>
-            <div className="skill-track">
+            <div
+              className="skill-track"
+              style={{ gridTemplateColumns: `repeat(${options.length},minmax(0,1fr))` }}
+            >
               {options.map((skill, i) => (
                 <button
                   aria-pressed={choice === skill}
                   data-skill={skill}
-                  className={i >= level ? 'locked' : ''}
+                  className={levels[i] > level ? 'locked' : ''}
                   key={skill}
                   onClick={() => select(skill)}
                 >
                   <small>
-                    {i >= level ? <LockKeyhole /> : unit?.ability === skill ? <Check /> : null}Lv.{i + 1}
+                    {levels[i] > level ? <LockKeyhole /> : unit?.ability === skill ? <Check /> : null}Lv.
+                    {levels[i]}
                   </small>
                   <b>{abilities[skill].name}</b>
                 </button>
@@ -382,7 +300,7 @@ function RecordCard({
               <div>
                 <strong>{current.name}</strong>
                 <small>
-                  {skillTypes[number - 1]} · 冷却 {current.cooldown} 轮
+                  {skillType(id, choice)} · 冷却 {current.cooldown} 轮
                 </small>
                 {unlocked ? (
                   <button className="make-default" disabled={choice === unit?.ability} onClick={equip}>
@@ -405,7 +323,7 @@ function RecordCard({
               <>
                 <div className="skill-heading next-title">
                   <ChevronsUp size={16} />
-                  升至 {level + 1} 级 · 解锁{nextSkill.name}
+                  升至 {level + 1} 级 · {nextSkill ? '解锁' + nextSkill.name : '专精补给 +1'}
                   <button onClick={help}>
                     材料来源 <ChevronRight size={15} />
                   </button>
@@ -413,9 +331,17 @@ function RecordCard({
                 <Costs h={h} id={id} />
               </>
             ) : null}
+            <p className="field-note">{profiles[id][2]}</p>
+            {stats && (
+              <div className="service-record">
+                <b>出勤 {stats.games} 局</b>
+                <span>胜利 {stats.wins} 局</span>
+                <span>累计 {stats.stops} 站</span>
+              </div>
+            )}
           </>
         )}
-        {cardSource && (page === '培养计划' || page === '技能配置') && (
+        {cardSource && (page === '培养计划' || page === '战术技能') && (
           <button className="hero-source" onClick={() => play(true)}>
             <Star size={14} />
             首通可得　{cardSource}
@@ -427,7 +353,7 @@ function RecordCard({
         {level < maxLevel && (
           <button className={unit ? 'metal-btn' : 'signal-btn'} onClick={() => acquire(hub, id)}>
             <Target size={17} />
-            {unit ? '定向招募' : '前往招募 ' + hero.name}
+            {unit ? '前往招募' : '招募 · ' + hero.name}
           </button>
         )}
         {unit && price && (
@@ -439,7 +365,11 @@ function RecordCard({
                 ? '还差 ' + (price.copies - unit.copies) + ' 张同名卡'
                 : h.chips < price.chips
                   ? '还差 ' + (price.chips - h.chips) + ' 枚芯片'
-                  : '还差 ' + (price.manuals - h.manuals) + ' 本手册'}
+                  : h.manuals < price.manuals
+                    ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
+                    : h.coins < price.coins
+                      ? '还差 ' + (price.coins - h.coins) + ' 行程币'
+                      : '专精材料不足'}
           </button>
         )}
         {level === maxLevel && (
@@ -458,7 +388,7 @@ function RecordCard({
             <button className="link-btn" onClick={() => play(false)}>
               返回
             </button>
-            <button className="primary" onClick={() => hub.go('story', mission?.id ?? '0')}>
+            <button className="primary" onClick={() => hub.go('story', '0')}>
               查看主线
             </button>
           </div>
@@ -471,8 +401,8 @@ function RecordCard({
             <b>
               Lv.{level} → Lv.{level + 1}
             </b>
-            <h2>解锁 · {nextSkill.name}</h2>
-            <p>{nextSkill.desc}</p>
+            <h2>{nextSkill ? '解锁 · ' + nextSkill.name : '专精补给 +1'}</h2>
+            <p>{nextSkill?.desc ?? '自由对局结算额外获得一件专精材料。'}</p>
             <small>确认后消耗以下材料</small>
             <Loot value={price} labels />
           </div>
@@ -493,31 +423,27 @@ function RecordCard({
             <b>
               {hero.name}　Lv.{pad(got)}
             </b>
-            <h2>新技能 · {current.name}</h2>
-            <p>{current.desc}</p>
+            <h2>{levels.includes(got) ? '新技能 · ' + current.name : '专精补给 +1'}</h2>
+            <p>{levels.includes(got) ? current.desc : '自由对局额外材料已增至 ' + (got - 1) + ' 件。'}</p>
             <small>默认技能可随时在特员页或本局盲选时更换。</small>
           </div>
           <div className="dialog-foot">
             <button className="link-btn" onClick={() => announce(undefined)}>
               继续培养
             </button>
-            <button className="primary" onClick={equip}>
-              设为默认技能
-            </button>
+            {levels.includes(got) && (
+              <button className="primary" onClick={equip}>
+                设为默认技能
+              </button>
+            )}
           </div>
         </Dialog>
       )}
     </article>
   )
 }
-export function Barracks({
-  start,
-  initialBoard,
-  ...hub
-}: HubState & { start?: string; initialBoard: string }) {
-  const [board, setBoard] = useState(initialBoard)
-  const [station, setStation] = useState('')
-  const [page, change] = useState<PanelName>('战术数据')
+export function Barracks({ start, ...hub }: HubState & { start?: string }) {
+  const [page, change] = useState<PanelName>('战术技能')
   const h = hub.profile.heroes
   const [picked, select] = useState(start && isHero(start) ? start : 'swift')
   const [opened, open] = useState(!!start)
@@ -544,6 +470,7 @@ export function Barracks({
       (org === 'all' || r.org === org) &&
       (
         r.name +
+        r.rank +
         ' ' +
         organizations[r.org].name +
         ' ' +
@@ -557,13 +484,14 @@ export function Barracks({
   })
   function priority(id: string) {
     const unit = h.units[id]
+    if (order === 'rank') return ranks.indexOf(roles[id].rank)
     if (order === 'level') return unit?.level ?? 0
     if (order === 'copies') return unit?.copies ?? -1
     return Number(!!unit)
   }
   if (order !== 'code') list.sort((a, b) => priority(b) - priority(a))
   const visit = useCallback((id: string) => {
-    change('战术数据')
+    change('战术技能')
     select(id)
     open(true)
   }, [])
@@ -633,6 +561,7 @@ export function Barracks({
                 onChange={(e) => filtering(() => sortBy(e.target.value))}
               >
                 <option value="owned">已拥有优先</option>
+                <option value="rank">稀有度优先</option>
                 <option value="code">档案编号</option>
                 <option value="level">等级优先</option>
                 <option value="copies">同名卡优先</option>
@@ -696,10 +625,6 @@ export function Barracks({
             hub={hub}
             key={picked}
             id={picked}
-            board={board}
-            setBoard={setBoard}
-            station={station}
-            setStation={setStation}
             visit={visit}
             page={page}
             change={change}

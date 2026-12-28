@@ -5,6 +5,7 @@ import { scanBreakdown } from '../game/intel'
 // save. AI players only receive their own view of the board.
 export interface Footage {
   origins: string[]
+  retired?: number[]
   steps: TravelStep[]
 }
 export interface TravelStep {
@@ -66,10 +67,11 @@ export function recordTrip(
   if (arrived.escaped) step.escaped = true
   if (next.exits.length !== s.exits.length || next.exits.some((n, k) => s.exits[k] !== n))
     step.gates = next.exits
-  return { origins: history.origins, steps: [...steps, step] }
+  return { ...history, steps: [...steps, step] }
 }
 export function frameAt(history: Footage, initial: string[], through: number) {
   const positions: (string | null)[] = history.origins.slice()
+  for (const i of history.retired ?? []) positions[i] = null
   let gates = initial
   for (let i = 0; i <= through && i < history.steps.length; i++) {
     const step = history.steps[i]
@@ -86,6 +88,7 @@ export function usableFootage(history: Footage | undefined, s: GameState): histo
     Array.isArray(a) && a.every((n) => typeof n === 'string' && Object.hasOwn(s.map.stations, n))
   if (
     !history ||
+    (history.retired !== undefined && (!Array.isArray(history.retired) || !history.retired.every(person))) ||
     !locations(history.origins) ||
     history.origins.length !== count ||
     !Array.isArray(history.steps) ||

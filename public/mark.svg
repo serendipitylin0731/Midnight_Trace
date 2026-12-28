@@ -1,7 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 46">
-  <g fill="#ffda4f" transform="skewX(-12) translate(8 0)">
-    <path d="M13 9Q13 2 21 2h18q8 0 8 7v19q0 7-7 7H20q-7 0-7-7Z"/>
-    <path d="M20 31h6L15 44H8zm14 0h6l10 13h-7zM14 38h29v3H14zM0 9h10v4H4zM-5 17h15v4H-1zm4 8h11v4H3z"/>
-    <path fill="#0d151e" d="M19 11h22v10H19zm6-5h10v2H25zm-6 19h6v4h-6zm16 0h6v4h-6z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>零时暗线</title>
+  <defs><linearGradient id="silver" x1=".18" x2=".76" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".48" stop-color="#d5fffa"/><stop offset=".49" stop-color="#75ede3"/><stop offset="1" stop-color="#1aadaf"/></linearGradient>
+    <linearGradient id="gold" x1=".05" x2=".7" y1="0" y2=".96"><stop stop-color="#fff7bd"/><stop offset=".5" stop-color="#ffda54"/><stop offset="1" stop-color="#fa922d"/></linearGradient></defs>
+  <circle cx="64" cy="64" r="57" fill="#07182d"/>
+  <circle cx="64" cy="64" r="55" fill="none" stroke="#78e2dc" stroke-width="3" stroke-dasharray="1.6 4.16" stroke-opacity=".73"/>
+  <g fill="none" stroke-linejoin="round">
+    <path d="M25 102A49 49 0 0 1 49 17M80 17A49 49 0 0 1 104 102" stroke="url(#silver)" stroke-width="7"/>
+    <path d="M14 75A51 51 0 0 1 48 15M105 93A49 49 0 0 0 111 48" stroke="#57f6dc" stroke-width="2"/>
+    <path d="M43 96 15 120H37L55 96M85 96l28 24H91L73 96" fill="url(#gold)"/>
+    <path d="M51 106H77M46 115H82" stroke="url(#silver)" stroke-width="5"/>
+    <path d="M64 3 72 23 64 34 56 23Z" fill="url(#gold)"/>
+    <path d="M17 65h9m77 0h9M30 31l6 6m55 0 7-7" stroke="#94fff1" stroke-width="4"/>
+    <path d="M39 92Q30 85 31 70L34 48Q35 33 53 32L64 38 75 32Q92 33 94 48L97 70Q98 85 89 92L79 99H49Z" fill="url(#silver)" stroke="#0a2734" stroke-width="2"/>
+    <path d="M38 65 40 48Q41 44 46 44H82Q87 44 88 48L90 65 64 76Z" fill="#061a2d"/>
+    <path d="M52 48H46L43 62 56 53ZM82 58 77 64 85 61 84 51Z" fill="#54b5c3" opacity=".72"/>
+    <path d="M49 70 62 52H71L65 60H76L55 80 61 67Z" fill="url(#gold)"/>
+    <path d="M36 71 51 77 54 84 40 80ZM92 71 77 77 74 84 88 80Z" fill="#073448"/>
+    <path d="M56 89H72" stroke="#0a2734" stroke-width="4"/>
+    <path d="M0 84H29L35 92H10ZM97 35H128L119 43H103Z" fill="url(#gold)"/>
+    <path d="M3 76H26M102 51H125" stroke="#71ffe2" stroke-width="4"/>
   </g>
 </svg>

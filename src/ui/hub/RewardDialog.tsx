@@ -6,11 +6,15 @@ import { Preview } from './Kit'
 import { byId } from './collection'
 import { taskSupplies } from './progress'
 import type { Award, RewardItem } from './rewards'
+import { Coin, MaterialIcon } from './Resources'
+import type { Material } from './materials'
 import './rewards.css'
 
 // Keep the two ticket colours and the direction of their printed markings
 // consistent with the wallet. These icons stay sharp on tiny touch screens.
 function Emblem({ item }: { item: RewardItem }) {
+  if (item.kind === 'coins') return <Coin />
+  if (item.kind === 'material') return <MaterialIcon id={item.id as Material} />
   if (item.kind === 'hero') return <Face id={item.id!} />
   if (item.kind === 'item') return <Preview art={byId[item.id!]} />
   return (
@@ -120,7 +124,11 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
         </div>
         <ul className="rewards">
           {award.items.map((item, i) => (
-            <li data-reward={item.kind} key={item.kind} style={{ '--delay': i } as CSSProperties}>
+            <li
+              data-reward={item.kind}
+              key={item.kind + (item.id ?? '')}
+              style={{ '--delay': i } as CSSProperties}
+            >
               <span className="reward-mark" aria-hidden="true">
                 <Emblem item={item} />
               </span>
@@ -153,7 +161,8 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
                 <div key={q.id}>
                   <b>{q.name}</b>
                   <span>
-                    招募券 ×{value.tickets}　寻访券 ×{q.passes}　手册 ×{value.manuals}　经验 +{q.xp}
+                    {value.tickets > 0 && '招募券 ×' + value.tickets + '　'}行程币 ×{q.coins}　手册 ×
+                    {value.manuals}　经验 +{q.xp}
                   </span>
                 </div>
               )

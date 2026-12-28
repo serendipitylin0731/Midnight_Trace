@@ -14,16 +14,16 @@ export const teamColor = { runner: '#37f3c2', hunter: '#ff596a' }
 export type Mode = Side | 'local'
 export const pad = (n: number) => String(n).padStart(2, '0')
 // The card, marker and replay share one crop and never modify player data.
-export function usePortrait(id: string) {
-  const look = useLook(id)
+export function usePortrait(id: string, variant?: string) {
+  const look = useLook(id, variant)
   const { width } = look
   const x = (look.focus / 100) * width - 0.5
   const y = look.top / 100
   const root = import.meta.env.METRO_FACE_ROOT ?? ''
   return { url: asset(root + look.file), width, x, y, look }
 }
-export function Face({ id, className = '' }: { id: string; className?: string }) {
-  const { url, width, x, y, look } = usePortrait(id)
+export function Face({ id, className = '', variant }: { id: string; className?: string; variant?: string }) {
+  const { url, width, x, y, look } = usePortrait(id, variant)
   return (
     <span
       className={'face ' + className}

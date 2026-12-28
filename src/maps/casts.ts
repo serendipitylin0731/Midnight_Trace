@@ -30,14 +30,14 @@ const rosters: Record<string, [string, string]> = {
 // keep their personal technique. These choices never change mid-match.
 const kits: Record<string, NonNullable<Settings['abilities']>> = {
   guangzhou: { runner2: 'chart' },
-  shenzhen: { runner1: 'rush' },
-  chengdu: { runner2: 'assist', hunter2: 'wall' },
-  chongqing: { runner2: 'pace', runner3: 'care', hunter2: 'assist' },
-  hangzhou: { runner2: 'rush', runner3: 'assist' },
-  xian: { runner1: 'assist', runner3: 'pace' },
-  suzhou: { hunter2: 'tower' },
-  qingdao: { runner1: 'assist', runner2: 'luck', hunter1: 'pace' },
-  ningbo: { runner1: 'assist', runner3: 'pace' },
+  shenzhen: { runner2: 'master-ferry' },
+  chengdu: { runner2: 'pace', hunter1: 'law' },
+  chongqing: { runner2: 'master-lark', runner3: 'master-swallow', hunter2: 'master-outpost' },
+  hangzhou: { runner2: 'rush', runner3: 'luck' },
+  xian: { runner1: 'pace', runner3: 'master-dealer' },
+  suzhou: { hunter2: 'master-helm' },
+  qingdao: { runner1: 'master-kite', runner2: 'master-lark', hunter1: 'chase' },
+  ningbo: { runner1: 'luck', runner3: 'master-bandage' },
 }
 export function localCast(city: string): Pick<Settings, 'runnerRoles' | 'hunterRoles' | 'abilities'> {
   function pick(side: Side, extra: string) {

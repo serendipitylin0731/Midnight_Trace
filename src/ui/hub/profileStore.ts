@@ -1,21 +1,11 @@
-import { checkedHeroes, type Supplies } from './heroes'
+import { loot, checkedStock } from './materials'
+import { checkedHeroes, remaining, bonus, lessonHeroes, baseUnit, type Supplies } from './heroes'
 import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
 import { read, save } from '../session'
-import {
-  basic,
-  byId,
-  collection,
-  featured,
-  kinds,
-  rarePity,
-  starPity,
-  firstPity,
-  starter,
-  type Kind,
-} from './collection'
+import { basic, byId, collection, starter, ownLook, unlockPortraits } from './collection'
 import {
   newProfile,
   zero,
@@ -62,7 +52,64 @@ function period(raw: Period, base: Period) {
 }
 // Reconstruct only known fields. A missing artwork reference must not wipe
 // earnings or break other features, including saves from before the lobby.
-type Previous = Omit<Profile, 'version' | 'heroes' | 'story'> & { version: 1 }
+type Previous = Omit<Profile, 'version' | 'heroes' | 'story'> & {
+  version: 1 | 2
+  heroes?: Profile['heroes']
+  story?: Profile['story']
+}
+interface Retired {
+  passes: number
+  pieces: number
+  total: number
+  pity: number
+  rarePity: number
+  equipped?: { star?: string }
+}
+function convertPrior(p: Profile, raw: Previous) {
+  const old = raw.items as unknown as Retired
+  const h = raw.heroes
+  const ids = Object.keys(h?.units ?? {})
+  // Detect the old untouched welcome pack. A played profile keeps every real unlock.
+  if (
+    !p.record.played &&
+    !raw.xp &&
+    !raw.wearCount &&
+    !raw.story?.lesson &&
+    !old?.total &&
+    !h?.total &&
+    !raw.day?.claimed?.length &&
+    !raw.road?.length &&
+    (!h ||
+      (h.tickets === 10 &&
+        ids.length === 13 &&
+        ids.every((id) => h.units[id]?.level === 1 && !h.units[id]?.copies))) &&
+    old?.passes === 10 &&
+    !old.pieces &&
+    raw.name === '夜行旅客' &&
+    raw.items.owned?.length === 7
+  ) {
+    p.heroes = checkedHeroes(undefined)
+    return false
+  }
+  const passes = valid(old?.passes) ? old.passes : 0
+  p.heroes.coins = passes + (valid(old?.pieces) ? Math.ceil((old.pieces * 16) / 200) : 0)
+  const misses = (h as unknown as { misses?: Record<string, number> })?.misses
+  const progress = [misses?.runner, misses?.hunter].reduce<number>(
+    (a, n) => a + (n && valid(n, 4) ? n : 0),
+    0,
+  )
+  p.heroes.pity = Math.min(49, progress + (valid(old?.pity, 39) ? old.pity : 0))
+  p.heroes.dry = Math.min(9, p.heroes.pity, (valid(old?.rarePity, 9) ? old.rarePity : 0) + progress)
+  for (const id of ids) {
+    const u = h?.units?.[id]
+    if (!role(id) || !u || !valid(u.copies, 23) || !p.heroes.units[id]) continue
+    const excess = Math.max(0, u.copies - remaining(id, p.heroes.units[id]!.level))
+    p.heroes.manuals += excess * bonus.manuals
+    p.heroes.chips += excess * bonus.chips
+  }
+  for (const id of lessonHeroes.slice(0, p.story.lesson)) p.heroes.units[id] ??= baseUnit(id)
+  return true
+}
 function challenge(r?: StoryReport): StoryReport | undefined {
   if (
     !r ||
@@ -76,18 +123,26 @@ function challenge(r?: StoryReport): StoryReport | undefined {
     id: r.id,
     earned: r.earned,
     added: r.added,
-    hero: r.hero && ['new', 'copy', 'recycled'].includes(r.hero) ? r.hero : undefined,
+    ...(r.hero && ['new', 'copy', 'recycled'].includes(r.hero) && { hero: r.hero }),
   }
 }
 function payouts(q?: Supplies) {
   if (q && [q.tickets, q.manuals, q.chips].every((n) => valid(n)))
-    return { tickets: q.tickets, manuals: q.manuals, chips: q.chips }
+    return loot({
+      tickets: q.tickets,
+      manuals: q.manuals,
+      chips: q.chips,
+      coins: valid(q.coins) ? q.coins : 0,
+      stock: checkedStock(q.stock),
+    })
 }
 export function checkedProfile(raw: Profile | Previous | null, legacy: Passport, now: number): Profile {
   const old = book(legacy)
-  if (!raw || (raw.version !== 1 && raw.version !== 2)) return newProfile(now, old)
+  if (!raw || (raw.version !== 1 && raw.version !== 2 && raw.version !== 3)) return newProfile(now, old)
   const p = newProfile(now, raw.record ? book(raw.record) : old)
-  if (raw.version === 2) {
+  const coins = (m: { coins: number }) =>
+    raw.version === 3 ? m.coins : (m as unknown as { passes: number }).passes
+  if (raw.version !== 1) {
     p.heroes = checkedHeroes(raw.heroes)
     p.story = checkedStory(raw.story)
   }
@@ -123,7 +178,7 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
           Array.isArray(m.actors) &&
           m.actors.length &&
           m.actors.every(role) &&
-          [m.time, m.round, m.passes, m.xp, m.runners, m.escaped].every((n) => valid(n)),
+          [m.time, m.round, coins(m), m.xp, m.runners, m.escaped].every((n) => valid(n)),
       )
       .map((m) => ({
         challenge: challenge(m.challenge),
@@ -140,7 +195,7 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
         runners: m.runners,
         grade: m.grade,
         xp: m.xp,
-        passes: m.passes,
+        coins: coins(m),
         badges: checkedList(m.badges, (x) => p.record.badges.includes(x)),
         tickets: checkedList(m.tickets, (x) => p.record.tickets.includes(x)),
         actions:
@@ -158,49 +213,42 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
               }
             : undefined,
       }))
-  const src = raw.items,
-    next = p.items
+  if (raw.version !== 3 && !convertPrior(p, raw)) return p
+  const src = raw.items
+  const next = p.items
   if (!src) return p
   next.owned = [...new Set([...basic, ...checkedList(src.owned, item)])]
-  for (const k of Object.keys(kinds) as Kind[]) {
+  for (const k of Object.keys(starter) as (keyof typeof starter)[]) {
     const id = src.equipped?.[k]
     next.equipped[k] = next.owned.includes(id) && byId[id].kind === k ? id : starter[k]
   }
-  // Up to 3.3, one star slot doubled as the lobby portrait. Recover both
-  // choices exactly once, then keep each specialist's outfit independent.
-  const prior = byId[next.equipped.star]
+  const prior = (src as unknown as Retired).equipped?.star
   const oldWardrobe = src.skins === undefined && src.showcase === undefined
-  const display = oldWardrobe ? prior.role : src.showcase
+  const display =
+    oldWardrobe && prior && item(prior) && next.owned.includes(prior) ? byId[prior].role : src.showcase
   if (display && role(display) && p.heroes.units[display]) next.showcase = display
   for (const t of collection) {
-    if (t.kind !== 'star' || !t.role || !next.owned.includes(t.id) || !p.heroes.units[t.role]) continue
-    if (oldWardrobe ? prior.id === t.id : src.skins?.[t.role] === t.id) next.skins[t.role] = t.id
+    if (t.kind !== 'star' || !next.owned.includes(t.id) || !p.heroes.units[t.role]) continue
+    if (oldWardrobe ? prior === t.id : src.skins?.[t.role] === t.id) next.skins[t.role] = t.id
   }
-  if (featured.some((t) => t.id === src.wish)) next.wish = src.wish
-  for (const k of ['pieces', 'passes', 'total'] as const) if (valid(src[k])) next[k] = src[k]
-  if (valid(src.pity, starPity - 1) && src.pity <= next.total) {
-    next.pity = src.pity === next.total ? Math.min(firstPity - 1, src.pity) : src.pity
-  }
-  if (valid(src.rarePity, rarePity - 1)) next.rarePity = Math.min(next.pity, src.rarePity)
-  if (Array.isArray(src.journal))
-    next.journal = src.journal
-      .slice(0, 50)
-      .filter(
-        (r) =>
-          r &&
-          item(r.id) &&
-          next.owned.includes(r.id) &&
-          rightDate(r.at) &&
-          valid(r.refunded) &&
-          valid(r.number, next.total),
-      )
-      .map(({ id, refunded, number, at }) => ({ id, refunded, number, at }))
+  const avatar = byId[next.equipped.avatar].role!
+  const pin = (id: string, value: string) =>
+    raw.version === 3
+      ? typeof value === 'string' && ownLook(next, id, value)
+        ? value
+        : ''
+      : (next.skins[id] ?? '')
+  next.avatarLook = pin(avatar, src.avatarLook)
+  next.lobbyLook = pin(next.showcase, src.lobbyLook)
+  p.items = unlockPortraits(next, Object.keys(p.heroes.units))
   return p
 }
-export const profileKey = 'station-v2'
+export const profileKey = 'station-v3'
 export function loadProfile(now: number) {
   return checkedProfile(
-    read<Profile | null>(profileKey, null) ?? read<Previous | null>('station-v1', null),
+    read<Profile | null>(profileKey, null) ??
+      read<Previous | null>('station-v2', null) ??
+      read<Previous | null>('station-v1', null),
     read('passport', emptyPassport()),
     now,
   )

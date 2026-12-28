@@ -494,3 +494,110 @@
     transition: none;
   }
 }
+
+.terminal .file-card.undiscovered {
+  filter: grayscale(1);
+  opacity: 0.76;
+}
+.terminal .file-card.undiscovered .file-print {
+  filter: none;
+}
+.terminal .file-card.undiscovered:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.terminal .file-card .file-code {
+  font: 900 italic 1.5em/1 Arial;
+  letter-spacing: -0.05em;
+  padding: 0.17em 0.34em;
+  background: linear-gradient(130deg, #061125dc 65%, #142337db);
+}
+.terminal .file-card:focus-visible {
+  outline: 2px solid #81fbe0;
+  outline-offset: -2px;
+}
+.open-record [data-unowned] .hero-id-banner > .costume-art {
+  filter: grayscale(1);
+}
+.open-record .hero-id-banner > .showcase,
+.outfit-art > .showcase {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(5% + 3.4em);
+  right: 3%;
+  width: clamp(108px, 33%, 245px);
+  height: auto;
+  aspect-ratio: 0.9;
+  filter: drop-shadow(0 4px 10px #011321a8);
+}
+.open-record .hero-id-banner .dossier-nav {
+  bottom: auto;
+  right: 3%;
+  top: 24%;
+  flex-direction: column;
+  gap: 0.88em;
+}
+.open-record .hero-id-banner .dossier-nav button {
+  color: #effaffcc;
+  border: 1px solid #afc8e46b;
+  background: #08192996;
+}
+.open-record .dossier-code em {
+  font: 900 italic 1.65em/1 Arial;
+  text-shadow: 0 1px 3px #0009;
+}
+.open-record .hero-id-copy {
+  width: 56%;
+}
+.open-record .hero-id-copy h2 small {
+  display: block;
+  margin: 0.35em 0;
+}
+.open-record .hero-id-banner .figure-actions .standby-access {
+  flex: 1.3;
+}
+.open-record .hero-id-banner .figure-actions .avatar-access:disabled {
+  opacity: 0.78;
+}
+.open-record .training-costs {
+  display: flex;
+  gap: 0.8em 1em;
+  flex-wrap: wrap;
+}
+.open-record .training-costs > span {
+  min-width: auto;
+  white-space: nowrap;
+}
+.open-record .adv-confirm .resource-row,
+.advance-confirm .resource-row {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.open-record .training-costs .journey-coin,
+.growth-plan .journey-coin {
+  width: 1.38em;
+  height: 1.38em;
+}
+.bond-partners button:has([data-locked]) .face {
+  filter: grayscale(1);
+}
+@media (orientation: landscape) and (max-height: 655px) {
+  .open-record .hero-id-banner > .showcase,
+  .outfit-art > .showcase {
+    width: min(36%, 29dvh);
+    bottom: calc(4.8% + 31px);
+  }
+  .open-record .hero-id-banner .dossier-nav {
+    top: 22%;
+    gap: 0.3em;
+  }
+  .open-record .hero-id-copy > span {
+    font-size: 0.95em;
+    white-space: nowrap;
+  }
+  .open-record .hero-id-copy h2 small {
+    display: none;
+  }
+  .open-record .dossier-tabs button {
+    font-size: 1em;
+  }
+}

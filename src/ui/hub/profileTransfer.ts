@@ -2,7 +2,7 @@ import { emptyPassport } from '../passport'
 import { checkedProfile } from './profileStore'
 import type { Profile } from './progress'
 
-const format = 'metro-chase-career-v2'
+const format = 'midnight-trace-career-v3'
 export const maxBackupBytes = 128 * 1024
 
 // A transfer contains only the public summary and the local collection.
@@ -32,7 +32,7 @@ export function parseBackup(text: string) {
     const data = JSON.parse(text)
     const prior = data?.format === 'metro-chase-career-v1' && data.profile?.version === 1
     if (
-      (!prior && (data?.format !== format || data.profile?.version !== 2)) ||
+      (!prior && (data?.format !== format || data.profile?.version !== 3)) ||
       !Number.isSafeInteger(data.at) ||
       data.at < 0 ||
       data.at > 8640000000000000

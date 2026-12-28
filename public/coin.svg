@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>行程币</title>
+  <defs><linearGradient id="silver" x1=".18" x2=".76" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".48" stop-color="#d5fffa"/><stop offset=".49" stop-color="#75ede3"/><stop offset="1" stop-color="#1aadaf"/></linearGradient>
+    <linearGradient id="gold" x1=".05" x2=".7" y1="0" y2=".96"><stop stop-color="#fff7bd"/><stop offset=".5" stop-color="#ffda54"/><stop offset="1" stop-color="#fa922d"/></linearGradient>
+    <linearGradient id="rim" x1=".15" y1=".1" x2=".8" y2="1">
+      <stop stop-color="#fff6cd"/><stop offset=".25" stop-color="#ffcd4e"/><stop offset=".55" stop-color="#bc6a21"/><stop offset=".76" stop-color="#ffe79c"/><stop offset="1" stop-color="#b26726"/>
+    </linearGradient>
+    <radialGradient id="center" cx=".29" cy=".18" r=".84"><stop stop-color="#116573"/><stop offset="1" stop-color="#082338"/></radialGradient>
+    <path id="upper" d="M25 100a75 75 0 0 1 150 0"/><path id="lower" d="M13 100a87 87 0 0 0 174 0"/>
+  </defs>
+  <circle cx="100" cy="104" r="96" fill="#7d471e"/>
+  <circle cx="100" cy="98" r="96" fill="url(#rim)" stroke="#ffeab4" stroke-width="2"/>
+  <circle cx="100" cy="98" r="90" fill="#f5b538" stroke="#85551d" stroke-width="2" stroke-dasharray="2 4"/>
+  <circle cx="100" cy="98" r="71" fill="url(#center)" stroke="#af5e1c" stroke-width="3"/>
+  <circle cx="100" cy="98" r="68" fill="none" stroke="#ffec98" stroke-width="2"/>
+  <g fill="#744014" font-size="13.6" font-weight="bold" font-family="Arial" letter-spacing="2.8" text-anchor="middle">
+    <text><textPath href="#upper" startOffset="50%">MIDNIGHT TRACE</textPath></text>
+    <text><textPath href="#lower" startOffset="50%">SINGLE JOURNEY</textPath></text>
+    <circle cx="19" cy="98" r="5"/><circle cx="181" cy="98" r="5"/>
+  </g>
+  <g transform="translate(36 34)"><g fill="none" stroke-linejoin="round">
+    <path d="M25 102A49 49 0 0 1 49 17M80 17A49 49 0 0 1 104 102" stroke="url(#silver)" stroke-width="7"/>
+    <path d="M14 75A51 51 0 0 1 48 15M105 93A49 49 0 0 0 111 48" stroke="#57f6dc" stroke-width="2"/>
+    <path d="M43 96 15 120H37L55 96M85 96l28 24H91L73 96" fill="url(#gold)"/>
+    <path d="M51 106H77M46 115H82" stroke="url(#silver)" stroke-width="5"/>
+    <path d="M64 3 72 23 64 34 56 23Z" fill="url(#gold)"/>
+    <path d="M17 65h9m77 0h9M30 31l6 6m55 0 7-7" stroke="#94fff1" stroke-width="4"/>
+    <path d="M39 92Q30 85 31 70L34 48Q35 33 53 32L64 38 75 32Q92 33 94 48L97 70Q98 85 89 92L79 99H49Z" fill="url(#silver)" stroke="#0a2734" stroke-width="2"/>
+    <path d="M38 65 40 48Q41 44 46 44H82Q87 44 88 48L90 65 64 76Z" fill="#061a2d"/>
+    <path d="M52 48H46L43 62 56 53ZM82 58 77 64 85 61 84 51Z" fill="#54b5c3" opacity=".72"/>
+    <path d="M49 70 62 52H71L65 60H76L55 80 61 67Z" fill="url(#gold)"/>
+    <path d="M36 71 51 77 54 84 40 80ZM92 71 77 77 74 84 88 80Z" fill="#073448"/>
+    <path d="M56 89H72" stroke="#0a2734" stroke-width="4"/>
+    <path d="M0 84H29L35 92H10ZM97 35H128L119 43H103Z" fill="url(#gold)"/>
+    <path d="M3 76H26M102 51H125" stroke="#71ffe2" stroke-width="4"/>
+  </g></g>
+</svg>

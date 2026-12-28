@@ -1,0 +1,443 @@
+.journey-coin {
+  display: inline-block;
+  vertical-align: middle;
+  height: 1.42em;
+  width: 1.42em;
+  flex: none;
+  object-fit: contain;
+}
+.rewards .reward-mark > .journey-coin {
+  height: 4.8em;
+  width: 4.8em;
+  max-height: 100%;
+  max-width: 100%;
+}
+.material-pict,
+.resource-row .material-pict,
+.training-costs .material-pict {
+  background: linear-gradient(135deg, color-mix(in srgb, currentColor 27%, #13243d), #081528);
+  width: 1.56em;
+  height: 1.56em;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 20%;
+  position: relative;
+  border: 1px solid currentColor;
+  vertical-align: middle;
+  flex: none;
+}
+.material-pict svg,
+.resource-row .material-pict svg,
+.training-costs .material-pict svg {
+  height: 71%;
+  width: 71%;
+  color: inherit;
+  filter: drop-shadow(0 1px 1px #0004);
+}
+.material-pict i {
+  position: absolute;
+  right: -8%;
+  bottom: -12%;
+  padding: 0.08em 0.14em;
+  background: #0a162a;
+  border-radius: 15%;
+  font: 900 0.64em/1 Arial;
+  letter-spacing: 0.02em;
+}
+.material-pict[data-tier='2'] i {
+  color: #60ecff;
+}
+.material-pict[data-tier='3'] i {
+  color: #cf9aff;
+}
+.material-pict[data-tier='4'] i {
+  color: #ffdc73;
+}
+.resource-row img {
+  width: 1.34em;
+  height: 1.34em;
+}
+.rewards .reward-mark .material-pict {
+  font-size: 2.3em;
+}
+.owned-count {
+  display: flex;
+  gap: 0.48em;
+  align-items: center;
+}
+.inventory-shell,
+.outfit-room {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 31%);
+  gap: 1.3em;
+}
+.inventory-main,
+.inventory-detail,
+.outfit-room {
+  border: 1px solid var(--stroke);
+  border-radius: 5px;
+  box-shadow: 0 0.6em 2em #04112566;
+  background: linear-gradient(125deg, #112540ec, #0a182bf5);
+  padding: 1.52em;
+}
+.inventory-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.3em;
+  min-height: 0;
+}
+.inventory-main .switch-track {
+  width: 100%;
+  flex: none;
+}
+.inventory-main .switch-track button {
+  flex: 1;
+  white-space: nowrap;
+}
+.inventory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5em, 1fr));
+  grid-auto-rows: 9em;
+  align-content: start;
+  gap: 0.68em;
+  overflow-y: auto;
+  padding: 0.18em 0.35em 0.5em 0.18em;
+  min-height: 0;
+}
+.inventory-grid > button {
+  position: relative;
+  color: #dee8f6;
+  flex-direction: column;
+  gap: 0.8em;
+  align-items: center;
+  background: linear-gradient(145deg, #1e3956, #0c1a2b);
+  border: 1px solid #6a8aab66;
+  border-radius: 4px;
+  box-shadow: inset 0 -3px #648ab45e;
+}
+.inventory-grid > button[aria-pressed='true'] {
+  border-color: #6ff4d5;
+  box-shadow:
+    inset 0 0 1.44em #009f9b6b,
+    0 0 0 1px #6ef4d5;
+}
+.inventory-grid > button:hover {
+  background-color: #99dce336;
+}
+.inventory-grid > button small {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #061321d9;
+  color: #c8eeff;
+  font: 800 0.95em/1.4 Arial;
+  padding: 0.15em 0.47em;
+  border-bottom-left-radius: 4px;
+}
+.inventory-grid > button b {
+  font-size: 0.94em;
+  line-height: 1.25;
+  width: 96%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inventory-grid > button.empty-slot {
+  opacity: 0.66;
+}
+.bag-object {
+  display: grid;
+  place-items: center;
+  width: 4.75em;
+  height: 4.75em;
+  position: relative;
+}
+.bag-object > .material-pict {
+  font-size: 2.36em;
+  transform: rotate(-6deg);
+  box-shadow:
+    inset 0 -0.1em 0 #020e1bb8,
+    0 0.14em 0.28em #0004;
+}
+.bag-object > .material-pict i {
+  font-size: 0.5em;
+}
+.bag-object > svg,
+.bag-object > .face,
+.bag-object > .id-face,
+.bag-object > img {
+  height: 85%;
+  width: 85%;
+  object-fit: cover;
+  border-radius: 7%;
+  color: #6adadf;
+}
+.bag-object > .display-die {
+  font-size: 0.56em;
+}
+.inventory-detail {
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 1.32em;
+  overflow-y: auto;
+}
+.inventory-detail > .bag-object {
+  font-size: 2.2em;
+  flex: none;
+  align-self: center;
+}
+.stock-title,
+.craft-recipe,
+.craft-actions,
+.inventory-detail > button,
+.outfit-name span,
+.buy-item,
+.outfit-tools,
+.outfit-header,
+.outfit-header h2,
+.outfit-back {
+  display: flex;
+  align-items: center;
+  gap: 0.64em;
+}
+.inventory-detail .stock-title {
+  justify-content: space-between;
+  padding-bottom: 0.9em;
+  border-bottom: 1px solid #5270897a;
+}
+.stock-title strong {
+  font-size: 1.44em;
+}
+.stock-title b {
+  color: #7be8d0;
+  font: 900 1.3em Arial;
+}
+.inventory-detail p,
+.outfit-select p,
+.empty-pocket {
+  line-height: 1.85;
+  color: #b8d2e7;
+  margin: 0;
+}
+.empty-pocket {
+  grid-column: 1/-1;
+  text-align: center;
+  align-self: center;
+}
+.craft-recipe {
+  color: #a9c6de;
+  font-size: 0.94em;
+}
+.craft-actions button {
+  flex: 1;
+}
+.inventory-detail .link-btn {
+  align-self: center;
+}
+.outfit-room {
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  gap: 0;
+  grid-template-columns: 1.1fr 1fr;
+  overflow: hidden;
+}
+.outfit-art {
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(112deg, transparent 0 54px, #fff1 55px, transparent 56px),
+    radial-gradient(circle at 55% 33%, color-mix(in srgb, var(--signal) 58%, #13243b), #0d1728 73%);
+}
+.outfit-art > .costume-art {
+  position: absolute;
+  inset: 1.9% 0 -13%;
+  --position-art: center top;
+  mask-image: linear-gradient(#000 72%, transparent 92%);
+  z-index: -1;
+}
+.outfit-art > .showcase {
+  bottom: 4.5%;
+}
+.outfit-back {
+  position: absolute;
+  top: 4.6%;
+  left: 5%;
+  background: #0a1b30cf;
+}
+.outfit-name {
+  position: absolute;
+  bottom: 5%;
+  left: 6%;
+  text-shadow: 0 0.15em 0.6em #09172b;
+}
+.outfit-name svg {
+  width: 1.55em;
+}
+.outfit-name h1 {
+  font: 1000 italic 3.3em/1.15 var(--display);
+  margin: 0.1em 0;
+}
+.outfit-select {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 1.65em;
+  padding: 5% 8%;
+  overflow-y: auto;
+}
+.outfit-header {
+  justify-content: space-between;
+}
+.outfit-header h2 {
+  font-size: 2em;
+  margin: 0;
+  font-weight: 900;
+  gap: 0.4em;
+}
+.outfit-header span {
+  color: var(--signal);
+  font-weight: 700;
+  border: 1px solid currentColor;
+  padding: 0.2em 0.65em;
+  font-size: 0.92em;
+}
+.outfit-options {
+  display: flex;
+  gap: 0.72em;
+}
+.outfit-options button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  flex: 1;
+  position: relative;
+  color: #edfbff;
+  padding: 1.2em 0.4em;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #6386a66b;
+  background: linear-gradient(135deg, #214260, #10243a);
+}
+.outfit-options button .face {
+  width: clamp(50px, 6vw, 130px);
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+.outfit-options button > svg {
+  position: absolute;
+  right: 6%;
+  top: 6%;
+  color: #f4fffb;
+  width: 1.21em;
+  filter: drop-shadow(0 1px 0.2em #000);
+}
+.outfit-options small {
+  color: #b7cee2;
+}
+.outfit-options button[aria-pressed='true'] {
+  background: linear-gradient(#25485f, #175353);
+  box-shadow: inset 0 0 0 2px #68ffe1;
+}
+.outfit-tools {
+  border-top: 1px solid #85abc956;
+  padding-top: 1.36em;
+  flex-wrap: wrap;
+}
+.outfit-tools > button {
+  flex: 1;
+  white-space: nowrap;
+}
+.outfit-tools :is(.standby-access, .avatar-access) {
+  font-weight: 700;
+  font-size: 0.96em;
+  padding: 0.92em 0.56em;
+  min-height: 3.04em;
+  border: 1px solid #7192ac80;
+  color: #e4f8ff;
+  background: #203950;
+  border-radius: 4px;
+}
+.outfit-tools > button:disabled {
+  opacity: 0.65;
+}
+.buy-item {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.87em;
+  flex: 1;
+}
+.buy-item small {
+  font-size: 0.96em;
+  color: #aed1e5;
+}
+.fitting .buy-item {
+  align-items: flex-start;
+}
+.fitting .buy-item button {
+  min-width: 12em;
+}
+.closet-page .wardrobe .switch-track button {
+  flex: 1;
+}
+@media (max-width: 1000px), (max-height: 580px) {
+  .inventory-shell {
+    grid-template-columns: minmax(0, 1fr) minmax(225px, 33%);
+    gap: 0.8em;
+  }
+  .inventory-main,
+  .inventory-detail {
+    padding: 0.9em;
+    gap: 0.85em;
+  }
+  .inventory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(7.5em, 1fr));
+    grid-auto-rows: 8em;
+    gap: 0.52em;
+  }
+  .inventory-grid > button {
+    gap: 0.48em;
+  }
+  .inventory-detail > .bag-object {
+    font-size: 1.12em;
+  }
+  .inventory-detail p,
+  .outfit-select p {
+    line-height: 1.52;
+  }
+  .inventory-main .switch-track button {
+    padding: 0.67em 0.4em;
+    font-size: 0.96em;
+  }
+  .outfit-select {
+    gap: 0.81em;
+    padding: 4.25%;
+  }
+  .outfit-header h2 {
+    font-size: 1.59em;
+  }
+  .outfit-tools {
+    padding-top: 0.8em;
+    gap: 0.56em;
+  }
+  .outfit-options button {
+    gap: 0.27em;
+    padding: 0.6em 0.2em;
+  }
+  .outfit-tools > button {
+    padding: 0.65em 0.43em;
+  }
+  .outfit-name h1 {
+    font-size: 2.64em;
+  }
+}

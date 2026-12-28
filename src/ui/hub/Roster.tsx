@@ -8,7 +8,7 @@ import {
   type PointerEvent,
 } from 'react'
 import { Files, ChevronLeft, ChevronRight, ChevronsUp, Layers3, LockKeyhole } from 'lucide-react'
-import { organizations, roles } from '../../game/roles'
+import { organizations, roles, rankColor } from '../../game/roles'
 import { Insignia, lookStyle } from '../Look'
 import { pad, teamName, usePortrait } from '../shared'
 import { readyUpgrade, type Heroes } from './heroes'
@@ -42,7 +42,7 @@ const FileCard = memo(function FileCard({
       className={'file-card' + (unit ? '' : ' undiscovered')}
       data-hero={id}
       style={{ ...lookStyle(look), '--group': org.color } as CSSProperties}
-      aria-label={[role.name, rank, teamName[role.side], org.name, can ? '可升级' : '']
+      aria-label={[role.name, role.rank + ' 级', rank, teamName[role.side], org.name, can ? '可升级' : '']
         .filter(Boolean)
         .join(' · ')}
       onClick={() => visit(id)}
@@ -53,7 +53,9 @@ const FileCard = memo(function FileCard({
       <span className="file-side">
         <Insignia role={id} />
       </span>
-      <span className="file-code">{badgeCode(id)}</span>
+      <span className="file-code" style={{ color: rankColor[role.rank] }}>
+        {role.rank}
+      </span>
       <span className="file-strip">
         <span className="file-rank">
           {unit ? (

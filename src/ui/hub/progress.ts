@@ -4,6 +4,7 @@ import {
   supply,
   todayChips,
   newHeroes,
+  lessonHeroes,
   trained,
   type Heroes,
   type HeroAction,
@@ -23,11 +24,24 @@ import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
 import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
-import { type Inventory, initialItems, changeItem, redeem, byId, originalOutfit } from './collection'
+import { scaleOf } from '../../maps/catalog'
+import { craft, components, loot, type Material } from './materials'
+import {
+  type Inventory,
+  initialItems,
+  addItems,
+  wearItem,
+  ownLook,
+  unlockPortraits,
+  storePrice,
+  byId,
+  originalOutfit,
+} from './collection'
 
 // A finished match is the only source of tactical stats. The lobby never gets a
 // history of hidden moves, pending choices or information about the other team.
 export const zero = () => ({
+  openGames: 0,
   games: 0,
   runner: 0,
   hunter: 0,
@@ -71,14 +85,14 @@ export interface Entry {
   runners: number
   grade: string
   xp: number
-  passes: number
+  coins: number
   actions?: Actions
   badges?: string[]
   tickets?: string[]
 }
 export type Usage = { games: number; wins: number; draws: number; stops: number }
 export interface Profile {
-  version: 2
+  version: 3
   heroes: Heroes
   story: Story
   name: string
@@ -133,14 +147,14 @@ export function period(key: number): Period {
 export function newProfile(now: number, record = emptyPassport()): Profile {
   const { day, week } = periodKeys(now)
   return {
-    version: 2,
+    version: 3,
     heroes: newHeroes(record.roles),
     story: initialStory(),
     name: '夜行旅客',
     title: '',
     xp: record.played * 100 + record.tickets.length * 50,
     record,
-    items: initialItems(),
+    items: unlockPortraits(initialItems(), record.roles),
     day: period(day),
     week: period(week),
     road: [],
@@ -156,7 +170,7 @@ export interface Quest {
   text: string
   value: number
   goal: number
-  passes: number
+  coins: number
   xp: number
   claimed: boolean
   action: 'play' | 'draw' | 'closet' | 'jobs' | 'career' | 'hunter' | 'runner' | 'heroes' | 'story'
@@ -171,7 +185,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     text: string,
     value: number,
     goal: number,
-    passes: number,
+    coins: number,
     xp: number,
     action: Quest['action'] = 'play',
   ) {
@@ -181,7 +195,7 @@ export function quests(p: Profile, group: Group): Quest[] {
       text,
       value,
       goal,
-      passes,
+      coins,
       xp,
       action,
       claimed: claimed.includes(group + '-' + id),
@@ -220,7 +234,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     task('stops', '百站远征', '累计前进 100 站', t.stops, 100, 3, 120)
     task('win', '旗开得胜', '在单阵营对局中获胜 2 次', t.wins, 2, 3, 100)
   } else {
-    task('draw', '第一张票', '完成 1 次抽卡', p.items.total + p.heroes.total, 1, 1, 30, 'draw')
+    task('draw', '应召而来', '完成 1 次特员招募', p.heroes.total, 1, 1, 30, 'draw')
     task('wear', '换装出发', '更换 1 次特员皮肤或其他外观', p.wearCount, 1, 1, 30, 'closet')
     task('promote', '新星上场', '为特员升 1 次级', trained(p.heroes), 1, 1, 50, 'heroes')
     task('academy', '末班车学员', '完成主线第零章', p.story.lesson, tutorialParts, 2, 60, 'story')
@@ -254,20 +268,25 @@ export const groups: Group[] = ['day', 'week', 'road']
 export const ready = (q: Quest) => !q.claimed && q.value >= q.goal
 export const unclaimed = (p: Profile) => groups.flatMap((g) => quests(p, g).filter(ready))
 export function taskSupplies(q: Quest): Supplies {
-  return {
-    tickets: q.passes,
-    manuals: q.id === 'day-check' ? 2 : q.passes + Number(q.id === 'day-bonus' || !q.id.startsWith('day-')),
-    chips: 0,
-  }
+  const tickets =
+    q.id === 'day-bonus' || ['week-maps', 'week-win', 'week-stops'].includes(q.id)
+      ? 1
+      : q.id.startsWith('road-') && q.coins >= 3
+        ? Math.ceil(q.coins / 4)
+        : 0
+  return loot({
+    coins: q.coins,
+    tickets,
+    manuals: q.id === 'day-check' ? 2 : q.coins + Number(!q.id.startsWith('day-')),
+  })
 }
 function claim(p: Profile, g: Group, id?: string) {
   const list = quests(p, g).filter((q) => (id === undefined || q.id === id) && ready(q))
   if (!list.length) return p
-  const credits = list.reduce((v, q) => v + q.passes, 0)
   const xp = list.reduce((v, q) => v + q.xp, 0)
   const ids = list.map((q) => q.id)
   const heroes = list.reduce((h, q) => supply(h, taskSupplies(q)), p.heroes)
-  const result = { ...p, heroes, xp: p.xp + xp, items: { ...p.items, passes: p.items.passes + credits } }
+  const result = { ...p, heroes, xp: p.xp + xp }
   if (g === 'road') result.road = [...p.road, ...ids]
   else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
   return result
@@ -310,6 +329,7 @@ function add(t: Totals, people: Player[], e: Entry, counts: Actions): Totals {
   const next = {
     ...t,
     games: t.games + 1,
+    openGames: t.openGames + Number(!e.challenge),
     runner: t.runner + Number(people.some((p) => p.side === 'runner')),
     hunter: t.hunter + Number(people.some((p) => p.side === 'hunter')),
     mixed: t.mixed + Number(e.side === 'mixed'),
@@ -321,9 +341,33 @@ function add(t: Totals, people: Player[], e: Entry, counts: Actions): Totals {
   for (const k of [...metrics, 'escapes'] as const) next[k] += counts[k]
   return next
 }
+export function matchReward(match: Session, result: Entry['result'], freeGames: number, h?: Heroes) {
+  const size = { 小型: 1, 中型: 2, 大型: 3 }[scaleOf(match.s.map)]
+  const outcome = { loss: 0, draw: 1, mixed: 1, win: 2 }[result]
+  const actors = [...new Set(match.s.players.filter((v) => match.humans.includes(v.id)).map((v) => v.role))]
+  let reward = loot({
+    coins: size + outcome + Number(size === 3 && outcome === 2),
+    manuals: 1 + size + outcome,
+    chips: todayChips(freeGames).next,
+  })
+  // Split components between the controlled seats. Playing both sides cannot multiply the payout.
+  for (let i = 0; i < size + outcome; i++)
+    reward = supply(reward, { stock: components(actors[i % actors.length], size > 1 && i === 1 ? 2 : 1, 1) })
+  const expert = h && actors.sort((a, b) => (h.units[b]?.level ?? 0) - (h.units[a]?.level ?? 0))[0]
+  if (expert && (h?.units[expert]?.level ?? 0) > 1)
+    reward = supply(reward, { stock: components(expert, 1, h!.units[expert]!.level - 1) })
+  return reward
+}
 function settle(p: Profile, match: Session, at: number): Profile {
   const { s, board, humans, runId } = match
-  if (!s.winner || s.phase !== 'end' || !runId || !humans.length || p.matches.some((m) => m.id === runId))
+  if (
+    match.surrendered ||
+    !s.winner ||
+    s.phase !== 'end' ||
+    !runId ||
+    !humans.length ||
+    p.matches.some((m) => m.id === runId)
+  )
     return p
   const people = s.players.filter((v) => humans.includes(v.id))
   if (!people.length) return p
@@ -332,26 +376,28 @@ function settle(p: Profile, match: Session, at: number): Profile {
     side === 'mixed' ? 'mixed' : s.winner === 'draw' ? 'draw' : side === s.winner ? 'win' : 'loss'
   const record = stamp(p.record, match)
   const scored = score(s)
-  const xp = 100 + (result === 'win' ? 40 : result === 'draw' ? 20 : 0) + record.newTickets.length * 50
-  const passes = 1 + record.newTickets.length * 2
   const counts = actions(people)
   const resultStory = settleStage(p.story, p.heroes, match)
-  // One daily allowance for the entire profile, never one per seat or per
-  // game mode. Only a newly settled human game advances day.stats.games.
-  const earnings = {
-    tickets: 3 + record.newTickets.length * 2,
-    manuals: 4,
-    chips: todayChips(p.day.stats.games).next,
-  }
+  if (match.stage && !resultStory.report) return p
+  const xp = match.stage
+    ? 0
+    : 100 + (result === 'win' ? 40 : result === 'draw' ? 20 : 0) + record.newTickets.length * 50
+  const earnings = match.stage ? loot() : matchReward(match, result, p.day.stats.openGames, p.heroes)
   const heroes = supply(resultStory.heroes, earnings)
+  const payouts = supply(
+    loot({
+      tickets: heroes.tickets,
+      manuals: heroes.manuals,
+      coins: heroes.coins,
+      chips: heroes.chips,
+      stock: heroes.stock,
+    }),
+    p.heroes,
+    -1,
+  )
   const entry: Entry = {
     challenge: resultStory.report,
-    // Include salvage when a first-clear card exceeds that hero's copy cap.
-    payouts: {
-      tickets: heroes.tickets - p.heroes.tickets,
-      manuals: heroes.manuals - p.heroes.manuals,
-      chips: heroes.chips - p.heroes.chips,
-    },
+    payouts,
     actions: counts,
     badges: record.latest,
     tickets: record.newTickets,
@@ -367,7 +413,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
     runners: scored.total,
     grade: scored.grade,
     xp,
-    passes,
+    coins: payouts.coins,
   }
   const usage = { ...p.usage }
   for (const v of people) {
@@ -386,7 +432,6 @@ function settle(p: Profile, match: Session, at: number): Profile {
     story: resultStory.story,
     usage,
     xp: p.xp + xp,
-    items: { ...p.items, passes: p.items.passes + passes },
     stats: add(p.stats, people, entry, counts),
     day: { ...p.day, stats: add(p.day.stats, people, entry, counts) },
     week: { ...p.week, stats: add(p.week.stats, people, entry, counts) },
@@ -400,9 +445,9 @@ export type Action =
   | { type: 'restore'; profile: Profile }
   | { type: 'settle'; match: Session }
   | { type: 'claim'; group?: Group; id?: string; period?: number }
-  | { type: 'draw'; count: 1 | 10; wish: string; expectedTotal: number }
-  | { type: 'wear' | 'swap' | 'wish'; id: string }
-  | { type: 'showcase' | 'original'; id: string }
+  | { type: 'wear' | 'swap' | 'original'; id: string }
+  | { type: 'showcase' | 'avatar'; id: string; look?: string }
+  | { type: 'craft'; id: Material; quantity: number }
   | { type: 'name'; name: string }
   | { type: 'title'; title: string }
 export function updateProfile(current: Profile, action: Action, now: number, random?: () => number): Profile {
@@ -414,19 +459,29 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       return refresh(action.profile, now)
     case 'settle':
       return settle(p, action.match, now)
-    case 'target':
     case 'equip':
     case 'upgrade':
     case 'recruit': {
-      const heroes = handleHero(p.heroes, action, now, random)
-      return heroes === p.heroes ? p : { ...p, heroes }
+      const heroes = handleHero(p.heroes, action, now, random, p.items.owned)
+      if (heroes === p.heroes) return p
+      if (action.type !== 'recruit') return { ...p, heroes }
+      const pulls = heroes.journal.slice(0, action.count)
+      const items = addItems(
+        unlockPortraits(
+          p.items,
+          pulls.map((d) => d.id),
+        ),
+        pulls.flatMap((d) => (d.costume ? [d.costume] : [])),
+      )
+      return { ...p, heroes, items }
     }
     case 'lesson': {
-      if (action.part !== p.story.lesson || action.part >= tutorialParts) return p
+      if (!Number.isInteger(action.part) || action.part !== p.story.lesson || action.part >= tutorialParts)
+        return p
       const lesson = action.part + 1
-      const heroes =
-        lesson === tutorialParts ? grantHero(supply(p.heroes, trainingPrize), 'swift').next : p.heroes
-      return { ...p, story: { ...p.story, lesson }, heroes }
+      const id = lessonHeroes[action.part]
+      const heroes = grantHero(supply(p.heroes, trainingPrize(action.part)), id).next
+      return { ...p, story: { ...p.story, lesson }, heroes, items: unlockPortraits(p.items, [id]) }
     }
     case 'title':
       return action.title !== p.title && titleUnlocked(p, action.title) ? { ...p, title: action.title } : p
@@ -441,25 +496,43 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
         return claim(p, action.group, action.id)
       }
       return groups.reduce((acc, g) => claim(acc, g, action.id), p)
+    case 'craft': {
+      const heroes = craft(p.heroes, action.id, action.quantity)
+      return heroes === p.heroes ? p : { ...p, heroes }
+    }
     case 'showcase':
-      return Object.hasOwn(p.heroes.units, action.id) && p.items.showcase !== action.id
-        ? { ...p, items: { ...p.items, showcase: action.id } }
-        : p
+    case 'avatar': {
+      const { id } = action
+      const v = action.look ?? p.items.skins[id] ?? ''
+      if (!Object.hasOwn(p.heroes.units, id) || !ownLook(p.items, id, v)) return p
+      const it = p.items
+      if (action.type === 'showcase')
+        return it.showcase === id && it.lobbyLook === v
+          ? p
+          : { ...p, items: { ...it, showcase: id, lobbyLook: v } }
+      const avatar = 'portrait-' + id
+      return it.equipped.avatar === avatar && it.avatarLook === v
+        ? p
+        : { ...p, items: { ...it, equipped: { ...it.equipped, avatar }, avatarLook: v } }
+    }
     case 'original': {
       if (!Object.hasOwn(p.heroes.units, action.id)) return p
       const items = originalOutfit(p.items, action.id)
       return items === p.items ? p : { ...p, items, wearCount: p.wearCount + 1 }
     }
-    case 'draw': {
-      if (action.wish !== p.items.wish || action.expectedTotal !== p.items.total) return p
-      const items = redeem(p.items, action.count, now, random)
-      return items === p.items ? p : { ...p, items }
-    }
-    default: {
-      const t = byId[action.id]
-      if (action.type === 'wear' && t?.kind === 'star' && !p.heroes.units[t.role!]) return p
-      const items = changeItem(p.items, action.type, action.id)
-      return items === p.items ? p : { ...p, items, wearCount: p.wearCount + Number(action.type === 'wear') }
+    case 'swap':
+    case 'wear': {
+      const { id } = action
+      if (!Object.hasOwn(byId, id)) return p
+      const t = byId[id]
+      if (action.type === 'swap') {
+        const cost = storePrice(t)
+        if (!cost || p.items.owned.includes(id) || p.heroes.coins < cost) return p
+        return { ...p, items: addItems(p.items, [id]), heroes: supply(p.heroes, { coins: -cost }) }
+      }
+      if (t.kind === 'star' && !p.heroes.units[t.role]) return p
+      const items = wearItem(p.items, t)
+      return items === p.items ? p : { ...p, items, wearCount: p.wearCount + 1 }
     }
   }
 }

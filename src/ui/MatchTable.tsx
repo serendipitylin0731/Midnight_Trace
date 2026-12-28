@@ -1,13 +1,12 @@
 import type { ComponentProps } from 'react'
 import {
   ChevronDown,
-  CircleHelp,
+  FlagTriangleRight,
   Volume2,
   VolumeX,
   Plus,
   ChevronRight,
   Map as MapIcon,
-  BookOpen,
   House,
   Flag,
 } from 'lucide-react'
@@ -65,7 +64,7 @@ export function MatchTable({
           disabled={rolling}
           onClick={returnHome}
           aria-label="返回大厅"
-          title="保存进度并返回大厅"
+          title="返回大厅"
         >
           <img src={asset('mark.svg')} alt="" />
           <span className="back-symbol">
@@ -73,7 +72,7 @@ export function MatchTable({
             大厅
           </span>
           <div>
-            地铁追逃<small>‹ 返回大厅</small>
+            零时暗线<small>‹ 返回大厅</small>
           </div>
         </button>
         <span className="divider" />
@@ -90,7 +89,7 @@ export function MatchTable({
             <ChevronDown size={14} />
           </button>
         ) : (
-          <button className="city" onClick={() => show('setup')} title="切换地图">
+          <button className="city" onClick={() => show('maps')} disabled={rolling} title="切换地图">
             <MapIcon size={17} />
             {s.map.title}
             <span>· {modes[s.map.mode ?? 'full'].name}</span>
@@ -135,19 +134,18 @@ export function MatchTable({
           >
             {audio ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
-          <button
-            className="icon-btn book-btn"
-            title="城市护照"
-            aria-label="城市护照"
-            onClick={() => show('passport')}
-          >
-            <BookOpen size={19} />
-          </button>
-          <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
-            <CircleHelp size={18} />
-            <span>玩法指南</span>
-          </button>
-          <button className="new-btn" onClick={() => show('setup')}>
+          {!!humans.length && !s.winner && (
+            <button
+              className="icon-btn resign-btn"
+              aria-label="投降"
+              title="投降"
+              disabled={rolling}
+              onClick={() => show('resign')}
+            >
+              <FlagTriangleRight size={18} />
+            </button>
+          )}
+          <button className="new-btn" disabled={rolling} onClick={() => show('setup')}>
             <Plus size={17} />
             新对局
           </button>

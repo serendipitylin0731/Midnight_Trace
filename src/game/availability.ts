@@ -1,5 +1,5 @@
-import { roleIds } from './roles'
-import { skillChoices } from './abilities'
+import { roleIds, roles } from './roles'
+import { skillChoices, unlockLevels } from './abilities'
 import type { Settings, Side } from './types'
 
 // A profile is shared by the people taking turns on this device. Only this
@@ -8,12 +8,14 @@ export interface Member {
   level: number
   copies: number
   ability: string
+  loan?: boolean
 }
 export type Roster = Partial<Record<string, Member>>
 export const maxLevel = 5
 export const pool = (side: Side, roster?: Roster) => roleIds(side).filter((id) => !roster || !!roster[id])
 export function knownSkills(id: string, roster?: Roster) {
-  return skillChoices(id).slice(0, roster ? (roster[id]?.level ?? 0) : maxLevel)
+  const levels = unlockLevels(id)
+  return skillChoices(id).filter((_, i) => levels[i] <= (roster ? (roster[id]?.level ?? 0) : maxLevel))
 }
 export function permittedSkill(roster: Roster, id: string, skill?: string) {
   const allowed = knownSkills(id, roster)
@@ -22,10 +24,26 @@ export function permittedSkill(roster: Roster, id: string, skill?: string) {
   if (preferred && allowed.includes(preferred)) return preferred
   return id
 }
+// Local co-op shares one collection. Each missing slot may use one basic
+// loaner. Those units exist only during deployment and never enter the profile.
+export function matchRoster(s: Settings, roster: Roster) {
+  const units = { ...roster }
+  for (const side of ['runner', 'hunter'] as const) {
+    const count = side === 'runner' ? s.runners : s.hunters
+    let missing = count - pool(side, units).length
+    for (const id of roleIds(side))
+      if (missing > 0 && !units[id] && roles[id].rank === 'B') {
+        units[id] = { level: 1, copies: 0, ability: id, loan: true }
+        missing--
+      }
+  }
+  return units
+}
 // Preserve city order among eligible heroes and keep skills attached to the
 // hero who originally held them. Missing seats use the starter reserve.
 // Match rules, map RNG and human seat ownership are never changed.
-export function allowedLineup(s: Settings, roster: Roster): Settings {
+export function allowedLineup(s: Settings, owned: Roster): Settings {
+  const roster = matchRoster(s, owned)
   const abilities: Record<string, string> = {}
   const result = { ...s, abilities }
   for (const side of ['runner', 'hunter'] as const) {

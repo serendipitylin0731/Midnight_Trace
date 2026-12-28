@@ -19,6 +19,7 @@ export function newSeed() {
   return crypto.getRandomValues(new Uint32Array(1))[0]
 }
 export interface Session {
+  surrendered?: 'runner' | 'hunter'
   stage?: string
   waiting?: boolean
   // A replay with the same public seed is a separate match for progression.

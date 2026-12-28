@@ -6,15 +6,7 @@ import { dieSize, nearAlly, byGate } from './passives'
 import type { Effect, GameState } from './types'
 
 export type Condition =
-  | 'tracked'
-  | 'miss'
-  | 'low'
-  | 'hub'
-  | 'normal'
-  | 'locked'
-  | 'alone'
-  | 'nearGate'
-  | 'bigHand'
+  'tracked' | 'miss' | 'low' | 'hub' | 'normal' | 'locked' | 'alone' | 'nearGate' | 'bigHand'
 export interface Ability {
   id: string
   name: string
@@ -294,12 +286,28 @@ const specs: Spec[] = [
 ]
 for (const [id, [name, desc, cooldown, effect, when]] of Object.entries(mastery))
   specs.push(['master-' + id, name, desc, cooldown, effect, when])
-export const skillTypes = ['专属', '组织', '通用', '通用', '精研']
+export const skillType = (role: string, skill: string) =>
+  skill === role ? '专属' : skill.startsWith('master-') ? '精研' : skill === roles[role].org ? '组织' : '通用'
 export const abilities: Record<string, Ability> = Object.fromEntries(
   specs.map(([id, name, desc, cooldown, effect, when]) => [id, { id, name, desc, cooldown, effect, when }]),
 )
 export function skillChoices(role: string) {
-  return [role, roles[role].org, 'pace', 'assist', 'master-' + role]
+  const { rank, org, style } = roles[role]
+  const expert = 'master-' + role
+  switch (rank) {
+    case 'B':
+      return [role]
+    case 'A':
+      return [role, expert]
+    case 'S':
+      return [role, org, expert]
+    case 'SR':
+      return [role, org, style === 'supply' || style === 'support' ? 'assist' : 'pace', expert]
+  }
+}
+export function unlockLevels(role: string) {
+  const levels = { B: [1], A: [1, 3], S: [1, 2, 4], SR: [1, 2, 3, 5] }
+  return levels[roles[role].rank]
 }
 export function equipped(role: string, saved?: string) {
   return saved && skillChoices(role).includes(saved) ? saved : role

@@ -18,7 +18,7 @@ import {
 import { abilities, equipped } from '../game/abilities'
 import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
-import { allowedLineup, type Roster } from '../game/availability'
+import { allowedLineup, matchRoster, maxLevel, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
 import { deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
@@ -71,7 +71,13 @@ export function Blind({
   const stage = stageById(ticket.stage)
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
   // Both teams draft against one snapshot, even if another tab upgrades a hero.
-  const [roster] = useState(units)
+  const [roster] = useState(() => {
+    const ready = matchRoster(ticket.settings, units)
+    for (const [id, r] of Object.entries(roles)) {
+      if (!teams.includes(r.side)) ready[id] = { level: maxLevel, ability: id, copies: 0 }
+    }
+    return ready
+  })
   const [initial] = useState(() => {
     if (!scenario) return privateDraft(ticket, roster)
     const locations = (side: Side) =>
@@ -319,7 +325,9 @@ export function Blind({
                     <strong>
                       {role.name}
                       <small>
-                        {pad(i + 1)} · Lv.{roster[p.role]?.level} · {humans.includes(p.id) ? '玩家' : '电脑'}
+                        {pad(i + 1)} · {role.rank}{' '}
+                        {roster[p.role]?.loan ? '支援' : 'Lv.' + roster[p.role]?.level} ·{' '}
+                        {humans.includes(p.id) ? '玩家' : '电脑'}
                       </small>
                     </strong>
                     {deploying ? (

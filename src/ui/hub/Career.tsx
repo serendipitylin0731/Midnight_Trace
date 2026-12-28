@@ -23,7 +23,6 @@ import { badges } from '../passport'
 import { contracts } from '../contracts'
 import { levelOf, validName, type Entry } from './progress'
 import type { Session } from '../session'
-import { Backup } from './Backup'
 import { Titles, Report, grades } from './CareerDetails'
 import './details.css'
 import { byId } from './collection'
@@ -56,7 +55,8 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
         {m.actors.length > 3 && <em>+{m.actors.length - 3}</em>}
       </div>
       <span className="log-gain">
-        +{m.xp} XP<small>寻访券 +{m.passes}</small>
+        {m.xp ? m.xp + ' XP' : m.challenge ? '主线' : '—'}
+        <small>行程币 +{m.coins}</small>
       </span>
       <ChevronRight size={15} />
     </button>
@@ -64,8 +64,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
 }
 
 export function Career({ profile: p, go, show, apply, note, replays }: HubState & { replays: Session[] }) {
-  const [backup, manage] = useState(false)
-  const look = useLook(p.items.showcase)
+  const look = useLook(p.items.showcase, p.items.lobbyLook)
   const [titles, browse] = useState(false)
   const [detail, inspect] = useState<Entry>()
   function equip(title: string) {
@@ -105,18 +104,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
   ]
   return (
     <section className="hub-screen career-page">
-      <HubTitle title="个人生涯" caption="CAREER" go={go}>
-        <div className="profile-actions">
-          <button className="metal-btn" onClick={() => manage(true)} aria-label="生涯备份">
-            <HardDriveDownload size={16} />
-            备份
-          </button>
-          <button className="metal-btn" onClick={() => show('archive')}>
-            <History size={16} />
-            本机存档
-          </button>
-        </div>
-      </HubTitle>
+      <HubTitle title="个人生涯" caption="CAREER" go={go}></HubTitle>
       <div className="career-flow">
         <div className="career-main">
           <section className="pass-card">
@@ -257,7 +245,6 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
           )}
         </div>
       </div>
-      {backup && <Backup profile={p} close={() => manage(false)} apply={apply} note={note} />}
       {detail && (
         <Report
           entry={detail}

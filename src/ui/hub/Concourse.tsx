@@ -2,17 +2,14 @@ import { useState } from 'react'
 import {
   ArrowUpRight,
   Award,
-  BookOpen,
-  Box,
+  Backpack,
+  SlidersHorizontal,
   Check,
-  ChevronLeft,
   ChevronRight,
   ChevronsRight,
-  CircleHelp,
   ClipboardCheck,
   Eye,
   Gift,
-  History,
   MapPinned,
   Play,
   RefreshCw,
@@ -20,7 +17,7 @@ import {
   Shirt,
   TrainFront,
 } from 'lucide-react'
-import { boards, cityBoard, modes } from '../../maps/catalog'
+import { cityBoard, modes } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { settingsFor } from '../session'
 import { asset } from '../assets'
@@ -28,7 +25,8 @@ import { MiniMap } from '../Setup'
 import { Dialog, Face, pad, teamName } from '../shared'
 import { sound } from '../sfx'
 import { CostumeArt, Insignia, lookStyle, useLook } from '../Look'
-import { byId, skinOf, toStar } from './collection'
+import { banners, guarantee } from './banners'
+import { byId, costumesFor } from './collection'
 import { Coin, Identity, tint, type HubState, type Tab } from './Kit'
 import { quests, ready, unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
@@ -68,7 +66,7 @@ function CityArt({ board }: { board: string }) {
 }
 export function Scene({ profile, front, board }: { profile: Profile; front: boolean; board: string }) {
   const scene = byId[profile.items.equipped.scene]
-  const look = useLook(profile.items.showcase)
+  const look = useLook(profile.items.showcase, profile.items.lobbyLook)
   return (
     <div className={'concourse ' + scene.id + (front ? '' : ' quiet')} aria-hidden="true">
       <CityArt board={board} />
@@ -108,8 +106,6 @@ export function Scene({ profile, front, board }: { profile: Profile; front: bool
 function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<HubState, 'show'>) {
   const map = cityBoard(board)
   const settings = settingsFor(map)
-  const shift = (n: number) =>
-    chooseCity(boards[(boards.findIndex((b) => b.id === board) + n + boards.length) % boards.length].id)
   return (
     <div className="embark">
       {active && (
@@ -123,13 +119,10 @@ function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<
         </button>
       )}
       <div className="embark-city">
-        <button aria-label="上一张地图" onClick={() => shift(-1)}>
-          <ChevronLeft />
-        </button>
         <button
           className="station-preview"
           aria-label={'选择地图 · ' + map.title}
-          onClick={() => show('setup')}
+          onClick={() => show('maps')}
         >
           <span>
             <b>
@@ -143,8 +136,8 @@ function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<
           </span>
           <MiniMap map={map} />
         </button>
-        <button aria-label="下一张地图" onClick={() => shift(1)}>
-          <ChevronRight />
+        <button className="map-setting" aria-label="地图设置" onClick={() => show('maps')}>
+          <SlidersHorizontal />
         </button>
       </div>
       <button className="launch-game" onClick={() => show('setup')}>
@@ -152,7 +145,7 @@ function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<
         <span className="run-emblem">
           <TrainFront strokeWidth={2.5} />
         </span>
-        <b>{active && !active.ended ? '新对局' : '开始对局'}</b>
+        <b>新对局</b>
         <ChevronsRight className="dash" strokeWidth={3.6} />
       </button>
     </div>
@@ -163,8 +156,7 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   const { profile, go, show } = hub
   const balances: [string, number, React.ReactNode, Tab][] = [
     ['招募券', profile.heroes.tickets, <PassIcon />, 'draw'],
-    ['寻访券', profile.items.passes, <Coin />, 'draw'],
-    ['星屑', profile.items.pieces, <Coin piece />, 'closet'],
+    ['行程币', profile.heroes.coins, <Coin />, 'bag'],
   ]
   return (
     <div className="pocket-tools">
@@ -173,8 +165,8 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
           key={name}
           className="pocket-balance"
           title={name + ' × ' + count}
-          aria-label={name + ' ' + count + ' · ' + (i === 0 ? '特员招募' : i === 1 ? '心愿寻访' : '收藏兑换')}
-          onClick={() => go(destination, i === 1 ? 'cosmetic' : undefined)}
+          aria-label={name + ' ' + count + ' · ' + (i === 0 ? '特员招募' : '背包')}
+          onClick={() => go(destination)}
         >
           {icon}
           <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
@@ -230,11 +222,11 @@ function Duty({ hub }: { hub: HubState }) {
         </span>
         收藏
       </button>
-      <button onClick={() => show('passport')} title="城市护照">
+      <button data-page="bag" onClick={() => go('bag')} title="背包">
         <span>
-          <BookOpen />
+          <Backpack />
         </span>
-        护照
+        背包
       </button>
     </div>
   )
@@ -299,7 +291,8 @@ function Destinations({ hub }: { hub: HubState }) {
   const lesson = lessons[p.story.lesson]
   const complete = passed(p.story) === stages.length
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
-  const wish = byId[p.items.wish]
+  const featured = banners.find((b) => b.bonus && !p.items.owned.includes(b.bonus)) ?? banners[0]
+  const wish = byId[featured.bonus!]
   return (
     <div className="station-gates">
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
@@ -330,18 +323,18 @@ function Destinations({ hub }: { hub: HubState }) {
       <button
         className={'hall-promo promo-' + wish.kind}
         style={tint(wish)}
-        onClick={() => go('draw', 'cosmetic')}
-        aria-label={'心愿寻访 · ' + wish.name}
+        onClick={() => go('draw', featured.id)}
+        aria-label={'招募池 · ' + featured.title + ' · ' + wish.name}
       >
         <img src={asset(wish.file!)} alt="" />
         <span className="promo-body">
           <small>
-            <b>SSR</b>
-            {wish.kind === 'star' ? '皮肤寻访' : '站台寻访'}
+            <b>UP</b>
+            {featured.title}
           </small>
           <strong>{wish.name.split(' · ').at(-1)}</strong>
         </span>
-        <span className="promo-pity">{toStar(p.items)} 抽内必得</span>
+        <span className="promo-pity">{guarantee - p.heroes.pity} 抽内获 SR</span>
         <ArrowUpRight />
       </button>
     </div>
@@ -354,7 +347,8 @@ function Standby({ hub, close }: { hub: HubState; close: () => void }) {
   const [side, select] = useState(roles[role].side)
   const roster = heroIds.filter((id) => roles[id].side === side && p.heroes.units[id])
   const look = useLook(role)
-  const skin = skinOf(p.items, role)
+  const skin = costumesFor(role).length > 0
+  const current = role === p.items.showcase && p.items.lobbyLook === (p.items.skins[role] ?? '')
   function display() {
     const { next } = hub.apply({ type: 'showcase', id: role })
     if (next.items.showcase === role) {
@@ -412,12 +406,12 @@ function Standby({ hub, close }: { hub: HubState; close: () => void }) {
               特员档案
             </button>
             {skin && (
-              <button className="metal-btn" onClick={() => go('closet', skin)}>
+              <button className="metal-btn" onClick={() => go('skins', role)}>
                 皮肤
               </button>
             )}
-            <button className="signal-btn" disabled={p.items.showcase === role} onClick={display}>
-              {p.items.showcase === role ? '展示中' : '确认展示'}
+            <button className="signal-btn" disabled={current} onClick={display}>
+              {current ? '展示中' : '确认展示'}
             </button>
           </div>
         </div>
@@ -436,11 +430,11 @@ export function Home({
   hide: () => void
   standby?: boolean
 }) {
-  const { profile: p, go, preview, show } = hub
+  const { profile: p, go, show } = hub
   const [picking, pick] = useState(standby)
   const id = p.items.showcase,
     who = roles[id]
-  const look = useLook(id)
+  const look = useLook(id, p.items.lobbyLook)
   return (
     <>
       <button className="hall-id" data-page="career" onClick={() => go('career')} aria-label="查看个人生涯">
@@ -469,25 +463,16 @@ export function Home({
           <button onClick={() => pick(true)} title="切换展示特员" aria-label="切换展示特员">
             <RefreshCw />
           </button>
-          <button className="gallery-access" aria-label="查看 3D 棋子" onClick={() => preview(id)}>
-            <Box /> 3D
-          </button>
         </div>
         <p>“{profiles[id][1]}”</p>
       </div>
       <div className="station-kit">
         <span className="station-mark">
           <img src={asset('mark.svg')} alt="" />
-          地铁追逃
+          <span>
+            零时暗线<small>MIDNIGHT TRACE</small>
+          </span>
         </span>
-        <button onClick={() => show('archive')}>
-          <History />
-          本机存档
-        </button>
-        <button onClick={() => show('guide')}>
-          <CircleHelp />
-          玩法指南
-        </button>
       </div>
       <div className="timetable">
         <Destinations hub={hub} />

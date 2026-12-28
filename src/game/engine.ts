@@ -53,7 +53,7 @@ function isPublic(_s: GameState, p: Player) {
 function detected(s: GameState, p: Player) {
   return isPublic(s, p) || p.revealed
 }
-function remember(s: GameState) {
+export function remember(s: GameState) {
   for (const p of s.players) {
     if (!onBoard(p)) delete s.sightings[p.id]
     else if (detected(s, p)) {
@@ -119,7 +119,7 @@ export function probe(state: GameState, order: ScanOrder): GameState {
   return complete(s)
 }
 
-function refreshChances(s: GameState, first: boolean) {
+export function refreshChances(s: GameState, first: boolean) {
   // Moving a marker away from an occupied station would give away hidden positions.
   const pool = Object.keys(s.map.stations).filter(
     (n) =>

@@ -16,7 +16,11 @@ import {
 } from 'lucide-react'
 import { StoryChannel, Tracks, tracks } from './ChapterScene'
 import { cityBoard, modes } from '../../maps/catalog'
-import { roles } from '../../game/roles'
+import { lessonHeroes } from './heroes'
+import { abilities } from '../../game/abilities'
+import { knownSkills, permittedSkill } from '../../game/availability'
+import { conditions, layout } from './endgame'
+import { roles, rankColor } from '../../game/roles'
 import { asset } from '../assets'
 import { Dialog, Face, pad, teamColor, teamName } from '../shared'
 import type { Session } from '../session'
@@ -28,7 +32,7 @@ import {
   passed,
   stageById,
   stages,
-  starReward,
+  prizeFor,
   stars,
   storyStars,
   trainingPrize,
@@ -69,11 +73,7 @@ function TransitGoals({ stage, mask, session }: { stage: Stage; mask: number; se
             <Star size={15} fill={done ? 'currentColor' : 'transparent'} />
             <em>{i === 0 ? '主目标' : '加分'}</em>
             <span>{goal.text}</span>
-            {progress ? (
-              <b>{progress.done ? <Check size={16} /> : progress.value + ' / ' + goal.target}</b>
-            ) : (
-              <Loot value={starReward(1 << i)} />
-            )}
+            {progress && <b>{progress.done ? <Check size={16} /> : progress.value + ' / ' + goal.target}</b>}
           </li>
         )
       })}
@@ -89,13 +89,10 @@ export function StageTracker({ session, close }: { session: Session; close: () =
         <b>
           {cityBoard(t.city).title}　/　{teamName[t.side]}　/　{modes[session.s.map.mode!].name}
         </b>
-        <p>{t.story}</p>
+        <p>{t.text}</p>
+        <p>{conditions[t.scene].note}</p>
         <TransitGoals stage={t} mask={0} session={session} />
         <p>对局结束后判定。达成主目标可通关，另外两颗星可以分多局收集，每次都要同时达成主目标。</p>
-        <div className="first-loot">
-          <Face id={t.reward} />
-          首次通关 · {roles[t.reward].name} 特员卡
-        </div>
       </div>
     </Dialog>
   )
@@ -121,25 +118,17 @@ export function StoryResult({
         <Rating mask={report?.earned ?? 0} />
       </div>
       <TransitGoals stage={t} mask={0} session={session} />
-      {done && <p>{t.clue}</p>}
+      {done && <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访关卡 · 获得行程币'}</p>}
       <div>
-        {report?.hero ? (
-          <span className="first-loot">
-            <Face id={t.reward} />
-            {roles[t.reward].name} ·{' '}
-            {report.hero === 'new' ? '新特员' : report.hero === 'copy' ? '同名卡 +1' : '已转为材料'}
-          </span>
-        ) : (
-          <small>
-            {!report
-              ? '请先在主线解锁此关'
-              : !done
-                ? '需在同局达成主目标，才能计入加分星'
-                : report.added
-                  ? '新增 ' + stars(report.added) + ' 星'
-                  : '本局没有新增星星'}
-          </small>
-        )}
+        <small>
+          {!report
+            ? '请先在主线解锁此关'
+            : !done
+              ? '需在同局达成主目标，才能计入加分星'
+              : report.added
+                ? '新增 ' + stars(report.added) + ' 星'
+                : '本局没有新增星星'}
+        </small>
         <button className="link-btn" onClick={back}>
           返回主线
           <ChevronRight size={16} />
@@ -154,18 +143,29 @@ export function StoryPage({
   play,
   tutorial,
   ...hub
-}: HubState & { start?: string; play: (s: Stage) => void; tutorial: (part: number) => void }) {
+}: HubState & {
+  start?: string
+  play: (s: Stage, role: string, skill: string) => void
+  tutorial: (part: number) => void
+}) {
   const story = hub.profile.story
   const current = frontier(story)
   const [choice, choose] = useState(() => (start === '0' ? undefined : (stageById(start) ?? current)))
   const [part, select] = useState(Math.min(story.lesson, tutorialParts - 1))
   const [help, explain] = useState(false)
+  const [tech, brief] = useState(false)
   const chapter = choice?.chapter ?? 0
   const section = stages.filter((s) => s.chapter === chapter)
   const enabled = choice ? unlocked(story, choice) : part <= story.lesson
   const mask = choice ? (story.flags[choice.id] ?? 0) : 0
-  const reward = choice?.reward ?? 'swift'
-  const claimed = choice ? !!mask : story.lesson === tutorialParts
+  const reward = lessonHeroes[part]
+  const [slot, pickSlot] = useState<{ stage: string; role: string; skill?: string }>()
+  const who = choice ? (slot?.stage === choice.id ? slot.role : choice.options[0]) : reward
+  const units = hub.profile.heroes.units
+  const equipped = permittedSkill(units, who, choice && slot?.stage === choice.id ? slot.skill : undefined)
+  const choices = units[who] ? knownSkills(who, units) : [who]
+  const stations = choice ? layout(choice) : undefined
+  const claimed = choice ? !!mask : part < story.lesson
   const completed = chapter ? section.filter((t) => story.flags[t.id]).length : story.lesson
   const startOpen = !chapter || unlocked(story, section[0])
   const finished = completed === tracks[chapter].length
@@ -194,7 +194,7 @@ export function StoryPage({
       select(Math.min(story.lesson, tutorialParts - 1))
       return
     }
-    if (choice) play(choice)
+    if (choice) play(choice, who, equipped)
     else tutorial(part)
   }
   return (
@@ -258,12 +258,17 @@ export function StoryPage({
                 {board.title}　·　{chapter ? modes[board.mode!].name : '实操教学'}
               </span>
             </div>
-            <div className="station-path" key={chapter} role="group" aria-label={'第 ' + chapter + ' 章站点'}>
+            <div
+              className={'station-path' + (chapter ? ' broad-route' : '')}
+              key={chapter}
+              role="group"
+              aria-label={'第 ' + chapter + ' 章站点'}
+            >
               <Tracks chapter={chapter} completed={completed} />
               {tracks[chapter].map(([x, y], i) => {
                 const t = section[i]
                 const code = t?.id ?? '0-' + (i + 1)
-                const done = i < completed
+                const done = t ? !!story.flags[t.id] : i < completed
                 const can = t ? unlocked(story, t) : i <= story.lesson
                 const selected = t ? choice === t : part === i
                 return (
@@ -271,6 +276,9 @@ export function StoryPage({
                     key={code}
                     data-lesson={t ? undefined : i}
                     data-stage={t?.id}
+                    data-final={t?.finale || undefined}
+                    data-side={t?.side}
+                    aria-label={code + ' ' + (t?.title ?? lessons[i][0])}
                     aria-pressed={selected}
                     className={done ? 'passed' : can ? 'next' : 'sealed'}
                     onClick={() => (t ? choose(t) : select(i))}
@@ -289,7 +297,7 @@ export function StoryPage({
                     </i>
                     <span>
                       <b>{code}</b>
-                      {t?.title ?? lessons[i][0]}
+                      {t ? <em>{t.finale ? '章末' : t.title}</em> : lessons[i][0]}
                       <small>
                         {t ? (
                           can ? (
@@ -331,7 +339,7 @@ export function StoryPage({
                   <>
                     <TrainFront size={18} />
                     <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　
-                    {board.settings.runners} 逃 {board.settings.hunters} 追　·　{board.settings.rounds} 轮
+                    {board.settings.runners} 逃 {board.settings.hunters} 追　·　余 {choice.rounds} 轮
                   </>
                 ) : (
                   <>
@@ -346,35 +354,78 @@ export function StoryPage({
                   {choice ? (firstMission ? '主线 ' + firstMission : '第零章') : '第零章第 ' + part + ' 节'}
                 </p>
               )}
-              <p>{choice?.story ?? lessons[part][2]}</p>
+              <p>{choice?.text ?? lessons[part][2]}</p>
               {choice ? (
                 <TransitGoals stage={choice} mask={mask} />
               ) : (
                 <div className="lesson-overview">
-                  <b>在棋盘上完成操作，逐步解锁下一节。</b>每节结束自动保存进度，教学不会覆盖已有对局。
+                  <b>在棋盘上完成操作，逐步解锁下一节。</b>每节首通会有一名 A 级特员加入队伍。
                 </div>
               )}
-              {choice && (
-                <p className="mode-brief">
-                  <b>{modes[board.mode!].name}</b>　{modes[board.mode!].desc}
-                </p>
+              {choice && stations && (
+                <>
+                  <p className="mode-brief">
+                    <b>
+                      {choice.finale ? '章末战 · ' : ''}
+                      {conditions[choice.scene].title}
+                    </b>
+                    　从{choice.side === 'runner' ? stations.origins[0] : stations.chasers[0]}接手。
+                    {conditions[choice.scene].note}
+                  </p>
+                  <div className="mission-loot">
+                    <b>{mask ? '重访' : '首通'}</b>
+                    <Loot value={prizeFor(choice, !mask)} labels />
+                  </div>
+                </>
               )}
-              {choice && mask > 0 && <p className="stage-clue">{choice.clue}</p>}
             </div>
             <div className="chapter-launch">
-              <button className="access-pass" onClick={() => hub.go('heroes', reward)}>
-                <Face id={reward} />
-                <span>
-                  <small>
-                    <Ticket size={14} />
-                    {claimed ? '已领取' : choice ? '首通特员卡' : '第零章通关奖励'}
-                  </small>
-                  <b>{roles[reward].name} × 1</b>
-                </span>
-                <ChevronRight size={17} />
-              </button>
-              {!choice && <Loot value={trainingPrize} />}
-              {choice && <small>主目标通关 · 可补星</small>}
+              {choice ? (
+                <div className="mission-squad">
+                  <div className="mission-roster" aria-label="选择本关特员">
+                    {choice.options.map((id) => (
+                      <button
+                        key={id}
+                        className="mission-seat"
+                        data-operative={id}
+                        aria-pressed={who === id}
+                        onClick={() => pickSlot({ stage: choice.id, role: id })}
+                        title={roles[id].name + ' · ' + abilities[permittedSkill(units, id)].desc}
+                      >
+                        <Face id={id} />
+                        <b style={{ color: rankColor[roles[id].rank] }}>{roles[id].rank}</b>
+                        <span>{roles[id].name}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="mission-skill"
+                    aria-label="查看和选择携带技能"
+                    onClick={() => brief(true)}
+                  >
+                    <span>{units[who] ? 'Lv.' + units[who]!.level : '本关试用'}</span>
+                    <b>
+                      {abilities[equipped].name}
+                      <ChevronRight size={14} />
+                    </b>
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <button className="access-pass" onClick={() => hub.go('heroes', reward)}>
+                    <Face id={reward} />
+                    <span>
+                      <small>
+                        <Ticket size={14} />
+                        {claimed ? '已领取' : '首通 · A 级特员'}
+                      </small>
+                      <b>{roles[reward].name} × 1</b>
+                    </span>
+                    <ChevronRight size={17} />
+                  </button>
+                  {!claimed && <Loot value={trainingPrize(part)} />}
+                </>
+              )}
               <button className={'begin-stage ' + (enabled ? 'signal-btn' : 'metal-btn')} onClick={advance}>
                 {!enabled ? (
                   <>
@@ -398,6 +449,35 @@ export function StoryPage({
           </div>
         </div>
       </div>
+      {tech && choice && (
+        <Dialog title={roles[who].name + ' · 出战技能'} close={() => brief(false)}>
+          <div className="scroll-inner pull-notes">
+            <h3>被动 · {roles[who].skill}</h3>
+            <p>{roles[who].desc}</p>
+            <h3>{units[who] ? '主动 · 选择一项带入本关' : '本关试用 · 基础技能'}</h3>
+            <div className="case-abilities">
+              {choices.map((id) => (
+                <button
+                  key={id}
+                  data-ability={id}
+                  aria-pressed={equipped === id}
+                  onClick={() => {
+                    pickSlot({ stage: choice.id, role: who, skill: id })
+                    brief(false)
+                  }}
+                >
+                  <b>
+                    {abilities[id].name}
+                    <small>冷却 {abilities[id].cooldown} 轮</small>
+                    {equipped === id && <Check size={16} />}
+                  </b>
+                  <span>{abilities[id].desc}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </Dialog>
+      )}
       {help && (
         <Dialog title="主线行动规则" close={() => explain(false)}>
           <div className="scroll-inner pull-notes">
@@ -406,31 +486,18 @@ export function StoryPage({
               跟随高亮提示完成操作。每节结束自动保存进度，随时可以重练。完成四节开启第 1
               章。自由对局随时开放。
             </p>
-            <h3>七章 · 二十一张地图</h3>
+            <h3>七章 · 五十六个残局</h3>
             <p>
-              每关指定一张地图和一个阵营，你控制本方 1
-              号位，可以调整阵容、已解锁的技能和开局落点。其他席位由电脑行动。重玩会重新生成地图上的任务点。
+              从本关指定的特员中选择一人，直接接管正在进行的战斗。未获得的特员可在本关试用基础技能，已获得的可选已解锁技能。每章最后一关在大型地图上展开。
             </p>
-            <h3>章节通信</h3>
+            <h3>通关与补星</h3>
             <p>
-              每章解锁时开放一段开场通信，完成该章后可阅读尾声。通信可以跳过或重看，阅读进度不影响关卡和奖励。
+              对局结束时完成主目标即可通关。两颗加分星可分多局收集，每次都需完成主目标。点击棋盘上的主线标志查看进度。
             </p>
-            <h3>通关条件</h3>
+            <h3>行动补给</h3>
             <p>
-              完成整局且达成主目标就能解锁下一关。加分目标须在达成主目标的同一局完成，可以多局补星。每颗星的奖励和每关的特员卡仅领取一次。对局中点击顶部的主线标志查看进度。
+              首通领取招募券、材料与行程币。再次通关只发放行程币。章节开场与尾声的通信可重听，不影响奖励。
             </p>
-            <div className="training-line">
-              通关星
-              <Loot labels value={starReward(1)} />
-            </div>
-            <div className="training-line">
-              加分星一
-              <Loot labels value={starReward(2)} />
-            </div>
-            <div className="training-line">
-              加分星二
-              <Loot labels value={starReward(4)} />
-            </div>
           </div>
         </Dialog>
       )}

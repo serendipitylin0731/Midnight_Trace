@@ -16,7 +16,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { roles, organizations, roleIds, teams } from '../game/roles'
-import { abilities, skillChoices, skillTypes, skillBlock } from '../game/abilities'
+import { abilities, skillChoices, skillType, unlockLevels, skillBlock } from '../game/abilities'
 import { pairing, linkDetail, linkNames } from '../game/links'
 import type { BoardMap, GameState, Player, Settings } from '../game/types'
 import { seats } from './session'
@@ -179,7 +179,13 @@ export function Loadout({
                     data-cast={id}
                     className={id === role ? 'on' : ''}
                     disabled={!units[id]}
-                    title={units[id] ? 'Lv.' + units[id]!.level : '前往特员池招募'}
+                    title={
+                      units[id]?.loan
+                        ? '本局支援 · 不计入持有'
+                        : units[id]
+                          ? 'Lv.' + units[id]!.level
+                          : '前往特员池招募'
+                    }
                     aria-label={(units[id] ? '选择' : '未招募') + roles[id].name}
                     onClick={() => choose(id)}
                     aria-pressed={id === role}
@@ -216,7 +222,7 @@ export function Loadout({
             <Face id={role} />
             <div>
               <small>
-                {org.name} · Lv.{units[role]?.level}
+                {hero.rank} · {org.name} · {units[role]?.loan ? '本局支援' : 'Lv.' + units[role]?.level}
               </small>
               <h2>{hero.name}</h2>
               <span>{org.motto}</span>
@@ -228,7 +234,10 @@ export function Loadout({
             <strong className="trait-distance">{reachLabel(role, map)}</strong>
           </p>
           <h4>
-            <Zap size={16} /> 主动技能 <small>解锁 {known.length} / 5 · 选一项带入</small>
+            <Zap size={16} /> 主动技能{' '}
+            <small>
+              解锁 {known.length} / {skillChoices(role).length} · 选一项带入
+            </small>
           </h4>
           <div className="ability-options">
             {skillChoices(role).map((id, i) => {
@@ -248,10 +257,10 @@ export function Loadout({
                       {!known.includes(id) ? (
                         <>
                           <LockKeyhole size={11} />
-                          {i + 1} 级解锁
+                          {unlockLevels(role)[i]} 级解锁
                         </>
                       ) : (
-                        skillTypes[i]
+                        skillType(role, id)
                       )}{' '}
                       · {a.cooldown} 轮
                     </em>

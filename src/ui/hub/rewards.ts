@@ -2,10 +2,11 @@ import { roles } from '../../game/roles'
 import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
 import { byId, kinds } from './collection'
-import { bonus } from './heroes'
+import { materials, materialById, recipe } from './materials'
+import { bonus, lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
 
-export type RewardKind = 'tickets' | 'passes' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item'
+export type RewardKind = 'tickets' | 'coins' | 'material' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item'
 export interface RewardItem {
   kind: RewardKind
   name: string
@@ -52,10 +53,10 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       break
     }
     case 'lesson':
-      if (before.story.lesson >= tutorialParts || next.story.lesson !== tutorialParts) return
-      title = '第零章通关奖励'
-      source = '首次完成四节实操'
-      hero = 'swift'
+      if (before.story.lesson >= tutorialParts || next.story.lesson !== before.story.lesson + 1) return
+      title = '实操首通奖励'
+      source = '第零章 · 第 ' + next.story.lesson + ' 节'
+      hero = lessonHeroes[action.part]
       break
     case 'settle': {
       const match = next.matches[0]
@@ -65,7 +66,6 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       title = report?.added && report.added & 1 ? '主线首通奖励' : '对局奖励'
       source = (stage ? stage.id + '　' + stage.title : action.match.s.map.title) + '　·　' + match.grade
       if (report?.added) details.push('主线新增 ' + stars(report.added) + ' 星')
-      if (report?.hero) hero = stage?.reward
       for (const id of match.tickets ?? []) {
         const ticket = contracts.find((t) => t.id === id)
         if (ticket) details.push('纪念票 · ' + ticket.name)
@@ -73,11 +73,18 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       for (const badge of match.badges ?? []) details.push('护照荣誉 · ' + badge)
       break
     }
+    case 'craft': {
+      if (next.heroes === before.heroes) return
+      const base = materialById[action.id].source!
+      title = '合成完成'
+      source = '消耗 ' + materialById[base].name + ' ×' + action.quantity * recipe
+      break
+    }
     case 'swap': {
       const item = byId[action.id]
       if (!item || before.items.owned.includes(item.id) || !next.items.owned.includes(item.id)) return
-      title = '兑换成功'
-      source = '消耗 ' + (before.items.pieces - next.items.pieces) + ' 星屑　·　剩余 ' + next.items.pieces
+      title = '购买成功'
+      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 行程币　·　剩余 ' + next.heroes.coins
       items.push({ kind: 'item', name: item.name, id: item.id, amount: 1, detail: kinds[item.kind] })
       break
     }
@@ -89,7 +96,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
     const unit = next.heroes.units[hero]
     const name = roles[hero].name
     if (!was && unit) {
-      items.push({ kind: 'hero', name, id: hero, amount: 1, detail: '新特员入队' })
+      items.push({ kind: 'hero', name, id: hero, amount: 1, detail: roles[hero].rank + ' 级 · 新特员入队' })
     } else if (was && unit && unit.copies > was.copies) {
       items.push({
         kind: 'hero',
@@ -99,16 +106,21 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
         total: unit.copies,
       })
     } else {
-      details.push(name + '同名卡已达上限，自动折为 ' + bonus.manuals + ' 本手册，已计入总数')
+      details.push(name + '同名卡已达上限，自动折为 ' + bonus.manuals + ' 本手册和 1 枚芯片，已计入总数')
     }
   }
   function grant(kind: RewardKind, name: string, from: number, total: number) {
     if (total > from) items.push({ kind, name, amount: total - from, total })
   }
   grant('tickets', '招募券', before.heroes.tickets, next.heroes.tickets)
-  grant('passes', '寻访券', before.items.passes, next.items.passes)
+  grant('coins', '行程币', before.heroes.coins, next.heroes.coins)
   grant('manuals', '训练手册', before.heroes.manuals, next.heroes.manuals)
   grant('chips', '进阶芯片', before.heroes.chips, next.heroes.chips)
+  for (const { id, name } of materials) {
+    const total = next.heroes.stock[id] ?? 0
+    const amount = total - (before.heroes.stock[id] ?? 0)
+    if (amount > 0) items.push({ kind: 'material', id, name, amount, total })
+  }
   grant('xp', '生涯经验', before.xp, next.xp)
   const was = levelOf(before.xp)
   const now = levelOf(next.xp)

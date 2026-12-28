@@ -1219,3 +1219,265 @@ header .story-hud svg {
     transition: none;
   }
 }
+
+/* A chapter makes one return journey, with the terminal marked in gold. */
+.broad-route.station-path {
+  inset: 31% 0 11%;
+  container-type: inline-size;
+}
+.broad-route button {
+  font-size: clamp(10px, 1.95cqw, 15px);
+  width: 23%;
+  height: 2.6em;
+}
+.broad-route button > i {
+  font-size: 0.86em;
+}
+.broad-route button > span {
+  font-size: 0.9em;
+  gap: 0.4em;
+  top: calc(100% + 0.81em);
+  padding: 0.38em 0.58em;
+}
+.broad-route button > span em {
+  font-style: normal;
+}
+.broad-route button > span small {
+  display: none;
+}
+.broad-route [data-side='runner'] {
+  --team: #56e5c6;
+}
+.broad-route [data-side='hunter'] {
+  --team: #ff8d82;
+}
+.broad-route button > span > b {
+  color: var(--team);
+}
+.broad-route [data-final] > i {
+  border-color: #ffd572;
+  color: #ffd572;
+  box-shadow:
+    0 0 0 4px #151824c4,
+    0 0 20px #f4b834a8;
+}
+.broad-route [data-final] > span {
+  color: #ffdc86;
+  border-color: #e5a745;
+}
+.mission-squad {
+  display: grid;
+  width: 100%;
+  gap: 0.6em;
+}
+.mission-roster {
+  display: flex;
+  align-items: stretch;
+  gap: 0.52em;
+}
+.mission-seat {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.22em 0.1em 0.34em;
+  color: #bdccdd;
+  font-size: 0.9em;
+  font-weight: 700;
+  background: #112338;
+  border: 1px solid #4e718e;
+  border-radius: 4px;
+}
+.mission-seat[aria-pressed='true'] {
+  background: linear-gradient(#0b3a46, #1e655e);
+  box-shadow: 0 0 0 1px #52ecdc inset;
+  border-color: #7bfdef;
+  color: white;
+}
+.mission-seat .face {
+  width: 3.9em;
+  height: 3.9em;
+}
+.mission-seat b {
+  position: absolute;
+  right: 2%;
+  top: 3%;
+  font: 900 italic 0.93em Arial;
+  background: #0c1a2e;
+  border-bottom: 1px solid currentColor;
+  padding: 0.17em 0.28em;
+}
+.mission-skill,
+.mission-loot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+  font-size: 0.94em;
+}
+.mission-skill {
+  width: 100%;
+  background: #101f33;
+  border: 1px solid #36526b;
+  border-radius: 4px;
+  padding: 0.42em 0.55em;
+  line-height: 1;
+}
+.mission-skill span {
+  color: #b7ccda;
+}
+.mission-skill b {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  color: #69ebdd;
+  white-space: nowrap;
+}
+.mission-skill:hover,
+.case-abilities button:hover {
+  border-color: #79eccf;
+}
+.case-abilities {
+  display: grid;
+  gap: 0.6em;
+  padding-bottom: 0.5em;
+}
+.case-abilities button {
+  display: grid;
+  gap: 0.5em;
+  text-align: left;
+  line-height: 1.5;
+  padding: 0.72em 1em;
+  border-radius: 4px;
+  border: 1px solid #416480;
+  background: #112339;
+  color: #c1d2e1;
+  font-size: 0.98em;
+}
+.case-abilities button[aria-pressed='true'] {
+  background: #0f3b46;
+  border-color: #64dbc9;
+}
+.case-abilities b {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  color: #6af6db;
+}
+.case-abilities small {
+  margin-left: auto;
+  color: #a4bacd;
+}
+.mission-loot {
+  justify-content: flex-start;
+  gap: 0.65em;
+}
+.mission-loot > b {
+  color: #ffda7f;
+  white-space: nowrap;
+}
+.mission-loot .resource-row {
+  flex-wrap: wrap;
+  row-gap: 0.35em;
+}
+
+@container (max-width:580px) {
+  .broad-route button > span em {
+    display: none;
+  }
+  .broad-route [data-final] > span em {
+    display: inline;
+  }
+}
+@media (max-height: 610px) and (orientation: landscape) {
+  .broad-route.station-path {
+    inset: 26% 0 16%;
+  }
+  .broad-route.station-path button {
+    font-size: 10px;
+    height: 2.3em;
+  }
+  .broad-route.station-path button > i {
+    width: 2.3em;
+    height: 2.3em;
+  }
+  .broad-route.station-path button > span {
+    top: calc(100% + 0.53em);
+    padding: 0.19em 0.47em;
+    font-size: 1.08em;
+  }
+  .broad-route button > span em {
+    display: none;
+  }
+  .mission-squad {
+    gap: 0.32em;
+  }
+  .mission-seat {
+    gap: 0.15em;
+    padding: 0.18em 0.1em 0.23em;
+  }
+  .mission-seat .face {
+    width: 2.65em;
+    height: 2.65em;
+  }
+  .mission-roster {
+    gap: 0.45em;
+  }
+  .mission-seat b {
+    font-size: 0.86em;
+  }
+  .mission-skill {
+    font-size: 0.93em;
+    padding: 0.16em 0.38em;
+  }
+}
+
+@media (max-width: 1080px), (max-height: 650px) and (orientation: landscape), (max-aspect-ratio: 4/5) {
+  .chapter-launch:has(.mission-squad) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.5em 0.75em 0.69em;
+    gap: 0.45em;
+  }
+  .mission-squad {
+    display: contents;
+  }
+  .mission-roster {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .mission-seat {
+    font-size: 0.93em;
+    white-space: nowrap;
+  }
+  .mission-seat .face {
+    width: 2.8em;
+    height: 2.8em;
+  }
+  .mission-skill {
+    height: 100%;
+    font-size: 0.94em;
+    gap: 0.24em;
+    padding: 0.23em 0.42em;
+  }
+  .mission-skill span {
+    white-space: nowrap;
+  }
+  .mission-skill b {
+    gap: 0.1em;
+  }
+  .mission-squad + button.begin-stage {
+    width: auto;
+    grid-row: 2;
+    grid-column: 2;
+    font-size: 1.01em;
+    height: 2.9em;
+    padding: 0 0.75em;
+  }
+  .mission-squad + button.begin-stage svg:last-child {
+    display: none;
+  }
+}

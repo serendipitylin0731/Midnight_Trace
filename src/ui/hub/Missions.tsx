@@ -23,7 +23,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
   const completed = group === 'jobs' ? p.record.tickets.length : list.filter((q) => q.value >= q.goal).length
   const total = group === 'jobs' ? contracts.length : list.length
   const available = unclaimed(p)
-  const chips = todayChips(p.day.stats.games)
+  const chips = todayChips(p.day.stats.openGames)
   const row = (q: Quest) => {
     const done = q.value >= q.goal
     function handle() {
@@ -48,9 +48,6 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
           </div>
         </div>
         <div className="quest-loot">
-          <span>
-            <Coin />× {q.passes}
-          </span>
           <em>+{q.xp} XP</em>
           <Loot value={taskSupplies(q)} />
         </div>
@@ -118,7 +115,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             ))}
           </div>
           <small className="task-fineprint">
-            绿券招募特员，金券寻访皮肤和背景。周期结束后，已完成的奖励自动发放。
+            每日全勤可领 1 张招募券。周期结束后，已完成的任务奖励自动发放。
           </small>
         </div>
         <div className="task-right">
@@ -139,7 +136,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
               <>
                 <div className="bonus-note">
                   <Coin />
-                  每张新纪念票额外奖励招募券和寻访券各 2 张、生涯经验 50 点。
+                  自由对局中每张新纪念票额外奖励生涯经验 50 点。
                 </div>
                 <Commissions collected={p.record.tickets} play={(id) => show('contract:' + id)} />
               </>
@@ -151,7 +148,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
                       进阶芯片　{chips.collected} / {dailyChips}
                     </b>
                     <span>{chips.next ? '下一局结算 +' + chips.next : '今日已领完'}</span>
-                    <small>首局 2 枚 · 次局 1 枚</small>
+                    <small>自由对局 · 首局 2 枚，次局 1 枚</small>
                   </div>
                 )}
                 {list

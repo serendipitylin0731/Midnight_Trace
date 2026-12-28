@@ -1,21 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cityBoard } from '../src/maps/catalog'
+import { roleIds } from '../src/game/roles'
+import { baseUnit } from '../src/ui/hub/heroes'
 import { score } from '../src/game/score'
 import { emptyPassport } from '../src/ui/passport'
 import { fresh, packSession, resumeSession } from '../src/ui/session'
-import {
-  basic,
-  byId,
-  chances,
-  changeItem,
-  collection,
-  featured,
-  initialItems,
-  redeem,
-  toStar,
-  type Inventory,
-} from '../src/ui/hub/collection'
+import { basic, byId, collection, storePrice, initialItems } from '../src/ui/hub/collection'
 import { checkedProfile } from '../src/ui/hub/profileStore'
 import {
   levelOf,
@@ -51,108 +42,44 @@ function result(humans = ['runner1'], city = 'shanghai') {
   return m
 }
 
-test('收藏目录、初始装扮、寻访池和战斗角色解锁相互独立', () => {
+test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {
   assert.equal(collection.length, 79)
-  assert.equal(new Set(collection.map((t) => t.id)).size, collection.length)
-  assert.equal(basic.length, 7)
-  assert.equal(featured.length, 8)
-  assert.equal(collection.filter((t) => t.grade === 'SR').length, 16)
-  assert.equal(collection.filter((t) => t.grade === 'R').length, 48)
-  assert.equal(collection.filter((t) => t.kind === 'avatar').length, 50)
-  const items = initialItems()
-  assert.equal(items.passes, 10)
-  for (const [kind, id] of Object.entries(items.equipped)) {
-    assert.ok(items.owned.includes(id))
+  assert.equal(new Set(collection.map((t) => t.id)).size, 79)
+  const base = initialItems()
+  assert.ok(collection.filter((t) => t.kind === 'star').every((t) => !base.owned.includes(t.id)))
+  for (const [kind, id] of Object.entries(base.equipped)) {
+    assert.ok(base.owned.includes(id))
     assert.equal(byId[id].kind, kind)
   }
-  assert.ok(!items.owned.includes(items.wish))
-  assert.deepEqual(chances(items), { SSR: 3, SR: 17, R: 80 })
-  assert.equal(toStar(items), 10)
+  let p = newProfile(now)
+  for (const id of ['swift', 'hound']) assert.ok(p.items.owned.includes('portrait-' + id))
+  assert.equal(updateProfile(p, { type: 'swap', id: 'portrait-ace' }, now), p)
+  p = updateProfile(p, { type: 'lesson', part: 0 }, now)
+  assert.ok(p.items.owned.includes('portrait-guide'))
+  assert.deepEqual(roundTrip(p), p)
 })
-test('十连与逐次单抽结算相同，首个 SSR 与后续保底均可更换心愿', () => {
-  const start = { ...initialItems(), passes: 70 }
-  const ten = redeem(start, 10, now, last)
-  let single: Inventory = start
-  for (let i = 0; i < 9; i++) single = redeem(single, 1, now, last)
-  assert.equal(toStar(single), 1)
-  assert.deepEqual(chances(single), { SSR: 100, SR: 0, R: 0 })
-  assert.deepEqual(redeem(single, 1, now, last), ten)
-  assert.equal(ten.journal[0].id, start.wish)
-  assert.equal(ten.journal[0].refunded, 0)
-  assert.equal(ten.pieces, 8 * 5)
-  assert.equal(ten.passes, 60)
-  assert.equal(ten.owned.length, start.owned.length + 2)
-  assert.equal(start.owned.length, basic.length)
-  assert.equal(start.journal.length, 0)
-  const switched = changeItem(single, 'wish', 'petal')
-  assert.equal(toStar(switched), 1)
-  const first = redeem(switched, 1, now, last)
-  assert.equal(first.journal[0].id, 'petal')
-  assert.equal(toStar(first), 40)
-  let items = first
-  for (let i = 0; i < 3; i++) items = redeem(items, 10, now, last)
-  for (let i = 0; i < 9; i++) items = redeem(items, 1, now, last)
-  assert.deepEqual(chances(items), { SSR: 100, SR: 0, R: 0 })
-  items = redeem(items, 1, now, last)
-  assert.equal(items.journal[0].id, 'petal')
-  assert.equal(items.journal[0].refunded, 100)
-  assert.equal(toStar(items), 40)
-  assert.equal(items.rarePity, 0)
-  items = redeem(items, 10, now, last)
-  assert.equal(items.journal.length, 50)
-  assert.equal(items.journal.at(-1)?.number, 11)
-  assert.equal(items.journal[0].number, 60)
-  assert.equal(items.journal[0].refunded, 20)
-  assert.deepEqual(roundTrip({ ...newProfile(now), items }).items, items)
-})
-test('概率边界、提前命中、十抽 SR 和无余额保护', () => {
-  const start = initialItems()
-  for (const [chance, rarity] of [
-    [0, 'SSR'],
-    [0.02999, 'SSR'],
-    [0.03, 'SR'],
-    [0.19999, 'SR'],
-    [0.2, 'R'],
-    [0.999, 'R'],
-  ] as const) {
-    const draw = redeem(start, 1, now, () => chance)
-    assert.equal(byId[draw.journal[0].id].grade, rarity)
+test('行程币商城逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
+  const start = newProfile(now)
+  assert.equal(updateProfile(start, { type: 'swap', id: 'violet' }, now), start)
+  for (const item of collection) {
+    const id = item.id
+    const p = newProfile(now)
+    p.heroes.coins = 100
+    const change = { type: 'swap', id } as const
+    const bought = updateProfile(p, change, now)
+    const cost = storePrice(item)
+    if (!cost) {
+      assert.equal(bought, p)
+      continue
+    }
+    assert.equal(bought.heroes.coins, p.heroes.coins - cost)
+    assert.equal(updateProfile(bought, change, now), bought)
+    assert.deepEqual(bought.items.equipped, p.items.equipped)
+    const worn = updateProfile(bought, { type: 'wear', id }, now)
+    if (item.kind !== 'star') assert.equal(worn.items.equipped[item.kind], id)
+    else if (!p.heroes.units[item.role]) assert.equal(worn, bought)
+    assert.deepEqual(roundTrip(worn), worn)
   }
-  const early = redeem(start, 1, now, () => 0)
-  assert.equal(toStar(early), 40)
-  let p = early
-  for (let i = 0; i < 9; i++) p = redeem(p, 1, now, last)
-  assert.deepEqual(chances(p), { SSR: 3, SR: 97, R: 0 })
-  assert.equal(
-    redeem(p, 1, now, () => {
-      throw Error('券不足时不应抽取')
-    }),
-    p,
-  )
-  const extra = { ...p, passes: 1 }
-  assert.equal(byId[redeem(extra, 1, now, last).journal[0].id].grade, 'SR')
-  assert.equal(byId[redeem(extra, 1, now, () => 0).journal[0].id].grade, 'SSR')
-  assert.equal(redeem(extra, 10, now), extra)
-  assert.equal(redeem(start, 0 as 1, now), start)
-})
-test('星屑兑换验证余额与所有权，装备只更新对应位置', () => {
-  const start = initialItems()
-  assert.equal(changeItem(start, 'swap', 'petal'), start)
-  assert.equal(changeItem(start, 'wear', 'lagoon'), start)
-  assert.equal(changeItem(start, 'wish', 'lagoon'), start)
-  assert.equal(changeItem(start, 'wear', 'constructor'), start)
-  const items = { ...start, pieces: 261 }
-  const background = changeItem(items, 'swap', 'petal')
-  assert.equal(background.pieces, 61)
-  assert.equal(changeItem(background, 'swap', 'petal'), background)
-  const blue = changeItem(background, 'swap', 'lagoon')
-  assert.equal(blue.pieces, 1)
-  const worn = changeItem(blue, 'wear', 'lagoon')
-  assert.deepEqual(worn.equipped, { ...start.equipped, die: 'lagoon' })
-  assert.equal(blue.equipped.die, start.equipped.die)
-  assert.equal(changeItem(worn, 'wear', 'lagoon'), worn)
-  assert.equal(worn.total, 0)
-  assert.equal(toStar(worn), 10)
 })
 test('每日、每周和成长任务可单领与一键领取，同一奖励只发一次', () => {
   let p = newProfile(now)
@@ -163,24 +90,25 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
   assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [5, 6, 18])
   const claim = { type: 'claim', group: 'day', id: 'day-check', period: p.day.key } as const
   p = updateProfile(p, claim, now)
-  assert.equal(p.items.passes, 11)
+  assert.equal(p.heroes.coins, 1)
   assert.equal(p.xp, 20)
   assert.equal(updateProfile(p, claim, now), p)
   assert.equal(updateProfile(p, { type: 'claim', id: 'day-bonus' }, now), p)
   assert.equal(
-    updateProfile(p, { type: 'draw', count: 1, wish: 'violet', expectedTotal: p.items.total }, now),
+    updateProfile(p, { type: 'recruit', count: 1, banner: 'violet', expectedTotal: p.heroes.total }, now),
     p,
   )
-  const pull = { type: 'draw', count: 1, wish: p.items.wish, expectedTotal: p.items.total } as const
+  const pull = { type: 'recruit', count: 1, banner: 'lantern', expectedTotal: p.heroes.total } as const
   p = updateProfile(p, pull, now, last)
   assert.equal(updateProfile(p, pull, now, last), p, 'a stale draw must not charge the updated account')
-  p = updateProfile(p, { type: 'wear', id: 'tracker' }, now)
+  p = updateProfile(p, { type: 'avatar', id: 'hound' }, now)
+  p = updateProfile(p, { type: 'wear', id: 'portrait-swift' }, now)
   assert.deepEqual(
     unclaimed(p).map((q) => q.id),
     ['road-draw', 'road-wear'],
   )
   p = updateProfile(p, { type: 'claim' }, now)
-  assert.equal(p.items.passes, 12)
+  assert.equal(p.heroes.coins, 3)
   assert.equal(p.xp, 80)
   assert.equal(unclaimed(p).length, 0)
   assert.equal(updateProfile(p, { type: 'claim' }, now), p)
@@ -189,7 +117,7 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
 test('按本地自然日和周一换期，跨年补发已完成的奖励，不倒退或重复发放', () => {
   const p = newProfile(day(28, 23))
   const next = updateProfile(p, { type: 'refresh' }, day(29, 0))
-  assert.equal(next.items.passes, 11)
+  assert.equal(next.heroes.coins, 1)
   assert.equal(next.week.stats.days, 2)
   assert.equal(next.week.key, p.week.key)
   assert.equal(
@@ -204,7 +132,7 @@ test('按本地自然日和周一换期，跨年补发已完成的奖励，不�
   assert.equal(monday.week.stats.days, 1)
   assert.equal(monday.week.key, p.week.key + 7)
   assert.equal(monday.day.key, monday.week.key)
-  assert.equal(monday.items.passes, 10 + 3 + 2)
+  assert.equal(monday.heroes.coins, 3 + 2)
   assert.equal(monday.xp, 3 * 20 + 60)
   assert.equal(updateProfile(monday, { type: 'refresh' }, day(35)), monday)
   const rotated = new Set(Array.from({ length: 5 }, (_, i) => quests(newProfile(day(28 + i)), 'day')[2].id))
@@ -228,7 +156,7 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   const completed = updateProfile(p, done, now)
   assert.equal(JSON.stringify(match.s), before)
   assert.equal(p.xp, 0)
-  assert.equal(completed.items.passes, 11)
+  assert.equal(completed.heroes.coins, 6)
   assert.equal(completed.xp, 140)
   assert.equal(completed.matches[0].result, 'win')
   assert.equal(completed.matches[0].time, 147000)
@@ -249,7 +177,7 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   assert.deepEqual(persisted, completed)
   assert.equal(updateProfile(persisted, done, now), persisted)
   const nextDay = updateProfile(completed, { type: 'refresh' }, day(29))
-  assert.equal(nextDay.items.passes, 17)
+  assert.equal(nextDay.heroes.coins, 12)
   assert.equal(nextDay.xp, 310)
   assert.deepEqual(
     unclaimed(nextDay).map((q) => q.id),
@@ -264,7 +192,7 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.stats.wins + p.stats.draws, 0)
   assert.equal(p.matches[0].result, 'mixed')
   assert.equal(p.xp, 100)
-  assert.equal(p.items.passes, 11)
+  assert.equal(p.heroes.coins, 4)
   assert.equal(p.stats.stops, 29)
   assert.equal(p.stats.catches, 1)
   assert.equal(p.stats.probes, 1)
@@ -281,10 +209,10 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.matches[0].result, 'loss')
   assert.equal(p.matches[0].side, 'hunter')
   assert.equal(p.matches[0].xp, 100)
-  assert.equal(p.items.passes, 12)
+  assert.equal(p.heroes.coins, 7)
   assert.deepEqual(roundTrip(p), p)
 })
-test('同一种子新对局独立记分，委托票只在首次达成时多给两券和 50 经验', () => {
+test('同一种子新对局独立记分，委托票仅首次增加 50 经验，不额外发券', () => {
   const g = result(['runner1'], 'wuhan')
   const second = result(['runner1'], 'wuhan')
   assert.equal(g.seed, second.seed)
@@ -294,8 +222,8 @@ test('同一种子新对局独立记分，委托票只在首次达成时多给�
   assert.deepEqual(one.record.newTickets, ['wuhan-runner'])
   assert.deepEqual(two.record.tickets, ['wuhan-runner'])
   assert.deepEqual(two.record.newTickets, [])
-  assert.equal(one.items.passes, 13)
-  assert.equal(two.items.passes, 14)
+  assert.equal(one.heroes.coins, 6)
+  assert.equal(two.heroes.coins, 12)
   assert.equal(one.matches[0].xp - two.matches[0].xp, 50)
   assert.equal(two.matches.length, 2)
   assert.deepEqual(roundTrip(two), two)
@@ -332,7 +260,7 @@ test('旧护照迁移保留实际积累，不推测历史胜率。旧存档首�
   }
   const migrated = checkedProfile(null, legacy, now)
   assert.equal(migrated.xp, 650)
-  assert.equal(migrated.items.passes, 10)
+  assert.equal(migrated.heroes.coins, 0)
   assert.equal(migrated.record.played, 6)
   assert.equal(migrated.record.miles, 145)
   assert.deepEqual(migrated.record.boards, ['shanghai-full'])
@@ -353,24 +281,26 @@ test('损坏的条目只重置相应字段，昵称和藏品引用不会破坏�
   for (const name of ['', '   ', '\u0001', '过长'.repeat(7), 'abc\u202e123']) {
     assert.equal(updateProfile(named, { type: 'name', name }, now), named)
   }
-  named.items.passes = 17
-  named.items.pieces = -10
-  named.items.wish = '__proto__'
+  named.heroes.coins = 17
+  named.heroes.dry = 99
+  named.heroes.pity = -8
+  named.items.avatarLook = '__proto__'
   named.items.owned = ['__proto__', 'lagoon', 'lagoon', 'constructor']
-  named.items.equipped.star = 'lagoon'
+  named.items.lobbyLook = 'lagoon'
   named.items.equipped.frame = 'ice'
   named.items.equipped.die = 'lagoon'
-  named.items.journal = [{ id: 'lagoon', at: 9e15, number: 1, refunded: 123 }]
+  named.heroes.journal = [{ id: 'no', at: 9e15, number: 1, target: true, guaranteed: false, result: 'new' }]
   Object.assign(named.stats, { games: 1, wins: 3, draws: 10, maps: ['bad'], roles: ['constructor'] })
   const fixed = roundTrip(named)
-  assert.equal(fixed.items.passes, 17)
-  assert.equal(fixed.items.pieces, 0)
-  assert.equal(fixed.items.owned.length, 8)
-  assert.equal(fixed.items.wish, 'sunrise')
-  assert.equal(fixed.items.equipped.star, 'courier')
+  assert.equal(fixed.heroes.coins, 17)
+  assert.equal(fixed.heroes.dry, 0)
+  assert.equal(fixed.heroes.pity, 0)
+  assert.equal(fixed.items.owned.length, basic.length + 1)
+  assert.equal(fixed.items.avatarLook, '')
+  assert.equal(fixed.items.lobbyLook, '')
   assert.equal(fixed.items.equipped.frame, 'platform')
   assert.equal(fixed.items.equipped.die, 'lagoon')
-  assert.equal(fixed.items.journal.length, 0)
+  assert.equal(fixed.heroes.journal.length, 0)
   assert.deepEqual(fixed.stats.roles, [])
   assert.deepEqual(fixed.stats.maps, [])
   assert.equal(fixed.stats.wins, 1)
@@ -407,7 +337,7 @@ test('生涯备份只带公开摘要，不含对局、移动轨迹或隐藏点�
   p = updateProfile(p, { type: 'settle', match }, now)
   p = updateProfile(
     p,
-    { type: 'draw', wish: p.items.wish, count: 10, expectedTotal: p.items.total },
+    { type: 'recruit', banner: 'beacon', count: 1, expectedTotal: p.heroes.total },
     now,
     last,
   )
@@ -435,4 +365,46 @@ test('生涯备份只带公开摘要，不含对局、移动轨迹或隐藏点�
   ]) {
     assert.equal(parseBackup(src), null)
   }
+})
+
+test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮肤、材料和保底只迁移一次', () => {
+  const old = newProfile(now)
+  const ids = [...roleIds('runner').slice(0, 5), ...roleIds('hunter').slice(0, 5), 'lynx', 'engineer', 'lens']
+  const units = Object.fromEntries(ids.map((id) => [id, baseUnit(id)]))
+  const legacy = {
+    ...old,
+    version: 2 as const,
+    items: {
+      ...old.items,
+      passes: 10,
+      pieces: 0,
+      total: 0,
+      pity: 0,
+      rarePity: 0,
+      owned: [...basic, 'courier', 'tracker'],
+    },
+    heroes: { ...old.heroes, units, tickets: 10, misses: { runner: 0, hunter: 0 } },
+  }
+  const load = () => checkedProfile(legacy, emptyPassport(), now)
+  assert.deepEqual(load(), old)
+  legacy.xp = 20
+  legacy.story.lesson = 4
+  legacy.items.skins.swift = 'courier'
+  legacy.items.pity = 21
+  legacy.items.rarePity = 6
+  legacy.items.pieces = 40
+  legacy.heroes.misses.runner = 1
+  units.lucky.level = 5
+  units.lucky.copies = 2
+  const revised = load()
+  assert.ok(ids.every((id) => revised.heroes.units[id]))
+  assert.equal(revised.items.lobbyLook, 'courier')
+  assert.equal(revised.heroes.coins, 14)
+  assert.equal(revised.heroes.pity, 22)
+  assert.equal(revised.heroes.dry, 7)
+  assert.equal(revised.heroes.units.lucky?.level, 5)
+  assert.equal(revised.heroes.units.lucky?.copies, 0)
+  assert.equal(revised.heroes.manuals, old.heroes.manuals + 8)
+  assert.equal(revised.heroes.chips, 2)
+  assert.deepEqual(roundTrip(revised), revised)
 })

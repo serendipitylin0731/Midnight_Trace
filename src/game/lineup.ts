@@ -1,6 +1,6 @@
 import { shuffled, random } from './random'
 import { roleIds } from './roles'
-import { knownSkills, pool, type Roster } from './availability'
+import { knownSkills, matchRoster, pool, type Roster } from './availability'
 import type { Settings } from './types'
 
 // A separate stream keeps spawns, chances and rolls comparable across rosters.
@@ -10,6 +10,7 @@ export function draftLineup(
   fixed?: 'runner' | 'hunter',
   roster?: Roster,
 ): Settings {
+  if (roster) roster = matchRoster(settings, roster)
   const stream = { seed: (seed ^ 0x7632b741) >>> 0 }
   const out = { ...settings, abilities: { ...settings.abilities } }
   for (const side of ['runner', 'hunter'] as const) {

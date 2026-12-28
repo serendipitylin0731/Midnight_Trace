@@ -6,14 +6,14 @@ import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
 import type { Profile } from './hub/progress'
 import type { Apply } from './hub/useProfile'
-import { Gallery } from './hub/Gallery'
+import { Backpack } from './hub/Backpack'
 import { Missions } from './hub/Missions'
 import { Career } from './hub/Career'
 import { PoolPage } from './hub/Recruit'
 import { StoryPage } from './hub/Story'
 import { Barracks } from './hub/Barracks'
 import type { Stage } from './hub/campaign'
-import { Closet } from './hub/Closet'
+import { Closet, Skins } from './hub/Closet'
 import './lobby.css'
 import './hub/pages.css'
 import './hub/draw.css'
@@ -26,9 +26,10 @@ import './hub/dossier.css'
 
 import './hub/concourse.css'
 import './hub/roster.css'
+import './hub/inventory.css'
 interface LobbyProps extends Controls {
   landing: 'hall' | 'tasks' | 'story'
-  play: (stage: Stage) => void
+  play: (stage: Stage, role: string, skill: string) => void
   tutorial: (part: number) => void
   replays: Session[]
   suspended: boolean
@@ -54,7 +55,6 @@ export function Lobby({
   const [tab, setTab] = useState<Tab>(landing)
   const [at, focus] = useState<string>()
   const [clean, hide] = useState(false)
-  const [model, preview] = useState<{ role: string; skin?: string }>()
   const surface = useRef<HTMLDivElement>(null)
   const entrance = useRef<Tab | undefined>(undefined)
   const [toast, tell] = useState('')
@@ -67,7 +67,6 @@ export function Lobby({
   useEffect(() => () => clearTimeout(timer.current), [])
   const go: HubState['go'] = (next, selected) => {
     if (tab === 'hall' && next !== 'hall') entrance.current = next
-    preview(undefined)
     setTab(next)
     focus(selected)
     hide(false)
@@ -79,7 +78,6 @@ export function Lobby({
     go,
     show,
     note,
-    preview: (role, skin) => preview({ role, skin }),
     soundOn: enabled,
   }
   useLayoutEffect(() => {
@@ -92,11 +90,12 @@ export function Lobby({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.veil') || suspended) return
       if (clean) hide(false)
+      else if (tab === 'skins') go('heroes', at?.split('@')[0])
       else if (tab !== 'hall') go('hall')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clean, suspended, tab, enabled])
+  }, [clean, suspended, tab, enabled, at])
   return (
     <section className={'terminal page-' + tab + (suspended ? ' rest' : '') + (clean ? ' art-mode' : '')}>
       <Scene board={controls.board} profile={profile} front={tab === 'hall'} />
@@ -111,7 +110,11 @@ export function Lobby({
           ) : tab === 'story' ? (
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (
-            <Barracks key={at} {...hub} start={at} initialBoard={controls.board} />
+            <Barracks key={at} {...hub} start={at} />
+          ) : tab === 'bag' ? (
+            <Backpack {...hub} />
+          ) : tab === 'skins' ? (
+            <Skins {...hub} start={at} />
           ) : tab === 'tasks' ? (
             <Missions {...hub} />
           ) : tab === 'career' ? (
@@ -122,15 +125,6 @@ export function Lobby({
             <Closet key={at} {...hub} start={at} />
           )}
         </div>
-      )}
-      {model && (
-        <Gallery
-          heroes={profile.heroes}
-          start={model.role}
-          tryOn={model.skin}
-          close={() => preview(undefined)}
-          go={go}
-        />
       )}
       {!saved && (
         <div role="alert" className="hub-save-alert">

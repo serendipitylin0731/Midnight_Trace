@@ -81,7 +81,7 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
       '。队友已选' +
       (team.join('/') || '暂无') +
       '。独立选择本席角色及技能。每人有被动和1个可选主动。扫描消耗整次行动与全队情报，只有匿名数量，隐身免扫，假人算信号。',
-    '主动编号 0专属 1组织 2' + ability('pace') + ' 3' + ability('assist') + ' 4精研',
+    '主动按每人的列表从编号0开始。组织技见下表。',
     '组织技 ' + orgs.map((o) => organizations[o].name + '=' + ability(o)).join('|'),
     ...available.map(
       (id, i) =>
@@ -92,10 +92,10 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
         organizations[roles[id].org].name +
         ' ' +
         roles[id].desc +
-        ' 专属' +
-        ability(id) +
-        ' 精研' +
-        ability(skillChoices(id)[4]) +
+        ' 可选 ' +
+        skillChoices(id)
+          .map((k, i) => i + ' ' + (k === roles[id].org ? '组织' : ability(k)))
+          .join(' / ') +
         ' ' +
         reachLabel(id, map) +
         (allies.length ? ' 上家联动' + linkDetail(pairing(allies.at(-1)!, id)!) : ''),

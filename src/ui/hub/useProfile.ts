@@ -33,7 +33,8 @@ export function useProfile() {
     if (action.type === 'restore') enqueue([])
     if (carry) enqueue((items) => [...items, carry])
     // A match or lesson renders its own receipt after the closing animation.
-    if (award && (action.type === 'claim' || action.type === 'swap')) enqueue((items) => [...items, award])
+    if (award && (action.type === 'claim' || action.type === 'swap' || action.type === 'craft'))
+      enqueue((items) => [...items, award])
     if (next !== source || !ready.current || !working.current) {
       working.current = saveProfile(next)
       report(working.current)
