@@ -15,6 +15,8 @@ export default defineConfig(({ mode }) => ({
                 if (id.includes('/node_modules/three/')) return 'three'
                 if (id.includes('/node_modules/')) return 'runtime'
                 if (id.endsWith('/maps/networks.json')) return 'networks'
+                // Cache static rule tables separately from the frequently changing interface.
+                if (/\/game\/(cards|links|mastery|roles|stories)\.ts$/.test(id)) return 'catalog'
               },
             },
     },

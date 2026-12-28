@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { boards, cityBoard, scaleOf } from '../src/maps/catalog'
 import { roles } from '../src/game/roles'
+import { opening } from '../src/game/setup'
 import { observe } from '../src/game/ai'
 import { createGame, probe, roll, visiblePlayers } from '../src/game/engine'
 import { visibleDevices } from '../src/game/devices'
@@ -182,4 +183,26 @@ test('存档不保存或接受由坐标派生的个人视野，读档按当前�
   assert.ok(resumeSession(packed))
   packed.s.intel.local = ['花桥']
   assert.equal(resumeSession(packed), null)
+})
+
+test('21 张棋盘的双方出生候选区互在最远个人视野之外，最远投放仍需要移动布防', () => {
+  const ids = Object.keys(roles).filter((id) => roles[id].side === 'hunter')
+  for (const { board } of boards) {
+    const sight = Math.max(...ids.map((id) => reachFor(id, board).sight))
+    const cast = Math.max(...ids.map((id) => reachFor(id, board).cast))
+    for (const seed of [0, 42, 33800277, 4294967295]) {
+      const o = opening(board, board.settings, seed)
+      for (const h of o.hunters) {
+        const near = withinStops(board, h, sight)
+        assert.ok(
+          o.runners.every((r) => !near.has(r)),
+          board.title + ' · ' + h,
+        )
+      }
+    }
+    const nodes = Object.keys(board.stations)
+    for (const stop of nodes) {
+      assert.ok(withinStops(board, stop, cast).size < nodes.length, board.title + ' · ' + stop)
+    }
+  }
 })

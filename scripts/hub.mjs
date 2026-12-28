@@ -29,8 +29,15 @@ const sizes = [
   [844, 390],
   [568, 320],
 ]
-async function freshPage(width = 1366, height = 768, init) {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce', offline })
+async function freshPage(width = 1366, height = 768, init, phone = false) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    screen: { width, height },
+    hasTouch: phone,
+    isMobile: phone,
+    reducedMotion: 'reduce',
+    offline,
+  })
   page.setDefaultTimeout(7500)
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -508,8 +515,14 @@ async function migrationAndPrivacy() {
 }
 // Sample the animation as seen by the page, including the transitions
 // between train doors, the SSR spotlight and the ten result cards.
-async function measureHub(width, height) {
-  const page = await freshPage(width, height, (p) => p.emulateMedia({ reducedMotion: 'no-preference' }))
+async function measureHub(width, height, phone = false) {
+  const shell = await freshPage(
+    width,
+    height,
+    (p) => p.emulateMedia({ reducedMotion: 'no-preference' }),
+    phone,
+  )
+  const page = phone ? await (await shell.locator('#phone-game').elementHandle()).contentFrame() : shell
   const q = (s) => page.locator(s)
   const rows = []
   async function sample(scene, ms = 1700, delay = 500) {
@@ -539,20 +552,27 @@ async function measureHub(width, height) {
   await q('.showcase canvas').waitFor()
   await q('.showcase-controls button').last().click()
   await sample('模型跑动')
-  await page.keyboard.press('Escape')
-  await tab(page, 3)
+  await closeDialog(page)
+  await q('[data-page=draw]').click()
+  await q('[data-pool=runner]').click()
+  await sample('英雄招募')
+  await q('.recruit-buttons .pull-ten').click()
+  await sample('英雄十连', 2600, 0)
+  await q('.arrival-card').first().waitFor()
+  await q('.arrival-footer .metal-btn').first().click()
+  await q('[data-pool=cosmetic]').click()
   await q('.wish-options button').nth(1).click()
   await sample('心愿寻访')
   await q('.pull-ten').click()
-  await sample('十连动画', 4600, 0)
+  await sample('外观十连', 4600, 0)
   await q('.drop-SSR').first().waitFor()
   assert.equal(await read(page, current), null)
-  await page.close()
+  await shell.close()
   return rows
 }
 try {
   if (process.argv.includes('--perf')) {
-    console.table([...(await measureHub(1440, 900)), ...(await measureHub(390, 844))])
+    console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await dimensions()
     await lifecycle(1366, 768, true)

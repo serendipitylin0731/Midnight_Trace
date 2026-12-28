@@ -2,7 +2,10 @@ import { typicalScans, scanRadius } from '../src/game/intel'
 import { readFile, writeFile } from 'node:fs/promises'
 import { boards, modeIds, modes, scaleOf } from '../src/maps/catalog'
 import { teamOptions, runnerCounts } from '../src/teamSizes'
-import { roles } from '../src/game/roles'
+import { roles, roleIds } from '../src/game/roles'
+import { reachFor } from '../src/game/sight'
+import { allowedLineup } from '../src/game/availability'
+import { newHeroes } from '../src/ui/hub/heroes'
 import { abilities, equipped } from '../src/game/abilities'
 import type { BoardMap, Settings, Side } from '../src/game/types'
 
@@ -15,25 +18,25 @@ function range(map: BoardMap, runners: number) {
 }
 const combinations = boards.reduce((n, { board }) => n + teamOptions(board).length, 0)
 const out = [
-  '# 每座城市的玩法和人数',
+  '# 每张地图的玩法和人数',
   '',
-  '在「新对局 → 城市地图」选一座城市，再到「人数与席位」配队。「本城规则」展示当地的固定参数，可输入地图种子。同一城市和种子的出口、联络站与出生候选范围在调整人数后保持不变。角色、主动技能与实际落点由双方盲选。',
+  '在「新对局 → 地图选择」选一张地图，再到「人数与席位」配队。「本城规则」展示当地的固定参数，可输入地图种子。同一地图和种子的出口、联络站与出生候选范围在调整人数后保持不变。角色、主动技能与实际落点由双方盲选。',
   '',
   '共 ' +
     boards.length +
-    ' 座城市，按城市分别计数有 ' +
+    ' 张地图，按图分别计数有 ' +
     combinations +
-    ' 种人数搭配。下表的「2 逃」「3 逃」「4 逃」列给出相应的追方人数。横线表示这座城市没有足够的出口或不支持该规模。追方人数超过逃方两倍会标为挑战组合，配队建议只用于开局参考。过半数撤离才算逃方胜，恰好一半平局。',
+    ' 种人数搭配。下表的「2 逃」「3 逃」「4 逃」列给出相应的追方人数。横线表示这张图没有足够的出口或不支持该规模。追方人数超过逃方两倍会标为挑战组合，配队建议只用于开局参考。过半数撤离才算逃方胜，恰好一半平局。',
   '',
-  '每名逃方都要亲自停靠联络站，且每处开放出口只能使用一次。表中「出口」按候选末端总数和开局抽取数列出。每城有独立的线网、推荐阵容和数值，五类规则会在不同城市出现。',
+  '每名逃方都要亲自停靠联络站，且每处开放出口只能使用一次。表中「出口」按候选末端总数和开局抽取数列出。每张地图有独立的线网、推荐阵容和数值，五类规则分布在不同地图上。',
   '',
 ]
 for (const size of ['小型', '中型', '大型']) {
   const rows = boards.map((e) => e.board).filter((m) => scaleOf(m) === size)
   out.push(
-    '## ' + size + '城市 · ' + rows.length + ' 座',
+    '## ' + size + '地图 · ' + rows.length + ' 张',
     '',
-    '|城市|站数|固定规则|默认逃 / 追|2 逃配追方|3 逃配追方|4 逃配追方|出口|轮数上限|',
+    '|地图|站数|固定规则|默认逃 / 追|2 逃配追方|3 逃配追方|4 逃配追方|出口|轮数上限|',
     '|---|---:|---|---:|---:|---:|---:|---:|---:|',
   )
   for (const m of rows) {
@@ -41,7 +44,7 @@ for (const size of ['小型', '中型', '大型']) {
     out.push(
       '|' +
         [
-          '[' + m.name + '](full-regions.md#' + m.name + ')',
+          '[' + m.title + '](full-regions.md#' + m.name + ')',
           Object.keys(m.stations).length,
           modes[m.mode!].name,
           s.runners + ' / ' + s.hunters,
@@ -53,34 +56,41 @@ for (const size of ['小型', '中型', '大型']) {
     )
   }
   out.push('')
-  for (const m of rows) out.push('- **' + m.name + ' · ' + m.title + '**　' + m.description)
+  for (const m of rows) out.push('- **' + m.title + '**　' + m.description)
   out.push('')
 }
-out.push('## 五类城市规则', '')
+out.push('## 五类地图规则', '')
 for (const mode of modeIds) {
-  const group = boards.filter((b) => b.mode === mode).map((b) => b.board.name)
+  const group = boards.filter((b) => b.mode === mode).map((b) => b.board.title)
   out.push('- **' + modes[mode].name + '**（' + group.join('、') + '）　' + modes[mode].desc)
 }
 out.push(
   '',
-  '环线快车只作用于成都 7 号线、重庆环线和武汉 12 号线。末班改道每次最多换两处，石家庄只有一个候补，通常每次换一处。提前使用待关闭的出口会取消对应的替换。',
+  '环线快车只作用于「蓉城双翼」7 号线、「山城叠影」环线和「两江合围」12 号线。末班改道每次最多换两处，「三角突围」只有一个候补，通常每次换一处。提前使用待关闭的出口会取消对应的替换。',
   '',
   '## 各地规则数值',
   '',
-  '骰面为从 1 开始的最大掷骰值。扫描列表示以各站为圆心，小圈、区域和广域分别覆盖多少站，取中位数。监听列是沿所选交路从中心站向单侧延伸的基础上限。强化后每侧至多 5 站，含中心站合计不超过该交路的一半，不足 6 站的交路不能监听。两者均未计技能、道具和事件。追方优先区以第一座参考站为中心，按线网最短站数计算，排除与出生区、出口距离过近的站，必要时向外扩展。机会站数量与刷新间隔合列。全城事件从第 2 轮起按表中间隔发生。',
+  '骰面为从 1 开始的最大掷骰值。个人视野和追方的投放距离按轨道最短站数计算，表中给出各英雄在本图的最小值与最大值。扫描列表示以各站为圆心，小圈、区域和广域分别覆盖多少站，取中位数。监听列是沿所选交路从中心站向单侧延伸的基础上限。强化后每侧至多 5 站，含中心站合计不超过该交路的一半，不足 6 站的交路不能监听。两者均未计技能、道具和事件。追方优先区以第一座参考站为中心，按线网最短站数计算，排除与出生区、出口距离过近的站，必要时向外扩展。机会站数量与刷新间隔合列。全城事件从第 2 轮起按表中间隔发生。',
   '',
-  '|城市|骰面 逃 / 追|每人联络|扫描覆盖站数|监听 / 侧|追方优先区|机会站 / 间隔|全城事件间隔|',
-  '|---|---:|---:|---:|---:|---|---:|---:|',
+  '|地图|骰面 逃 / 追|每人联络|个人视野|追方投放|扫描覆盖站数|监听 / 侧|追方优先区|机会站 / 间隔|全城事件间隔|',
+  '|---|---:|---:|---:|---:|---:|---:|---|---:|---:|',
 )
 for (const { board: m } of boards) {
   const s = m.settings,
     d = m.deployment!
+  const ranges = roleIds('hunter').map((id) => reachFor(id, m))
+  const band = (field: 'sight' | 'cast') => {
+    const values = ranges.map((r) => r[field])
+    return Math.min(...values) + '–' + Math.max(...values) + ' 站'
+  }
   out.push(
     '|' +
       [
-        m.name,
+        m.title,
         s.runnerDie + ' / ' + s.hunterDie,
         s.contacts,
+        band('sight'),
+        band('cast'),
         typicalScans(m).join(' / '),
         scanRadius(m, 'line'),
         m.runnerStarts[0] + ' ' + d.min + '–' + d.max + ' 站',
@@ -94,9 +104,9 @@ out.push(
   '',
   '## 推荐阵容和技能',
   '',
-  '以下为本城默认人数下的初始推荐。括号表示改带的组织或通用主动技能，其余角色携带个人主动。盲选时可替换。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[上海五局实测](playtest.md)。',
+  '以下为新档默认人数下的阵容。初始英雄均为 1 级，携带个人主动。招募新英雄、升级和调整默认技能后，盲选时会按现有阵容和技能重排。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[旧版五局实测](playtest.md)。',
   '',
-  '|城市|逃方|追方|',
+  '|地图|逃方|追方|',
   '|---|---|---|',
 )
 function line(s: Settings, side: Side) {
@@ -111,10 +121,11 @@ function line(s: Settings, side: Side) {
     })
     .join('、')
 }
-for (const {
-  board: { name, settings },
-} of boards)
-  out.push('|' + name + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
+const roster = newHeroes().units
+for (const { board: m } of boards) {
+  const settings = allowedLineup({ ...m.settings, abilities: {} }, roster)
+  out.push('|' + m.title + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
+}
 out.push('', '本页由游戏配置生成。修改规则、角色或技能后运行 `npm run formats`。', '')
 const file = 'docs/variants.md',
   body = out.join('\n')
