@@ -176,6 +176,7 @@ export function Loadout({
                 return (
                   <button
                     key={id}
+                    data-cast={id}
                     className={id === role ? 'on' : ''}
                     disabled={!units[id]}
                     title={units[id] ? 'Lv.' + units[id]!.level : '前往特员池招募'}
@@ -235,6 +236,7 @@ export function Loadout({
               return (
                 <button
                   key={id}
+                  data-ability={id}
                   disabled={!known.includes(id)}
                   onClick={() => equip(id)}
                   aria-pressed={skill === id}

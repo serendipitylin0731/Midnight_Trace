@@ -2,7 +2,7 @@ import { MatchClock } from './ui/matchTime'
 import { turnDelay } from './pace'
 import { acknowledge } from './ui/actionFacts'
 import { recordTrip } from './ui/review'
-import { Announcement, DieThrow } from './ui/Feedback'
+import { MatchTable } from './ui/MatchTable'
 import { highlight, type Alert } from './ui/alerts'
 import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
@@ -21,42 +21,25 @@ import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
 import { StageTracker } from './ui/hub/Story'
 import { Tutorial } from './ui/hub/Tutorial'
-import { unlocked, validStage, type Stage } from './ui/hub/campaign'
-import { boards, cityBoard, modes } from './maps/catalog'
+import { unlocked, validStage, tutorialParts, type Stage } from './ui/hub/campaign'
+import { boards, cityBoard } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
-import { asset } from './ui/assets'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import {
-  ChevronDown,
-  CircleHelp,
-  Volume2,
-  VolumeX,
-  Plus,
-  ChevronRight,
-  Map as MapIcon,
-  BookOpen,
-  ArrowRight,
-  LockKeyhole,
-  House,
-  Flag,
-} from 'lucide-react'
+import { ChevronRight, ArrowRight, LockKeyhole } from 'lucide-react'
 import { probe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
 import { network } from './game/rail'
 import { clearLayout } from './ui/layout'
 import { clearSearchIndex } from './ui/lineIndex'
-import { roles } from './game/roles'
 import type { GameState, CardId, Move } from './game/types'
 import { lineName } from './maps/catalog'
-import { Board } from './ui/Board'
 import { Destinations } from './ui/Destinations'
-import { Panel } from './ui/Panel'
 import { Guide } from './ui/Guide'
 import { Setup } from './ui/Setup'
-import { Dialog, Face, UnitName, LogList, pad, teamName } from './ui/shared'
+import { Dialog, Face, UnitName, LogList, teamName } from './ui/shared'
 import {
   type Session,
   type Preparation,
@@ -381,18 +364,17 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   })
   if (lesson !== undefined)
     return (
-      <div className="game">
-        <Tutorial
-          skin={profile.items.equipped.die}
-          first={lesson}
-          apply={apply}
-          enabled={enabled}
-          close={() => {
-            setLesson(undefined)
-            land('story')
-          }}
-        />
-      </div>
+      <Tutorial
+        units={profile.heroes.units}
+        skin={profile.items.equipped.die}
+        first={lesson}
+        apply={apply}
+        enabled={enabled}
+        close={() => {
+          setLesson(undefined)
+          land('story')
+        }}
+      />
     )
   if (brief)
     return (
@@ -450,159 +432,41 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           resume={returnToGame}
         />
       ) : (
-        <>
-          <header>
-            <button
-              type="button"
-              className="brand home-brand"
-              disabled={rolling}
-              onClick={returnHome}
-              aria-label="返回大厅"
-              title="保存进度并返回大厅"
-            >
-              <img src={asset('mark.svg')} alt="" />
-              <span className="back-symbol">
-                <House size={17} />
-                大厅
-              </span>
-              <div>
-                地铁追逃<small>‹ 返回大厅</small>
-              </div>
-            </button>
-            <span className="divider" />
-            {challenge ? (
-              <button
-                className="city story-hud"
-                onClick={() => show('stage')}
-                title="查看主线目标"
-                aria-label="主线目标"
-              >
-                <Flag size={17} />
-                主线 {challenge.id}
-                <span>· {s.map.title}</span>
-                <ChevronDown size={14} />
-              </button>
-            ) : (
-              <button className="city" onClick={() => show('setup')} title="切换地图">
-                <MapIcon size={17} />
-                {s.map.title}
-                <span>· {modes[s.map.mode ?? 'full'].name}</span>
-                <ChevronDown size={14} />
-              </button>
-            )}
-            <div className="timeline">
-              <button className="round" onClick={() => show('roster')}>
-                回合 <strong>{pad(s.round)}</strong>
-                <span>/ {pad(s.settings.rounds)}</span>
-                <ChevronDown size={13} />
-              </button>
-              <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
-                {s.players.map((p, i) => (
-                  <div className="row" key={p.id}>
-                    {i > 0 && <ChevronRight size={14} />}
-                    <button
-                      aria-label={roles[p.role].name + ' 角色信息'}
-                      title={
-                        p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
-                      }
-                      className={
-                        'portrait ' +
-                        p.side +
-                        (active.id === p.id ? ' current' : '') +
-                        (p.captured ? ' out' : p.escaped ? ' safe' : '')
-                      }
-                      onClick={() => show('player:' + p.id)}
-                    >
-                      <Face id={p.role} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-            <nav>
-              <button
-                className="icon-btn sound-btn"
-                aria-label="声音设置"
-                title="配乐与音效"
-                onClick={() => show('sound')}
-              >
-                {enabled || (theme.music && theme.volume > 0) ? <Volume2 size={20} /> : <VolumeX size={20} />}
-              </button>
-              <button
-                className="icon-btn book-btn"
-                title="城市护照"
-                aria-label="城市护照"
-                onClick={() => show('passport')}
-              >
-                <BookOpen size={19} />
-              </button>
-              <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
-                <CircleHelp size={18} />
-                <span>玩法指南</span>
-              </button>
-              <button className="new-btn" onClick={() => show('setup')}>
-                <Plus size={17} />
-                新对局
-              </button>
-            </nav>
-          </header>
-          <div className="workspace">
-            <Board
-              goal={goal}
-              setGoal={setGoal}
-              key={revision + viewer}
-              clip={clip}
-              suspended={overlay || away}
-              state={s}
-              side={player.side}
-              focus={player}
-              human={human}
-              moves={moves}
-              chosen={chosen}
-              select={select}
-              confirm={confirm}
-              openRules={() => show('atlas')}
-              dispatch={() => show('dispatch')}
-              intel={() => show('intel')}
-            >
-              {spotlight && human && !overlay && !chosen && !s.usedCard && (
-                <DieThrow
-                  skin={byId[profile.items.equipped.die]}
-                  die={rolling ? 0 : s.die}
-                  max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
-                />
-              )}
-              {notice && !s.winner && !overlay && <Announcement info={notice} key={notice.text} />}
-            </Board>
-            <Panel
-              dieSkin={byId[profile.items.equipped.die]}
-              key={revision + viewer + s.turn}
-              speed={speed}
-              faster={() => {
-                const n = speed === 4 ? 1 : speed * 2
-                setSpeed(n)
-                save('speed', n)
-              }}
-              s={s}
-              player={player}
-              human={human}
-              entries={entries}
-              moves={moves}
-              chosen={chosen}
-              select={select}
-              confirm={confirm}
-              throwDie={throwDie}
-              rolling={rolling}
-              show={show}
-              card={(id) => activate(useCard(s, id))}
-              cast={() => activate(castSkill(s))}
-              scan={() => show('intel')}
-              watch={watch}
-              paused={paused}
-              toggle={() => setPaused(!paused)}
-            />
-          </div>
-        </>
+        <MatchTable
+          dieSkin={byId[profile.items.equipped.die]}
+          revision={revision}
+          humans={humans}
+          stage={challenge?.id}
+          returnHome={returnHome}
+          audio={enabled || (theme.music && theme.volume > 0)}
+          goal={goal}
+          setGoal={setGoal}
+          clip={clip}
+          suspended={overlay || away}
+          spotlight={spotlight}
+          notice={notice}
+          speed={speed}
+          faster={() => {
+            const n = speed === 4 ? 1 : speed * 2
+            setSpeed(n)
+            save('speed', n)
+          }}
+          s={s}
+          player={player}
+          human={human}
+          entries={entries}
+          moves={moves}
+          chosen={chosen}
+          select={select}
+          confirm={confirm}
+          throwDie={throwDie}
+          rolling={rolling}
+          show={show}
+          card={(id) => activate(useCard(s, id))}
+          cast={() => activate(castSkill(s))}
+          paused={paused}
+          toggle={() => setPaused(!paused)}
+        />
       )}
       {modal === 'intel' && player.side === 'hunter' && (
         <Scan
@@ -684,7 +548,20 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         />
       )}
       {(modal === 'guide' || modal === 'atlas') && (
-        <Guide atlas={modal === 'atlas'} state={s} preview={home ? nextCity : undefined} close={close} />
+        <Guide
+          atlas={modal === 'atlas'}
+          state={s}
+          preview={home ? nextCity : undefined}
+          close={close}
+          tutorial={
+            home
+              ? () => {
+                  close()
+                  setLesson(profile.story.lesson < tutorialParts ? profile.story.lesson : 0)
+                }
+              : undefined
+          }
+        />
       )}
       {modal === 'sound' && (
         <Mixer

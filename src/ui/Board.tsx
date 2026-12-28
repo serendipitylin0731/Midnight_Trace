@@ -122,6 +122,8 @@ function Token({
   )
 }
 interface BoardProps {
+  /** Keep a highlighted journey in frame, even when the viewport rotates. */
+  framing?: string[]
   children?: React.ReactNode
   clip: Clip | null
   suspended: boolean
@@ -140,6 +142,7 @@ interface BoardProps {
   intel: () => void
 }
 export function Board({
+  framing,
   children,
   clip,
   suspended,
@@ -334,6 +337,18 @@ export function Board({
     el.addEventListener('wheel', wheel, { passive: false })
     return () => el.removeEventListener('wheel', wheel)
   }, [w, h, preview, maxZoom])
+  const frameKey = framing?.join('|')
+  useLayoutEffect(() => {
+    if (!measured || !framing?.length) return
+    setView(
+      frameStops(
+        framing.map((n) => pos[n]),
+        w,
+        h,
+        Math.min(maxZoom, Math.max(3.2, 5400 / w)),
+      ),
+    )
+  }, [frameKey, measured, w, h])
   useEffect(() => {
     // Never re-center the real camera using the initial 1000×740 placeholder.
     if (!measured) return
@@ -343,7 +358,7 @@ export function Board({
     setMenu(false)
     setSearch(false)
     if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
-    if (human)
+    if (human && !frameKey)
       fly((v) => {
         const needsDetail = full ? v.z < 1.6 || v.z * w < 2050 : map.compact && v.z * w < 1350
         if (needsDetail && s.phase === 'move') {
@@ -775,7 +790,8 @@ export function Board({
                     }
                     tabIndex={reach ? 0 : -1}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
                         e.stopPropagation()
                         pick(n)
                       }
@@ -955,7 +971,11 @@ export function Board({
                           </text>
                         </g>
                       )}
-                      <circle r={full ? 11 : Math.max(13, 11 / (k * z))} fill="transparent" />
+                      <circle
+                        className="station-hit"
+                        r={full ? 11 : Math.max(13, 11 / (k * z))}
+                        fill="transparent"
+                      />
                     </g>
                     {label &&
                       (names ||

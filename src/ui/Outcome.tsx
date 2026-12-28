@@ -37,6 +37,41 @@ import { StoryResult } from './hub/Story'
 import { Loot } from './hub/Resources'
 import './outcome.css'
 
+export function ResultPass({ s, seed }: { s: Session['s']; seed?: number }) {
+  const r = score(s)
+  const winner = s.winner!
+  return (
+    <div className={'final-pass ' + winner}>
+      <div className="arrival-count" style={{ '--percent': r.percent + '%' } as React.CSSProperties}>
+        <div>
+          <strong>
+            {r.escaped}
+            <small> / {r.total}</small>
+          </strong>
+          成功撤离
+        </div>
+      </div>
+      <div className="outcome-info">
+        <small>
+          {s.map.title}　·　{modes[s.map.mode ?? 'full'].name}　/　R{pad(s.round)}
+        </small>
+        <h1>{r.grade}</h1>
+        <b>
+          {winner === 'draw' ? <Flag size={16} /> : <Trophy size={16} />}
+          {winner === 'draw' ? '平局' : teamName[winner] + '获胜'}
+        </b>
+        <p>
+          {r.escaped} 人撤离　{r.caught} 人被捕　{r.active} 人滞留
+        </p>
+      </div>
+      <div className="stub">
+        <i />
+        {seed === undefined ? 'CH　00' : 'MC　' + seed}
+      </div>
+    </div>
+  )
+}
+
 export function Result({
   reward,
   ready,
@@ -66,10 +101,8 @@ export function Result({
 }) {
   const { s, humans, seed } = session
   const average = localAverage(session, recent)
-  const r = score(s)
   const earned = reward?.badges ?? passport.latest
   const tickets = reward?.tickets ?? passport.newTickets
-  const winner = s.winner!
   const [details, change] = useState(false)
   const [replay, view] = useState(false)
   if (replay && s.winner && session.history?.steps.length)
@@ -87,34 +120,7 @@ export function Result({
       }
     >
       <div className="scroll-inner outcome">
-        <div className={'final-pass ' + winner}>
-          <div className="arrival-count" style={{ '--percent': r.percent + '%' } as React.CSSProperties}>
-            <div>
-              <strong>
-                {r.escaped}
-                <small> / {r.total}</small>
-              </strong>
-              成功撤离
-            </div>
-          </div>
-          <div className="outcome-info">
-            <small>
-              {s.map.title}　·　{modes[s.map.mode ?? 'full'].name}　/　R{pad(s.round)}
-            </small>
-            <h1>{r.grade}</h1>
-            <b>
-              {winner === 'draw' ? <Flag size={16} /> : <Trophy size={16} />}
-              {winner === 'draw' ? '平局' : teamName[winner] + '获胜'}
-            </b>
-            <p>
-              {r.escaped} 人撤离　{r.caught} 人被捕　{r.active} 人滞留
-            </p>
-          </div>
-          <div className="stub">
-            <i />
-            MC　{seed}
-          </div>
-        </div>
+        <ResultPass s={s} seed={seed} />
         <div className="outcome-brief">
           <span>
             开局种子 <b>{seed}</b>

@@ -49,6 +49,7 @@ interface ChartProps {
   signals?: readonly string[]
   scanning?: boolean
   focus?: string[]
+  closeUp?: string
   showCoverage?: boolean
   label?: string
 }
@@ -68,11 +69,18 @@ export function TacticalChart({
   scope,
   signals,
   focus,
+  closeUp,
   showCoverage,
   label,
 }: ChartProps) {
   const root = useRef<SVGSVGElement>(null)
-  const [view, set] = useState<Camera>(() => (focus?.length ? fit(map, focus) : world))
+  const [view, set] = useState<Camera>(() => {
+    if (closeUp) {
+      const [x, y] = map.stations[closeUp]
+      return frame({ x, y, z: 6.6 })
+    }
+    return focus?.length ? fit(map, focus) : world
+  })
   const [pixel, setPixel] = useState(1)
   useEffect(() => {
     const box = root.current!
@@ -227,11 +235,18 @@ export function TacticalChart({
     }
   }
   return (
-    <div className="tactical-chart">
+    <div className="tactical-chart" data-selected={target}>
       <svg
         ref={root}
         viewBox={[view.x - 500 / z, view.y - 370 / z, 1000 / z, 740 / z].join(' ')}
         className="chart-world"
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return
+          const stop = (e.target as Element).getAttribute('data-chart-stop')
+          if (!stop || !selected.has(stop)) return
+          e.preventDefault()
+          pick(stop)
+        }}
         aria-label={label ?? (scanning ? '选择扫描中心' : '选择本方出生站')}
         onPointerDown={(e) => {
           if (!active.current.size) {
@@ -268,7 +283,8 @@ export function TacticalChart({
         onPointerUp={(e) => {
           active.current.delete(e.pointerId)
           if (dragged.current) return
-          const n = near(e.clientX, e.clientY, options)
+          const stop = document.elementFromPoint(e.clientX, e.clientY)?.getAttribute('data-chart-stop')
+          const n = stop && selected.has(stop) ? stop : near(e.clientX, e.clientY, options)
           if (n) {
             pick(n)
             setHover('')
@@ -356,6 +372,7 @@ export function TacticalChart({
                 />
               )}
               <circle
+                data-chart-stop={n}
                 r={highlight ? 6 : inside ? 5 : 2.55}
                 fill={inside || highlight ? accent : chances.includes(n) ? '#bd8cff' : '#72869e'}
                 stroke="#07111d"

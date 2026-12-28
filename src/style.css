@@ -1919,6 +1919,9 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .primary:hover:not(:disabled) {
+    transform: none;
+  }
   * {
     animation: none !important;
     transition: none !important;

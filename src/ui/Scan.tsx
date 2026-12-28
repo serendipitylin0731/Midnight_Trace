@@ -96,13 +96,14 @@ function Proximity({ s, p, locate }: { s: GameState; p: Player; locate: (n: stri
 }
 
 interface Control {
+  closeUp?: string
   s: GameState
   p: Player
   close: () => void
   choose: (n: string) => void
   send: (order: ScanOrder) => void
 }
-export function Scan({ s, p, close, choose, send }: Control) {
+export function Scan({ s, p, close, choose, send, closeUp }: Control) {
   const { map, intel } = s
   const active = p.id === s.players[s.turn].id
   const [history, show] = useState<number | null>(null)
@@ -172,6 +173,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
             accent="#5ff4cf"
             pick={locate}
             focus={[...legal.keys()]}
+            closeUp={closeUp}
             scope={old ? undefined : legal}
             signals={old ? undefined : localSignals(s, p)}
             scanning
@@ -299,7 +301,7 @@ export function Scan({ s, p, close, choose, send }: Control) {
                 </div>
               )}
               {!!intel.noise && <div className="jammed">受到干扰 · 已计入 {intel.noise} 点附加费</div>}
-              <div className="scan-commit">
+              <div className="scan-commit" data-armed={verify}>
                 {verify ? (
                   <>
                     <p>

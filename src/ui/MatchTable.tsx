@@ -1,0 +1,194 @@
+import type { ComponentProps } from 'react'
+import {
+  ChevronDown,
+  CircleHelp,
+  Volume2,
+  VolumeX,
+  Plus,
+  ChevronRight,
+  Map as MapIcon,
+  BookOpen,
+  House,
+  Flag,
+} from 'lucide-react'
+import { modes } from '../maps/catalog'
+import { roles } from '../game/roles'
+import { asset } from './assets'
+import { Board } from './Board'
+import { Panel } from './Panel'
+import { Face, pad } from './shared'
+import { Announcement, DieThrow } from './Feedback'
+import type { Clip } from './motion'
+import type { Alert } from './alerts'
+
+type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
+  humans: string[]
+  revision: number
+  stage?: string
+  audio: boolean
+  returnHome: () => void
+  goal: string
+  setGoal: (name: string) => void
+  clip: Clip | null
+  suspended: boolean
+  spotlight: boolean
+  notice?: Alert | null
+  framing?: string[]
+}
+
+// Live play and chapter zero have separate controllers, but share the board,
+// information filters, hardware controls and side panel down to each button.
+export function MatchTable({
+  humans,
+  revision,
+  stage,
+  audio,
+  returnHome,
+  goal,
+  setGoal,
+  clip,
+  suspended,
+  spotlight,
+  notice,
+  framing,
+  ...panel
+}: TableProps) {
+  const { s, player, human, moves, chosen, select, confirm, rolling, show } = panel
+  const viewer = player.id,
+    active = s.players[s.turn]
+  return (
+    <>
+      <header>
+        <button
+          type="button"
+          className="brand home-brand"
+          disabled={rolling}
+          onClick={returnHome}
+          aria-label="返回大厅"
+          title="保存进度并返回大厅"
+        >
+          <img src={asset('mark.svg')} alt="" />
+          <span className="back-symbol">
+            <House size={17} />
+            大厅
+          </span>
+          <div>
+            地铁追逃<small>‹ 返回大厅</small>
+          </div>
+        </button>
+        <span className="divider" />
+        {stage ? (
+          <button
+            className="city story-hud"
+            onClick={() => show('stage')}
+            title="查看主线目标"
+            aria-label="主线目标"
+          >
+            <Flag size={17} />
+            主线 {stage}
+            <span>· {s.map.title}</span>
+            <ChevronDown size={14} />
+          </button>
+        ) : (
+          <button className="city" onClick={() => show('setup')} title="切换地图">
+            <MapIcon size={17} />
+            {s.map.title}
+            <span>· {modes[s.map.mode ?? 'full'].name}</span>
+            <ChevronDown size={14} />
+          </button>
+        )}
+        <div className="timeline">
+          <button className="round" onClick={() => show('roster')}>
+            回合 <strong>{pad(s.round)}</strong>
+            <span>/ {pad(s.settings.rounds)}</span>
+            <ChevronDown size={13} />
+          </button>
+          <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
+            {s.players.map((p, i) => (
+              <div className="row" key={p.id}>
+                {i > 0 && <ChevronRight size={14} />}
+                <button
+                  aria-label={roles[p.role].name + ' 角色信息'}
+                  title={
+                    p.name + ' · ' + roles[p.role].name + (humans.includes(p.id) ? '（玩家）' : '（AI）')
+                  }
+                  className={
+                    'portrait ' +
+                    p.side +
+                    (active.id === p.id ? ' current' : '') +
+                    (p.captured ? ' out' : p.escaped ? ' safe' : '')
+                  }
+                  onClick={() => show('player:' + p.id)}
+                >
+                  <Face id={p.role} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+        <nav>
+          <button
+            className="icon-btn sound-btn"
+            aria-label="声音设置"
+            title="配乐与音效"
+            onClick={() => show('sound')}
+          >
+            {audio ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
+          <button
+            className="icon-btn book-btn"
+            title="城市护照"
+            aria-label="城市护照"
+            onClick={() => show('passport')}
+          >
+            <BookOpen size={19} />
+          </button>
+          <button className="guide-btn" aria-label="玩法指南" onClick={() => show('guide')}>
+            <CircleHelp size={18} />
+            <span>玩法指南</span>
+          </button>
+          <button className="new-btn" onClick={() => show('setup')}>
+            <Plus size={17} />
+            新对局
+          </button>
+        </nav>
+      </header>
+      <div className="workspace">
+        <Board
+          goal={goal}
+          setGoal={setGoal}
+          key={revision + viewer}
+          clip={clip}
+          suspended={suspended}
+          framing={framing}
+          state={s}
+          side={player.side}
+          focus={player}
+          human={human}
+          moves={moves}
+          chosen={chosen}
+          select={select}
+          confirm={confirm}
+          openRules={() => show('atlas')}
+          dispatch={() => show('dispatch')}
+          intel={() => show('intel')}
+        >
+          {spotlight && human && !suspended && !chosen && !s.usedCard && (
+            <DieThrow
+              skin={panel.dieSkin}
+              die={rolling ? 0 : s.die}
+              max={player.side === 'runner' ? s.settings.runnerDie : s.settings.hunterDie}
+            />
+          )}
+          {notice && !s.winner && !suspended && <Announcement info={notice} key={notice.text} />}
+        </Board>
+        <Panel
+          key={revision + viewer + s.turn}
+          {...panel}
+          watch={humans.length === 0}
+          scan={() => show('intel')}
+        />
+      </div>
+    </>
+  )
+}

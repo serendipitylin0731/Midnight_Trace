@@ -1,30 +1,41 @@
 import { cityBoard } from '../../maps/catalog'
 import { createGame, legalMoves } from '../../game/engine'
+import { deployment } from '../../game/setup'
 import type { GameState } from '../../game/types'
+
+export const openingSeed = 72103
 
 // Each lesson fixes a small position, never a player's saved match. Station
 // names, fares, dice, turn effects and victory all use the installed board.
 export function trainingBoard(part: number) {
   const map = cityBoard('上海')
   const stealth = part === 1 || part === 2
-  const game = createGame(
-    map,
-    {
-      ...map.settings,
-      interval: 0,
-      chances: 0,
-      contacts: 1,
-      runners: 3,
-      hunters: 5,
-      runnerRoles: [stealth ? 'scout' : 'swift', 'guide', 'lucky'],
-      hunterRoles: ['hound', 'dispatch', 'ace', 'falcon', 'radar'],
-      abilities: {},
-    },
-    72103,
-  )
+  const settings = {
+    ...map.settings,
+    interval: 0,
+    chances: 0,
+    contacts: 1 as const,
+    runners: 3,
+    hunters: 5,
+    runnerRoles: [stealth ? 'scout' : 'swift', 'guide', 'lucky'],
+    hunterRoles: ['hound', 'dispatch', 'ace', 'guard', 'radar'],
+    abilities: {},
+  }
+  const seats =
+    part === 0
+      ? {
+          runners: ['人民广场', '静安寺', '陆家嘴'],
+          hunters: deployment(map, settings, openingSeed).hunters,
+        }
+      : undefined
+  const game = createGame(map, settings, openingSeed, seats)
   game.round = [1, 2, 2, 8][part]
   game.meetings = [stealth ? '中山公园' : '豫园']
-  game.exits = ['花桥', '封浜', '滴水湖']
+  if (part > 0) {
+    game.exits = ['花桥', '封浜', '滴水湖']
+    game.logs = []
+    game.sightings = {}
+  }
   const stops = ['人民广场', '嘉定新城', '五角场', '陆家嘴', '老西门', '虹桥火车站', '龙阳路', '徐家汇']
   if (stealth) {
     stops[0] = '南京东路'
@@ -35,7 +46,7 @@ export function trainingBoard(part: number) {
     stops[1] = '滴水湖'
     stops[2] = '中山公园'
   }
-  for (const [i, p] of game.players.entries()) p.station = stops[i]
+  if (part > 0) for (const [i, p] of game.players.entries()) p.station = stops[i]
   const actor = game.players[0]
   actor.line = part === 3 ? '11B' : stealth ? '10A' : '2'
   // Three private training snapshots deliberately start at later turns.
@@ -70,188 +81,232 @@ export function itinerary(game: GameState, part: number) {
   return legalMoves(game).find((m) => m.to === to && m.path[0] === mid)
 }
 
+// UI steps let the original component handle the click. Map steps wait for
+// its actual selection. Only an accepted engine action advances a turn.
 export type Instruction = {
-  title: string
-  detail: string
   action:
+    | 'seat'
+    | 'specialist'
+    | 'equip'
+    | 'confirm'
+    | 'lock'
     | 'deploy'
+    | 'assign'
+    | 'depart'
     | 'roll'
-    | 'choice'
+    | 'hand'
     | 'transfer'
+    | 'use'
     | 'skill'
+    | 'cast'
     | 'decoy'
     | 'route'
     | 'move'
     | 'market'
     | 'scope'
+    | 'center'
+    | 'review'
     | 'scan'
+    | 'receipt'
     | 'done'
+  title: string
+  detail: string
+  target: string
+  ui?: boolean
   station?: string
-  answers?: [string, string]
-  correct?: number
-  reason?: string
 }
+
+const roll = (title: string, detail: string): Instruction => ({
+  action: 'roll',
+  title,
+  detail,
+  target: '.action .primary.big',
+})
+const route = (station: string, detail: string): Instruction => ({
+  action: 'route',
+  title: '点选' + station + '站',
+  detail,
+  target: '[data-stop="' + station + '"] .station-hit',
+  station,
+})
+const move = (title: string, detail: string): Instruction => ({
+  action: 'move',
+  title,
+  detail,
+  target: '.picked button.go',
+})
+const done = (title: string, detail: string): Instruction => ({
+  action: 'done',
+  title,
+  detail,
+  target: '.finish-lesson',
+})
+const hand: Instruction = {
+  action: 'hand',
+  title: '打开道具栏',
+  detail: '点「道具」查看手牌。每人最多持有三张，每次行动可以用一张。',
+  target: '.quick-panel .show-hand',
+  ui: true,
+}
+
 export const instructions: Instruction[][] = [
   [
     {
+      action: 'seat',
+      title: '打开你的席位',
+      detail: '你在逃跑方 01 席。双方秘密编队，点自己的席位选择特员和技能。',
+      target: '.blind-seat[data-seat="runner1"]',
+      ui: true,
+    },
+    {
+      action: 'specialist',
+      title: '选择飞影',
+      detail: '飞影擅长赶路。特员自带被动技能，主动技能可以在出发前挑选。',
+      target: '[data-cast="swift"]',
+      ui: true,
+    },
+    {
+      action: 'equip',
+      title: '带上折光步',
+      detail: '点选「折光步」。升级特员能解锁更多技能，每场只能带入一项主动技能。',
+      target: '[data-ability="swift"]',
+      ui: true,
+    },
+    {
+      action: 'confirm',
+      title: '确认装配',
+      detail: '特员的组织会影响相邻席位的联动。确认后回到本队阵容。',
+      target: '.dialog-foot .primary',
+      ui: true,
+    },
+    {
+      action: 'lock',
+      title: '锁定本队阵容',
+      detail: '三名逃跑者对抗五名追踪者。锁定后，双方分别在自己的候选区域选站。',
+      target: '.blind-lock .primary',
+      ui: true,
+    },
+    {
       action: 'deploy',
-      title: '选一个起点',
-      detail: '你是逃跑者。开局时双方先盲选阵容，再从各自区域秘密选站。请点亮中心区的人民广场。',
+      title: '点选人民广场',
+      detail: '逃跑者从中心区出发，追踪者从外围出发。地图上的亮点是本队候选站。',
+      target: '[data-chart-stop="人民广场"]',
       station: '人民广场',
     },
     {
-      action: 'roll',
-      title: '掷骰获得行动点',
-      detail: '红色是追踪者。你能看见他们，不能经过他们所在的站。轮到你时先掷骰，这次训练固定掷出 2。',
+      action: 'assign',
+      title: '把飞影部署到这里',
+      detail: '人民广场能换乘多条线路。同一站只能部署一名队员。',
+      target: '.birth-site button',
+      ui: true,
     },
     {
-      action: 'choice',
-      title: '先算一下车费',
-      detail: '沿 2 号线到南京东路，换 10 号线到豫园。两站各要 1 点，途中换乘再付 1 点。共需多少点？',
-      answers: ['2 点', '3 点'],
-      correct: 1,
-      reason: '还要加 1 点换乘费。不同站点的换乘费可能不同。',
+      action: 'depart',
+      title: '锁定落点并出发',
+      detail: '队友已经就位。开局后你能看见所有追踪者，追方要靠视野和情报找你。',
+      target: '.blind-lock .primary',
     },
+    roll('掷骰获得行动点', '轮到飞影了。掷骰看看能走多远，沿途要避开红色的追踪者。'),
+    hand,
     {
       action: 'transfer',
-      title: '差一点就能到',
-      detail: '只有 2 点。打出换乘卡，可免本次行程第一次付费换线的费用。每次行动至多使用一张道具。',
+      title: '还差 1 点，找换乘卡',
+      detail: '你有 2 点。去豫园要坐两站，在南京东路换线还需 1 点。点开换乘卡。',
+      target: '[data-card="transfer"]',
+      ui: true,
     },
     {
-      action: 'route',
-      title: '在途中换乘',
-      detail: '现在两点就够了。直接点击蓝色联络站「豫园」预览行程。你可以少走，也可以原地等候。',
-      station: '豫园',
+      action: 'use',
+      title: '免掉这次换乘费',
+      detail: '打出换乘卡，首次付费换线免费。每站的换乘费取决于通道距离。',
+      target: '.item-detail .primary',
     },
-    {
-      action: 'move',
-      title: '核对路线，再出发',
-      detail: '在南京东路自动换乘，这次不扣点。联络站必须停靠才算，光是路过不行。',
-    },
-    {
-      action: 'done',
-      title: '联络成功',
-      detail: '本次联络已记在飞影名下。正式对局中，每名逃跑者都要独立完成地图要求，才能去出口撤离。',
-    },
+    route('豫园', '蓝色菱形是联络站。点它预览路线，可以少走几站，也可以在途中换线。'),
+    move('经南京东路换乘', '从 2 号线换到 10 号线，共用 2 点。确认前往豫园，停靠才能完成联络。'),
+    done('飞影已完成联络', '每名逃跑者都要各自完成联络任务。下一节用隐身和假人甩开追踪者。'),
   ],
   [
-    {
-      action: 'roll',
-      title: '甩掉追踪',
-      detail:
-        '第 2 轮，夜猫从南京东路出发。你看得见所有追踪者，身边的追踪者也能发现本站有信号，先想办法隐身。',
-    },
+    roll('夜猫被盯上了', '夜猫在南京东路。追踪者靠近时能发现站内信号。先掷骰，再想办法脱身。'),
     {
       action: 'skill',
-      title: '发动主动技能',
-      detail:
-        '夜猫的被动要求本轮不用道具。今天我们还要放假人，先发动「夜行衣」，保证移动后隐身。主动技能有冷却。',
+      title: '查看夜行衣',
+      detail: '主动技能从第 2 轮起可用。点开夜行衣，看看它的效果和冷却时间。',
+      target: '.skill-launch',
+      ui: true,
     },
+    {
+      action: 'cast',
+      title: '发动夜行衣',
+      detail: '夜猫会在移动后隐身。技能不占道具次数，这次还能再用一张卡。',
+      target: '.dialog-foot .primary',
+    },
+    hand,
     {
       action: 'decoy',
-      title: '给对手留个假目标',
-      detail: '技能和道具可以在同一次行动里各用一次。打出假人卡，在出发站留下可被探测的信号。',
+      title: '点开全息假人',
+      detail: '追方会追着信号走。用假人在出发站留下线索，掩护真身离开。',
+      target: '[data-card="decoy"]',
+      ui: true,
     },
     {
-      action: 'route',
-      title: '前往机会站',
-      detail: '假人留在南京东路。点豫园，前往紫色的交换窗口。机会站可能提供道具、选择或随机事件。',
-      station: '豫园',
+      action: 'use',
+      title: '把假人留在南京东路',
+      detail: '假人会发出一个信号，持续到下一轮结束。打出这张卡。',
+      target: '.item-detail .primary',
     },
-    {
-      action: 'move',
-      title: '把真假信号分开',
-      detail: '本次只走 1 站。移动结束后，技能会把你从探测数字中隐藏，但不会阻止追踪者经过本站时抓人。',
-    },
+    route('豫园', '紫色标记是机会站。停靠后可能获得道具，也可能遇到事件或需要做出选择。'),
+    move('只走一站', '这次用 1 点就够了。隐身能避开视野和扫描，追踪者经过你所在的站仍会抓到你。'),
     {
       action: 'market',
-      title: '挑一个奖励',
-      detail: '你停在了机会站。选一张道具或换成下一次的额外点数。这里的选择只在教学中生效。',
+      title: '领取重掷卡',
+      detail: '机会站开启了交换窗口。选第一张卡，留到骰面不理想时再用。',
+      target: '.station-story .story-choice',
     },
-    {
-      action: 'done',
-      title: '真身隐去，假人留下',
-      detail: '夜猫已隐身，假人一直保留到下一轮结束。换到追踪者视角，再看看这两样东西如何影响扫描。',
-    },
+    done('夜猫隐身，假人留下', '真身停在豫园，假人还在南京东路。现在换到追方视角，看看他们能收到什么情报。'),
   ],
   [
-    {
-      action: 'roll',
-      title: '换到追踪者视角',
-      detail:
-        '你有 2 站个人视野。蓝环标出近处站点，橙色叹号表示有信号。南京东路亮了，能看见信号，无法判断身份和人数。',
-    },
+    roll('换到猎犬的视角', '猎犬有 2 站视野。蓝环内的橙色叹号表示有信号，身份和人数未知。掷骰后可以扫描。'),
     {
       action: 'scope',
-      title: '准备放圈',
-      detail:
-        '第 2 轮起掷骰后可放弃移动，用 3 点共享情报扫个小圈。你能在 5 站内选中心，换乘不多算站数。线路监听也有这个限制。',
+      title: '打开区域扫描',
+      detail: '从第 2 轮起可以放弃整次移动换取情报。扫描会消耗团队共享的情报点。',
+      target: '.probe-control .probe',
     },
     {
-      action: 'scan',
-      title: '选择扫描区域',
-      detail: '扫描图的蓝环标出可选中心。先试试花桥，再选南京东路，让绿色范围同时覆盖南京东路和豫园。',
-    },
-    {
-      action: 'choice',
-      title: '报告是 1 个信号',
-      detail: '本次行动结束。队伍第 4 轮可再探测，刚才的追踪者要等到第 5 轮。现在能确定圈内有一名逃跑者吗？',
-      answers: ['一定有一人', '可能是假人'],
-      correct: 1,
-      reason: '隐身者不计入报告，假人会加 1。这个数字不能直接当成人数。',
-    },
-    {
-      action: 'roll',
-      title: '换另一名队员行动',
-      detail: '第二名追踪者已在老西门。全队探测冷却中，沿 10 号线穿过两个可疑车站，比等在终点更有机会。',
-    },
-    {
-      action: 'route',
-      title: '选择拦截线路',
-      detail: '点击南京东路，计划先经过豫园。追踪者只要经过逃跑者所在站就会抓住对方，即便对方隐身。',
+      action: 'center',
+      title: '把圆心放在南京东路',
+      detail: '猎犬能在 5 站内放圈。蓝环标出可选圆心，绿色区域是实际扫描范围。',
+      target: '.scan-plot [data-chart-stop="南京东路"]',
       station: '南京东路',
     },
     {
-      action: 'move',
-      title: '执行拦截',
-      detail: '目标是南京东路。途中如有抓捕，行程立即终止。探测给你线索，实际行动才会抓到人。',
+      action: 'review',
+      title: '核对扫描代价',
+      detail: '小圈覆盖南京东路和豫园。点下方按钮核对范围和代价，线路监听也只能覆盖一段。',
+      target: '.scan-commit[data-armed="false"] .primary',
+      ui: true,
     },
     {
-      action: 'done',
-      title: '在豫园截获夜猫',
-      detail:
-        '追踪者提前在豫园下车。上一份报告里的 1 个信号，来自南京东路的假人。隐身可以骗过探测，不能穿过对手。',
+      action: 'scan',
+      title: '确认扫描',
+      detail: '放弃移动并花费 3 点情报。全队第 4 轮才能再扫，猎犬本人要等到第 5 轮。',
+      target: '.scan-commit[data-armed="true"] .primary',
     },
+    {
+      action: 'receipt',
+      title: '圈内有 1 个信号',
+      detail: '报告只给总数。假人会增加一个信号，隐身者不会被计入。收起报告交给队友。',
+      target: '.scan-receipt .primary',
+    },
+    roll('调度员接班', '全队扫描仍在冷却。调度员在老西门，沿 10 号线就能穿过两个可疑车站。'),
+    route('南京东路', '沿途会经过豫园。追踪者在途中接触逃跑者也能抓人，包括隐身的目标。'),
+    move('沿线拦截', '确认出发。一旦途中抓到人，追踪者就会在抓捕站提前下车。'),
+    done('在豫园截获夜猫', '调度员提前下车了。刚才的信号来自南京东路的假人，真正的逃跑者藏在豫园。'),
   ],
   [
-    {
-      action: 'roll',
-      title: '轮到你冲线',
-      detail: '回到逃方。三名队员中，一人已撤离，一人被捕。你已完成联络，现在站在 11 号线兆丰路站。',
-    },
-    {
-      action: 'route',
-      title: '找到本局开放的出口',
-      detail: '点亮金色的花桥站。本局有多个撤离点，用过一个就关闭一个。重开会重新选取出口。',
-      station: '花桥',
-    },
-    {
-      action: 'move',
-      title: '沿 11 号线撤离',
-      detail: '经过光明路，到花桥停靠。每个出口只能使用一次，多人撤离要提前分配不同的终点。',
-    },
-    {
-      action: 'choice',
-      title: '两人撤离，一人被捕',
-      detail: '本局 3 名逃跑者里有 2 人撤离。过半逃方胜，正好一半是平局，不足一半追方胜。这局的结果是？',
-      answers: ['逃方获胜', '平局'],
-      correct: 0,
-      reason: '三个人里撤离两人，已经超过一半。若四人撤离两人才是平局。',
-    },
-    {
-      action: 'done',
-      title: '多数突围',
-      detail: '你让第二名队员顺利出站。正式对局将根据每座城市的规则和你的主线目标分别结算。第 1 章等你出发。',
-    },
+    roll('最后一名逃跑者', '一名队友已撤离，另一名被捕。你已完成联络，正站在 11 号线兆丰路站。掷骰冲线。'),
+    route('花桥', '金色标记是本局开放的出口。每局的出口会变化，用过的出口会关闭。'),
+    move('经光明路撤离', '在花桥停靠就能撤离。三名逃跑者中需要两人成功，你这一趟将决定胜负。'),
+    done('多数突围', '三人中两人成功撤离，逃跑方获胜。恰好一半撤离算平局，不足一半时追踪方获胜。'),
   ],
 ]

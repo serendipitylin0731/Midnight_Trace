@@ -126,7 +126,10 @@ async function dossier() {
   assert.ok(figure.y + figure.height <= nameplate.y, 'Full-length art overlaps the name')
   await click('.portrait-inspect')
   const picture = q('.portrait-stage .costume-art')
-  await picture.locator('img').last().evaluate((i) => i.decode())
+  await picture
+    .locator('img')
+    .last()
+    .evaluate((i) => i.decode())
   const bounds = await picture.boundingBox()
   assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= defaults.height)
   assert.equal(await picture.getAttribute('data-look'), 'skater')
@@ -349,6 +352,135 @@ async function chapterBrowser(phone) {
   console.log('Verified all story nodes and transmission playback at', viewport.width, viewport.height)
 }
 
+async function finishLessons({ page, q, click, read }, phone = false, start = 0) {
+  const stages = []
+  const visited = []
+  const saved = await read(current)
+  for (let i = 0; i < 50; i++) {
+    await q('[data-coached], .finish-lesson').first().waitFor()
+    const action = await q('.academy').getAttribute('data-step')
+    const part = Number(await q('.academy').getAttribute('data-part'))
+    visited.push(action)
+    if (action === 'done') {
+      stages.push(part)
+      assert.equal((await read()).story.lesson, part + 1)
+      if (part === 3) {
+        assert.match(await q('.final-pass').innerText(), /多数突围/)
+        assert.match(await q('.arrival-count strong').innerText(), /2\s*\/\s*3/)
+        assert.equal(await q('.lesson-prize').count(), start === 3 ? 0 : 1)
+        assert.ok(await q('.lesson-result').evaluate((el) => el.scrollHeight <= el.clientHeight + 2))
+      }
+      await click('.finish-lesson')
+      if (part === 3) break
+      continue
+    }
+    assert.equal(await q('[data-coached]').count(), 1)
+    await q('.coach-mask[data-ready="true"]').waitFor()
+    assert.doesNotMatch(await q('#coach-copy').innerText(), /伪随机|固定|预设|必定掷|种子/)
+    const position = await q('[data-coached]').evaluate((el) => {
+      const box = (sel) => document.querySelector(sel).getBoundingClientRect()
+      const h = box('.coach-hole'),
+        note = box('.coach-card'),
+        t = el.getBoundingClientRect()
+      const x = t.left + t.width / 2,
+        y = t.top + t.height / 2
+      return {
+        visible: el.contains(document.elementFromPoint(x, y)),
+        lit: x >= h.left && x <= h.right && y >= h.top && y <= h.bottom,
+        fits:
+          note.left >= 0 && note.top >= 0 && note.right <= innerWidth + 1 && note.bottom <= innerHeight + 1,
+        clear: note.left >= h.right || note.right <= h.left || note.top >= h.bottom || note.bottom <= h.top,
+      }
+    })
+    assert.deepEqual(
+      position,
+      { visible: true, lit: true, fits: true, clear: true },
+      action + ' on ' + part + ' ' + JSON.stringify(position),
+    )
+    if (action === 'roll') {
+      assert.ok(
+        (await q('.board .mini-overview').textContent()).includes(
+          Object.keys(cityBoard('上海').stations).length + ' 站',
+        ),
+      )
+      assert.equal(await q('.action .primary.big[data-coached]').count(), 1)
+      await click('.new-btn')
+      assert.equal(await q('.setup').count(), 0)
+      assert.equal(await q('.academy').getAttribute('data-step'), 'roll')
+    }
+    if (action === 'scope') {
+      assert.equal(await q('.station[data-sight=signal]').count(), 1)
+      assert.equal(await q('.station[data-sight=signal]').getAttribute('data-stop'), '南京东路')
+      assert.equal(await q('[data-stop="豫园"].station').getAttribute('data-sight'), 'clear')
+    }
+    if (action === 'scan') {
+      assert.equal(await q('.scan-plot .tactical-chart').getAttribute('data-selected'), '南京东路')
+      assert.match(await q('.scan-commit').innerText(), /6 → 3/)
+    }
+    if (action === 'receipt') assert.match(await q('.scan-receipt h1').innerText(), /1\s*个信号/)
+    if (action === 'move' && part === 0) assert.match(await q('.leg-summary').innerText(), /南京东路/)
+    if (action === 'route' && part === 0) {
+      await click('.action-options button:first-child')
+      assert.equal(await q('.dialog').count(), 0)
+      assert.equal(await q('.academy').getAttribute('data-step'), 'route')
+      if (phone) {
+        const { width, height } = page.viewportSize()
+        await page.setViewportSize({ width: height, height: width })
+        await page.locator('#root[data-layout="rotated"]').waitFor()
+        await click('[data-coached="route"]')
+        await q('[data-coached="move"]').waitFor()
+        await page.setViewportSize({ width, height })
+        await page.locator('#root[data-layout="wide"]').waitFor()
+        continue
+      }
+    }
+    await click('[data-coached]')
+    await q('.academy[data-step="' + action + '"][data-part="' + part + '"]').waitFor({ state: 'detached' })
+  }
+  assert.deepEqual(stages, [0, 1, 2, 3].slice(start))
+  if (start === 0) {
+    for (const required of [
+      'seat',
+      'equip',
+      'deploy',
+      'use',
+      'cast',
+      'route',
+      'market',
+      'scan',
+      'receipt',
+      'move',
+    ])
+      assert.ok(visited.includes(required), required)
+    assert.equal(visited.includes('hand'), phone)
+  }
+  assert.deepEqual(await read(current), saved)
+  assert.equal((await read()).stats.games, 0)
+}
+
+async function touchLessons() {
+  const map = cityBoard('上海')
+  const resume = packSession(fresh(map, map.settings, ['runner1'], 842))
+  const ctx = await open({ phone: true, viewport: { width: 844, height: 390 }, init: [[current, resume]] })
+  const { q, click, page, read } = ctx
+  await click('[data-page=story]')
+  await click('.begin-stage')
+  await finishLessons(ctx, true)
+  const before = await read()
+  await click('[data-chapter="0"]')
+  await click('[data-lesson="3"]')
+  await click('.begin-stage')
+  await finishLessons(ctx, true, 3)
+  assert.deepEqual((await read()).heroes, before.heroes)
+  assert.equal((await read(current)).runId, resume.runId)
+  await click('[data-page=hall]')
+  await click('.continue-trip')
+  await q('.board').waitFor()
+  assert.equal(await q('.coach-mask').count(), 0)
+  await page.close()
+  console.log('Verified touch guidance through rotation, one-time rewards and isolation from a parked game')
+}
+
 async function tutorial() {
   const { page, q, click, read } = await open()
   await click('[data-page=story]')
@@ -361,31 +493,20 @@ async function tutorial() {
   await click('.begin-stage')
   assert.equal(await q('[data-lesson="0"]').getAttribute('aria-pressed'), 'true')
   await click('.begin-stage')
-  const completed = []
-  for (let i = 0; i < 36 && (await q('.academy').count()); i++) {
-    const action = await q('.academy').getAttribute('data-step')
-    const index = Number(await q('.academy').getAttribute('data-part'))
-    if (action === 'deploy' || action === 'route') await click('.guided')
-    else if (action === 'market') await click('.academy-options button')
-    else if (action === 'choice') await click('[data-answer="' + (index === 3 ? 0 : 1) + '"]')
-    else {
-      if (action === 'scope') {
-        assert.equal(await q('[data-sight=signal]').count(), 1)
-        assert.equal(await q('[data-sight=signal]').first().getAttribute('data-station'), '南京东路')
-        assert.equal(await q('[data-station=豫园]').getAttribute('data-sight'), 'clear')
-      }
-      if (action === 'scan') {
-        await click('[data-center=花桥]')
-        assert.equal(await q('.lesson-action').isDisabled(), true)
-        assert.match(await q('.academy-scanner').innerText(), /超出投放范围/)
-        await click('[data-center=南京东路]')
-      }
-      if (action === 'done') completed.push(index)
-      await click('.lesson-action')
-      if (action === 'roll') await q('[data-step=roll]').waitFor({ state: 'hidden' })
-    }
-  }
-  assert.deepEqual(completed, [0, 1, 2, 3])
+  await click('.blind-seat[data-seat="runner2"]')
+  assert.equal(await q('.academy').getAttribute('data-step'), 'seat')
+  await page.keyboard.press('Enter')
+  await q('[data-coached="specialist"]').waitFor()
+  await click('[aria-label="重新练习本节"]')
+  await q('[data-coached="seat"]').waitFor()
+  await click('[data-coached]')
+  await page.keyboard.press('Escape')
+  await q('.story-page').waitFor()
+  assert.equal((await read()).story.lesson, 0)
+  await click('[data-page=hall]')
+  await page.getByRole('button', { name: '玩法指南' }).click()
+  await click('.guide-learn button')
+  await finishLessons({ page, q, click, read })
   const after = await read()
   assert.equal(after.story.lesson, tutorialParts)
   assert.equal(after.heroes.units.swift.copies, 1)
@@ -501,8 +622,14 @@ async function landscape(short, long, full) {
   assert.match(await q('.transcript-line').innerText(), /飞影/)
   await click('.comm-actions button:first-child')
   await click('.begin-stage')
-  await click('.guided')
-  assert.equal(await q('.academy').getAttribute('data-step'), 'roll')
+  for (const action of ['seat', 'specialist', 'equip', 'confirm', 'lock', 'deploy', 'assign', 'depart'])
+    await click('[data-coached="' + action + '"]')
+  await q('[data-coached="roll"]').waitFor()
+  assert.ok(
+    (await q('.board .mini-overview').textContent()).includes(
+      Object.keys(cityBoard('上海').stations).length + ' 站',
+    ),
+  )
   await click('.leave-lesson')
   await click('[data-page=draw]')
   await click('[data-pool=hunter]')
@@ -619,6 +746,7 @@ try {
   await chapterBrowser(false)
   await chapterBrowser(true)
   await tutorial()
+  await touchLessons()
   await stageResult()
   assert.deepEqual(errors, [])
 } finally {

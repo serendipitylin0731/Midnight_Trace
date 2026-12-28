@@ -339,6 +339,7 @@ export function Panel({
               return id ? (
                 <button
                   key={i}
+                  data-card={id}
                   style={{ '--item': items[id][1] } as React.CSSProperties}
                   className={'item' + (human && canUseCard(s, id) ? ' ready' : '')}
                   onClick={() => setDetail(id)}
@@ -379,7 +380,7 @@ export function Panel({
             <Dices />
             行动
           </button>
-          <button aria-pressed={itemsOpen} onClick={() => showItems(true)}>
+          <button className="show-hand" aria-pressed={itemsOpen} onClick={() => showItems(true)}>
             <Layers2 />
             道具 {p.hand.length}
           </button>

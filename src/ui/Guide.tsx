@@ -83,7 +83,7 @@ function Intro({ s, practice }: { s: GuideInfo; practice: () => void }) {
       <div className="guide-learn">
         <h3>一轮怎么走</h3>
         <button onClick={practice}>
-          上手练习 <ArrowRight size={14} />
+          {s.live ? '规则练习' : '第零章实操'} <ArrowRight size={14} />
         </button>
       </div>
       <div className="book-steps">
@@ -510,7 +510,9 @@ export function Guide({
   close,
   atlas,
   preview,
+  tutorial,
 }: {
+  tutorial?: () => void
   state: GameState
   close: () => void
   atlas?: boolean
@@ -541,7 +543,7 @@ export function Guide({
         <Library tab={tab} key={tab} map={map} />
       ) : (
         <div className="scroll-inner guide" key={tab}>
-          {tab === 0 ? <Intro s={s} practice={() => setTab(6)} /> : <Atlas s={s} />}
+          {tab === 0 ? <Intro s={s} practice={tutorial ?? (() => setTab(6))} /> : <Atlas s={s} />}
         </div>
       )}
     </Dialog>

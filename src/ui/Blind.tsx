@@ -23,7 +23,7 @@ import { draftLineup } from '../game/lineup'
 import { deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
-import type { Side, Settings } from '../game/types'
+import type { GameState, Side, Settings } from '../game/types'
 import { modes } from '../maps/catalog'
 import { Formation } from './Formation'
 import { reachLabel } from '../game/sight'
@@ -54,11 +54,14 @@ export function spectate(t: Preparation, roster: Roster) {
   return fresh(t.map, settings, [], t.seed, positions)
 }
 export function Blind({
+  scenario,
   ticket,
   units,
   start,
   cancel,
 }: {
+  /** Optional opening position with the computer seats already assigned. */
+  scenario?: GameState
   ticket: Preparation
   units: Roster
   start: (g: Session) => void
@@ -69,9 +72,18 @@ export function Blind({
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
   // Both teams draft against one snapshot, even if another tab upgrades a hero.
   const [roster] = useState(units)
-  const [initial] = useState(() => privateDraft(ticket, roster))
+  const [initial] = useState(() => {
+    if (!scenario) return privateDraft(ticket, roster)
+    const locations = (side: Side) =>
+      scenario.players.filter((p) => p.side === side).map((p) => (humans.includes(p.id) ? '' : p.station))
+    return {
+      settings: allowedLineup(scenario.settings, roster),
+      positions: { runners: locations('runner'), hunters: locations('hunter') },
+    }
+  })
   const [settings, set] = useState(initial.settings)
   const [positions, update] = useState<Positions>(() => {
+    if (scenario) return initial.positions
     const copy = { ...initial.positions }
     for (const side of teams) copy[field(side)] = Array(settings[field(side)]).fill('')
     return copy
@@ -83,8 +95,11 @@ export function Blind({
   const [seat, activate] = useState(0)
   const [target, select] = useState('')
   const [restarting, restart] = useState(false)
-  const preview = useMemo(() => createGame(map, ticket.settings, seed), [ticket])
-  const zones = useMemo(() => opening(map, ticket.settings, seed), [ticket])
+  const preview = useMemo(() => scenario ?? createGame(map, ticket.settings, seed), [ticket, scenario])
+  const zones = useMemo(() => {
+    const zones = opening(map, ticket.settings, seed)
+    return scenario ? { ...zones, meetings: scenario.meetings, exits: scenario.exits } : zones
+  }, [ticket, scenario])
   const side = teams[step % teams.length],
     runner = side === 'runner'
   const deploying = step >= teams.length
@@ -234,6 +249,7 @@ export function Blind({
             pick={select}
             accent={accent}
             focus={deploying && runner ? options : undefined}
+            closeUp={deploying ? scenario?.players[0].station : undefined}
             pins={chosen.flatMap((station, i) =>
               station ? [{ station, color: i === seat ? '#ffdc7e' : accent, label: String(i + 1) }] : [],
             )}
@@ -293,6 +309,7 @@ export function Blind({
               return (
                 <button
                   key={p.id}
+                  data-seat={p.id}
                   className={'blind-seat' + (deploying && seat === i ? ' active' : '')}
                   aria-label={p.id + ' · ' + (deploying ? '选择出生站' : '配置' + role.name)}
                   onClick={() => (deploying ? focus(i) : pick(p.id))}
