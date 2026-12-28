@@ -30,6 +30,7 @@ import './tutorial.css'
 type Academy = {
   apply: Apply
   saved: boolean
+  cleared: number
   first: number
   close: () => void
   enabled: boolean
@@ -62,6 +63,7 @@ const noop = () => {}
 // It cannot save a session, advance a bot or claim a normal match reward.
 function Lesson({
   apply,
+  cleared,
   saved,
   close,
   part,
@@ -76,6 +78,8 @@ function Lesson({
   const [index, update] = useState(0)
   const [chosen, choose] = useState<Move | null>(null)
   const [clip, play] = useState<Clip | null>(null)
+  const [replay] = useState(() => part < cleared)
+  const paid = useRef(false)
   const [won, reward] = useState(false)
   const [prize, setPrize] = useState<Award>()
   const [busy, wait] = useState<'rolling' | 'landed' | 'riding'>()
@@ -118,7 +122,9 @@ function Lesson({
   function advance(after = s) {
     const complete = deck[index + 1].action === 'done'
     if (complete) {
-      const { before, next, award } = apply({ type: 'lesson', part })
+      if (paid.current) return
+      paid.current = true
+      const { before, next, award } = apply({ type: 'lesson', part, replay })
       setPrize(award)
       reward(next.story.lesson > before.story.lesson)
       sound('end', enabled)

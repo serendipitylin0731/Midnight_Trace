@@ -28,6 +28,7 @@ import './hub/concourse.css'
 import './hub/roster.css'
 import './hub/inventory.css'
 interface LobbyProps extends Controls {
+  hidden: boolean
   landing: 'hall' | 'tasks' | 'story'
   play: (stage: Stage, role: string, skill: string) => void
   tutorial: (part: number) => void
@@ -40,6 +41,7 @@ interface LobbyProps extends Controls {
   enabled: boolean
 }
 export function Lobby({
+  hidden,
   landing,
   show,
   replays,
@@ -97,7 +99,10 @@ export function Lobby({
     return () => window.removeEventListener('keydown', onKey)
   }, [clean, suspended, tab, enabled, at])
   return (
-    <section className={'terminal page-' + tab + (suspended ? ' rest' : '') + (clean ? ' art-mode' : '')}>
+    <section
+      hidden={hidden}
+      className={'terminal page-' + tab + (suspended ? ' rest' : '') + (clean ? ' art-mode' : '')}
+    >
       <Scene board={controls.board} profile={profile} front={tab === 'hall'} />
       {clean ? (
         <button className="reveal-hud" onClick={() => hide(false)} aria-label="显示大厅界面">

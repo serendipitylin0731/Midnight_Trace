@@ -549,3 +549,67 @@
     animation: none;
   }
 }
+
+@media (max-width: 550px) and (orientation: portrait) {
+  .banner-page .pass-wallet {
+    gap: 0.3em;
+    padding: 0 0.57em;
+  }
+  .banner-page .banner-info {
+    padding-inline: 0.52em;
+  }
+  .banner-layout {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.6em;
+  }
+  .banner-rail {
+    flex-direction: row;
+    gap: 0.46em;
+  }
+  .banner-rail button {
+    flex: 1;
+    padding: 0.48em 0.55em;
+    gap: 0.18em;
+  }
+  .banner-rail button b {
+    font-size: clamp(12px, 3.4vw, 17px);
+  }
+  .banner-copy {
+    max-width: 59%;
+  }
+  .banner-sales {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 0.57em;
+  }
+  .banner-sales > button {
+    height: 3.57em;
+    flex-direction: row;
+    gap: 0.6em;
+  }
+  .banner-sales > button span {
+    gap: 0.14em;
+  }
+  .banner-sales strong {
+    font-size: clamp(11px, 3.3vw, 15px);
+    white-space: nowrap;
+  }
+  .pity-counter {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    max-width: 100%;
+  }
+  .pity-counter small {
+    grid-row: 1;
+    grid-column: 2;
+    text-align: right;
+  }
+  .pity-counter > span {
+    grid-column: 1/-1;
+    max-width: none;
+    width: 100%;
+  }
+}

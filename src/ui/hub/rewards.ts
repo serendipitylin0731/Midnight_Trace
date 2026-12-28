@@ -53,6 +53,11 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       break
     }
     case 'lesson':
+      if (action.replay) {
+        title = '实操重练奖励'
+        source = '第零章 · 第 ' + (action.part + 1) + ' 节'
+        break
+      }
       if (before.story.lesson >= tutorialParts || next.story.lesson !== before.story.lesson + 1) return
       title = '实操首通奖励'
       source = '第零章 · 第 ' + next.story.lesson + ' 节'

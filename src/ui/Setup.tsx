@@ -201,6 +201,18 @@ export function Setup({
   request?: Contract
   tickets: string[]
 }) {
+  const back = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    back.current?.focus({ preventScroll: true })
+    const escape = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.repeat) return
+      e.preventDefault()
+      e.stopPropagation()
+      back.current?.click()
+    }
+    window.addEventListener('keydown', escape, true)
+    return () => window.removeEventListener('keydown', escape, true)
+  }, [])
   const initial = request ? cityBoard(request.city) : initialCity ? cityBoard(initialCity) : session.s.map
   const [seed, setSeed] = useState('')
   const ok = seed === '' || (/^\d{1,10}$/.test(seed) && Number(seed) < 4294967296)
@@ -248,7 +260,7 @@ export function Setup({
     <main className="launch-page" aria-label="新对局">
       <img className="launch-sky" src={asset(cityScene(key).file)} alt="" />
       <header>
-        <button className="metal-btn launch-return" onClick={close}>
+        <button ref={back} className="metal-btn launch-return" onClick={close}>
           <ArrowLeft size={18} />
           返回
         </button>

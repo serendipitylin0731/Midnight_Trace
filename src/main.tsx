@@ -372,8 +372,8 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
   })
-  if (modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:'))
-    return (
+  const setupPage =
+    modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:') ? (
       <Setup
         session={session}
         initialCity={home ? nextCity : undefined}
@@ -383,10 +383,12 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         tickets={record.tickets}
         request={contracts.find((c) => modal === 'contract:' + c.id)}
       />
-    )
+    ) : null
+  if (setupPage && !home) return setupPage
   if (lesson !== undefined)
     return (
       <Tutorial
+        cleared={profile.story.lesson}
         units={profile.heroes.units}
         skin={profile.items.equipped.die}
         first={lesson}
@@ -437,6 +439,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     <div className="game">
       {home ? (
         <Lobby
+          hidden={!!setupPage}
           landing={landing}
           play={beginStage}
           tutorial={setLesson}
@@ -498,6 +501,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           toggle={() => setPaused(!paused)}
         />
       )}
+      {setupPage}
       {modal === 'intel' && player.side === 'hunter' && (
         <Scan
           send={scan}

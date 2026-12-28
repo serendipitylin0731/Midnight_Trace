@@ -18,6 +18,9 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
+.terminal[hidden] {
+  display: none;
+}
 .terminal button {
   font-family: inherit;
 }

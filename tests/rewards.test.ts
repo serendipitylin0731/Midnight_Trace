@@ -80,6 +80,10 @@ test('教学每一节都发放单独的首通收据，溢出特员卡折算累�
     assert.equal(items.tickets, 1)
     assert.equal(items.material, 2)
     assert.equal(submit(next, action).receipt, undefined)
+    const replay = submit(next, { ...action, replay: true })
+    assert.deepEqual(replay.items, { coins: 1 })
+    assert.equal(replay.next.story.lesson, i + 1)
+    assert.deepEqual(replay.next.heroes.units, next.heroes.units)
     p = next
   }
 })

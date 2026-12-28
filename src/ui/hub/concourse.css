@@ -1893,3 +1893,12 @@
     display: none;
   }
 }
+
+@media (orientation: portrait) {
+  .terminal .station-kit {
+    bottom: max(1dvh, env(safe-area-inset-bottom));
+  }
+  .terminal .station-mark {
+    font-size: clamp(14px, min(2.85dvh, 4.8vw), 29px);
+  }
+}

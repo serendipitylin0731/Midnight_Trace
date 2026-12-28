@@ -438,3 +438,49 @@
     animation: none;
   }
 }
+
+@media (max-width: 550px) and (orientation: portrait) {
+  .launch-page > header small {
+    display: none;
+  }
+  .launch-page > header {
+    gap: 0.5em;
+  }
+  .launch-return {
+    white-space: nowrap;
+  }
+  .match-config {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .network-pane {
+    gap: 0.36em;
+    padding: 0.65em;
+  }
+  .crew-config {
+    scrollbar-gutter: auto;
+    padding: 0.62em;
+  }
+  .map-drawer header span {
+    display: none;
+  }
+  .map-drawer .network-display {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .map-drawer .line-legend {
+    flex-direction: row;
+    overflow: auto;
+    grid-column: 1;
+  }
+  .map-drawer .line-legend button {
+    white-space: nowrap;
+  }
+  .map-drawer .map-meta {
+    flex-wrap: wrap;
+    column-gap: 0.25em;
+  }
+  .map-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

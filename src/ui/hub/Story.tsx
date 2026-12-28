@@ -423,7 +423,7 @@ export function StoryPage({
                     </span>
                     <ChevronRight size={17} />
                   </button>
-                  {!claimed && <Loot value={trainingPrize(part)} />}
+                  <Loot value={trainingPrize(part, !claimed)} />
                 </>
               )}
               <button className={'begin-stage ' + (enabled ? 'signal-btn' : 'metal-btn')} onClick={advance}>

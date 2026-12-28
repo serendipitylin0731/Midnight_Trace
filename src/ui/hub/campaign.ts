@@ -154,8 +154,10 @@ export function prizeFor(t: Stage, first: boolean): Supplies {
     stock: components(t.options[(t.index - 1) % t.options.length], tier, t.finale ? 3 : 2),
   })
 }
-export const trainingPrize = (part: number) =>
-  loot({ tickets: 1, coins: 4, manuals: 3, chips: 1, stock: components(lessonHeroes[part], 1, 2) })
+export const trainingPrize = (part: number, first = true) =>
+  !first
+    ? loot({ coins: 1 })
+    : loot({ tickets: 1, coins: 4, manuals: 3, chips: 1, stock: components(lessonHeroes[part], 1, 2) })
 export function settleStage(
   story: Story,
   heroes: Heroes,

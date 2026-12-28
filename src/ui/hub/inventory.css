@@ -441,3 +441,60 @@
     font-size: 2.64em;
   }
 }
+
+@media (max-width: 550px) and (orientation: portrait) {
+  .inventory-shell {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1.38fr) minmax(0, 1fr);
+  }
+  .inventory-main {
+    min-width: 0;
+    gap: 0.55em;
+    padding: 0.55em;
+  }
+  .inventory-main .switch-track {
+    display: flex;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .inventory-main .switch-track button {
+    flex: auto;
+    font-size: clamp(10px, 3vw, 13px);
+    padding-inline: 0.15em;
+  }
+  .inventory-detail {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-content: safe center;
+    column-gap: 0.9em;
+    row-gap: 0.55em;
+  }
+  .inventory-detail > :nth-child(n + 3) {
+    grid-column: 1/-1;
+  }
+  .inventory-detail > .bag-object {
+    font-size: 0.9em;
+  }
+  .inventory-detail .stock-title {
+    align-self: center;
+    padding-bottom: 0;
+    border: 0;
+  }
+  .inventory-grid {
+    grid-template-columns: repeat(auto-fill, minmax(6.7em, 1fr));
+  }
+  .outfit-room {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .outfit-select {
+    padding: 0.9em;
+    gap: 0.6em;
+  }
+  .outfit-options {
+    gap: 0.44em;
+  }
+  .outfit-tools {
+    padding-top: 0.48em;
+  }
+}

@@ -601,3 +601,23 @@
     font-size: 1em;
   }
 }
+
+/* Leave the portrait zoom and costume tools outside the model's drag area. */
+.open-record [data-unowned] .hero-id-banner > .showcase {
+  filter: grayscale(1) drop-shadow(0 4px 10px #011321a8);
+}
+@media (orientation: landscape), (min-width: 991px) {
+  .open-record .hero-id-banner > .showcase {
+    width: min(34%, 25dvh, 226px);
+  }
+  .open-record .hero-id-banner .portrait-inspect {
+    bottom: 44%;
+  }
+}
+@media (orientation: portrait) and (max-width: 990px) {
+  .open-record .hero-id-banner > .showcase {
+    width: clamp(48px, min(18%, 10dvh), 118px);
+    right: calc(3% + var(--tool-width));
+    bottom: 2%;
+  }
+}

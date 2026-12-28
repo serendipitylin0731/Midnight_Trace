@@ -22,17 +22,20 @@ function fit(x: number, min: number, max: number) {
 
 // Include the station name, even if the map's label solver has placed it
 // above the marker. Keep unrelated stations outside the window.
-function stationRadius(node: SVGElement, x: number, y: number, size: number) {
+function stationLabel(node: SVGElement) {
   const station = node.getAttribute('data-chart-stop')
-  const label = station
+  return station
     ? node.ownerSVGElement?.querySelector('[data-chart-label="' + CSS.escape(station) + '"]')
     : node.closest('[data-stop]')?.querySelector('.stop-label')
+}
+function stationRadius(node: SVGElement, x: number, y: number, size: number) {
+  const label = stationLabel(node)
   const mark = Math.max(30, size / 2 + 6)
   if (!label) return mark
   const text = label.getBoundingClientRect()
   const dx = Math.max(Math.abs(text.left - x), Math.abs(text.right - x))
   const dy = Math.max(Math.abs(text.top - y), Math.abs(text.bottom - y))
-  return fit(Math.ceil(Math.hypot(dx, dy)) + 6, mark, 60)
+  return fit(Math.ceil(Math.hypot(dx, dy)) + 11, mark, 70)
 }
 
 // Keep the hint clear of its control when panels reflow or the phone turns.
@@ -167,6 +170,8 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
         reveal(target)
         resize.observe(target)
         resize.observe(note)
+        const label = target instanceof SVGElement && stationLabel(target)
+        if (label) resize.observe(label)
         const camera = target.closest('.camera-layer')
         const world = camera?.querySelector('svg.map > g')
         if (camera) motion.observe(camera, { attributes: true, attributeFilter: ['style', 'class'] })

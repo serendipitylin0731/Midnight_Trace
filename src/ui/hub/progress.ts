@@ -440,7 +440,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
 }
 export type Action =
   | HeroAction
-  | { type: 'lesson'; part: number }
+  | { type: 'lesson'; part: number; replay?: boolean }
   | { type: 'refresh' }
   | { type: 'restore'; profile: Profile }
   | { type: 'settle'; match: Session }
@@ -476,8 +476,12 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       return { ...p, heroes, items }
     }
     case 'lesson': {
-      if (!Number.isInteger(action.part) || action.part !== p.story.lesson || action.part >= tutorialParts)
-        return p
+      if (!Number.isInteger(action.part) || action.part < 0 || action.part >= tutorialParts) return p
+      if (action.replay)
+        return action.part < p.story.lesson
+          ? { ...p, heroes: supply(p.heroes, trainingPrize(action.part, false)) }
+          : p
+      if (action.part !== p.story.lesson) return p
       const lesson = action.part + 1
       const id = lessonHeroes[action.part]
       const heroes = grantHero(supply(p.heroes, trainingPrize(action.part)), id).next
