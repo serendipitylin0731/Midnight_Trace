@@ -1,3 +1,5 @@
+import { MatchClock } from './ui/matchTime'
+import { turnDelay } from './pace'
 import { acknowledge } from './ui/actionFacts'
 import { recordTrip } from './ui/review'
 import { Announcement, DieThrow } from './ui/Feedback'
@@ -15,7 +17,7 @@ import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
 import { asset } from './ui/assets'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   ChevronDown,
@@ -54,7 +56,7 @@ import {
   packSession,
   resumeSession,
 } from './ui/session'
-import { park, readRecent, saveRecent, type Recent } from './ui/recent'
+import { hasStarted, park, readRecent, saveRecent, type Recent } from './ui/recent'
 import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
@@ -92,6 +94,19 @@ function App() {
   const active = s.players[s.turn]
   const watch = humans.length === 0,
     human = !s.winner && humans.includes(active.id)
+  const clock = useMemo(() => new MatchClock(session.elapsedMs), [revision])
+  const timing =
+    (hasStarted(session) || rolling || !human) &&
+    !s.winner &&
+    !away &&
+    !pass &&
+    !paused &&
+    !['setup', 'guide', 'passport', 'sound'].includes(modal) &&
+    !modal.startsWith('contract:')
+  useLayoutEffect(() => {
+    clock.set(timing, performance.now())
+    return () => clock.set(false, performance.now())
+  }, [clock, timing])
   const moves = useMemo(() => (human ? legalMoves(s) : []), [human, s])
   const agents = useMemo(() => createAgents(s), [session.seed, s.map, s.settings])
   const entries = personalLogs(s, viewer)
@@ -110,7 +125,7 @@ function App() {
     if (next) start(next, entry)
   }
   function start(next: Session, taking?: Recent) {
-    storeRecent(park(recent, session, taking))
+    storeRecent(park(recent, clock.capture(session, performance.now()), taking))
     // Board objects live in the catalogue for the entire page lifetime.
     // A suspended match needs its state, not the searches of every AI turn.
     clearRouteCache(s.map)
@@ -148,7 +163,7 @@ function App() {
     else if (event) tell(event)
     const history = recordTrip(session.history, s, next, step)
     setSession({
-      ...session,
+      ...clock.capture(session, performance.now()),
       s: next,
       viewer: id,
       pass: handover,
@@ -202,8 +217,12 @@ function App() {
     transition(move(s, m), m)
   }
   useEffect(() => {
-    setCurrentSaved(save('current', packSession(session)))
-  }, [session])
+    const persist = () => save('current', packSession(clock.capture(session, performance.now())))
+    setCurrentSaved(persist())
+    if (!timing) return
+    window.addEventListener('pagehide', persist)
+    return () => window.removeEventListener('pagehide', persist)
+  }, [session, clock, timing])
   useEffect(() => {
     if (modal !== 'finishing') return
     const delay = window.setTimeout(() => show('end'), (clip?.duration ?? 0) + 320)
@@ -241,7 +260,7 @@ function App() {
         const action = takeTurn(s, bot)
         transition(action.next, action.step)
       },
-      (watch ? 1120 : 780) / speed,
+      turnDelay(watch, speed),
     )
     return () => clearTimeout(timer.current)
   }, [s, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
@@ -455,6 +474,7 @@ function App() {
       )}
       {(modal === 'setup' || modal.startsWith('contract:')) && (
         <Setup
+          speed={speed}
           session={session}
           history={{
             recent,
@@ -567,6 +587,7 @@ function App() {
       )}
       {modal === 'end' && s.winner && (
         <Result
+          recent={recent}
           session={session}
           passport={record}
           close={close}

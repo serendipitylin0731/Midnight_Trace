@@ -395,3 +395,16 @@
     height: 69px;
   }
 }
+
+.outcome .match-time {
+  color: #9eb5c9;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0 0 14px;
+  font-size: 12px;
+}
+.match-time b {
+  color: #dfefff;
+  margin-left: 5px;
+}

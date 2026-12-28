@@ -12,6 +12,7 @@ export interface Session {
   viewer: string
   pass: boolean
   seed: number
+  elapsedMs?: number
   history?: Footage
 }
 export function fresh(
@@ -23,6 +24,7 @@ export function fresh(
   const s = createGame(map, settings, seed)
   return {
     board: entry(map).id,
+    elapsedMs: 0,
     history: { origins: s.players.map((p) => p.station), steps: [] },
     s,
     humans,
@@ -70,6 +72,7 @@ export function resumeSession(value: unknown): Session | null {
       s: { ...game.s, map },
       pass: game.humans.length > 1 && game.s.phase !== 'end',
     }
+    if (!Number.isSafeInteger(game.elapsedMs) || (game.elapsedMs ?? 0) < 0) delete resumed.elapsedMs
     if (!usableFootage(game.history, resumed.s)) delete resumed.history
     return resumed
   } catch {

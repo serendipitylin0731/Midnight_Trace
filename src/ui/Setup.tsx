@@ -1,3 +1,4 @@
+import { typicalGame, timeLabel } from './duration'
 import { Formation } from './Formation'
 import { Link2 } from 'lucide-react'
 import { Loadout } from './Loadout'
@@ -65,6 +66,7 @@ function today() {
 }
 
 export function Setup({
+  speed,
   session,
   history,
   go,
@@ -72,6 +74,7 @@ export function Setup({
   request,
   tickets,
 }: {
+  speed: number
   session: Session
   history: ArchiveControls
   go: (game: Session) => void
@@ -93,6 +96,7 @@ export function Setup({
   )
   const settings = draft[key],
     list = seats(settings)
+  const pace = typicalGame(map, settings)
   const zone = deploymentZone(map, settings)
   const [humans, setHumans] = useState(request ? [request.side + '1'] : session.humans)
   const [picking, setPicking] = useState('')
@@ -260,6 +264,23 @@ export function Setup({
                 ))}
               </div>
             </div>
+            {pace && (
+              <details className="duration">
+                <summary>
+                  <strong>{timeLabel(pace, valid, speed)}</strong>
+                  <span>平均 {pace.rounds.toFixed(1)} 轮</span>
+                  <span>估算依据</span>
+                </summary>
+                <p>
+                  程序模拟每局平均行动 {pace.actions.toFixed(1)} 次，每名逃方约{' '}
+                  {((pace.actions - pace.hunterActions) / pace.runners).toFixed(1)} 次，每名追方约{' '}
+                  {(pace.hunterActions / pace.hunters).toFixed(1)} 次。
+                  {valid.length > 0 && '按每次真人操作 30 秒估算，选角和交接另计。'}
+                  {valid.length < list.length && '电脑按 ' + speed + ' 倍速估算。'}
+                  实际时长取决于路线和操作节奏。
+                </p>
+              </details>
+            )}
             <div className="row draft-help">
               <small>点头像换角色和技能。同队相邻席位联动。</small>
               <button className="link-btn to-formation" onClick={() => arrange(true)}>

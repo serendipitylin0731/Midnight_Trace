@@ -1,3 +1,5 @@
+import { displayDuration, localAverage } from './matchTime'
+import type { Recent } from './recent'
 import { Review } from './Review'
 import { Commissions, EarnedTickets } from './Commissions'
 import { contracts } from './contracts'
@@ -32,6 +34,7 @@ import type { Session } from './session'
 import './outcome.css'
 
 export function Result({
+  recent,
   session,
   passport,
   close,
@@ -39,6 +42,7 @@ export function Result({
   setup,
   openBook,
 }: {
+  recent: Recent[]
   session: Session
   passport: Passport
   close: () => void
@@ -47,6 +51,7 @@ export function Result({
   openBook: () => void
 }) {
   const { s, humans, seed } = session
+  const average = localAverage(session, recent)
   const r = score(s)
   const winner = s.winner!
   const [details, change] = useState(false)
@@ -99,6 +104,18 @@ export function Result({
             城市护照 <ChevronsRight size={14} />
           </button>
         </div>
+        {!!session.elapsedMs && (
+          <p className="match-time">
+            <span>
+              本局用时 <b>{displayDuration(session.elapsedMs)}</b>
+            </span>
+            {average && (
+              <span>
+                相同设置近 {average.n} 局平均 <b>{displayDuration(average.ms)}</b>
+              </span>
+            )}
+          </p>
+        )}
         {humans.length > 0 && <EarnedTickets tickets={passport.newTickets} />}
         {humans.length > 0 && passport.latest.length > 0 && (
           <div className="unlocks">

@@ -21,7 +21,9 @@
     "stress": "node scripts/stress.mjs",
     "tactics": "tsx scripts/tactics.ts",
     "openings": "tsx scripts/draws.ts",
-    "skills": "tsx scripts/skills.ts"
+    "skills": "tsx scripts/skills.ts",
+    "pace": "tsx scripts/pace.ts",
+    "stopwatch": "tsx scripts/stopwatch.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.523.0",
