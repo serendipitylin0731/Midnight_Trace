@@ -138,7 +138,7 @@
   padding: 0.15em 0.47em;
   border-bottom-left-radius: 4px;
 }
-.inventory-grid > button b {
+.inventory-grid > button > b {
   font-size: 0.94em;
   line-height: 1.25;
   width: 96%;
@@ -150,6 +150,7 @@
   opacity: 0.66;
 }
 .bag-object {
+  container-type: size;
   display: grid;
   place-items: center;
   width: 4.75em;
@@ -176,8 +177,10 @@
   border-radius: 7%;
   color: #6adadf;
 }
-.bag-object > .display-die {
-  font-size: 0.56em;
+@supports (width: 1cqmin) {
+  .bag-object > .display-die {
+    --dice-side: 56cqmin;
+  }
 }
 .inventory-detail {
   min-width: 0;

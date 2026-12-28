@@ -891,6 +891,7 @@
   margin-top: 3%;
 }
 .display-die {
+  --dice-side: clamp(26px, 5dvh, 42px);
   display: grid;
   place-items: center;
   position: relative;

@@ -193,9 +193,23 @@ async function dimensions() {
   }
   await tab(page, 7)
   assert.ok(await q('.inventory-grid [data-stock]').count())
+  await q('[data-stock=item-taxi]').click()
   for (const size of sizes) {
     await viewport(size)
     await fits(page, '.bag-empty,.switch-track button,.inventory-detail button')
+    const dice = await q('.bag-object > .display-die').evaluateAll((all) =>
+      all.map((die) => {
+        const slot = die.parentElement.getBoundingClientRect()
+        const cube = die.getBoundingClientRect()
+        return (
+          cube.width > 18 &&
+          cube.width <= slot.width &&
+          cube.height <= slot.height &&
+          [...die.querySelectorAll('b')].every((face) => face.clientHeight > 18 && face.clientWidth > 18)
+        )
+      }),
+    )
+    assert.deepEqual(dice, [true, true], 'Dice must be visible in both inventory and item details')
   }
   await tab(page, 0)
   await q('.launch-game').click()
@@ -472,6 +486,7 @@ async function finish() {
   await click('.confirm-swap .signal-btn')
   assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 行程币'))
   assert.match(await q('[data-reward=item]').innerText(), /骰子/)
+  assert.ok((await q('.reward-mark .display-die').boundingBox())?.width > 18)
   await click('.reward-actions button')
   assert.equal((await read(page)).heroes.coins, 20 - cost)
   await click('.wear-actions .signal-btn')
