@@ -20,7 +20,7 @@ const combinations = boards.reduce((n, { board }) => n + teamOptions(board).leng
 const out = [
   '# 每张地图的玩法和人数',
   '',
-  '在「新对局 → 地图选择」选一张地图，再到「人数与席位」配队。「本城规则」展示当地的固定参数，可输入地图种子。同一地图和种子的出口、联络站与出生候选范围在调整人数后保持不变。角色、主动技能与实际落点由双方盲选。',
+  '在大厅点击当前地图打开右侧选图页，确认后点「新对局」调整人数、席位和地图种子。同一地图和种子的出口、联络站与出生候选范围在调整人数后保持不变。特员、主动技能与实际落点由双方盲选。',
   '',
   '共 ' +
     boards.length +
@@ -104,7 +104,7 @@ out.push(
   '',
   '## 推荐阵容和技能',
   '',
-  '以下为新档默认人数下的阵容。初始特员均为 1 级，携带个人主动。招募新特员、升级和调整默认技能后，盲选时会按现有阵容和技能重排。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[旧版五局实测](playtest.md)。',
+  '以下为首次游玩时的默认阵容，包含补足席位的 B 级支援特员。初始特员均为 1 级，携带个人主动。招募新特员、升级和调整默认技能后，盲选时会按现有阵容和技能重排。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[旧版五局实测](playtest.md)。',
   '',
   '|地图|逃方|追方|',
   '|---|---|---|',
@@ -126,7 +126,7 @@ for (const { board: m } of boards) {
   const settings = allowedLineup({ ...m.settings, abilities: {} }, roster)
   out.push('|' + m.title + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
 }
-out.push('', '本页由游戏配置生成。修改规则、角色或技能后运行 `npm run formats`。', '')
+out.push('', '本页由游戏配置生成。修改规则、特员或技能后运行 `npm run formats`。', '')
 const file = 'docs/variants.md',
   body = out.join('\n')
 if (process.argv.includes('--check')) {

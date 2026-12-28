@@ -1,6 +1,6 @@
 {
-  "name": "metro-chase",
-  "version": "3.5.0",
+  "name": "midnight-trace",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,12 +12,14 @@
     "offline": "tsc --noEmit && node scripts/offline.mjs",
     "perf": "tsx scripts/benchmark.mjs",
     "perf:hub": "tsx scripts/hub.mjs --perf",
+    "perf:lessons": "tsx scripts/expansion.mjs --motion",
     "smoke": "tsx scripts/smoke.mjs",
     "balance": "node --import tsx scripts/deepseek.ts",
     "handbook": "tsx scripts/handbook.ts",
+    "chapters": "tsx scripts/chapters.ts",
     "lines": "tsx scripts/linebook.ts",
     "formats": "tsx scripts/formats.ts",
-    "check:docs": "npm run handbook -- --check && npm run lines -- --check && npm run formats -- --check",
+    "check:docs": "npm run handbook -- --check && npm run chapters -- --check && npm run lines -- --check && npm run formats -- --check",
     "stress": "tsx scripts/stress.mjs",
     "smoke:hub": "tsx scripts/hub.mjs",
     "smoke:expansion": "tsx scripts/expansion.mjs"

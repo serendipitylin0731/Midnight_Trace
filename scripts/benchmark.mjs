@@ -8,7 +8,7 @@ import { cityBoard } from '../src/maps/catalog.ts'
 import { fresh, storageKey, viewKey } from '../src/ui/session.ts'
 import { incidents } from '../src/game/operations.ts'
 
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
+const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const browser = await launchBrowser()
 const map = cityBoard('shanghai')
 const key = storageKey('current')
@@ -86,7 +86,10 @@ try {
       [key, save, viewKey],
     )
     await page.goto(url)
-    await page.locator('canvas.figures').first().waitFor({ timeout: 10000 })
+    await page
+      .locator('.pawn-stage[data-renderer]:not([data-pending]) canvas.figures')
+      .first()
+      .waitFor({ timeout: 10000 })
     if (id) await page.locator('.atmosphere').waitFor({ state: 'attached', timeout: 10000 })
     await page.waitForTimeout(760)
     await page.evaluate(() => {

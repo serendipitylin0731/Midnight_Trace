@@ -8,7 +8,9 @@ test-results/
 
 # Generated single-file edition (npm run offline)
 /地铁追逃.html
+/零时暗线.html
 /地铁追逃.zip
+/零时暗线.zip
 
 # Local credentials
 .env

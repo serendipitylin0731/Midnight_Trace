@@ -22,5 +22,5 @@ const result = html
     /<script type="module"[^>]*><\/script>/,
     () => '<script type="module">' + boot + js.replace(/<\/script/gi, '<\\/script') + '</script>',
   )
-await writeFile('地铁追逃.html', result)
-console.log('地铁追逃.html · ' + (Buffer.byteLength(result) / 1048576).toFixed(1) + ' MiB')
+await writeFile('零时暗线.html', result)
+console.log('零时暗线.html · ' + (Buffer.byteLength(result) / 1048576).toFixed(1) + ' MiB')

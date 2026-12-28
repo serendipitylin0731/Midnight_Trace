@@ -1,0 +1,101 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { roles } from '../src/game/roles'
+import { cityBoard } from '../src/maps/catalog'
+import { chapters, lessons, prizeFor, stages, trainingPrize } from '../src/ui/hub/campaign'
+import { conditions } from '../src/ui/hub/endgame'
+import { lessonHeroes } from '../src/ui/hub/heroes'
+import { loot, materialById, stockEntries, supply, type Supplies } from '../src/ui/hub/materials'
+
+const mission = (id: string) => roles[id].name
+const names = { hunter: '追方', runner: '逃方' }
+const rewards = [...lessons.map((_, i) => trainingPrize(i)), ...stages.map((t) => prizeFor(t, true))]
+const total = rewards.reduce((a, r) => supply(a, r), loot())
+const summary = (r: Supplies) =>
+  [r.tickets + ' 张招募券', r.coins + ' 行程币', r.manuals + ' 本手册', r.chips + ' 枚芯片'].join('、')
+const materials = (r: Supplies) =>
+  stockEntries(r.stock)
+    .map(([k, n]) => materialById[k].name + ' ×' + n)
+    .join('、')
+const table = [
+  '# 零时暗线 · 章节与关卡',
+  '',
+  '[大厅与培养](hub.md) · [技能和道具](handbook.md) · [地图规则](variants.md)',
+  '',
+  '主线共有 ' +
+    rewards.length +
+    ' 关。全部首通共得 ' +
+    summary(total) +
+    '，另有五个系列的专用材料。每关首次奖励只结算一次，重玩过关只掉落行程币。任务奖励单独领取。',
+  '',
+  '## 第零章 · ' + chapters[0][0],
+  '',
+  '每节首通得 ' +
+    summary(rewards[0]) +
+    '，另得表中的材料和一名 A 级特员。已拥有时折为同名卡，培养所需卡片已满时折为手册与芯片。重玩每节通关得 ' +
+    trainingPrize(0, false).coins +
+    ' 行程币。',
+  '',
+  '|关卡|实操|首通特员|专用材料|',
+  '|---|---|---|---|',
+  ...lessons.map(([name, focus], i) =>
+    [
+      '',
+      '0-' + (1 + i) + ' ' + name,
+      focus,
+      mission(lessonHeroes[i]) + '（' + names[roles[lessonHeroes[i]].side] + '）',
+      materials(rewards[i]),
+      '',
+    ].join('|'),
+  ),
+  '',
+  '从第一章起，每关选择一名指定特员接管残局。未拥有的特员在该关可以试用初始主动。首个目标决定是否过关，两个附加目标可在后续通关时分别补齐。表中轮数含接管当轮。',
+]
+for (const [n, [title, tag]] of chapters.entries()) {
+  if (!n) continue
+  const part = stages.filter((t) => t.chapter === n)
+  const regular = part[0],
+    end = part.at(-1)!
+  table.push(
+    '',
+    '## 第' + n + '章 · ' + title,
+    '',
+    tag,
+    '',
+    '普通关首通得 ' +
+      summary(prizeFor(regular, true)) +
+      '。章末首通得 ' +
+      summary(prizeFor(end, true)) +
+      '。另有表中材料。重玩普通关、章末过关分别得 ' +
+      prizeFor(regular, false).coins +
+      '、' +
+      prizeFor(end, false).coins +
+      ' 行程币。',
+    '',
+    '|关卡|地图 · 剩余轮数|阵营 · 局势|任选一人|过关目标|附加目标|首通材料|',
+    '|---|---|---|---|---|---|---|',
+  )
+  for (const t of part) {
+    const code = t.id + ' ' + t.title
+    table.push(
+      [
+        '',
+        t.finale ? '**' + code + '**' : code,
+        cityBoard(t.city).title + ' · ' + t.rounds + ' 轮',
+        names[t.side] + ' · ' + conditions[t.scene].title,
+        t.options.map(mission).join('、'),
+        t.goals[0].text,
+        t.goals
+          .slice(1)
+          .map((g) => g.text)
+          .join('<br>'),
+        materials(prizeFor(t, true)),
+        '',
+      ].join('|'),
+    )
+  }
+}
+const path = 'docs/chapters.md'
+const body = table.join('\n') + '\n'
+if (process.argv.includes('--check')) {
+  if ((await readFile(path, 'utf8')) !== body) throw Error('章节表需要更新，请运行 npm run chapters')
+} else await writeFile(path, body)

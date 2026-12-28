@@ -6,7 +6,7 @@ import { launchBrowser } from './browser.mjs'
 import { strict as assert } from 'node:assert'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
+const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const browser = await launchBrowser()
 const page = await browser.newPage({
   offline: url.startsWith('file:'),
@@ -43,6 +43,23 @@ async function countObjects(name) {
     await cdp.send('Runtime.releaseObjectGroup', { objectGroup: group })
   }
 }
+// A mounted canvas alone does not establish that its first frame arrived.
+async function painted(renderer = 'worker') {
+  await page
+    .locator('.pawn-stage[data-renderer="' + renderer + '"]:not([data-pending]) canvas.figures')
+    .first()
+    .waitFor({ timeout: 10000 })
+  const visible = await page.locator('canvas.figures').evaluateAll((tiles) =>
+    tiles.map((canvas) => {
+      const rgba = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+      let solid = 0
+      for (let i = 3; i < rgba.length; i += 4) if (rgba[i] > 120) solid++
+      return solid
+    }),
+  )
+  assert.ok(visible.length && visible.every((n) => n > 250), 'Missing or empty pawn tile')
+  assert.equal(page.workers().length, renderer === 'worker' ? 1 : 0, 'Unexpected live board workers')
+}
 const records = []
 async function check(n) {
   await nextFrame()
@@ -50,18 +67,24 @@ async function check(n) {
   const { usedSize } = await cdp.send('Runtime.getHeapUsage')
   const metrics = await cdp.send('Memory.getDOMCounters')
   const contexts = await countObjects('WebGL2RenderingContext')
-  records.push({ n, contexts, heapMiB: Math.round((usedSize / 1048576) * 10) / 10, ...metrics })
+  records.push({
+    n,
+    workers: page.workers().length,
+    contexts,
+    heapMiB: Math.round((usedSize / 1048576) * 10) / 10,
+    ...metrics,
+  })
   console.log(records.at(-1))
 }
 const cycles = Number(process.env.STRESS_CYCLES ?? 1)
 try {
   await page.goto(url)
   await page.locator('.launch-game').click()
-  await page.locator('.setup-foot .primary').click()
+  await page.locator('.launch-page footer button').click()
   await page.locator('.blind-lock .primary').click()
   await page.getByText('一键部署').click()
   await page.locator('.blind-lock .primary').click()
-  await page.locator('canvas.figures').first().waitFor()
+  await painted()
   await check(0)
   const rounds = Number(process.env.STRESS_MAPS ?? boards.length)
   const visited = new Set()
@@ -70,11 +93,17 @@ try {
       async ({ i, current, recent }) => {
         const press = (selector, j = 0) => document.querySelectorAll(selector)[j].click()
         const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-        press('.new-btn')
+        press('.home-brand')
         await settle()
-        press('.city-options button', (i + 1) % document.querySelectorAll('.city-options button').length)
+        press('.map-setting')
         await settle()
-        press('.setup-foot .primary')
+        press('.map-list button', (i + 1) % document.querySelectorAll('.map-list button').length)
+        await settle()
+        press('.map-confirm')
+        await settle()
+        press('.launch-game')
+        await settle()
+        press('.launch-page footer button')
         await settle()
         press('.blind-lock .primary')
         await settle()
@@ -104,6 +133,7 @@ try {
       },
       { i, current: storageKey('current'), recent: storageKey('recent') },
     )
+    await painted()
     visited.add(key)
     // This test visits renderers only. It never starts the first move.
     assert.equal(await page.locator('.roll-stats').count(), 0)
@@ -111,8 +141,31 @@ try {
     if (errors.length) throw Error(errors[0])
   }
   assert.equal(visited.size, Math.min(rounds, boards.length))
+  assert.ok(
+    records.every((r) => r.contexts === 0 && r.workers === 1),
+    'Inactive graphics resources retained',
+  )
+  // Verify the same 3D figures on browsers without transferable WebGL.
+  await page.addInitScript(() =>
+    Object.defineProperty(window, 'OffscreenCanvas', { value: undefined, configurable: true }),
+  )
+  await page.reload()
+  await painted('main')
+  const expected = await page.locator('.pin-hit').count()
+  // Even with graphics acceleration completely disabled, every visible
+  // occupant has a portrait, and waiting for a mesh cannot block a turn.
+  await page.addInitScript(() => {
+    const context = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+      return kind === 'webgl2' ? null : context.call(this, kind, ...rest)
+    }
+  })
+  await page.reload()
+  await page.locator('.pin image').first().waitFor({ state: 'attached' })
+  assert.equal(await page.locator('.pin image').count(), expected)
+  assert.equal(await page.locator('.pawn-stage').count(), 0)
+  assert.equal(await page.locator('.action .primary.big').isEnabled(), true)
   assert.deepEqual(errors, [])
-  assert.ok(records.at(-1).contexts <= 4, 'Inactive WebGL contexts retained')
   console.log('连续切换通过', visited.size, '个棋盘', cycles, '轮')
 } finally {
   await browser.close()

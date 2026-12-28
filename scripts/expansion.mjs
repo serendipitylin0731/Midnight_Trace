@@ -14,9 +14,12 @@ import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { transmissions } from '../src/ui/hub/transmissions.ts'
 import { stages, tutorialParts } from '../src/ui/hub/campaign.ts'
+import { startStage } from '../src/ui/hub/endgame.ts'
+import { skillChoices } from '../src/game/abilities.ts'
+import { lessonHeroes } from '../src/ui/hub/heroes.ts'
 import { heroIds, starterHeroes } from '../src/ui/hub/heroes.ts'
 
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('地铁追逃.html')).href
+const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const offline = url.startsWith('file:')
 const browser = await launchBrowser()
 const errors = []
@@ -74,30 +77,33 @@ async function maps() {
   const { page, q, click } = await open()
   const seen = new Set()
   for (const { board: m } of boards) {
+    await click('.map-setting')
+    const width = await q('.map-drawer').evaluate((el) => el.clientWidth / innerWidth)
+    assert.ok(width < 0.5)
+    assert.equal(await q('[data-map]').count(), boards.length)
+    await click('[data-map="' + m.id + '"]')
+    assert.match(await q('.map-drawer header').innerText(), new RegExp(m.title))
+    assert.doesNotMatch(await q('.map-drawer header').innerText(), new RegExp(m.name))
+    assert.equal(await q('.network-display g path').count(), m.lines.length)
+    assert.equal(await q('.line-legend button').count(), m.lines.length)
+    await click('.line-legend button')
+    assert.equal(await q('.line-legend [aria-pressed=true]').count(), 1)
+    await click('.map-confirm')
     const art = q('.terminal-art.city-art')
     await art.evaluate((img) => img.decode())
-    const location = await art.getAttribute('data-city')
-    assert.equal(location, m.id)
+    assert.equal(await art.getAttribute('data-city'), m.id)
+    const source = await art.evaluate((img) => img.currentSrc)
+    assert.ok(!seen.has(source))
+    seen.add(source)
+    if (!offline) assert.ok(source.endsWith('/' + cityScene(m.id).file))
     assert.equal(await art.evaluate((img) => img.naturalWidth > 640), true)
-    const src = await art.evaluate((img) => img.currentSrc)
-    assert.ok(!seen.has(src))
-    seen.add(src)
-    if (!offline) assert.ok(src.endsWith('/' + cityScene(m.id).file))
-    assert.ok((await q('.station-preview').innerText()).includes(m.title))
-    assert.ok(!(await q('.station-preview').innerText()).includes(m.name))
-    assert.equal(await q('.station-preview').getAttribute('aria-label'), '选择地图 · ' + m.title)
-    if (seen.size < boards.length) await click('[aria-label="下一张地图"]')
+    assert.ok((await q('.embark').innerText()).includes(m.title))
+    assert.ok(!(await q('.embark').innerText()).includes(m.name))
   }
   await page.reload()
   assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
-  await click('.station-preview')
-  const picker = await q('.city-options').innerText()
-  for (const { board: m } of boards) {
-    assert.ok(picker.includes(m.title), m.title)
-    assert.ok(!picker.includes(m.name), m.name)
-  }
   await page.close()
-  console.log('Verified 21 loaded backgrounds, title-only labels and map persistence')
+  console.log('Verified live line focus, drawer size, title-only labels, all 21 backgrounds and persistence')
 }
 // A regression check for this approved pose. Two separate columns of
 // opaque pixels lead to the shoes, the deck joins them, and wheels sit
@@ -146,6 +152,16 @@ async function rosterNavigation(phone) {
   await cards.first().waitFor()
   assert.equal(await q('.hero-reader').count(), 0)
   assert.equal(await cards.count(), heroIds.length)
+  assert.equal(await q('.file-card.undiscovered').count(), heroIds.length - starterHeroes.length)
+  assert.ok(
+    await q('.file-card.undiscovered')
+      .first()
+      .evaluate(
+        (el) =>
+          getComputedStyle(el).filter.includes('grayscale') ||
+          getComputedStyle(el.querySelector('.face')).filter.includes('grayscale'),
+      ),
+  )
   const layout = await shelf.evaluate((node) => {
     const views = Array.from(node.querySelectorAll('.file-card'), (b) => b.getBoundingClientRect())
     const box = node.getBoundingClientRect()
@@ -305,11 +321,10 @@ async function dossier() {
       await q('.hero-id-copy .insignia.' + (roles[id].side === 'runner' ? 'flight' : 'pursuit')).count(),
       1,
     )
-    assert.equal(await q('.vital-stats > div').count(), 4)
-    assert.equal(
-      Number(await q('[data-stat=静态视野] strong').innerText()),
-      reachFor(id, boards[0].board).sight,
-    )
+    assert.equal(await q('.skill-track button').count(), skillChoices(id).length)
+    assert.equal(await q('.showcase canvas').count(), 1)
+    assert.equal(await q('[aria-label=视野演示站]').count(), 0)
+    assert.ok((await q('.base-sight').innerText()).includes('视野 ' + reachFor(id).sight))
     await click('[aria-label=下一位特员]')
   }
   await click('.reader-return')
@@ -336,132 +351,118 @@ async function dossier() {
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'skater')
   await click('.reader-return')
   await click('[data-hero=radar]')
-  for (const { board: map } of boards) {
-    const view = reachFor('radar', map)
-    await q('select[aria-label=预览地图]').selectOption(map.id)
-    assert.equal(await q('select[aria-label=预览地图] option:checked').innerText(), map.title)
-    assert.equal(Number(await q('[data-stat=投放上限] strong').innerText()), view.cast)
-    const origin = map.exits[0]
-    await q('select[aria-label=视野演示站]').selectOption(origin)
-    const cells = await q('.reach-numbers strong').allInnerTexts()
-    assert.deepEqual(
-      cells.map(Number),
-      [view.sight, view.cast].map((r) => withinStops(map, origin, r).size),
-    )
-  }
-  await click('.dossier-tabs button:nth-child(3)')
+  assert.equal(await q('.dossier-tabs button').count(), 3)
+  await click('.dossier-tabs button:nth-child(2)')
   assert.equal(await q('.bond-options button').count(), 5)
   await click('.bond-options button:last-child')
   assert.equal(await q('.bond-partners button').count(), 4)
   await click('.bond-partners button:first-child')
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
   await click('.dossier-tabs button:last-child')
-  assert.match(await q('.growth-plan').innerText(), /缺 23/)
-  assert.match(await q('.chip-calendar').innerText(), /11 个参战日/)
-  assert.match(await q('.supply-note').first().innerText(), /120 抽/)
+  assert.match(await q('.growth-plan').innerText(), /行程币/)
+  assert.match(await q('.chip-calendar').innerText(), /2 枚进阶芯片/)
   await click('.grade-goals button:nth-child(2)')
   assert.match(await q('.chip-calendar').innerText(), /今天/)
-  assert.match(await q('.growth-plan').innerText(), /缺 2/)
+  assert.match(await q('.growth-plan').innerText(), /同名卡/)
   await click('[data-page=tasks]')
   assert.match(await q('.chip-bonus').innerText(), /下一局结算 \+2/)
   await page.close()
-  console.log(
-    'Verified data for 50 dossiers, graph projection on 21 maps, organization links and material plans',
-  )
+  console.log('Verified 50 detailed portraits, skill counts, organization links and material plans')
 }
 
 async function recruitment() {
-  const { page, q, click, read } = await open()
-  await click('[data-page=heroes]')
-  const cards = q('.hero-grid [data-hero]')
-  assert.equal(await cards.count(), heroIds.length)
-  await click('.own-switch button:nth-child(2)')
-  assert.equal(await cards.count(), starterHeroes.length)
-  await click('.own-switch button:nth-child(3)')
-  assert.equal(await cards.count(), heroIds.length - starterHeroes.length)
-  await click('[data-hero=crane]')
-  assert.equal(await q('.promote').count(), 0)
-  await click('.reader-actions .signal-btn')
-  assert.equal(await q('[data-pool=runner]').getAttribute('aria-pressed'), 'true')
-  await click('[data-pool=hunter]')
-  assert.equal(await q('[data-pool=hunter]').getAttribute('aria-pressed'), 'true')
-  await click('[data-pool=cosmetic]')
-  assert.equal(await q('.recruit-buttons').count(), 0)
-  await click('[data-pool=runner]')
-  await click('[aria-label=下一位招募目标]')
-  assert.equal((await read()).heroes.target.runner, 'tide')
-  await click('[aria-label=上一位招募目标]')
-  await click('.recruit-buttons .pull-ten')
-  assert.equal(await q('.arrival-card').count(), 10)
-  assert.ok((await q('.arrival-card.on-target').count()) >= 2)
-  const first = await read()
-  const hero = first.heroes.units.crane
-  assert.ok(hero.copies >= 1 && hero.level === 1)
-  assert.ok(first.heroes.journal.every((drop) => roles[drop.id].side === 'runner'))
-  assert.equal(first.heroes.tickets, 0)
-  assert.equal(first.items.passes, 10)
-  await click('.review-ticket')
-  assert.equal(await q('.ticket-tabs button').count(), 10)
-  // A live full-screen blur behind the animated ticket forces expensive
-  // repainting, especially at desktop resolutions.
-  assert.equal(await q('.veil:has(.admission)').evaluate((el) => getComputedStyle(el).backdropFilter), 'none')
-  for (const [index, drop] of first.heroes.journal.slice().reverse().entries()) {
-    assert.equal(await q('.spot-copy h1').innerText(), roles[drop.id].name)
-    assert.equal(
-      await q('.ticket-tabs button[aria-pressed=true]').getAttribute('aria-label'),
-      '第 ' + (index + 1) + ' 张 · ' + roles[drop.id].name,
-    )
-    await click('.next-ticket')
+  for (const phone of [false, true]) {
+    const p = newProfile(Date.now())
+    p.heroes.coins = 40
+    p.heroes.tickets = 64
+    p.heroes.stock = { 'speed-1': 8 }
+    p.heroes.units.swift.copies = 1
+    p.heroes.chips = 1
+    p.heroes.manuals = 20
+    p.heroes.total = 49
+    p.heroes.pity = 49
+    const { page, q, click, read } = await open({
+      phone,
+      viewport: phone ? { width: 844, height: 390 } : defaults,
+      init: [[key, p]],
+    })
+    await click('[data-page=draw]')
+    assert.equal(await q('[data-banner]').count(), 3)
+    assert.equal(await q('.banner-headliners button').count(), 3)
+    assert.match(await q('.pity-counter').innerText(), /1 抽内/)
+    await click('[aria-label=概率与保底]')
+    assert.match(await q('.pull-notes').innerText(), /60%/)
+    await click('.dialog-head .icon-btn')
+    await click('[data-banner=beacon]')
+    await click('[data-recruit="10"]')
+    const d = (await read()).heroes
+    assert.equal(d.tickets, 36)
+    assert.equal(roles[d.journal[9].id].rank, 'SR')
+    if (d.journal.some((r) => r.costume === 'skin-radar')) {
+      await click('.extra-arrival')
+    } else {
+      await click('.arrival-footer .metal-btn')
+      await click('.banner-extras')
+    }
+    assert.equal(await q('[data-outfit=skin-radar]').getAttribute('aria-pressed'), 'true')
+    assert.equal(await q('.purchase').count(), 0)
+    await click('[data-page=draw]')
+    await click('[data-banner=crescent]')
+    assert.equal(await q('.banner-extras').count(), 0)
+    await click('[data-recruit="1"]')
+    await click('.arrival-footer .metal-btn')
+    assert.equal((await read()).heroes.tickets, 33)
+    await click('[data-page=heroes]')
+    await click('.file-card[data-hero=swift]')
+    await click('.look-access')
+    await click('[data-outfit=sunrise]')
+    await click('.purchase')
+    await click('.confirm-swap .signal-btn')
+    await click('.reward-actions button')
+    await click('.avatar-access')
+    await click('.standby-access')
+    assert.equal((await read()).items.lobbyLook, 'sunrise')
+    await click('.outfit-back')
+    assert.equal(await q('.hub-toast').count(), 0)
+    await click('.promote')
+    await click('.dialog-foot .primary')
+    await click('.dialog-foot .link-btn')
+    assert.equal((await read()).heroes.units.swift.level, 2)
+    await click('[data-page=bag]')
+    await click('[data-stock=speed-1]')
+    await click('.inventory-detail .link-btn')
+    await click('.craft-actions .signal-btn')
+    await click('.reward-actions button')
+    assert.equal((await read()).heroes.stock['speed-2'], 1)
+    await click('[data-page=draw]')
+    await click('[aria-label=招募记录]')
+    assert.equal(await q('.dispatch-log').count(), 11)
+    await page.reload()
+    await q('.hall-id').waitFor()
+    assert.equal((await read()).items.avatarLook, 'sunrise')
+    assert.equal((await read()).heroes.coins, 12)
+    await page.close()
   }
-  assert.deepEqual(await read(), first)
-  await click('.arrival-footer .signal-btn')
-  assert.ok(await q('.promote').isDisabled(), 'A ten-draw cannot skip daily training')
-  assert.equal(first.heroes.chips, 0)
-  await page.close()
-  console.log('Verified owned and missing heroes, pool separation, ten draws and training restrictions')
+  console.log(
+    'Verified banner pity, pricing, skin purchases and pins, promotion and crafting on desktop and touch',
+  )
 }
-
-async function upgrade({ page, click, read, q }) {
-  await click('[data-page=draw]')
-  await click('.recruit-buttons .pull-ten')
-  const first = await read(),
-    hero = first.heroes.units.crane
-  await click('.arrival-footer .signal-btn')
-  assert.ok(await q('.promote').isEnabled())
-  await click('.promote')
-  await click('.advance-confirm + .dialog-foot .primary')
-  await q('.level-flash').waitFor()
-  await click('.dialog-foot .primary')
-  const { heroes: h } = await read()
-  assert.deepEqual(h.units.crane, { level: 2, copies: hero.copies - 1, ability: roles.crane.org })
-  assert.equal(h.manuals, first.heroes.manuals - 10)
-  assert.equal(h.chips, 0)
-  await page.reload()
-  await click('[data-page=heroes]')
-  await click('[data-hero=crane]')
-  assert.equal((await read()).heroes.units.crane.ability, roles.crane.org)
-  await click('.dossier-tabs button:nth-child(2)')
-  assert.equal(await q('.skill-track button').count(), 5)
-  assert.ok(await q('.make-default').isDisabled())
-  await click('.skill-track button:last-child')
-  assert.equal(await q('.make-default').count(), 0)
-  assert.match(await q('.tech-detail').innerText(), /5 级解锁/)
-  console.log('Verified upgrade after first real rewards, skill locks and reload')
-}
-
 async function ticketScreen() {
+  const p = newProfile(Date.now())
+  p.heroes.tickets = 28
   const { page, q, click, read } = await open({
+    init: [[key, p]],
     phone: true,
     motion: true,
     viewport: { width: 844, height: 390 },
   })
   await click('[data-page=draw]')
-  for (const pool of ['runner', 'hunter']) {
-    await click('[data-pool=' + pool + ']')
-    await q('.pool-painting').evaluate((el) => el.decode())
-    assert.ok(await q('.pool-painting').evaluate((el) => el.naturalWidth > 1000))
+  for (const pool of ['lantern', 'beacon', 'crescent']) {
+    await click('[data-banner="' + pool + '"]')
+    await q('.banner-bg').evaluate((el) => el.decode())
+    assert.ok(await q('.banner-bg').evaluate((el) => el.naturalWidth > 1000))
   }
-  await click('.recruit-buttons .pull-ten')
+  await click('.draw-ten')
   await click('.rail-ticket')
   await q('.ticket-tabs').waitFor()
   const recorded = await read()
@@ -505,9 +506,14 @@ async function chapterBrowser(phone) {
       assert.equal(await q('.operation-title i').innerText(), t?.id ?? '0-' + (i + 1))
       if (t) {
         assert.ok((await q('.chapter-art').innerText()).includes(cityBoard(t.city).title))
-        assert.ok(!(await q('.story-main').innerText()).includes(t.city))
+        assert.ok(!(await q('.chapter-art').innerText()).includes(t.city))
         assert.equal(await q('.transit-goals li.complete').count(), 3)
-        assert.match(await q('.access-pass').innerText(), /已领取/)
+        assert.match(await q('.mission-loot').innerText(), /重访/)
+        assert.deepEqual(
+          await q('[data-operative]').evaluateAll((els) => els.map((e) => e.dataset.operative)),
+          t.options,
+        )
+        assert.equal(await q('[data-final=true]').count(), 1)
       }
       const fits = await q('.operation-map').evaluate((el) => {
         const rect = el.getBoundingClientRect()
@@ -518,6 +524,7 @@ async function chapterBrowser(phone) {
         ]
         return tags.every((t) => {
           const bounds = t.getBoundingClientRect()
+          if (t.tagName === 'SMALL' && getComputedStyle(t).display === 'none') return true
           const top = document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2)
           return (
             bounds.left >= rect.left - 1 &&
@@ -557,14 +564,16 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     if (action === 'done') {
       stages.push(part)
       assert.equal((await read()).story.lesson, part + 1)
+      if (start !== 3) {
+        assert.match(await q('.reward-body').innerText(), new RegExp(roles[lessonHeroes[part]].name))
+        for (const [kind, n] of Object.entries({ chips: 1, manuals: 3, tickets: 1, coins: 4 }))
+          assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + n)
+      } else {
+        assert.equal(await q('[data-reward]').count(), 1)
+        assert.equal(await q('[data-reward=coins] b').innerText(), '+1')
+      }
+      await click('.reward-actions button')
       if (part === 3) {
-        if (start !== 3) {
-          assert.match(await q('.reward-body').innerText(), /飞影同名卡/)
-          assert.equal(await q('[data-reward=chips] b').innerText(), '+1')
-          assert.equal(await q('[data-reward=manuals] b').innerText(), '+5')
-          assert.equal(await q('[data-reward=tickets] b').innerText(), '+5')
-          await click('.reward-actions button')
-        } else assert.equal(await q('.reward-body').count(), 0)
         assert.match(await q('.final-pass').innerText(), /多数突围/)
         assert.match(await q('.arrival-count strong').innerText(), /2\s*\/\s*3/)
         assert.equal(await q('.lesson-prize').count(), start === 3 ? 0 : 1)
@@ -575,7 +584,9 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
       continue
     }
     assert.equal(await q('[data-coached]').count(), 1)
-    await q('.coach-mask[data-ready="true"]').waitFor()
+    await q('.coach-mask[data-ready=true]').waitFor()
+    if (await q('.start-practice').count()) await click('.start-practice')
+    assert.equal(await q('.coach-mask').getAttribute('data-mode'), 'play')
     assert.doesNotMatch(await q('#coach-copy').innerText(), /伪随机|固定|预设|必定掷|种子/)
     const position = await q('[data-coached]').evaluate((el) => {
       const box = (sel) => document.querySelector(sel).getBoundingClientRect()
@@ -630,6 +641,34 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     if (action === 'receipt') assert.match(await q('.scan-receipt h1').innerText(), /1\s*个信号/)
     if (action === 'move' && part === 0) assert.match(await q('.leg-summary').innerText(), /南京东路/)
     if (action === 'route' && part === 0) {
+      if (!phone && (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+        // Drag the destination entirely out of the drawing margin, then
+        // return via the real coach control. The original hint must follow.
+        const box = await q('svg.map').boundingBox()
+        await page.mouse.move(box.x + 90, box.y + box.height * 0.63)
+        await page.mouse.down()
+        await page.mouse.move(box.x + box.width - 95, box.y + box.height * 0.63, { steps: 12 })
+        await page.mouse.up()
+        await q('.coach-card[data-side=parked]').waitFor()
+        await click('.coach-card [aria-label=定位教学站点]')
+        await q('.coach-hole:not([hidden])').waitFor()
+        await click('.board button[aria-label=放大]')
+        await click('.coach-card [aria-label=定位教学站点]')
+        await page.waitForFunction(() => {
+          const dot = document
+            .querySelector('[data-stop="豫园"] [data-coached=route]')
+            ?.getBoundingClientRect()
+          const ring = document.querySelector('.coach-hole')?.getBoundingClientRect()
+          return (
+            dot &&
+            ring &&
+            Math.hypot(
+              ring.x + ring.width / 2 - dot.x - dot.width / 2,
+              ring.y + ring.height / 2 - dot.y - dot.height / 2,
+            ) < 2
+          )
+        })
+      }
       await click('.action-options button:first-child')
       assert.equal(await q('.dialog').count(), 0)
       assert.equal(await q('.academy').getAttribute('data-step'), 'route')
@@ -681,7 +720,7 @@ async function touchLessons() {
   await click('[data-lesson="3"]')
   await click('.begin-stage')
   await finishLessons(ctx, true, 3)
-  assert.deepEqual((await read()).heroes, before.heroes)
+  assert.deepEqual((await read()).heroes, { ...before.heroes, coins: before.heroes.coins + 1 })
   assert.equal((await read(current)).runId, resume.runId)
   await click('[data-page=hall]')
   await click('.continue-trip')
@@ -714,28 +753,29 @@ async function tutorial() {
   await q('.story-page').waitFor()
   assert.equal((await read()).story.lesson, 0)
   await click('[data-page=hall]')
-  await page.getByRole('button', { name: '玩法指南' }).click()
-  await click('.guide-learn button')
+  await click('[data-page=story]')
+  await click('.begin-stage')
   await finishLessons({ page, q, click, read })
   const after = await read()
   assert.equal(after.story.lesson, tutorialParts)
-  assert.equal(after.heroes.units.swift.copies, 1)
-  assert.equal(after.heroes.tickets, 15)
+  assert.equal(after.heroes.units.swift.copies, 0)
+  assert.equal(after.heroes.tickets, 7)
+  for (const id of lessonHeroes) assert.equal(after.heroes.units[id].level, 1)
   assert.equal(await read(current), null)
   await click('[data-chapter="1"]')
   await click('[data-stage="1-1"]')
-  assert.match(await q('.chapter-art').innerText(), /三角突围/)
-  assert.doesNotMatch(await q('.chapter-art').innerText(), /石家庄/)
+  assert.ok((await q('.chapter-art').innerText()).includes(cityBoard(stages[0].city).title))
+  await click('.mission-seat:last-child')
+  await click('.mission-skill')
+  await click('.case-abilities button')
   await click('.begin-stage')
-  await click('.blind-lock .primary')
-  await click('.blind-tools button:last-child')
-  await click('.blind-lock .primary')
   await click('.story-hud')
   assert.match(await q('.dialog').innerText(), /主线 1-1/)
   await page.reload()
   await q('.story-hud').waitFor()
   assert.equal((await read(current)).stage, '1-1')
-  assert.equal((await read()).heroes.units.swift.copies, 1)
+  assert.equal((await read()).heroes.units.swift.copies, 0)
+  assert.equal((await read(current)).s.players[0].role, stages[0].options.at(-1))
   await page.close()
   console.log('Verified all four guided lessons, handoff to the first chapter and in-game objectives')
 }
@@ -743,18 +783,19 @@ async function tutorial() {
 async function stageResult() {
   const t = stages[0],
     m = cityBoard(t.city)
-  const fixture = fresh(m, m.settings, ['runner1'], 42)
-  fixture.stage = t.id
+  const fixture = startStage(t, t.options[0], {}, 42)
   const { s } = fixture
   const [actor, mate] = s.players
   const [goal, used] = s.exits
   const stop = [...network(m).adjacent.get(goal)][0]
-  s.round = 3
+  actor.line = null
+  actor.stats.skills = 1
   actor.station = stop
   actor.visits = [s.meetings[0]]
   actor.stats.changes = 1
   mate.escaped = true
-  mate.retiredAt = 2
+  mate.line = null
+  mate.retiredAt = s.round - 1
   mate.station = used
   mate.visits = [s.meetings[1]]
   s.exits = s.exits.filter((n) => n !== used)
@@ -774,10 +815,10 @@ async function stageResult() {
   await q('.departure-list>button').filter({ hasText: goal }).first().click()
   await click('.primary.go')
   assert.match(await q('.reward-body').innerText(), /新增 3 星/)
-  assert.equal(await q('[data-reward=hero] strong').innerText(), roles[t.reward].name)
-  assert.equal(await q('[data-reward=hero] small').innerText(), '新特员入队')
+  assert.equal(await q('[data-reward=hero]').count(), 0)
+  assert.ok(await q('[data-reward=material]').count())
   const freshStatement = (await read()).matches[0]
-  for (const kind of ['tickets', 'chips', 'manuals'])
+  for (const kind of ['tickets', 'chips', 'manuals', 'coins'])
     assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + freshStatement.payouts[kind])
   await click('.reward-actions button')
   await q('.stage-recap').waitFor()
@@ -785,8 +826,8 @@ async function stageResult() {
   const record = await read()
   assert.equal(record.matches[0].challenge.earned, 7)
   assert.equal(record.story.flags[t.id], 7)
-  assert.equal(record.heroes.units[t.reward].level, 1)
-  assert.equal(record.heroes.tickets, 10 + record.matches[0].payouts.tickets)
+  assert.equal(Object.keys(record.heroes.units).length, 2)
+  assert.equal(record.heroes.tickets, 3 + record.matches[0].payouts.tickets)
   await page.reload()
   await q('.stage-recap').waitFor()
   assert.deepEqual(await read(), record)
@@ -797,7 +838,6 @@ async function stageResult() {
   assert.match(await q('.record-stage').innerText(), /3 星/)
   assert.match(await q('.recap .resource-row').innerText(), /招募券/)
   await click('.dialog-head .icon-btn')
-  await upgrade({ page, q, click, read })
   await page.close()
   console.log('Verified three stars, first clear, next stage and no repeat rewards after reload')
 }
@@ -826,7 +866,7 @@ async function landscape(short, long, full) {
   await click('.dossier-tabs button:first-child')
   const area = await q('.hero-info').evaluate((el) => ({
     bottom:
-      el.querySelector('.reach-model').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
+      el.querySelector('.base-sight').getBoundingClientRect().bottom - el.getBoundingClientRect().bottom,
     overflow: el.scrollWidth - el.clientWidth,
   }))
   assert.ok(area.bottom <= 1 && area.overflow <= 1, JSON.stringify(area))
@@ -849,24 +889,26 @@ async function landscape(short, long, full) {
   )
   await click('.leave-lesson')
   await click('[data-page=draw]')
-  await click('[data-pool=hunter]')
-  await click('.pull-one')
+  await click('[data-banner=beacon]')
+  await click('.draw-one')
   await click('.arrival-footer .metal-btn')
-  assert.equal((await read()).heroes.tickets, 9)
+  assert.equal((await read()).heroes.tickets, 0)
   await click('[data-page=hall]')
-  await click('.launch-game')
-  const displayed = await q('.city-options button').evaluateAll(
+  await click('.map-setting')
+  const displayed = await q('.map-list button').evaluateAll(
     (btns) =>
       btns.filter((b) => {
         const box = b.getBoundingClientRect(),
-          view = b.closest('.setup').getBoundingClientRect()
+          view = b.closest('.map-list').getBoundingClientRect()
         return box.y >= view.y && box.bottom <= view.bottom
       }).length,
   )
   assert.ok(displayed >= 4, 'Visible maps in phone layout')
-  await click('.setup-foot .primary')
+  await click('.map-confirm')
+  await click('.launch-game')
+  await click('.launch-page footer button')
   await click('.blind-seat')
-  assert.equal(await q('.ability-options button').count(), 5)
+  assert.equal(await q('.ability-options button').count(), 1)
   assert.equal(await q('.ability-options button:enabled').count(), 1)
   await click('.dialog-foot .primary')
   await click('.blind-lock .primary')
@@ -909,7 +951,7 @@ async function landscape(short, long, full) {
     assert.equal((await read(current)).runId, before.runId)
     assert.equal(Number(await q('.rolled-face').innerText()), rolled.s.die)
     await board()
-    await click('[aria-label="定位我的角色"]')
+    await click('[aria-label="定位我的特员"]')
     await page.waitForTimeout(350)
     // Transform a known SVG center from CSS pixels inside the game to real
     // touchscreen coordinates. Tap the station instead of invoking a handler.
@@ -1011,23 +1053,92 @@ async function touchScan() {
   console.log('Verified cost review, scrolling and repeated taps in both orientations')
 }
 
+// Measure frames across real board interactions, including dice and mesh movement.
+// The same interaction checks run against reduced motion in the normal smoke suite.
+async function lessonMotion(phone) {
+  const viewport = phone ? { width: 844, height: 390 } : { width: 1440, height: 810 }
+  const ctx = await open({ motion: true, viewport, phone })
+  const { page, click, q } = ctx
+  await click('[data-page=story]')
+  await click('.begin-stage')
+  await q('.start-practice').waitFor()
+  await q('body').evaluate(() => {
+    const samples = [],
+      overlap = new Set(),
+      played = new Set()
+    let shown, frame, previous
+    const sample = () => {
+      const now = performance.now()
+      const root = document.querySelector('.academy')
+      if (root && previous) samples.push(now - previous)
+      previous = now
+      const part = root?.dataset.part
+      const layer = root?.querySelector('.coach-mask')
+      if (layer?.dataset.mode === 'play') {
+        played.add(part)
+        if (layer.dataset.ready && layer.querySelector('.coach-card')) {
+          const target = root.querySelector('[data-coached]')
+          if (target !== shown) {
+            shown = target
+            if (
+              !target ||
+              root.querySelector('.toss,.pulse-anchor,.move-light') ||
+              ['rolling', 'riding', 'landed'].includes(root.dataset.step)
+            ) {
+              overlap.add(part + '-' + root.dataset.step + ' before motion has settled')
+            }
+          }
+        }
+      } else if (layer?.dataset.mode === 'explain' && played.has(part)) {
+        overlap.add(part + ' dimmed again')
+      }
+      frame = requestAnimationFrame(sample)
+    }
+    frame = requestAnimationFrame(sample)
+    window.finishSample = () => {
+      cancelAnimationFrame(frame)
+      const elapsed = samples.reduce((a, b) => a + b, 0)
+      samples.sort((a, b) => a - b)
+      return {
+        overlap: [...overlap],
+        parts: played.size,
+        frames: samples.length,
+        fps: +((1000 * samples.length) / elapsed).toFixed(1),
+        'P90 ms': +samples[Math.floor(samples.length * 0.9)].toFixed(1),
+        '>60 ms': samples.filter((n) => n > 60).length,
+        'max ms': +samples.at(-1).toFixed(1),
+      }
+    }
+  })
+  await finishLessons(ctx, phone)
+  const { overlap, parts, ...stats } = await q('body').evaluate(() => window.finishSample())
+  assert.deepEqual(overlap, [])
+  assert.equal(parts, tutorialParts)
+  assert.ok(stats.frames > 0)
+  await page.close()
+  return { viewport: viewport.width + '×' + viewport.height, ...stats }
+}
 try {
-  await landscape(390, 844, true)
-  await landscape(320, 568, false)
-  await landscape(430, 932, false)
-  await touchScan()
-  await maps()
-  await rosterNavigation(false)
-  await rosterNavigation(true)
-  await dossierControls()
-  await dossier()
-  await recruitment()
-  await ticketScreen()
-  await chapterBrowser(false)
-  await chapterBrowser(true)
-  await tutorial()
-  await touchLessons()
-  await stageResult()
+  if (process.argv.includes('--motion')) {
+    console.table([await lessonMotion(false), await lessonMotion(true)])
+  } else {
+    await landscape(390, 844, true)
+    await landscape(320, 568, false)
+    await landscape(430, 932, false)
+    await touchScan()
+    await maps()
+    await rosterNavigation(false)
+    await rosterNavigation(true)
+    await dossierControls()
+    await dossier()
+    await recruitment()
+    await ticketScreen()
+    await chapterBrowser(false)
+    await chapterBrowser(true)
+    await tutorial()
+    await touchLessons()
+    await stageResult()
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
