@@ -18,6 +18,8 @@ export function newSeed() {
 }
 export interface Session {
   waiting?: boolean
+  // A replay with the same public seed is a separate match for progression.
+  runId?: string
   board: string
   s: GameState
   humans: string[]
@@ -36,6 +38,7 @@ export function fresh(
 ): Session {
   const s = createGame(map, settings, seed, positions)
   return {
+    runId: newSeed().toString(36) + '-' + newSeed().toString(36),
     board: entry(map).id,
     elapsedMs: 0,
     history: { origins: s.players.map((p) => p.station), steps: [] },
@@ -92,6 +95,8 @@ export function resumeSession(value: unknown): Session | null {
       s: { ...game.s, map },
       pass: game.humans.length > 1 && game.s.phase !== 'end',
     }
+    if (typeof resumed.runId !== 'string' || !/^[a-z0-9-]{1,48}$/.test(resumed.runId))
+      resumed.runId = 'legacy-' + map.id + '-' + game.seed
     if (!Number.isSafeInteger(game.elapsedMs) || (game.elapsedMs ?? 0) < 0) delete resumed.elapsedMs
     if (!usableFootage(game.history, resumed.s)) delete resumed.history
     return resumed
@@ -106,6 +111,23 @@ export function restore(): Session {
       waiting: true,
     }
   )
+}
+// A fresh browser tab opens the concourse. Refreshing an active board keeps
+// that board in focus, without changing where another tab should open.
+export const viewKey = 'metro:tab:board'
+export function boardVisible() {
+  try {
+    return sessionStorage.getItem(viewKey) === '1'
+  } catch {
+    return false
+  }
+}
+export function markBoard(visible: boolean) {
+  try {
+    sessionStorage.setItem(viewKey, visible ? '1' : '0')
+  } catch {
+    /* Storage is optional. */
+  }
 }
 export function settingsFor(map: BoardMap) {
   // Old knob values and secret lineups must never override a city's rule.
