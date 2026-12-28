@@ -1,5 +1,6 @@
 import { wardrobe, newHead, insignia, tool } from './wardrobe'
 import * as THREE from 'three'
+import { appearance, type Look } from './appearance'
 import { roles } from '../game/roles'
 
 type V = [number, number, number]
@@ -128,17 +129,19 @@ export class Part {
   }
 }
 
-function hood(p: Part, cat: boolean, mint: number) {
+function hood(p: Part, cat: boolean, look: Look) {
+  const { coat, trim, light: highlight } = look
+  const lining = cat || look.variant === 'courier' ? highlight : white
   // The rim is open at the face, with a raised pointed peak at the brow.
   const n = 24
   const rows: [number, number, number, number][] = [
     [1, 1, -27, ink],
-    [18, 19, -22, black],
-    [27, 26, -10, cat ? steel : 0x008674],
-    [30, 27, 5, cat ? black : 0x00d5ad],
-    [29, 26, 16, cat ? black : mint],
-    [27, 25, 21, cat ? 0x283751 : 0x00f9c4],
-    [24, 22, 22, mint],
+    [18, 19, -22, trim],
+    [27, 26, -10, trim],
+    [30, 27, 5, coat],
+    [29, 26, 16, coat],
+    [27, 25, 21, coat],
+    [24, 22, 22, lining],
     [22, 20, 21, ink],
     [21, 19, 12, ink],
   ]
@@ -166,7 +169,7 @@ function hood(p: Part, cat: boolean, mint: number) {
         9,
       )
       p.plate(
-        mint,
+        coat,
         [
           [d * 12, 20, 11],
           [d * 25, 28, 8],
@@ -175,7 +178,7 @@ function hood(p: Part, cat: boolean, mint: number) {
         4,
       )
       p.plate(
-        0x0c4e57,
+        highlight,
         [
           [d * 16, 20, 12],
           [d * 23, 25, 10],
@@ -184,10 +187,10 @@ function hood(p: Part, cat: boolean, mint: number) {
         2,
       )
       for (const y of [5, 9])
-        p.box(mint, [d * (y === 5 ? 26 : 24), y, 18], [4.5, 1.6, 3], [0, d * 0.48, -d * 0.27])
+        p.box(highlight, [d * (y === 5 ? 26 : 24), y, 18], [4.5, 1.6, 3], [0, d * 0.48, -d * 0.27])
     } else {
       p.plate(
-        0x004c49,
+        trim,
         [
           [d * 25, 14, 19],
           [d * 31, 4, 9],
@@ -198,7 +201,7 @@ function hood(p: Part, cat: boolean, mint: number) {
         2,
       )
       p.stroke(
-        0xb6fff4,
+        white,
         [
           [d * 3, 22, 24.5, 1.1],
           [d * 16, 16, 22, 1.25],
@@ -218,13 +221,15 @@ function headset(p: Part, d: number, tint: number) {
   p.box(tint, [d * 29, -1, 2], [4, 2, 11], [0.25, 0, 0])
 }
 
-function helmet(p: Part, guard: boolean, red: number) {
-  p.oval(guard ? 0x252c40 : red, [0, 7, -2], [27, 21, 25], [0, 0, 0], 1.2)
+function helmet(p: Part, guard: boolean, look: Look) {
+  const { light, trim, coat } = look
+  const shell = guard || look.variant === 'tracker' ? coat : trim
+  p.oval(shell, [0, 7, -2], [27, 21, 25], [0, 0, 0], 1.2)
   p.oval(black, [guard ? 0 : 3, 8, 0], [guard ? 21 : 15, 20.7, 24.6])
   p.oval(ink, [0, 6, 1], [26, 9, 25.5])
   for (const d of both) {
     p.stroke(
-      guard ? steel : red,
+      guard ? trim : coat,
       [
         [d * 12, 22, -15, 2],
         [d * 10, 26, -8, 2.2],
@@ -236,7 +241,7 @@ function helmet(p: Part, guard: boolean, red: number) {
       0.75,
     )
     p.plate(
-      guard ? steel : red,
+      guard ? trim : coat,
       [
         [d * 10, 10, 24],
         [d * 19, 16, 19],
@@ -246,7 +251,7 @@ function helmet(p: Part, guard: boolean, red: number) {
       ],
       3,
     )
-    headset(p, d, red)
+    headset(p, d, light)
   }
   if (guard) {
     p.oval(black, [0, -5, 1], [24, 21, 22], [0, 0, 0], 1)
@@ -262,7 +267,7 @@ function helmet(p: Part, guard: boolean, red: number) {
       ],
       3,
     )
-    p.box(red, [0, 10, 26], [2.5, 7, 2], [-0.45, 0, 0])
+    p.box(light, [0, 10, 26], [2.5, 7, 2], [-0.45, 0, 0])
     for (const d of both) {
       p.plate(
         steel,
@@ -331,7 +336,7 @@ function helmet(p: Part, guard: boolean, red: number) {
   }
 }
 
-function visor(p: Part, tint: number, guard: boolean) {
+function visor(p: Part, tint: number, trim: number, guard: boolean) {
   for (const d of both) {
     p.plate(
       ink,
@@ -345,7 +350,7 @@ function visor(p: Part, tint: number, guard: boolean) {
       3,
     )
     p.plate(
-      0xde0635,
+      trim,
       [
         [0, guard ? -2 : 3, 27.5],
         [d * 23, 5, 18],
@@ -367,7 +372,7 @@ function visor(p: Part, tint: number, guard: boolean) {
       1,
     )
     p.plate(
-      guard ? 0xffede1 : 0x580d2b,
+      guard ? white : trim,
       [
         [d * 3, -4, 28],
         [d * 18, 1, 22],
@@ -377,7 +382,7 @@ function visor(p: Part, tint: number, guard: boolean) {
       0.6,
     )
     if (!guard)
-      p.stroke(0xffc2bd, [
+      p.stroke(white, [
         [d * 1, 2, 28, 0.5],
         [d * 13, 3, 24, 0.8],
         [d * 20, 4, 20, 0.2],
@@ -385,7 +390,7 @@ function visor(p: Part, tint: number, guard: boolean) {
   }
 }
 
-function glasses(p: Part, role: string, tint: number) {
+function glasses(p: Part, role: string, tint: number, trim: number) {
   p.box(ink, [0, -1, 24], [7, 1.7, 2])
   for (const d of both) {
     if (role === 'radar' && d === 1) continue
@@ -395,8 +400,7 @@ function glasses(p: Part, role: string, tint: number) {
       p.oval(0x0e7c76, [d * 9, -2, 24], [3.5, 4, 1.3])
       p.oval(white, [d * 9 - 2, 1, 25.5], [1.7, 2, 1])
     } else {
-      const g = role === 'guide',
-        w = g ? 0x005f65 : 0x840e37
+      const w = role === 'guide' ? 0x175058 : trim
       p.plate(
         ink,
         [
@@ -604,29 +608,36 @@ function hair(p: Part, role: string, tint: number) {
   }
 }
 
-function head(role: string, tint: number) {
+function head(look: Look) {
+  const { role, light: tint, variant, trim, coat } = look
   const p = new Part(),
     outfit = wardrobe(role),
     skin = outfit?.skin ?? (role === 'guide' ? 0xa3624a : role === 'radar' ? 0xcb8565 : 0xffc6a1)
   const runner = roles[role].side === 'runner',
     masked = role === 'swift' || role === 'medic'
-  const visorHat = role === 'guard' || role === 'hound'
-  if (!['guard', 'fox', 'bastion', 'infra', 'falcon'].includes(role)) {
+  const iris =
+    role === 'swift' || role === 'lucky' || role === 'medic'
+      ? 0x42f7de
+      : role === 'vanguard' || role === 'dispatch' || role === 'hound'
+        ? 0xfc4053
+        : tint
+  const visorHat = role === 'guard' || (role === 'hound' && variant !== 'violet')
+  if (!['guard', 'fox', 'bastion'].includes(role)) {
     p.oval(skin, [0, -2, 3], [21, 20.5, 19], [0, 0, 0], 0.8)
     for (const d of both) {
       p.oval(skin, [d * 20, -4, 4], [3.8, 5, 4])
-      if (!visorHat) {
+      if (!visorHat && role !== 'infra' && role !== 'falcon') {
         const a: V = [0, 0.34 * d, 0.12 * d]
         p.oval(white, [d * 8.6, -2, 19.6], [5.5, 5.6, 2.3], a)
         p.oval(ink, [d * 8.3, -2, 21], [4.1, 5.7, 2.5], a)
-        p.oval(tint, [d * 8, -4, 22.4], [2.7, 2.8, 1.5], a)
+        p.oval(iris, [d * 8, -4, 22.4], [2.7, 2.8, 1.5], a)
         p.oval(white, [d * 8 - 1, 0.1, 23.5], [1.35, 1.65, 1])
         p.stroke(ink, [
           [d * 3, 3, 22, 1],
           [d * 9, 5, 20.5, 1.65],
           [d * 14, 5.7, 17, 0.7],
         ])
-        if (runner) p.box(tint, [d * 14, -8, 17], [4.5, 1.8, 2], [0, d * 0.75, d * 0.42])
+        if (runner) p.box(iris, [d * 14, -8, 17], [4.5, 1.8, 2], [0, d * 0.75, d * 0.42])
         if (role === 'guide' || role === 'radar' || role === 'ace')
           p.oval(white, [d * 21, -10, 6], [1.9, 3, 2])
       }
@@ -661,16 +672,55 @@ function head(role: string, tint: number) {
       ])
   }
   if (outfit) {
-    newHead(p, role, tint)
+    newHead(p, role, tint, trim)
   } else if (visorHat) {
-    helmet(p, role === 'guard', tint)
-    visor(p, tint, role === 'guard')
+    helmet(p, role === 'guard', look)
+    visor(p, tint, trim, role === 'guard')
+
+    if (role === 'hound' && variant !== 'tracker') {
+      p.stroke(
+        ink,
+        [
+          [9, 17, -15, 6],
+          [22, 25, -18, 8],
+          [34, 23, -15, 6],
+          [38, 16, -10, 1],
+          [39, 15, -9, 0.2],
+        ],
+        0.9,
+        0.65,
+      )
+    }
   } else {
     hair(p, role, tint)
-    if (role === 'swift' || role === 'scout') hood(p, role === 'scout', tint)
-    if (['guide', 'scout', 'ace', 'radar'].includes(role)) glasses(p, role, tint)
+    if ((role === 'swift' && variant !== 'sunrise') || role === 'scout') hood(p, role === 'scout', look)
+    if (variant === 'sunrise' || variant === 'violet') {
+      const y = variant === 'violet' ? 14 : 16
+      p.oval(ink, [0, y, -1], [25.5, 4, 24], [0.15, 0, 0.04])
+      for (const d of both) {
+        p.box(ink, [d * 9, y - 1, 21], [18, 11, 6], [0, 0.31 * d, 0], 0.55)
+        p.box(variant === 'violet' ? coat : 0xeb8124, [d * 9, y - 1, 22.4], [15, 8, 6], [0, 0.31 * d, 0])
+        p.box(white, [d * 9 - 2, y, 25.45], [2, 7, 1], [0, 0.31 * d, -0.5])
+        if (variant === 'violet') headset(p, d, coat)
+      }
+      if (variant === 'violet')
+        p.stroke(
+          ink,
+          [
+            [14, 15, -11, 7],
+            [22, 21, -15, 11],
+            [30, 12, -12, 8],
+            [36, 0, -8, 6],
+            [39, 1, -3, 1],
+          ],
+          0.75,
+          0.65,
+        )
+    }
+    if (['guide', 'scout', 'ace', 'radar'].includes(role))
+      glasses(p, role, tint, role === 'ace' ? coat : trim)
     if (role === 'dispatch' || role === 'lucky') {
-      for (const d of both) headset(p, d, tint)
+      for (const d of both) headset(p, d, variant ? tint : trim)
       if (role === 'dispatch') {
         p.stroke(
           steel,
@@ -687,7 +737,7 @@ function head(role: string, tint: number) {
       }
     }
     if (role === 'radar') {
-      p.oval(black, [0, 18, -1], [29, 11, 24], [0, 0, -0.07], 1.2)
+      p.oval(coat, [0, 18, -1], [29, 11, 24], [0, 0, -0.07], 1.2)
       p.oval(tint, [0, 13, 1], [26, 4, 23])
       p.oval(ink, [0, 10, 13], [26, 2.5, 19], [0.05, 0, 0], 0.9)
       p.plate(
@@ -708,9 +758,9 @@ function head(role: string, tint: number) {
   return p
 }
 
-function body(role: string, tint: number, trim: number) {
-  const p = new Part(),
-    coat = wardrobe(role)?.coat ?? (role === 'medic' ? white : role === 'guard' ? steel : black)
+function body(look: Look) {
+  const p = new Part()
+  const { role, coat, trim, light: tint } = look
   p.box(black, [0, 10, -10], [26, 23, 10], [0, 0, 0], 1.1)
   p.box(trim, [0, 12, -15], [22, 15, 4])
   p.stroke(
@@ -731,7 +781,7 @@ function body(role: string, tint: number, trim: number) {
   for (const d of both) {
     p.box(trim, [d * 12, 12, 5], [5, 19, 6], [0, d * 0.25, -d * 0.2])
     p.plate(
-      tint,
+      coat,
       [
         [d * 1, 12, 13],
         [d * 11, 18, 10],
@@ -804,10 +854,110 @@ function body(role: string, tint: number, trim: number) {
       2,
     )
   }
+  specialGear(p, look)
   return p
 }
 
-function arm(role: string, d: number, tint: number, trim: number) {
+// Sew the mark onto the upper sleeve itself so it travels with the arm.
+// The pieces use the same pair of arrows and target as the 2D nameplate.
+function sleeveBadge(p: Part, runner: boolean, pad: number) {
+  const accent = runner ? 0x4fffd7 : 0xff435c,
+    x = 2.2,
+    y = -2.8,
+    z = pad + 0.15
+  p.box(ink, [x, y, z - 0.75], [10.5, 8.6, 2.45], [0, 0, 0], 0.25)
+  if (runner) {
+    for (const sx of [x - 2, x + 2])
+      for (const sign of both)
+        p.box(accent, [sx, y + sign * 1.25, z + 0.72], [3.9, 1.6, 0.6], [0, 0, -sign * 0.87])
+  } else {
+    p.oval(accent, [x, y, z + 0.6], [3.5, 3.5, 0.34])
+    p.oval(ink, [x, y, z + 0.94], [2.14, 2.14, 0.25])
+    p.oval(accent, [x, y, z + 1.2], [1.05, 1.05, 0.3])
+  }
+}
+
+function specialGear(p: Part, look: Look) {
+  const { variant: skin, light, trim, coat } = look
+  const gold = 0xffbe49
+  if (skin === 'sunrise') {
+    const cloth = gold
+    p.oval(cloth, [0, 22, 3], [20, 7.8, 16], [0, 0, 0.16], 0.65)
+    p.stroke(
+      cloth,
+      [
+        [-11, 21, -4, 5],
+        [-20, 20, -7, 4.8],
+        [-27, 14, -12, 4],
+        [-38, 12, -17, 0.6],
+      ],
+      0.47,
+      0.56,
+    )
+    p.oval(gold, [7, 15, 17], [4.6, 4.6, 1.3])
+    p.oval(ink, [7, 15, 18.4], [3.4, 3.4, 1])
+    p.box(light, [7, 15, 19.35], [1.7, 5.7, 1], [0, 0, -0.38])
+  }
+  if (skin === 'violet' || skin === 'skin-ace') {
+    for (const d of both) {
+      p.plate(
+        trim,
+        [
+          [d * 15, 20, 14],
+          [d * 7, 21, 18],
+          [0, 2, 18],
+          [d * 14, 8, 13],
+        ],
+        3,
+      )
+      p.box(light, [d * 7, 13, 18], [1.7, 18, 1.5], [0, 0, -d * 0.62])
+    }
+    p.box(gold, [0, 15, 19], [4, 4, 2], [0, 0, 0.78])
+    if (skin === 'skin-ace')
+      for (const d of both) p.box(coat, [d * 8, 0, -7], [12, 22, 5], [-0.23, 0, 0.18 * d])
+  }
+
+  if (skin === 'skin-scout') {
+    const box = trim
+    p.box(box, [6, 6, 14], [17, 11, 7], [0, 0.1, 0.1], 0.9)
+    p.box(white, [6, 7, 18], [16, 3, 1], [0, 0.1, 0.1])
+    p.oval(light, [6, 6, 19], [2, 2, 1])
+  }
+  if (skin === 'skin-lucky') {
+    for (const d of both) {
+      p.box(trim, [d * 10, 9, 13], [5, 12, 2], [0, 0, -d * 0.32])
+      p.oval(gold, [d * 10, 10, 14], [2, 4, 1], [0, 0, -d * 0.32])
+    }
+    p.box(ink, [0, 14, 16], [4, 17, 2])
+    for (const y of [10, 15, 20]) p.oval(gold, [0, y, 17], [1.3, 1.3, 0.75])
+  }
+  if (skin === 'skin-radar') {
+    // Gala cape, officer's cords and epaulettes.
+    p.plate(
+      coat,
+      [
+        [-16, 22, -8],
+        [16, 22, -8],
+        [24, -7, -19],
+        [-13, -10, -21],
+        [-24, -7, -18],
+      ],
+      3,
+    )
+    for (const d of both) {
+      p.box(gold, [d * 15, 22, 5], [10, 4, 14], [0, 0, -d * 0.15], 0.4)
+      for (const y of [6, 11, 16]) p.oval(gold, [d * 5, y, 16], [1.7, 1.7, 0.9])
+      p.stroke(light, [
+        [d * 2, 17, 18, 0.6],
+        [d * 10, 13, 17, 0.85],
+        [d * 17, 20, 12, 0.65],
+      ])
+    }
+  }
+}
+
+function arm(look: Look, d: number) {
+  const { role, trim, coat, light: tint } = look
   const p = new Part(),
     pad = roles[role].org === 'wall' ? 9 : 7
   p.stroke(
@@ -820,20 +970,36 @@ function arm(role: string, d: number, tint: number, trim: number) {
     1,
     1,
   )
-  p.oval(tint, [d * 1.4, -2, 0], [pad, pad + 1, pad], [0, 0, d * 0.12], 1)
-  p.oval(
-    wardrobe(role)?.coat ?? (role === 'medic' ? white : steel),
-    [d * 2, 0, -1],
-    [pad, pad * 0.78, pad],
-    [0, 0, d * 0.12],
-  )
-  if (role === 'guard') p.box(tint, [d * 3, 0, 0], [17, 8, 17], [0, 0, d * -0.3], 1)
+  p.oval(trim, [d * 1.4, -2, 0], [pad, pad + 1, pad], [0, 0, d * 0.12], 1)
+  p.oval(coat, [d * 2, 0, -1], [pad, pad * 0.78, pad], [0, 0, d * 0.12])
+  if (role === 'guard') p.box(coat, [d * 3, 0, 0], [17, 8, 17], [0, 0, d * -0.3], 1)
   if (role === 'radar') p.box(white, [d * 3, 3, 2], [11, 3, 12], [0, 0, d * -0.3])
   p.oval(trim, [d * 4, -12, 4], [6.4, 5, 5.7])
   p.oval(tint, [d * 4, -14, 5], [6, 3, 6], [-0.53, 0, 0])
   p.oval(black, [d * 3, -18, 9], [6, 6, 6], [0, 0, 0], 0.95)
   p.oval(steel, [0, -17, 12], [3.5, 3.5, 3])
-  if (d === 1 && wardrobe(role)) tool(p, role, tint, trim)
+  if (d === 1) sleeveBadge(p, look.side === 'runner', pad)
+  if (role === 'vanguard' && d === -1) {
+    // The signal light is clamped in the gloved fist, clear of the sleeve.
+    p.box(ink, [d * 4, -17, 14], [4, 13, 4], [0.1, 0, -0.16], 0.35)
+    p.stroke(
+      0xff830e,
+      [
+        [d * 5, -11, 15, 2.5],
+        [d * 9, 7, 16, 2.5],
+      ],
+      1,
+      0.42,
+    )
+    p.stroke(0xffed86, [
+      [d * 5, -10, 17, 0.79],
+      [d * 9, 6, 18, 0.79],
+    ])
+  } else if (d === 1 && wardrobe(role) && role !== 'vanguard') tool(p, role, tint, trim)
+  if (d === -1 && role === 'swift') {
+    p.box(0xffb627, [-4, -16, 14], [11, 8, 1.5], [0.38, -0.3, -0.18], 0.35)
+    p.box(ink, [-5, -16, 15], [6, 1.8, 1], [0.38, -0.3, -0.18])
+  }
   return p
 }
 
@@ -859,25 +1025,26 @@ function leg(d: number, tint: number) {
   return p
 }
 
-export function createFigure(role: string): {
+export function createFigure(
+  role: string,
+  skin?: string,
+): {
   model: THREE.Group
   animate: (t: number, moving: boolean) => void
 } {
-  if (!roles[role]) role = 'swift'
-  const runner = roles[role].side === 'runner',
-    tint = runner ? 0x11ffd0 : 0xff284b,
-    trim = wardrobe(role)?.trim ?? (runner ? 0x008e83 : 0xb20a35)
+  if (!Object.hasOwn(roles, role)) role = 'swift'
+  const look = appearance(role, skin)
   const model = new THREE.Group(),
     rig = new THREE.Group()
   model.add(rig)
   // Three registers disposal listeners that close over the renderer. Keep a
   // single material for this rig, never a module-wide one spanning canvases.
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
-  const face = head(role, tint).mesh(material),
-    torso = body(role, tint, trim).mesh(material)
+  const face = head(look).mesh(material),
+    torso = body(look).mesh(material)
   rig.add(face, torso)
-  const arms = both.map((d) => arm(role, d, tint, trim).mesh(material)),
-    legs = both.map((d) => leg(d, tint).mesh(material))
+  const arms = both.map((d) => arm(look, d).mesh(material)),
+    legs = both.map((d) => leg(d, look.light).mesh(material))
   for (let i = 0; i < 2; i++) {
     arms[i].position.set(both[i] * 16, 43, 0)
     legs[i].position.set(both[i] * 8, 23.7, 0)
