@@ -11,6 +11,7 @@
     "simulate": "node --import tsx scripts/deepseek.ts",
     "offline": "tsc --noEmit && node scripts/offline.mjs",
     "perf": "tsx scripts/benchmark.mjs",
+    "perf:hub": "tsx scripts/hub.mjs --perf",
     "smoke": "tsx scripts/smoke.mjs",
     "balance": "node --import tsx scripts/deepseek.ts",
     "handbook": "tsx scripts/handbook.ts",

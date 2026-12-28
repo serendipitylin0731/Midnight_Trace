@@ -496,12 +496,60 @@ async function migrationAndPrivacy() {
   await memory.close()
   console.log('Passed old profile, hidden hotseat handover and unavailable storage checks')
 }
+// Sample the animation as seen by the page, including the transitions
+// between train doors, the SSR spotlight and the ten result cards.
+async function measureHub(width, height) {
+  const page = await freshPage(width, height, (p) => p.emulateMedia({ reducedMotion: 'no-preference' }))
+  const q = (s) => page.locator(s)
+  const rows = []
+  async function sample(scene, ms = 1700, delay = 500) {
+    if (delay) await page.waitForTimeout(delay)
+    const stats = await page.evaluate(async (duration) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(() => done(performance.now())))
+      const intervals = []
+      const start = await frame()
+      let previous = start
+      while (previous - start < duration) {
+        const now = await frame()
+        intervals.push(now - previous)
+        previous = now
+      }
+      intervals.sort((a, b) => a - b)
+      return {
+        fps: +((1000 * intervals.length) / (previous - start)).toFixed(1),
+        'P90 ms': +intervals[Math.floor(0.9 * intervals.length)].toFixed(1),
+        '>60 ms': intervals.filter((n) => n > 60).length,
+      }
+    }, ms)
+    rows.push({ viewport: width + '×' + height, scene, ...stats })
+  }
+  await q('.hub-cutout img').evaluate((img) => img.decode())
+  await sample('大厅')
+  await q('.gallery-access').click()
+  await q('.showcase canvas').waitFor()
+  await q('.showcase-controls button').last().click()
+  await sample('模型跑动')
+  await page.keyboard.press('Escape')
+  await tab(page, 3)
+  await q('.wish-options button').nth(1).click()
+  await sample('心愿寻访')
+  await q('.pull-ten').click()
+  await sample('十连动画', 4600, 0)
+  await q('.drop-SSR').first().waitFor()
+  assert.equal(await read(page, current), null)
+  await page.close()
+  return rows
+}
 try {
-  await dimensions()
-  await lifecycle(1366, 768, true)
-  await lifecycle(320, 600)
-  await finish()
-  await migrationAndPrivacy()
+  if (process.argv.includes('--perf')) {
+    console.table([...(await measureHub(1440, 900)), ...(await measureHub(390, 844))])
+  } else {
+    await dimensions()
+    await lifecycle(1366, 768, true)
+    await lifecycle(320, 600)
+    await finish()
+    await migrationAndPrivacy()
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
