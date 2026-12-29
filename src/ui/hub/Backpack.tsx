@@ -18,6 +18,7 @@ import { maxLevel } from '../../game/availability'
 import { MaterialIcon, TicketIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
 import { currencies, offers } from './store'
+import { DispatchSupply } from './DispatchSupply'
 
 const tabs = ['全部', '培养材料', '同名卡', '特殊道具'] as const
 interface Slot {
@@ -29,6 +30,7 @@ interface Slot {
   detail: string
   jump?: [string, () => void]
   material?: Material
+  operator?: string
 }
 function contents({ profile, go }: HubState) {
   const h = profile.heroes
@@ -83,12 +85,12 @@ function contents({ profile, go }: HubState) {
     if (!u?.copies) continue
     stuff.push({
       key: 'copy-' + id,
+      operator: id,
       tag: '同名卡',
       name: roles[id].name + '同名卡',
       amount: u.copies,
       icon: <Face id={id} />,
-      detail: '仅用于提升' + roles[id].name + '的等级。重复招募或重复获得同一特员时转为同名卡。',
-      jump: ['查看特员', () => go('heroes', id)],
+      detail: '每张可自选一份材料或训练补给。升级不消耗同名卡。',
     })
   }
   return stuff.filter((t) => t.amount > 0)
@@ -106,9 +108,11 @@ function usedBy(id: Material, hub: HubState) {
 export function Backpack(hub: HubState & { start?: string }) {
   const [tab, choose] = useState<(typeof tabs)[number]>('全部')
   const [key, pick] = useState('')
+  const [dispatch, setDispatch] = useState<{ id: string; copies: number }>()
   const [recipe, open] = useState<Material | undefined>(() => materials.find((m) => m.id === hub.start)?.id)
   const list = contents(hub).filter((t) => tab === '全部' || t.tag === tab)
   const selected = list.find((t) => t.key === key) ?? list[0]
+  const operator = selected?.operator
   const highlighted = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     highlighted.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -182,6 +186,19 @@ export function Backpack(hub: HubState & { start?: string }) {
                 <b>× {selected.amount}</b>
               </div>
               <p>{selected.detail}</p>
+              {operator && (
+                <div className="copy-actions">
+                  <button className="metal-btn" onClick={() => hub.go('heroes', operator)}>
+                    查看特员
+                  </button>
+                  <button
+                    className="signal-btn open-dispatch"
+                    onClick={() => setDispatch({ id: operator, copies: selected.amount })}
+                  >
+                    特员调货
+                  </button>
+                </div>
+              )}
               {selected.key === 'tickets' && (
                 <div className="ticket-actions">
                   <button className="metal-btn" onClick={() => hub.go('shop', 'star')}>
@@ -200,7 +217,7 @@ export function Backpack(hub: HubState & { start?: string }) {
                       {users.length > 3 ? '等' : ''}下次升级会用到此材料。
                     </p>
                   )}
-                  <DropGuide id={m.id} />
+                  <DropGuide id={m.id} profile={hub.profile} />
                   <button className="link-btn" onClick={() => open(first)}>
                     {m.tier === 1 ? '合成 ' + materialById[first].name : '查看合成配方'}
                     <ArrowRight size={16} />
@@ -225,6 +242,7 @@ export function Backpack(hub: HubState & { start?: string }) {
           )}
         </div>
       </div>
+      {dispatch && <DispatchSupply {...dispatch} hub={hub} close={() => setDispatch(undefined)} />}
     </section>
   )
 }

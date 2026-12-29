@@ -17,11 +17,15 @@ import {
   checkedStory,
   frontier,
   objectives,
+  prizeFor,
+  repeatDrops,
   stages,
   storyStars,
   validStage,
   unlocked,
   settleStage,
+  lessonDropChance,
+  trainingPrize,
   tutorialParts,
 } from '../src/ui/hub/campaign'
 import { validSave } from '../src/ui/saves'
@@ -29,9 +33,8 @@ import { baseUnit } from '../src/ui/hub/heroes'
 import { startStage, layout, conditions } from '../src/ui/hub/endgame'
 import { distance } from '../src/game/rail'
 import { cards } from '../src/game/cards'
-import { prizeFor } from '../src/ui/hub/campaign'
 import { matchReward } from '../src/ui/hub/progress'
-import { supply } from '../src/ui/hub/materials'
+import { materials, stockEntries, supply } from '../src/ui/hub/materials'
 import { newHeroes, todayChips, heroIds, lessonHeroes } from '../src/ui/hub/heroes'
 const now = Date.now()
 
@@ -205,7 +208,42 @@ test('每个残局从独立部署的接管回合开始，所有推荐人选及�
   }
   assert.equal(count, 175)
 })
-test('首通发券、币和材料，补星和重访只发币，未达主目标或锁定关卡不发', () => {
+test('重访奖励与公示概率逐点一致，覆盖四十种材料，每次至多掉落一件', () => {
+  const seen = new Set<string>()
+  for (const t of stages) {
+    const drops = repeatDrops(t)
+    assert.equal(new Set(drops.map((d) => d.id)).size, drops.length)
+    const expected = (t.chapter <= 2 ? 55 : t.chapter <= 4 ? 60 : 65) + (t.finale ? 20 : 0)
+    assert.equal(
+      drops.reduce((n, d) => n + d.chance, 0),
+      expected,
+    )
+    const counts = new Map<string, number>()
+    for (let roll = 0; roll < 100; roll++) {
+      const reward = prizeFor(t, false, roll)
+      assert.equal(reward.coins, t.finale ? 40 : 20)
+      assert.equal(reward.tickets + reward.chips + reward.manuals, 0)
+      const entries = stockEntries(reward.stock)
+      assert.ok(entries.length <= 1)
+      for (const [id, n] of entries) {
+        assert.equal(n, 1)
+        counts.set(id, (counts.get(id) ?? 0) + 1)
+        seen.add(id)
+      }
+    }
+    assert.deepEqual(counts, new Map(drops.map(({ id, chance }) => [id, chance])))
+    if (t.chapter < 6 && !(t.chapter === 5 && t.finale))
+      assert.ok(drops.every(({ id }) => !id.endsWith('-4')))
+  }
+  assert.deepEqual(seen, new Set(materials.map(({ id }) => id)))
+  for (let part = 0; part < tutorialParts; part++) {
+    const [id] = stockEntries(trainingPrize(part).stock)[0]
+    assert.deepEqual(trainingPrize(part, false, lessonDropChance - 1).stock, { [id]: 1 })
+    assert.deepEqual(trainingPrize(part, false, lessonDropChance).stock, {})
+    assert.deepEqual(trainingPrize(part, false).stock, {})
+  }
+})
+test('首通发券、币和材料，补星和重访按对局标识掉落，未达主目标或锁定关卡不发', () => {
   const t = stages[0],
     h = newHeroes(),
     story = { lesson: 4, flags: {} }
@@ -245,11 +283,18 @@ test('首通发券、币和材料，补星和重访只发币，未达主目标�
   assert.equal(frontier(first.story), stages[1])
   ending.players[0].stats.skills = 1
   ending.players[1].captured = false
-  const extra = settleStage(first.story, first.heroes, game)
+  const replay = { ...game, runId: 'reward-1' }
+  const extra = settleStage(first.story, first.heroes, replay)
   assert.equal(extra.report?.added, 6)
   assert.equal(storyStars(extra.story), 3)
-  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 20 }))
-  const again = settleStage(extra.story, extra.heroes, game)
+  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 20, stock: { 'speed-1': 1 } }))
+  assert.deepEqual(settleStage(first.story, first.heroes, replay), extra)
+  assert.deepEqual(
+    settleStage(first.story, first.heroes, replay, false).heroes,
+    supply(first.heroes, { coins: 20 }),
+  )
+  assert.deepEqual(settleStage(story, h, replay, false).heroes, first.heroes)
+  const again = settleStage(extra.story, extra.heroes, { ...game, runId: 'reward-2' })
   assert.deepEqual(again.heroes, supply(extra.heroes, { coins: 20 }))
   assert.equal(again.report?.added, 0)
   assert.equal(again.story, extra.story)

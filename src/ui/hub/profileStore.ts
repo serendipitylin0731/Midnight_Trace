@@ -1,8 +1,8 @@
 import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
 import { credits, loot, checkedStock } from './materials'
-import { checkedHeroes, remaining, bonus, lessonHeroes, baseUnit, type Supplies } from './heroes'
-import { checkedStory, stageById, type StoryReport } from './campaign'
+import { checkedHeroes, lessonHeroes, baseUnit, type Supplies } from './heroes'
+import { checkedStory, dailyRepeatLimit, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
@@ -111,13 +111,6 @@ function convertPrior(p: Profile, raw: Previous) {
   )
   p.heroes.pity = Math.min(49, progress + (valid(old?.pity, 39) ? old.pity : 0))
   p.heroes.dry = Math.min(9, p.heroes.pity, (valid(old?.rarePity, 9) ? old.rarePity : 0) + progress)
-  for (const id of ids) {
-    const u = h?.units?.[id]
-    if (!role(id) || !u || !valid(u.copies, 23) || !p.heroes.units[id]) continue
-    const excess = Math.max(0, u.copies - remaining(id, p.heroes.units[id]!.level))
-    p.heroes.manuals += excess * bonus.manuals
-    p.heroes.chips += excess * bonus.chips
-  }
   return true
 }
 function challenge(r?: StoryReport): StoryReport | undefined {
@@ -179,6 +172,9 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   p.day = period(raw.day, p.day)
   const purchases = checkedPurchases(raw.day?.purchases)
   if (purchases && p.day.key === raw.day.key) p.day.purchases = purchases
+  const drops = raw.day?.replayDrops
+  if (drops !== undefined && valid(drops) && p.day.key === raw.day.key)
+    p.day.replayDrops = Math.min(drops, dailyRepeatLimit)
   p.signIns = attendanceDays(raw.signIns, p.day.key)
   if (p.day.claimed.includes('day-check')) {
     if (!p.signIns.includes(p.day.key)) p.signIns.push(p.day.key)

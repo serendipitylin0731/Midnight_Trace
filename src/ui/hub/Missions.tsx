@@ -18,7 +18,6 @@ import {
   Users,
   Trophy,
   Radio,
-  Cpu,
   Sparkles,
   Shirt,
   ArrowLeftRight,
@@ -33,6 +32,7 @@ import { pad } from '../shared'
 import { sound } from '../sfx'
 import { byId, kinds } from './collection'
 import { Loot } from './Resources'
+import { SupplyArt } from './SupplyArt'
 import { todayChips, dailyChips } from './heroes'
 import { quests, ready, taskSupplies, unclaimed, type Quest, type Group } from './progress'
 import { Preview, HubTitle, type HubState } from './Kit'
@@ -241,7 +241,7 @@ export function Missions({
               <>
                 {group === 'day' && (
                   <div className="chip-bonus">
-                    <Cpu className="bonus-cpu" aria-hidden="true" />
+                    <SupplyArt kind="chips" />
                     <b>
                       进阶芯片　{chips.collected} / {dailyChips}
                     </b>

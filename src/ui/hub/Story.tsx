@@ -32,6 +32,8 @@ import {
   chapters,
   availableCrew,
   chapterOpen,
+  dailyRepeatLimit,
+  lessonDrop,
   lessons,
   frontier,
   objectives,
@@ -39,6 +41,7 @@ import {
   stageById,
   stages,
   prizeFor,
+  repeatDrops,
   stars,
   storyStars,
   trainingPrize,
@@ -49,7 +52,8 @@ import {
   type StoryReport,
 } from './campaign'
 import { cityScene } from './cities'
-import { Loot } from './Resources'
+import { Loot, MaterialIcon } from './Resources'
+import { materialById } from './materials'
 import { currencies } from './store'
 
 export function Rating({ mask }: { mask: number }) {
@@ -118,9 +122,7 @@ export function StoryResult({
         <Rating mask={report?.earned ?? 0} />
       </div>
       <TransitGoals stage={t} mask={0} session={session} />
-      {done && (
-        <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访关卡 · 获得' + currencies.coins}</p>
-      )}
+      {done && <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访补给已送达'}</p>}
       <div>
         <small>
           {!report
@@ -180,6 +182,8 @@ export function StoryPage({
   const choices = knownSkills(who, units)
   const stations = choice ? layout(choice) : undefined
   const claimed = choice ? !!mask : part < story.lesson
+  const drops = choice ? repeatDrops(choice) : [lessonDrop(part)]
+  const remaining = Math.max(0, dailyRepeatLimit - (hub.profile.day.replayDrops ?? 0))
   const completed = chapter ? section.filter((t) => story.flags[t.id]).length : story.lesson
   const startOpen = !chapter || unlocked(story, section[0])
   const finished = completed === tracks[chapter].length
@@ -416,6 +420,23 @@ export function StoryPage({
                   </div>
                 </>
               )}
+              <section className="repeat-drops" aria-label="重访材料" data-capped={!remaining}>
+                <div>
+                  <b>重访掉落 · {drops.reduce((sum, item) => sum + item.chance, 0)}% 获得一件</b>
+                  <span>
+                    {remaining ? `今日剩余 ${remaining}/${dailyRepeatLimit} 件` : '今日已达上限 · 零点刷新'}
+                  </span>
+                </div>
+                <ul>
+                  {drops.map(({ id, chance }) => (
+                    <li key={id}>
+                      <MaterialIcon id={id} />
+                      {materialById[id].name}
+                      <strong>{chance}%</strong>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
             <div className="chapter-launch">
               {choice ? (
@@ -581,7 +602,8 @@ export function StoryPage({
             </p>
             <h3>行动补给</h3>
             <p>
-              首通领取{currencies.tickets}、材料与{currencies.coins}。再次通关只发放{currencies.coins}。
+              首通领取{currencies.tickets}、材料与{currencies.coins}。重访通关必得{currencies.coins}，另有机会获得一件材料。
+              每天通过重访最多获得 {dailyRepeatLimit} 件材料，教学关和普通关共用，零点刷新。首通不占额度。
               章节开场与尾声的通信可重听，不影响奖励。
             </p>
           </div>

@@ -2,10 +2,26 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { practices } from '../src/ui/hub/FieldLesson'
 import { roles, organizations, teamName } from '../src/game/roles'
 import { cityBoard } from '../src/maps/catalog'
-import { chapters, lessons, prizeFor, stages, trainingPrize } from '../src/ui/hub/campaign'
+import {
+  chapters,
+  dailyRepeatLimit,
+  lessonDrop,
+  lessons,
+  prizeFor,
+  repeatDrops,
+  stages,
+  trainingPrize,
+} from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
 import { lessonHeroes } from '../src/ui/hub/heroes'
-import { loot, materialById, stockEntries, supply, type Supplies } from '../src/ui/hub/materials'
+import {
+  loot,
+  materialById,
+  stockEntries,
+  supply,
+  type Material,
+  type Supplies,
+} from '../src/ui/hub/materials'
 
 const mission = (id: string) => roles[id].name
 const rewards = [...lessons.map((_, i) => trainingPrize(i)), ...stages.map((t) => prizeFor(t, true))]
@@ -16,6 +32,8 @@ const materials = (r: Supplies) =>
   stockEntries(r.stock)
     .map(([k, n]) => materialById[k].name + ' ×' + n)
     .join('、')
+const dropLabel = ({ id, chance }: { id: Material; chance: number }) =>
+  materialById[id].name + ' ' + chance + '%'
 const table = [
   '# 零时暗线 · 章节与关卡',
   '',
@@ -25,18 +43,22 @@ const table = [
     rewards.length +
     ' 关。全部首通共得 ' +
     summary(total) +
-    '，另有五个系列的专用材料。每关首次奖励只结算一次，重玩过关只掉落行程币。任务奖励单独领取。',
+    '，另有五个系列的专用材料。每关首次奖励只结算一次。任务奖励单独领取。',
+  '',
+  '重访通关必得行程币，另有机会获得一件材料。下表列出每次重访通关时各材料的掉落率，剩余概率为仅获行程币。所有章节含教学关每日共可获得 ' +
+    dailyRepeatLimit +
+    ' 件重访材料，零点刷新。未掉落材料时不消耗额度，首通与自由对局不占额度。',
   '',
   '## 第零章 · ' + chapters[0][0],
   '',
   '每节首通得 ' +
     summary(rewards[0]) +
-    '，另得表中的材料和一名 A 级特员。已拥有时折为同名卡，培养所需卡片已满时折为手册与芯片。重玩每节通关得 ' +
+    '，另得表中的材料和一名 A 级特员。已拥有时获得同名卡，可在背包中用于特员调货。重玩每节通关得 ' +
     trainingPrize(0, false).coins +
     ' 枚行程币。',
   '',
-  '|关卡|实操|首通特员|专用材料|',
-  '|---|---|---|---|',
+  '|关卡|实操|首通特员|首通材料|重访材料掉落率|',
+  '|---|---|---|---|---|',
   ...lessons.map(([name, focus], i) =>
     [
       '',
@@ -44,6 +66,7 @@ const table = [
       focus,
       mission(lessonHeroes[i]) + '（' + teamName[roles[lessonHeroes[i]].side] + '）',
       materials(rewards[i]),
+      dropLabel(lessonDrop(i)),
       '',
     ].join('|'),
   ),
@@ -71,8 +94,8 @@ for (const [n, [title, tag]] of chapters.entries()) {
       prizeFor(end, false).coins +
       ' 枚行程币。',
     '',
-    '|关卡|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|首通材料|',
-    '|---|---|---|---|---|---|---|',
+    '|关卡|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|首通材料|重访材料掉落率|',
+    '|---|---|---|---|---|---|---|---|',
   )
   for (const t of part) {
     const code = t.id + ' ' + t.title
@@ -93,6 +116,7 @@ for (const [n, [title, tag]] of chapters.entries()) {
           .map((g) => g.text)
           .join('<br>'),
         materials(prizeFor(t, true)),
+        repeatDrops(t).map(dropLabel).join('<br>'),
         '',
       ].join('|'),
     )

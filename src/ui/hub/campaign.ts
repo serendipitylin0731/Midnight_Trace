@@ -1,10 +1,11 @@
 import { cityBoard } from '../../maps/catalog'
 import { roles, roleIds, type Organization } from '../../game/roles'
 import { knownSkills, type Roster } from '../../game/availability'
+import { daySeed, random } from '../../game/random'
 import type { Player } from '../../game/types'
 import type { Session } from '../session'
 import { files, type Brief, type Contract } from './missions'
-import { credits, loot, components, type Tier } from './materials'
+import { credits, loot, components, materialKey, type Family, type Material, type Tier } from './materials'
 import { lessonHeroes, supply, type CardResult, type Heroes, type Supplies } from './heroes'
 
 export const chapters = [
@@ -183,8 +184,53 @@ export interface StoryReport {
   /** Only present in historical reports. */
   hero?: CardResult
 }
-export function prizeFor(t: Stage, first: boolean): Supplies {
-  if (!first) return loot({ coins: credits(t.finale ? 4 : 2) })
+export const dailyRepeatLimit = 8
+export const lessonDropChance = 35
+export const lessonDrop = (part: number) => ({
+  id: materialKey(roles[lessonHeroes[part]].style, 1),
+  chance: lessonDropChance,
+})
+
+// One featured workshop per station. The next workshop on that chapter's
+// route also supplies a basic part, including the return to the first stop.
+const workshops: Family[][] = [
+  ['speed', 'supply', 'routes', 'intel', 'logic', 'fiber', 'support', 'optic'],
+  ['routes', 'speed', 'power', 'metal', 'logic', 'intel', 'supply', 'support'],
+  ['fiber', 'speed', 'metal', 'logic', 'supply', 'routes', 'optic', 'support'],
+  ['power', 'fiber', 'optic', 'intel', 'logic', 'support', 'supply', 'routes'],
+  ['optic', 'logic', 'support', 'speed', 'routes', 'intel', 'metal', 'power'],
+  ['speed', 'fiber', 'power', 'routes', 'optic', 'supply', 'intel', 'metal'],
+  ['logic', 'routes', 'supply', 'intel', 'fiber', 'support', 'speed', 'power'],
+]
+export function repeatDrops(t: Stage): { id: Material; chance: number }[] {
+  const row = workshops[t.chapter - 1]
+  const focus = row[t.index - 1]
+  const common = t.chapter <= 2 ? 1 : 2
+  const [main, side, rare] = t.chapter <= 2 ? [35, 15, 5] : t.chapter <= 4 ? [30, 20, 10] : [30, 18, 17]
+  const top = t.chapter >= 6 || (t.chapter === 5 && t.finale) ? (t.finale ? 4 : 2) : 0
+  const drops = [
+    { id: materialKey(focus, common), chance: main + (t.finale ? 15 : 0) },
+    { id: materialKey(row[t.index % row.length], 1), chance: side },
+    { id: materialKey(focus, common === 1 ? 2 : 3), chance: rare + (t.finale ? 5 : 0) - top },
+  ]
+  if (top) drops.push({ id: materialKey(focus, 4), chance: top })
+  return drops
+}
+
+// Percentages are absolute. An unassigned roll means coins only. Previews
+// omit the roll so that they never advertise a random item as guaranteed.
+export function prizeFor(t: Stage, first: boolean, roll = 100): Supplies {
+  if (!first) {
+    const result = loot({ coins: credits(t.finale ? 4 : 2) })
+    for (const { id, chance } of repeatDrops(t)) {
+      if (roll >= 0 && roll < chance) {
+        result.stock[id] = 1
+        break
+      }
+      roll -= chance
+    }
+    return result
+  }
   const tier = Math.min(4, Math.ceil(t.chapter / 2) + Number(t.finale)) as Tier
   return loot({
     tickets: t.finale ? 3 : 1,
@@ -194,9 +240,12 @@ export function prizeFor(t: Stage, first: boolean): Supplies {
     stock: components(t.options[(t.index - 1) % t.options.length], tier, t.finale ? 3 : 2),
   })
 }
-export const trainingPrize = (part: number, first = true) =>
+export const trainingPrize = (part: number, first = true, roll = 100) =>
   !first
-    ? loot({ coins: credits(1) })
+    ? loot({
+        coins: credits(1),
+        stock: roll >= 0 && roll < lessonDropChance ? { [lessonDrop(part).id]: 1 } : {},
+      })
     : loot({
         tickets: 1,
         coins: credits(4),
@@ -208,6 +257,7 @@ export function settleStage(
   story: Story,
   heroes: Heroes,
   g: Session,
+  canDrop = true,
 ): { story: Story; heroes: Heroes; report?: StoryReport } {
   const stage = validStage(g)
   if (!g.s.winner || g.s.phase !== 'end' || !stage || !unlocked(story, stage)) return { story, heroes }
@@ -223,9 +273,13 @@ export function settleStage(
   const added = earned & ~previous
   const report = { id: stage.id, earned, added }
   if (!earned) return { story, heroes, report }
+  const roll =
+    previous && canDrop
+      ? random({ seed: daySeed(`replay:${stage.id}:${g.runId ?? g.seed}`) }, 100)
+      : undefined
   return {
     story: added ? { ...story, flags: { ...story.flags, [stage.id]: previous | added } } : story,
-    heroes: supply(heroes, prizeFor(stage, !previous)),
+    heroes: supply(heroes, prizeFor(stage, !previous, roll)),
     report,
   }
 }

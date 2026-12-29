@@ -1,4 +1,4 @@
-import { roles, type Rank } from '../../game/roles'
+import { roles } from '../../game/roles'
 import { maxLevel, knownSkills, type Roster, type Member } from '../../game/availability'
 import { randomUnit } from './collection'
 import { beginner, bannerById, bonusRate, drawCost, guarantee, highGuarantee, roll } from './banners'
@@ -10,6 +10,7 @@ import {
   payable,
   supply,
   checkedStock,
+  materialById,
   stockEntries,
   type Supplies,
   type Tier,
@@ -19,28 +20,18 @@ export { supply, type Supplies } from './materials'
 
 export const starterHeroes = ['swift', 'hound']
 export const lessonHeroes = ['guide', 'scout', 'dispatch', 'guard']
-const cardCosts: Record<Rank, number[]> = {
-  B: [1, 2, 3, 4],
-  A: [1, 1, 2, 3],
-  S: [1, 1, 1, 2],
-  SR: [1, 1, 1, 1],
-}
-export interface Price extends Supplies {
-  copies: number
-}
+export type Price = Supplies
 export function priceAt(id: string, level: number): Price {
   if (!Number.isInteger(level) || level < 1 || level >= maxLevel) throw new RangeError('无此晋升阶段')
   const i = level - 1
-  return {
-    copies: cardCosts[roles[id].rank][i],
-    ...loot({
-      manuals: [8, 18, 36, 60][i],
-      chips: [1, 3, 7, 12][i],
-      coins: credits([12, 22, 38, 56][i]),
-      stock: upgradeStock(id, level as Tier),
-    }),
-  }
+  return loot({
+    manuals: [8, 18, 36, 60][i],
+    chips: [1, 3, 7, 12][i],
+    coins: credits([12, 22, 38, 56][i]),
+    stock: upgradeStock(id, level as Tier),
+  })
 }
+// Older recruitment journals record automatic exchanges. Never replay them on import.
 export type CardResult = 'new' | 'copy' | 'recycled'
 export interface RecruitDrop {
   id: string
@@ -63,9 +54,18 @@ export interface Heroes extends Supplies {
 }
 export const isHero = (id: string) => typeof id === 'string' && Object.hasOwn(roles, id)
 export const baseUnit = (id: string): Member => ({ level: 1, copies: 0, ability: id })
-export const remaining = (id: string, level: number) =>
-  cardCosts[roles[id].rank].slice(level - 1).reduce((sum, v) => sum + v, 0)
 export const bonus = { manuals: 4, chips: 1 }
+export function dispatchOffers(id: string): { key: string; name: string; goods: Supplies }[] {
+  if (!isHero(id)) return []
+  const materials = ([1, 2] as const).flatMap((tier) =>
+    stockEntries(upgradeStock(id, tier)).map(([key]) => ({
+      key,
+      name: materialById[key].name,
+      goods: loot({ stock: { [key]: tier === 1 ? 4 : 1 } }),
+    })),
+  )
+  return [...materials, { key: 'training', name: '培养补给', goods: loot(bonus) }]
+}
 export const chipDrops = [2, 1] as const
 export const dailyChips = chipDrops.reduce<number>((total, n) => total + n, 0)
 export function todayChips(games: number) {
@@ -74,13 +74,9 @@ export function todayChips(games: number) {
 }
 export function trainingPlan(h: Heroes, id: string, goal: number) {
   const unit = h.units[id]
-  let cost: Price = { copies: 0, ...loot() }
-  for (let lv = unit?.level ?? 1; lv < goal && lv < maxLevel; lv++) {
-    const price = priceAt(id, lv)
-    cost = supply(cost, price)
-    cost.copies += price.copies
-  }
-  const missing: Price = { copies: Math.max(0, cost.copies - (unit?.copies ?? 0)), ...loot() }
+  let cost = loot()
+  for (let lv = unit?.level ?? 1; lv < goal && lv < maxLevel; lv++) cost = supply(cost, priceAt(id, lv))
+  const missing = loot()
   for (const key of keys) missing[key] = Math.max(0, cost[key] - h[key])
   for (const [key, n] of stockEntries(cost.stock))
     if (n > (h.stock[key] ?? 0)) missing.stock[key] = n - (h.stock[key] ?? 0)
@@ -91,8 +87,7 @@ export const trained = (h: Heroes) => Object.values(h.units).reduce((n, v) => n 
 export function readyUpgrade(h: Heroes, id: string) {
   const unit = isHero(id) && h.units[id]
   if (!unit || unit.level >= maxLevel) return false
-  const price = priceAt(id, unit.level)
-  return unit.copies >= price.copies && payable(h, price)
+  return payable(h, priceAt(id, unit.level))
 }
 export function newHeroes(legacy: string[] = []): Heroes {
   const units: Roster = {}
@@ -107,16 +102,11 @@ export function newHeroes(legacy: string[] = []): Heroes {
     journal: [],
   }
 }
-function deposit(h: Heroes, id: string): CardResult {
+function deposit(h: Heroes, id: string): 'new' | 'copy' {
   const unit = h.units[id]
   if (!unit) {
     h.units[id] = baseUnit(id)
     return 'new'
-  }
-  if (unit.copies >= remaining(id, unit.level)) {
-    h.manuals += bonus.manuals
-    h.chips += bonus.chips
-    return 'recycled'
   }
   h.units[id] = { ...unit, copies: unit.copies + 1 }
   return 'copy'
@@ -129,6 +119,7 @@ export function grantHero(h: Heroes, id: string) {
 }
 export type HeroAction =
   | { type: 'recruit'; banner: string; count: 1 | 10; expectedTotal: number }
+  | { type: 'dispatchSupply'; id: string; key: string; previous: number }
   | { type: 'upgrade'; id: string; level: number }
   | { type: 'equip'; id: string; skill: string }
 export function handleHero(
@@ -184,10 +175,24 @@ export function handleHero(
     case 'equip':
       if (!unit || !knownSkills(id, h.units).includes(action.skill) || action.skill === unit.ability) return h
       return { ...h, units: { ...h.units, [id]: { ...unit, ability: action.skill } } }
+    case 'dispatchSupply': {
+      if (!unit || unit.copies !== action.previous || !Number.isSafeInteger(unit.copies) || unit.copies < 1)
+        return h
+      const offer = dispatchOffers(id).find((item) => item.key === action.key)
+      if (!offer) return h
+      const next = supply(h, offer.goods)
+      if (
+        !Number.isSafeInteger(next.manuals) ||
+        !Number.isSafeInteger(next.chips) ||
+        stockEntries(offer.goods.stock).some(([key]) => !Number.isSafeInteger(next.stock[key]))
+      )
+        return h
+      return { ...next, units: { ...h.units, [id]: { ...unit, copies: unit.copies - 1 } } }
+    }
     case 'upgrade': {
       if (!unit || unit.level !== action.level || !readyUpgrade(h, id)) return h
       const price = priceAt(id, unit.level)
-      const promoted = { ...unit, level: unit.level + 1, copies: unit.copies - price.copies }
+      const promoted = { ...unit, level: unit.level + 1 }
       return { ...supply(h, price, -1), units: { ...h.units, [id]: promoted } }
     }
   }
@@ -202,7 +207,7 @@ export function checkedHeroes(raw: Heroes | undefined): Heroes {
   for (const [id, entry] of Object.entries(raw.units ?? {})) {
     if (!isHero(id) || !entry || !valid(entry.level, maxLevel) || entry.level < 1) continue
     const level = entry.level
-    const copies = valid(entry.copies) ? Math.min(remaining(id, level), entry.copies) : 0
+    const copies = valid(entry.copies) ? entry.copies : 0
     const ability = knownSkills(id, { [id]: entry }).includes(entry.ability) ? entry.ability : id
     h.units[id] = { level, copies, ability }
   }

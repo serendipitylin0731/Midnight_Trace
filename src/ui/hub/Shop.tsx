@@ -26,26 +26,6 @@ import {
   Orbit,
   Shirt,
   ShoppingBag,
-  Bolt,
-  Cog,
-  Cable,
-  Magnet,
-  ScanBarcode,
-  Scroll,
-  Radio,
-  SatelliteDish,
-  BatteryCharging,
-  Bandage,
-  Anvil,
-  BatteryFull,
-  Aperture,
-  CircuitBoard,
-  Layers,
-  Gem,
-  Focus,
-  Cpu,
-  Blend,
-  Atom,
 } from 'lucide-react'
 
 const sections = [
@@ -56,21 +36,9 @@ const sections = [
 ] as const
 type Section = (typeof sections)[number][0]
 const stock = collection.filter((t) => storePrice(t) > 0)
-const glyphs = {
-  speed: [Bolt, Cog],
-  routes: [Cable, Magnet],
-  supply: [Scroll, ScanBarcode],
-  intel: [Radio, SatelliteDish],
-  support: [Bandage, BatteryCharging],
-  metal: [Anvil, Gem],
-  power: [BatteryFull, Atom],
-  optic: [Aperture, Focus],
-  logic: [CircuitBoard, Cpu],
-  fiber: [Layers, Blend],
-}
 function detail(o: SupplyOffer) {
   if (o.id === 'manuals')
-    return { symbol: '通用教材', text: '特员升级时使用，需搭配同名卡、芯片和专属材料。', accent: '#80cbff' }
+    return { symbol: '通用教材', text: '特员升级时使用，需搭配芯片、行程币和专属材料。', accent: '#80cbff' }
   if (o.id === 'chips')
     return { symbol: '通用组件', text: '特员升级通用芯片。每日前两场自由对局也可获得。', accent: '#dfadff' }
   const m = materialById[o.id],
@@ -80,31 +48,6 @@ function detail(o: SupplyOffer) {
     text: '特员升级与合成材料。可搭配其他材料合成「' + group.names[m.tier] + '」，在背包的合成表查看配方。',
     accent: group.color,
   }
-}
-function Goods({ offer: o }: { offer: SupplyOffer }) {
-  if (o.id === 'manuals' || o.id === 'chips') return <SupplyArt kind={o.id} />
-  const m = materialById[o.id]
-  const Icon = glyphs[m.type][m.tier - 1]
-  return (
-    <svg className="cargo" viewBox="0 0 100 94" fill="none" aria-hidden>
-      <path d="M6 23 61 9 94 22V75L36 90 6 76Z" fill="#061629" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M6 23 61 9 94 22 36 37Z" fill="currentColor" />
-      <path d="M6 23 36 37V90L6 76Z" fill="currentColor" opacity=".36" />
-      <path d="M9 30 32 41V83L9 73Z" fill="#172d47" />
-      <path d="M16 29 16 50M26 33V54M11 61 28 69m-17-4 17 8" stroke="currentColor" strokeWidth="2.4" />
-      <path d="M48 27 73 21 59 16 36 22Z" stroke="#123955" strokeWidth="3" />
-      <g transform="translate(39 40) skewY(-14)">
-        <path d="M0 0H51V46H0Z" stroke="currentColor" strokeWidth="2.5" />
-        <path d="M4 3H48V44H4Z" fill="currentColor" opacity=".17" />
-        <Icon x="10" y="5" width="32" height="32" strokeWidth="1.7" />
-        <path d="M4 42h43" stroke="currentColor" strokeDasharray="2 1 3 2 4 3" />
-      </g>
-      <path d="M74 5h19v16H74Z" fill="#061629" stroke="currentColor" />
-      <text x="83.5" y="17" fill="currentColor" fontWeight="800" fontSize="11" textAnchor="middle">
-        {tierNames[m.tier - 1]}
-      </text>
-    </svg>
-  )
 }
 function Order({ offer, hub }: { offer: SupplyOffer; hub: HubState }) {
   const { heroes, day } = hub.profile
@@ -457,7 +400,7 @@ export function Shop({
             style={selected ? ({ '--accent': selected.accent } as CSSProperties) : tint(t)}
           >
             <div className="bill-art" key={offer?.id ?? t.id}>
-              {offer ? <Goods offer={offer} /> : <Preview art={t} portrait={portrait} />}
+              {offer ? <SupplyArt kind={offer.id} /> : <Preview art={t} portrait={portrait} />}
             </div>
             <div className="bill-mark">{symbols}</div>
             <div className="bill-caption">
@@ -510,7 +453,7 @@ export function Shop({
                         style={{ '--accent': detail(o).accent } as CSSProperties}
                       >
                         <span className="shelf-product">
-                          <Goods offer={o} />
+                          <SupplyArt kind={o.id} />
                         </span>
                         <small className="limited">{left ? '余 ' + left + '/' + o.limit : '售罄'}</small>
                         <strong>

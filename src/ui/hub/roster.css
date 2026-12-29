@@ -557,25 +557,6 @@
 .open-record .hero-id-banner .figure-actions .avatar-access:disabled {
   opacity: 0.78;
 }
-.open-record .training-costs {
-  display: flex;
-  gap: 0.8em 1em;
-  flex-wrap: wrap;
-}
-.open-record .training-costs > span {
-  min-width: auto;
-  white-space: nowrap;
-}
-.open-record .adv-confirm .resource-row,
-.advance-confirm .resource-row {
-  flex-wrap: wrap;
-  justify-content: center;
-}
-.open-record .training-costs .journey-coin,
-.growth-plan .journey-coin {
-  width: 1.38em;
-  height: 1.38em;
-}
 .bond-partners button:has([data-locked]) .face {
   filter: grayscale(1);
 }

@@ -126,7 +126,7 @@ function Chances({
           </p>
         ))}
         <p>
-          重复获得时转为一张同名卡，超出满级所需后改为训练手册 ×{bonus.manuals} 和进阶芯片 ×{bonus.chips}。
+          重复获得特员时得到一张同名卡。可在背包的「特员调货」中自选一份培养补给，满级后也能使用。
         </p>
       </div>
     </Dialog>
@@ -244,7 +244,7 @@ function Recruited({
           ))}
           {!!recycled && (
             <p className="recycle-note">
-              超出培养需要的同名卡已转为训练手册 ×{bonus.manuals * recycled} 和进阶芯片 ×
+              历史记录中的同名卡曾转为训练手册 ×{bonus.manuals * recycled} 和进阶芯片 ×
               {bonus.chips * recycled}。
             </p>
           )}

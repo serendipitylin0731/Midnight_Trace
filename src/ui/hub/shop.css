@@ -119,16 +119,14 @@
   --dice-side: min(11vw, 18dvh);
   margin-bottom: 10%;
 }
-.store-floor .reward-glyph,
-.store-floor .cargo {
-  color: var(--accent);
-  --low: #0b2442;
+.store-floor .item-art {
   filter: drop-shadow(0.2em 0.6em 0.54em #020b1d99);
 }
-.bill-art > svg {
-  height: 48%;
-  width: 60%;
-  margin-bottom: 10%;
+.bill-art > .item-art {
+  position: absolute;
+  top: 12%;
+  height: 59%;
+  width: 72%;
 }
 .bill-mark {
   position: absolute;
@@ -286,10 +284,10 @@
 .shelf-product > .display-die {
   font-size: min(1.54vw, 2.6dvh);
 }
-.shelf-product > svg {
+.shelf-product > .item-art {
   position: absolute;
-  width: 73%;
-  height: 78%;
+  width: 84%;
+  height: 88%;
 }
 .market-grid .limited {
   position: absolute;

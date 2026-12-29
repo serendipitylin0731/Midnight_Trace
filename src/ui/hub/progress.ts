@@ -12,6 +12,7 @@ import {
 } from './heroes'
 import {
   initialStory,
+  dailyRepeatLimit,
   settleStage,
   trainingPrize,
   tutorialParts,
@@ -26,12 +27,12 @@ import type { Passport } from '../passport'
 import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
 import { fillOrder, type Purchases, type Order } from './store'
-import { scaleOf } from '../../maps/catalog'
-import { mapDrops, materialRolls } from './drops'
+import { fieldPayout, mapDrops } from './drops'
 import { craft, components, credits, loot, type Material } from './materials'
 import {
   type Inventory,
   initialItems,
+  randomUnit,
   addItems,
   milestoneItems,
   milestoneLoot,
@@ -108,7 +109,7 @@ export interface Profile {
   items: Inventory
   stats: Totals
   signIns: number[]
-  day: Period & { purchases?: Purchases }
+  day: Period & { purchases?: Purchases; replayDrops?: number }
   week: Period
   road: string[]
   wearCount: number
@@ -353,19 +354,25 @@ function add(t: Totals, people: Player[], e: Entry, counts: Actions): Totals {
   return next
 }
 export function matchReward(match: Session, result: Entry['result'], freeGames: number, h?: Heroes) {
-  const size = materialRolls[scaleOf(match.s.map)]
-  const outcome = { loss: 0, draw: 1, mixed: 1, win: 2 }[result]
+  const { coins, manuals, rolls } = fieldPayout(match.s.map, result)
   const actors = [...new Set(match.s.players.filter((v) => match.humans.includes(v.id)).map((v) => v.role))]
   let reward = loot({
-    coins: credits(size + outcome + Number(size === 3 && outcome === 2)),
-    manuals: 1 + size + outcome,
+    coins,
+    manuals,
     chips: todayChips(freeGames).next,
-    stock: mapDrops(match.s.map, match.runId ?? String(match.seed), size + outcome),
+    stock: mapDrops(match.s.map, match.runId ?? String(match.seed), rolls),
   })
   const expert = h && actors.sort((a, b) => (h.units[b]?.level ?? 0) - (h.units[a]?.level ?? 0))[0]
   if (expert && (h?.units[expert]?.level ?? 0) > 1)
     reward = supply(reward, { stock: components(expert, 1, h!.units[expert]!.level - 1) })
   return reward
+}
+// Lessons and chapter replays share one daily allowance. Only count pieces
+// actually granted, including replays that earn additional stars.
+const canDrop = (day: Profile['day']) => (day.replayDrops ?? 0) < dailyRepeatLimit
+function countReplayDrops(day: Profile['day'], payout: Supplies) {
+  const count = Object.values(payout.stock).reduce((sum, n) => sum + n, 0)
+  return count ? { ...day, replayDrops: (day.replayDrops ?? 0) + count } : day
 }
 function settle(p: Profile, match: Session, at: number): Profile {
   const { s, board, humans, runId } = match
@@ -386,7 +393,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
   const record = stamp(p.record, match)
   const scored = score(s)
   const counts = actions(people)
-  const resultStory = settleStage(p.story, p.heroes, match)
+  const resultStory = settleStage(p.story, p.heroes, match, canDrop(p.day))
   if (match.stage && !resultStory.report) return p
   const xp = match.stage
     ? 0
@@ -404,6 +411,8 @@ function settle(p: Profile, match: Session, at: number): Profile {
     p.heroes,
     -1,
   )
+  const report = resultStory.report
+  const day = report?.earned && !(report.added & 1) ? countReplayDrops(p.day, payouts) : p.day
   const entry: Entry = {
     challenge: resultStory.report,
     payouts,
@@ -442,7 +451,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
     usage,
     xp: p.xp + xp,
     stats: add(p.stats, people, entry, counts),
-    day: { ...p.day, stats: add(p.day.stats, people, entry, counts) },
+    day: { ...day, stats: add(day.stats, people, entry, counts) },
     week: { ...p.week, stats: add(p.week.stats, people, entry, counts) },
     matches: [entry, ...p.matches].slice(0, 24),
   }
@@ -461,7 +470,7 @@ export type Action =
   | { type: 'craft'; id: Material; quantity: number }
   | { type: 'name'; name: string }
   | { type: 'title'; title: string }
-export function updateProfile(current: Profile, action: Action, now: number, random?: () => number): Profile {
+export function updateProfile(current: Profile, action: Action, now: number, random = randomUnit): Profile {
   const p = refresh(current, now)
   switch (action.type) {
     case 'attend': {
@@ -482,6 +491,7 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       return settle(p, action.match, now)
     case 'equip':
     case 'upgrade':
+    case 'dispatchSupply':
     case 'recruit': {
       const heroes = handleHero(p.heroes, action, now, random, p.items.owned)
       if (heroes === p.heroes) return p
@@ -498,10 +508,12 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
     }
     case 'lesson': {
       if (!Number.isInteger(action.part) || action.part < 0 || action.part >= tutorialParts) return p
-      if (action.replay)
-        return action.part < p.story.lesson
-          ? { ...p, heroes: supply(p.heroes, trainingPrize(action.part, false)) }
-          : p
+      if (action.replay) {
+        if (action.part >= p.story.lesson) return p
+        const roll = canDrop(p.day) ? Math.floor(random() * 100) : 100
+        const prize = trainingPrize(action.part, false, roll)
+        return { ...p, heroes: supply(p.heroes, prize), day: countReplayDrops(p.day, prize) }
+      }
       if (action.part !== p.story.lesson) return p
       const lesson = action.part + 1
       const id = lessonHeroes[action.part]

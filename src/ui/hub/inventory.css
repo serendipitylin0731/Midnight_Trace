@@ -12,32 +12,32 @@
   max-height: 100%;
   max-width: 100%;
 }
-.material-pict,
-.resource-row .material-pict,
-.training-costs .material-pict {
-  background: linear-gradient(135deg, color-mix(in srgb, currentColor 27%, #13243d), #081528);
+.item-art {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: middle;
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 0.07em 0.09em #04091da8);
+}
+.material-pict {
   width: 1.56em;
   height: 1.56em;
   display: inline-grid;
   place-items: center;
-  border-radius: 20%;
   position: relative;
-  border: 1px solid currentColor;
   vertical-align: middle;
   flex: none;
 }
-.material-pict svg,
-.resource-row .material-pict svg,
-.training-costs .material-pict svg {
-  height: 71%;
-  width: 71%;
-  color: inherit;
-  filter: drop-shadow(0 1px 1px #0004);
+.material-pict > .item-art {
+  width: 100%;
+  height: 100%;
 }
 .material-pict i {
   position: absolute;
-  right: -8%;
-  bottom: -12%;
+  right: -5%;
+  bottom: -6%;
   padding: 0.08em 0.14em;
   background: #0a162a;
   border-radius: 15%;
@@ -156,17 +156,15 @@
 }
 .bag-object > .material-pict {
   font-size: 2.36em;
-  transform: rotate(-6deg);
-  box-shadow:
-    inset 0 -0.1em 0 #020e1bb8,
-    0 0.14em 0.28em #0004;
+  width: 100%;
+  height: 100%;
 }
 .bag-object > .material-pict i {
   font-size: 0.5em;
 }
 .bag-object > svg,
 .bag-object > .face,
-.bag-object > img {
+.bag-object > img:not(.item-art) {
   height: 85%;
   width: 85%;
   object-fit: cover;

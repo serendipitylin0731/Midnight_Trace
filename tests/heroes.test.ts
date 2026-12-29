@@ -17,9 +17,8 @@ import {
   priceAt,
   trainingPlan,
   starterHeroes,
-  bonus,
+  dispatchOffers,
   readyUpgrade,
-  remaining,
   supply,
   type Heroes,
 } from '../src/ui/hub/heroes'
@@ -31,7 +30,7 @@ import { seats } from '../src/ui/session'
 const at = Date.now()
 
 import { banners, guarantee, highGuarantee, fares, heroIds as cast, rates, roll } from '../src/ui/hub/banners'
-import { materials, craft, payable, stockEntries, loot } from '../src/ui/hub/materials'
+import { materials, materialById, craft, stockEntries, loot } from '../src/ui/hub/materials'
 const draw = (h: Heroes, banner = banners[0].id, count: 1 | 10 = 1, n = 0.99) =>
   handleHero(h, { type: 'recruit', banner, count, expectedTotal: h.total }, at, () => n)
 test('持有状态一律优先，组内按给定条件排列，同值保留原顺序', () => {
@@ -147,6 +146,10 @@ test('限定皮肤独立掉落，不占十连名额，不重复也不能从商�
     assert.equal(first.heroes.journal.length, 10)
     assert.ok(first.heroes.journal.every((d) => d.id === b.sr))
     const next = updateProfile(first, { ...action, expectedTotal: 10 }, at, () => 0)
+    assert.equal(next.heroes.journal.filter((d) => d.result === 'copy').length, 19)
+    assert.equal(next.heroes.units[b.sr]?.copies, 19)
+    assert.equal(next.heroes.manuals, p.heroes.manuals)
+    assert.equal(next.heroes.chips, p.heroes.chips)
     assert.equal(next.heroes.journal.filter((d) => d.costume).length, Number(!!b.bonus))
     assert.equal(next.heroes.tickets, 44)
     if (b.bonus) {
@@ -156,7 +159,7 @@ test('限定皮肤独立掉落，不占十连名额，不重复也不能从商�
     assert.deepEqual(checkedProfile(next, emptyPassport(), at), next)
   }
 })
-test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币，仅在对应阶段解锁新技能', () => {
+test('全部 50 人升级只收取指定材料、芯片、手册及币，保留同名卡并按等级解锁技能', () => {
   for (const id of heroIds) {
     const options = skillChoices(id),
       levels = unlockLevels(id)
@@ -166,20 +169,20 @@ test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币�
     let h = newHeroes([id])
     const { cost, missing } = trainingPlan(h, id, 5)
     assert.equal(cost.coins, 1280)
-    assert.equal(cost.copies, remaining(id, 1))
+    assert.ok(!('copies' in cost) && !('copies' in missing))
     assert.equal(missing.manuals, cost.manuals - h.manuals)
     assert.ok(Object.keys(cost.stock).length >= 10)
     for (let l = 1; l < 5; l++) {
       const action = { type: 'upgrade', id, level: l } as const
       const price = priceAt(id, l)
       assert.equal(price.coins, [120, 220, 380, 560][l - 1])
-      assert.ok(price.copies && price.coins && price.manuals && price.chips)
+      assert.ok(!('copies' in price) && price.coins && price.manuals && price.chips)
       const [[key]] = stockEntries(price.stock)
       assert.equal(stockEntries(price.stock).length, 3)
       assert.equal(key, roles[id].style + '-' + l)
       assert.ok(!readyUpgrade(h, id))
       assert.equal(handleHero(h, action, at), h)
-      for (let j = 0; j < price.copies; j++) h = grantHero(h, id).next
+      if (l === 3) h = grantHero(h, id).next
       h = supply(h, price)
       for (const [item, n] of stockEntries(price.stock)) {
         const short = { ...h, stock: { ...h.stock, [item]: n - 1 } }
@@ -189,7 +192,7 @@ test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币�
       assert.equal(handleHero(broke, action, at), broke)
       assert.equal(readyUpgrade(h, id), true)
       const after = handleHero(h, action, at)
-      assert.equal(after.units[id]?.copies, 0)
+      assert.equal(after.units[id]?.copies, l < 3 ? 0 : 1)
       assert.equal(after.units[id]?.level, l + 1)
       assert.equal(after.coins, 0)
       assert.equal(after.manuals, 3)
@@ -202,11 +205,79 @@ test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币�
       assert.equal(handleHero(after, action, at), after)
       h = after
     }
-    const excess = grantHero(h, id)
-    assert.equal(excess.result, 'recycled')
-    assert.equal(excess.next.chips, bonus.chips)
-    assert.equal(excess.next.manuals, 3 + bonus.manuals)
+    const duplicate = grantHero(h, id)
+    assert.equal(duplicate.result, 'copy')
+    assert.equal(duplicate.next.units[id]?.copies, 2)
+    assert.equal(duplicate.next.chips, 0)
+    assert.equal(duplicate.next.manuals, 3)
     assert.equal(readyUpgrade(h, id), false)
+  }
+})
+test('每名特员调货提供三种一阶、三种二阶培养材料与一份通用补给，每次只消耗一张对应同名卡', () => {
+  assert.deepEqual(dispatchOffers('constructor'), [])
+  for (const id of heroIds) {
+    const offers = dispatchOffers(id)
+    assert.equal(new Set(offers.map((o) => o.key)).size, 7)
+    const parts = [1, 2].flatMap((level) => stockEntries(priceAt(id, level).stock).map(([k]) => k))
+    assert.deepEqual(
+      offers.map((o) => o.key),
+      [...parts, 'training'],
+    )
+    const h = newHeroes([id])
+    h.units[id] = { level: 5, copies: 2, ability: id }
+    for (const offer of offers) {
+      const key = parts.find((part) => part === offer.key)
+      const goods = key
+        ? loot({ stock: { [key]: materialById[key].tier === 1 ? 4 : 1 } })
+        : loot({ manuals: 4, chips: 1 })
+      if (key) assert.equal(offer.name, materialById[key].name)
+      assert.deepEqual(offer.goods, goods)
+      const op = { type: 'dispatchSupply', id, key: offer.key, previous: 2 } as const
+      const next = handleHero(h, op, at)
+      assert.equal(h.units[id]!.copies, 2)
+      assert.deepEqual(next, {
+        ...supply(h, goods),
+        units: { ...h.units, [id]: { ...h.units[id], copies: 1 } },
+      })
+      assert.equal(handleHero(next, op, at), next)
+    }
+  }
+})
+test('旧招募记录中的自动折算仅供回看，满级卡片调货后保存、重载与转移均不重复入账', () => {
+  const p = newProfile(at)
+  p.heroes.units.swift = { level: 5, copies: 17, ability: 'swift' }
+  p.heroes.total = 1
+  p.heroes.journal = [{ id: 'swift', at, result: 'recycled', number: 1, target: false, guaranteed: false }]
+  const migrated = checkedProfile({ ...p, version: 3 }, emptyPassport(), at)
+  assert.deepEqual(migrated.heroes, p.heroes)
+  const op = { type: 'dispatchSupply', id: 'swift', key: 'speed-1', previous: 17 } as const
+  const next = updateProfile(migrated, op, at)
+  assert.equal(next.heroes.units.swift?.copies, 16)
+  assert.equal(next.heroes.stock['speed-1'], 4)
+  assert.deepEqual(next.heroes.journal, p.heroes.journal)
+  assert.deepEqual(checkedProfile(next, emptyPassport(), at), next)
+  assert.deepEqual(parseBackup(backupData(next, at))?.profile, next)
+  assert.equal(updateProfile(next, op, at), next)
+})
+test('调货拒绝未拥有的特员、缺卡、失效数量、其他特员的物资、非法选项与越界库存', () => {
+  const h = newHeroes()
+  const op = { type: 'dispatchSupply', id: 'swift', key: 'speed-1', previous: 1 } as const
+  assert.equal(handleHero(h, { ...op, previous: 0 }, at), h)
+  const owned = grantHero(h, 'swift').next
+  for (const id of ['constructor', 'guide', 'hound']) {
+    assert.equal(handleHero(owned, { ...op, id, key: 'training' }, at), owned)
+  }
+  for (const key of ['constructor', 'intel-1', 'speed-3', '']) {
+    assert.equal(handleHero(owned, { ...op, key }, at), owned)
+  }
+  for (const previous of [-1, 0, 1.5, 2, NaN]) {
+    assert.equal(handleHero(owned, { ...op, previous }, at), owned)
+  }
+  const full = supply(owned, { stock: { 'speed-1': Number.MAX_SAFE_INTEGER } })
+  assert.equal(handleHero(full, op, at), full)
+  for (const k of ['chips', 'manuals']) {
+    const capped = { ...owned, [k]: Number.MAX_SAFE_INTEGER }
+    assert.equal(handleHero(capped, { ...op, key: 'training' }, at), capped)
   }
 })
 test('合成检查三种原料和阶位，拒绝负数、非整数和超量操作', () => {

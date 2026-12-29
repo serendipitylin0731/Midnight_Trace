@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { cityBoard } from '../src/maps/catalog'
 import { roleIds } from '../src/game/roles'
 import { baseUnit } from '../src/ui/hub/heroes'
+import { dailyRepeatLimit, stages, tutorialParts } from '../src/ui/hub/campaign'
+import { startStage } from '../src/ui/hub/endgame'
+import { awardFor } from '../src/ui/hub/rewards'
 import { score } from '../src/game/score'
 import { emptyPassport } from '../src/ui/passport'
 import { fresh, packSession, resumeSession } from '../src/ui/session'
@@ -42,6 +45,94 @@ function result(humans = ['runner1'], city = 'shanghai') {
   s.winner = score(s).winner
   return m
 }
+
+// Fixed 1-1 result. The run ID determines the replay drop, independent of the board seed.
+function chapterResult(p: Profile, runId: string, won = true) {
+  const match = startStage(stages[0], 'swift', p.heroes.units, 513)
+  match.runId = runId
+  match.s.phase = 'end'
+  match.s.winner = won ? 'runner' : 'hunter'
+  match.s.players[0].escaped = won
+  return { type: 'settle', match } as const
+}
+test('教学重练和主线重玩共用当日材料额度，落空、失败和重复结算不占用', () => {
+  let p = newProfile(now)
+  const replay = { type: 'lesson', part: 0, replay: true } as const
+  const noRoll = () => assert.fail('不应抽取重练材料')
+  assert.equal(updateProfile(p, replay, now, noRoll), p)
+  for (let part = 0; part < tutorialParts; part++) p = updateProfile(p, { type: 'lesson', part }, now, noRoll)
+  const miss = updateProfile(p, replay, now, () => 0.35)
+  assert.equal(miss.heroes.coins, p.heroes.coins + 10)
+  assert.deepEqual(miss.heroes.stock, p.heroes.stock)
+  assert.equal(miss.day.replayDrops ?? 0, 0)
+  const first = updateProfile(miss, chapterResult(miss, 'first'), now)
+  const failed = updateProfile(first, chapterResult(first, 'failed', false), now)
+  assert.deepEqual(failed.heroes, first.heroes)
+  p = updateProfile(failed, chapterResult(failed, 'replay-3'), now)
+  assert.deepEqual(p.matches[0].payouts?.stock, {})
+  assert.equal(p.day.replayDrops ?? 0, 0)
+  for (let i = 1; i < dailyRepeatLimit; i++) {
+    p = updateProfile(p, { ...replay, part: i % tutorialParts }, now, () => 0.349)
+    assert.equal(p.day.replayDrops, i)
+  }
+  const hit = chapterResult(p, 'replay-1')
+  hit.match.s.players[0].stats.skills = 1
+  const full = updateProfile(p, hit, now)
+  assert.equal(full.matches[0].challenge?.added, 2)
+  assert.equal(full.day.replayDrops, dailyRepeatLimit)
+  assert.deepEqual(full.matches[0].payouts?.stock, { 'speed-1': 1 })
+  assert.equal(updateProfile(full, hit, now), full)
+  assert.deepEqual(roundTrip(full), full)
+  const capped = updateProfile(full, replay, now, noRoll)
+  assert.equal(capped.heroes.coins, full.heroes.coins + 10)
+  assert.deepEqual(capped.heroes.stock, full.heroes.stock)
+  const win = chapterResult(capped, 'replay-2')
+  const later = updateProfile(capped, win, now)
+  assert.deepEqual(later.heroes.stock, full.heroes.stock)
+  assert.equal(later.day.replayDrops, dailyRepeatLimit)
+  assert.deepEqual(
+    awardFor(capped, later, win)?.items.map((v) => [v.kind, v.amount]),
+    [['coins', 20]],
+  )
+  const tomorrow = updateProfile(later, replay, day(29, 0), () => 0)
+  assert.equal(tomorrow.day.replayDrops, 1)
+  assert.deepEqual(tomorrow.heroes.stock, {
+    ...later.heroes.stock,
+    'routes-1': (later.heroes.stock['routes-1'] ?? 0) + 1,
+  })
+})
+
+test('重玩材料计数保留在当日存档中，旧备份无计数仍可导入', async () => {
+  const { backupData, parseBackup } = await import('../src/ui/hub/profileTransfer')
+  const p = newProfile(now)
+  assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
+  p.day.replayDrops = 3
+  assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
+  p.day.replayDrops = dailyRepeatLimit + 1
+  assert.equal(roundTrip(p).day.replayDrops, dailyRepeatLimit)
+  for (const n of [-1, 0.5]) {
+    p.day.replayDrops = n
+    assert.equal(roundTrip(p).day.replayDrops ?? 0, 0)
+  }
+})
+
+test('达到重玩上限仍可获得教程和主线首通材料以及自由对局掉落', () => {
+  let p = newProfile(now)
+  p.day.replayDrops = dailyRepeatLimit
+  for (let part = 0; part < tutorialParts; part++) {
+    const next = updateProfile(p, { type: 'lesson', part }, now)
+    assert.equal(
+      Object.values(next.heroes.stock).reduce((sum, n) => sum + n, 0),
+      2 * (part + 1),
+    )
+    p = next
+  }
+  const first = updateProfile(p, chapterResult(p, 'first'), now)
+  assert.deepEqual(first.matches[0].payouts?.stock, { 'speed-1': 2 })
+  const free = updateProfile(first, { type: 'settle', match: result() }, now)
+  assert.ok(Object.keys(free.matches[0].payouts!.stock).length)
+  assert.equal(free.day.replayDrops, dailyRepeatLimit)
+})
 
 test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {
   assert.equal(collection.length, 80)
@@ -453,9 +544,9 @@ test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮�
   assert.equal(revised.heroes.pity, 22)
   assert.equal(revised.heroes.dry, 7)
   assert.equal(revised.heroes.units.lucky?.level, 5)
-  assert.equal(revised.heroes.units.lucky?.copies, 0)
-  assert.equal(revised.heroes.manuals, old.heroes.manuals + 8)
-  assert.equal(revised.heroes.chips, 2)
+  assert.equal(revised.heroes.units.lucky?.copies, 2)
+  assert.equal(revised.heroes.manuals, old.heroes.manuals)
+  assert.equal(revised.heroes.chips, old.heroes.chips)
   assert.deepEqual(roundTrip(revised), revised)
 })
 

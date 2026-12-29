@@ -1383,6 +1383,46 @@ header .story-hud svg {
   flex-wrap: wrap;
   row-gap: 0.35em;
 }
+.repeat-drops {
+  border-top: 1px solid #80a8ce42;
+  margin-top: 0.85em;
+  padding-top: 0.7em;
+  font-size: 0.94em;
+}
+.repeat-drops > div,
+.repeat-drops li {
+  display: flex;
+  gap: 0.6em;
+  align-items: center;
+}
+.repeat-drops > div {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  color: #bed4ea;
+}
+.repeat-drops b {
+  color: #ffda7f;
+}
+.repeat-drops ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.5em), 1fr));
+  gap: 0.35em;
+  list-style: none;
+  padding: 0;
+  margin: 0.62em 0 0;
+}
+.repeat-drops li {
+  padding: 0.32em 0.57em;
+  background: #92c2fa12;
+}
+.repeat-drops strong {
+  margin-left: auto;
+  color: var(--lit);
+  font-variant-numeric: tabular-nums;
+}
+.repeat-drops[data-capped='true'] ul {
+  opacity: 0.56;
+}
 
 @container (max-width:580px) {
   .broad-route button > span em {

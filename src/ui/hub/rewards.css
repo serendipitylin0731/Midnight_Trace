@@ -149,8 +149,9 @@
     --dice-side: 55cqmin;
   }
 }
-.reward-mark img,
-.reward-glyph {
+.reward-mark > img,
+.reward-mark > .reward-glyph {
+  width: 84%;
   height: 88%;
   max-width: 84%;
   object-fit: contain;

@@ -9,8 +9,8 @@ import { newProfile, updateProfile, type Action, type Profile } from '../src/ui/
 import { awardFor } from '../src/ui/hub/rewards'
 
 const now = new Date(2026, 11, 27, 23, 55).getTime()
-function submit(p: Profile, action: Action, date = now) {
-  const next = updateProfile(p, action, date)
+function submit(p: Profile, action: Action, date = now, random?: () => number) {
+  const next = updateProfile(p, action, date, random)
   const receipt = awardFor(p, next, action)
   const items = Object.fromEntries((receipt?.items ?? []).map((i) => [i.kind, i.amount]))
   return { next, receipt, items }
@@ -62,7 +62,7 @@ test('周一补发不包含永久任务和已领过的任务，读档不会重�
   assert.equal(submit(next, { type: 'restore', profile: p }, tomorrow).receipt, undefined)
 })
 
-test('教学每一节都发放单独的首通收据，溢出特员卡折算累计', () => {
+test('教学每一节都发放单独的首通收据，满级特员也发放同名卡', () => {
   let p = newProfile(now)
   for (let i = 0; i < 4; i++) {
     const id = lessonHeroes[i]
@@ -70,19 +70,44 @@ test('教学每一节都发放单独的首通收据，溢出特员卡折算累�
     const action = { type: 'lesson', part: i } as const
     const { next, receipt, items } = submit(p, action)
     assert.equal(receipt?.title, '实操首通奖励')
-    if (i !== 3) assert.equal(receipt?.items.find((k) => k.kind === 'hero')?.id, id)
-    assert.equal(items.chips, i === 3 ? 2 : 1)
-    assert.equal(items.manuals, i === 3 ? 7 : 3)
+    const hero = receipt?.items.find((k) => k.kind === 'hero')
+    assert.equal(hero?.id, id)
+    assert.equal(hero?.amount, 1)
+    if (i === 3) {
+      assert.match(hero!.name, /同名卡$/)
+      assert.equal(hero?.total, 1)
+    }
+    assert.equal(items.chips, 1)
+    assert.equal(items.manuals, 3)
     assert.equal(items.coins, 40)
     assert.equal(items.tickets, 1)
     assert.equal(items.material, 2)
     assert.equal(submit(next, action).receipt, undefined)
-    const replay = submit(next, { ...action, replay: true })
+    const replay = submit(next, { ...action, replay: true }, now, () => 0.99)
     assert.deepEqual(replay.items, { coins: 10 })
+    const hit = submit(next, { ...action, replay: true }, now, () => 0)
+    assert.deepEqual(hit.items, { coins: 10, material: 1 })
     assert.equal(replay.next.story.lesson, i + 1)
     assert.deepEqual(replay.next.heroes.units, next.heroes.units)
     p = next
   }
+})
+test('特员调货收据列明使用的同名卡与实际到账物资，重复操作和缺卡都不弹窗', () => {
+  const p = newProfile(now)
+  p.heroes.units.swift!.copies = 2
+  p.heroes.stock['speed-1'] = 3
+  const op = { type: 'dispatchSupply', id: 'swift', key: 'speed-1', previous: 2 } as const
+  const { next, receipt } = submit(p, op)
+  assert.equal(receipt?.title, '特员调货')
+  assert.match(receipt!.source, /消耗 飞影同名卡 ×1.*剩余 1/)
+  assert.deepEqual(receipt?.items, [
+    { kind: 'material', id: 'speed-1', name: '制动弹簧', amount: 4, total: 7 },
+  ])
+  assert.equal(submit(next, op).receipt, undefined)
+  const training = submit(next, { ...op, key: 'training', previous: 1 })
+  assert.deepEqual(training.items, { manuals: 4, chips: 1 })
+  assert.equal(training.next.heroes.units.swift?.copies, 0)
+  assert.equal(submit(training.next, { ...op, previous: 0 }).receipt, undefined)
 })
 test('主线首通、重玩、失败的奖励区分，发放按真实增量核算', () => {
   const p = newProfile(now),
@@ -102,7 +127,14 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
   assert.equal(items.hero, undefined)
   assert.equal(items.material, 2)
   assert.equal(submit(next, first).receipt, undefined)
-  const repeat = submit(next, finish(true))
+  const revisit = finish(true)
+  revisit.match.runId = 'reward-1'
+  const hit = submit(next, revisit)
+  assert.deepEqual(hit.items, { coins: 20, material: 1 })
+  assert.equal(submit(hit.next, revisit).receipt, undefined)
+  const miss = finish(true)
+  miss.match.runId = 'reward-2'
+  const repeat = submit(hit.next, miss)
   assert.deepEqual(repeat.items, { coins: 20 })
   assert.equal(submit(repeat.next, finish(false)).receipt, undefined)
 })

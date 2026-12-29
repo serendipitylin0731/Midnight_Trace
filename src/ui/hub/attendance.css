@@ -183,18 +183,11 @@
   filter: drop-shadow(0 3px 3px #0f1d3b8c);
 }
 .day-item > .journey-coin,
-.day-item > .chip-symbol,
+.day-item > .item-art,
 .day-item > .material-pict {
   height: 100%;
   width: 100%;
   min-height: 0;
-}
-.day-item > .material-pict svg {
-  width: 74%;
-  height: 74%;
-}
-.day-item > .chip-symbol {
-  color: #dfa0ff;
 }
 .datebook .days .missed {
   filter: saturate(0.28);

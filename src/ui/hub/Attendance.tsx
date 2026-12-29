@@ -1,10 +1,11 @@
 import { useState, type KeyboardEvent } from 'react'
-import { Check, Cpu, CalendarCheck, ChevronsRight, CalendarDays } from 'lucide-react'
+import { Check, CalendarCheck, ChevronsRight, CalendarDays } from 'lucide-react'
 import { asset } from '../assets'
 import { pad } from '../shared'
 import { sound } from '../sfx'
 import { HubTitle, type HubState } from './Kit'
 import { Coin, Loot, MaterialIcon } from './Resources'
+import { SupplyArt } from './SupplyArt'
 import { stockEntries, materialById } from './materials'
 import { attendanceGifts, attendanceXP, calendar } from './calendar'
 import { cityScene } from './cities'
@@ -137,13 +138,7 @@ export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubS
                   <b>{pad(n)}</b>
                   {day === today && <em>{done ? '已领' : '领取'}</em>}
                   <span className="day-item">
-                    {item ? (
-                      <MaterialIcon id={item} />
-                    ) : bonus.chips ? (
-                      <Cpu className="chip-symbol" />
-                    ) : (
-                      <Coin />
-                    )}
+                    {item ? <MaterialIcon id={item} /> : bonus.chips ? <SupplyArt kind="chips" /> : <Coin />}
                   </span>
                   {done && (
                     <span className="day-stamp">

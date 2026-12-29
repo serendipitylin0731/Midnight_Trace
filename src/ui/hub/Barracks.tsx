@@ -14,8 +14,6 @@ import {
   ChevronsUp,
   CircleHelp,
   Expand,
-  Cpu,
-  Layers3,
   LockKeyhole,
   Search,
   Shield,
@@ -32,12 +30,13 @@ import { CostumeArt, FactionMark, Insignia, useLook } from '../Look'
 import { appearance } from '../appearance'
 import { Showcase } from '../Showcase'
 import { OutfitPins } from './OutfitPins'
-import { stockEntries, materialById } from './materials'
+import { dailyRepeatLimit } from './campaign'
 import { banners, featuredIds, fares, guarantee } from './banners'
 import { sound } from '../sfx'
-import { heroIds, isHero, priceAt, readyUpgrade, lessonHeroes, type Heroes } from './heroes'
+import { heroIds, isHero, priceAt, readyUpgrade, lessonHeroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
-import { Coin, MaterialIcon, Loot } from './Resources'
+import { UpgradeCosts } from './UpgradeCosts'
+import { SupplyArt } from './SupplyArt'
 import { currencies } from './store'
 
 export const tone = (id: string, skin?: string) =>
@@ -57,14 +56,14 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </p>
         <h3>同名卡</h3>
         <p>
-          重复招募同一名特员时获得。单抽消耗 {fares[1]} 张{currencies.tickets}，十连消耗 {fares[10]} 张，至多{' '}
-          {guarantee} 抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
+          重复获得同一名特员时收进背包。每张同名卡可在「特员调货」任选一份培养补给。单抽消耗 {fares[1]} 张
+          {currencies.tickets}，十连消耗 {fares[10]} 张，至多 {guarantee} 抽获得
+          SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
         <h3>材料与{currencies.coins}</h3>
         <p>
-          主线首通发放培养补给，重访只掉落{currencies.coins}
-          。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得 2 枚、1
-          枚芯片。不同地图的材料掉落率不同，可在实战选图时查看。每次升级需要三种材料，在培养计划里点击材料名可查看来源或合成配方。
+          升级消耗训练手册、进阶芯片、行程币和三种配方材料。悬停或点按图标可查看来源。主线首通有固定奖励，重玩通关另有概率获得材料，每天最多{' '}
+          {dailyRepeatLimit} 件。自由实战按地图规模和胜负结算，前两场分别额外获得 2 枚、1 枚芯片。
         </p>
       </div>
       <div className="dialog-foot">
@@ -76,37 +75,6 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </button>
       </div>
     </Dialog>
-  )
-}
-function Costs({ h, id }: { h: Heroes; id: string }) {
-  const unit = h.units[id],
-    price = unit && unit.level < maxLevel && priceAt(id, unit.level)
-  if (!unit || !price) return null
-  return (
-    <div className="training-costs">
-      <span className={unit.copies >= price.copies ? 'enough' : ''}>
-        <Layers3 />
-        同名卡 <b>{unit.copies}</b>/{price.copies}
-      </span>
-      <span className={h.manuals >= price.manuals ? 'enough' : ''}>
-        <BookOpenText className="book-symbol" />
-        手册 <b>{h.manuals}</b>/{price.manuals}
-      </span>
-      <span className={h.chips >= price.chips ? 'enough' : ''}>
-        <Cpu className="chip-symbol" />
-        芯片 <b>{h.chips}</b>/{price.chips}
-      </span>
-      <span className={h.coins >= price.coins ? 'enough' : ''}>
-        <Coin />
-        {currencies.coins} <b>{h.coins}</b>/{price.coins}
-      </span>
-      {stockEntries(price.stock).map(([k, n]) => (
-        <span key={k} className={(h.stock[k] ?? 0) >= n ? 'enough' : ''}>
-          <MaterialIcon id={k} />
-          {materialById[k].name} <b>{h.stock[k] ?? 0}</b>/{n}
-        </span>
-      ))}
-    </div>
   )
 }
 function RecordCard({
@@ -330,7 +298,7 @@ function RecordCard({
                     材料来源 <ChevronRight size={15} />
                   </button>
                 </div>
-                <Costs h={h} id={id} />
+                <UpgradeCosts profile={hub.profile} cost={price} inspect={(key) => hub.go('bag', key)} />
               </>
             ) : null}
             <p className="field-note">{profiles[id][2]}</p>
@@ -363,15 +331,13 @@ function RecordCard({
             {can && <ArrowUp size={15} />}
             {can
               ? '升级至 Lv.' + (level + 1)
-              : unit.copies < price.copies
-                ? '还差 ' + (price.copies - unit.copies) + ' 张同名卡'
-                : h.chips < price.chips
-                  ? '还差 ' + (price.chips - h.chips) + ' 枚芯片'
-                  : h.manuals < price.manuals
-                    ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
-                    : h.coins < price.coins
-                      ? '还差 ' + (price.coins - h.coins) + ' ' + currencies.coins
-                      : '升级材料不足'}
+              : h.chips < price.chips
+                ? '还差 ' + (price.chips - h.chips) + ' 枚芯片'
+                : h.manuals < price.manuals
+                  ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
+                  : h.coins < price.coins
+                    ? '还差 ' + (price.coins - h.coins) + ' ' + currencies.coins
+                    : '升级材料不足'}
           </button>
         )}
         {level === maxLevel && (
@@ -406,7 +372,7 @@ function RecordCard({
             <h2>{nextSkill ? '解锁 · ' + nextSkill.name : '专精补给 +1'}</h2>
             <p>{nextSkill?.desc ?? '自由对局结算额外获得一件专精材料。'}</p>
             <small>确认后消耗以下材料</small>
-            <Loot value={price} labels />
+            <UpgradeCosts profile={hub.profile} cost={price} />
           </div>
           <div className="dialog-foot">
             <button className="link-btn" onClick={() => ask(undefined)}>
@@ -523,7 +489,8 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
   useEffect(() => {
     if (!opened) return
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || document.querySelector('.veil,dialog[open]')) return
+      if (e.key !== 'Escape' || document.querySelector('.veil,dialog[open],.cost-popover:popover-open'))
+        return
       e.preventDefault()
       back()
     }
@@ -542,9 +509,9 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
           className="supply-counter"
           aria-label={'培养说明 · 训练手册 ' + h.manuals + ' · 进阶芯片 ' + h.chips}
         >
-          <BookOpenText className="book-symbol" />
+          <SupplyArt kind="manuals" />
           {h.manuals}
-          <Cpu className="chip-symbol" />
+          <SupplyArt kind="chips" />
           {h.chips}
           <CircleHelp size={16} />
         </button>

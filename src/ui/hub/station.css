@@ -296,10 +296,9 @@
     linear-gradient(112deg, #44376c, #1a2947 73%);
   color: #e4d2ff;
 }
-.chip-bonus .bonus-cpu {
+.chip-bonus > .item-art {
   width: 1.55em;
   height: 1.55em;
-  color: #deb5ff;
 }
 .terminal .quest-page .quest-info strong {
   color: var(--tone);
@@ -323,7 +322,7 @@
 }
 @media (max-width: 735px) {
   .quest-badge,
-  .chip-bonus .bonus-cpu {
+  .chip-bonus > .item-art {
     display: none;
   }
 }
@@ -576,8 +575,7 @@
 .terminal .inventory-page :is([data-family='外观'], [data-kind^='item-']) {
   --tint: #b2aeff;
 }
-.terminal .bag-object svg.reward-glyph {
-  color: var(--tint);
+.terminal .bag-object > .item-art {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 0.17em 0.22em #0005);
@@ -859,9 +857,7 @@
   box-shadow: inset 3px 0 var(--rail-gold);
   background: linear-gradient(119deg, #faca3c27, #c5a0450c 70%, #ffc7592b 70% 72%, transparent 72%);
 }
-.terminal
-  .hero-reader
-  :is(.tech-detail, .bond-partners button, .grade-goals > div, .growth-plan, .supply-note) {
+.terminal .hero-reader :is(.tech-detail, .bond-partners button, .grade-goals > div, .supply-note) {
   border-radius: 1px;
   background: linear-gradient(100deg, #071a2eeb, #07172ac9);
   border-color: #80b2d752;

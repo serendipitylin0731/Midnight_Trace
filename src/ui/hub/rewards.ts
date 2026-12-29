@@ -5,7 +5,7 @@ import { stageById, stars, tutorialParts } from './campaign'
 import { currencies, currencyUnit } from './store'
 import { byId, kinds, storeCurrency } from './collection'
 import { materials, materialById, recipeFor, stockEntries } from './materials'
-import { bonus, lessonHeroes } from './heroes'
+import { lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
 
 export type RewardKind = 'tickets' | 'coins' | 'material' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item'
@@ -95,6 +95,14 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       for (const badge of match.badges ?? []) details.push('护照荣誉 · ' + badge)
       break
     }
+    case 'dispatchSupply': {
+      const { id, previous } = action
+      if (before.heroes.units[id]?.copies !== previous || next.heroes.units[id]?.copies !== previous - 1)
+        return
+      title = '特员调货'
+      source = `消耗 ${roles[id].name}同名卡 ×1　·　剩余 ${previous - 1}`
+      break
+    }
     case 'craft': {
       if (next.heroes === before.heroes) return
       const parts = stockEntries(recipeFor(action.id))
@@ -140,8 +148,6 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
         amount: unit.copies - was.copies,
         total: unit.copies,
       })
-    } else {
-      details.push(name + '同名卡已达上限，自动折为 ' + bonus.manuals + ' 本手册和 1 枚芯片，已计入总数')
     }
   }
   function grant(kind: RewardKind, name: string, from: number, total: number) {

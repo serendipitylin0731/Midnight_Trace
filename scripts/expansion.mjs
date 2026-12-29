@@ -12,7 +12,8 @@ import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { transmissions } from '../src/ui/hub/transmissions.ts'
-import { stages, tutorialParts, availableCrew } from '../src/ui/hub/campaign.ts'
+import { stages, tutorialParts, availableCrew, dailyRepeatLimit, lessonDrop } from '../src/ui/hub/campaign.ts'
+import { materialById } from '../src/ui/hub/materials.ts'
 import { startStage } from '../src/ui/hub/endgame.ts'
 import { skillChoices } from '../src/game/abilities.ts'
 import { lessonHeroes, baseUnit } from '../src/ui/hub/heroes.ts'
@@ -151,6 +152,8 @@ async function cityLife() {
 }
 async function shopAndCollection(phone) {
   const p = newProfile(Date.now())
+  p.heroes.units.swift.copies = 1
+  p.day.replayDrops = dailyRepeatLimit
   p.heroes.coins = 540
   p.heroes.tickets = 16
   p.items.owned.push('tracker')
@@ -164,6 +167,28 @@ async function shopAndCollection(phone) {
   const shelf = async (id, count) => {
     await click('.store-tabs [data-section=' + id + ']')
     assert.equal(await q('.market-grid [data-offer]').count(), count)
+  }
+  const artwork = new Map()
+  const checkItems = async (cards, key) => {
+    const icons = await cards.evaluateAll(
+      (elements, key) =>
+        Promise.all(
+          elements.map(async (card) => {
+            const id = card.dataset[key]
+            const img = card.querySelector('img.item-art')
+            if (img?.dataset.item !== id) throw Error('Wrong illustration for ' + id)
+            await img.decode()
+            if (!img.width || !img.height) throw Error('Empty illustration for ' + id)
+            return [id, img.currentSrc]
+          }),
+        ),
+      key,
+    )
+    assert.ok(icons.length, 'Missing material cards in ' + key)
+    for (const [id, src] of icons) {
+      if (artwork.has(id)) assert.equal(src, artwork.get(id), id + ' should match across screens')
+      artwork.set(id, src)
+    }
   }
   await click('[data-page=shop]')
   await shelf('star', 6)
@@ -216,6 +241,8 @@ async function shopAndCollection(phone) {
   assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'tracker')
   assert.equal(await q('.bill-checkout .purchase').count(), 0)
   await shelf('materials', 22)
+  await checkItems(q('.market-grid [data-offer]'), 'offer')
+  assert.equal(new Set(artwork.values()).size, 22)
   await click('[data-offer=manuals]')
   await click('.order-pack')
   const add = '[aria-label=增加一份]'
@@ -270,6 +297,26 @@ async function shopAndCollection(phone) {
   await page.reload()
   await q('.hall-id').waitFor()
   await click('[data-page=bag]')
+  await checkItems(q('[data-stock=manuals]'), 'stock')
+  await click('.open-recipes')
+  for (const tier of [1, 2, 3, 4]) {
+    await click('[data-tier-tab="' + tier + '"]')
+    await checkItems(q('[data-recipe]'), 'recipe')
+  }
+  assert.equal(new Set(artwork.values()).size, 42)
+  await click('.recipe-page [data-back]')
+  await click('[data-stock=copy-swift]')
+  await click('.open-dispatch')
+  assert.equal(await q('[data-dispatch]').count(), 7)
+  assert.ok(await q('.dispatch-confirm').isDisabled())
+  await click('[data-dispatch=speed-2]')
+  await click('.dispatch-confirm')
+  assert.match(await q('.reward-source').innerText(), /飞影同名卡/)
+  await click('.reward-actions button')
+  const after = (await read()).heroes
+  assert.equal(after.stock['speed-2'], 1)
+  assert.equal(after.units.swift.copies, 0)
+  assert.equal(await q('[data-stock=copy-swift]').count(), 0)
   assert.equal(
     await q('[data-stock^=item-],[data-stock^=ticket-],[data-stock=coins],[data-stock=tickets]').count(),
     0,
@@ -278,6 +325,9 @@ async function shopAndCollection(phone) {
   assert.ok(await q('.order-pack').isDisabled())
   await click('.store-page [data-back]')
   await q('.inventory-page').waitFor()
+  await click('[data-page=story]')
+  await q('.repeat-drops[data-capped=true]').waitFor()
+  assert.match(await q('.repeat-drops').innerText(), /今日已达上限/)
   await click('[data-page=career]')
   await q('.career-data .switch-track button').nth(2).click()
   await q('.career-analysis .career-split').waitFor()
@@ -769,11 +819,23 @@ async function dossier() {
   await click('.bond-partners button:first-child')
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
   await click('.dossier-tabs button:last-child')
-  assert.match(await q('.growth-plan').innerText(), /行程币/)
+  assert.deepEqual(
+    await q('.growth-plan .basic-costs button').evaluateAll((buttons) => buttons.map((b) => b.dataset.cost)),
+    ['manuals', 'chips', 'coins'],
+  )
+  assert.ok(await q('.growth-plan .cost-shift').count())
+  assert.equal(await q('.cost-popover').count(), 0)
+  await q('[data-cost="coins"]').hover()
+  await q('[data-info="coins"]').waitFor()
+  assert.match(await q('.cost-popover').innerText(), /行程币/)
+  await page.keyboard.press('Escape')
+  await q('.cost-popover').waitFor({ state: 'detached' })
   assert.match(await q('.chip-calendar').innerText(), /2 枚进阶芯片/)
   await click('.grade-goals button:nth-child(2)')
   assert.match(await q('.chip-calendar').innerText(), /今天/)
-  assert.match(await q('.growth-plan').innerText(), /同名卡/)
+  assert.equal(await q('.growth-plan .cost-strip button').count(), 3)
+  for (const text of await q('.growth-plan .cost-item').allTextContents())
+    assert.match(text, /^\d+\s*\/\s*\d+$/)
   await click('[data-page=tasks]')
   assert.match(await q('.chip-bonus').innerText(), /下一局结算 \+2/)
   await page.close()
@@ -875,7 +937,7 @@ async function recruitment() {
     p.heroes.coins = 400
     p.heroes.tickets = 64
     p.heroes.stock = { 'speed-1': 4, 'metal-1': 2, 'power-1': 2 }
-    p.heroes.units.swift.copies = 1
+    p.heroes.units.swift.copies = 0
     p.heroes.chips = 1
     p.heroes.manuals = 20
     p.heroes.total = 49
@@ -924,10 +986,19 @@ async function recruitment() {
     assert.equal((await read()).items.lobbyLook, 'sunrise')
     await click('.outfit-back')
     assert.equal(await q('.hub-toast').count(), 0)
+    const copies = (await read()).heroes.units.swift.copies
+    await click('[data-cost=speed-1]')
+    const source = q('.cost-popover')
+    assert.match(await source.innerText(), /制动弹簧/)
+    assert.match(await source.innerText(), /1-1\s*35%/)
+    assert.match(await source.innerText(), /实战/)
+    await click('.cost-close')
     await click('.promote')
+    assert.equal(await q('.advance-confirm .cost-item').count(), 6)
     await click('.dialog-foot .primary')
     await click('.dialog-foot .link-btn')
     assert.equal((await read()).heroes.units.swift.level, 2)
+    assert.equal((await read()).heroes.units.swift.copies, copies)
     await click('[data-page=bag]')
     await click('[data-stock=speed-1]')
     await click('.inventory-detail .link-btn')
@@ -1078,8 +1149,15 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         for (const [kind, n] of Object.entries({ chips: 1, manuals: 3, tickets: 1, coins: 40 }))
           assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + n)
       } else {
-        assert.equal(await q('[data-reward]').count(), 1)
+        const received = (await read()).day.replayDrops ?? 0
+        assert.ok(received === 0 || received === 1)
+        assert.equal(await q('[data-reward]').count(), 1 + received)
         assert.equal(await q('[data-reward=coins] b').innerText(), '+10')
+        if (received) {
+          const material = q('[data-reward=material]')
+          assert.ok((await material.innerText()).includes(materialById[lessonDrop(part).id].name))
+          assert.equal(await material.locator('b').innerText(), '+1')
+        }
       }
       await click('.reward-actions button')
       if (part === 3) {
@@ -1303,13 +1381,18 @@ async function touchLessons() {
   await click('[data-lesson="3"]')
   await click('.begin-stage')
   await finishLessons(ctx, true, 3)
-  assert.deepEqual((await read()).heroes, { ...before.heroes, coins: before.heroes.coins + 10 })
+  const after = await read()
+  const stock = { ...before.heroes.stock }
+  const { id } = lessonDrop(3)
+  if (after.day.replayDrops) stock[id] = (stock[id] ?? 0) + 1
+  assert.deepEqual(after.heroes, { ...before.heroes, coins: before.heroes.coins + 10, stock })
   assert.equal((await read(current)).runId, resume.runId)
   await click('[data-page=hall]')
   assert.equal(await q('.continue-trip').count(), 0)
   await page.reload()
   await q('.page-hall').waitFor()
   assert.equal(await q('.coach-mask').count(), 0)
+  assert.equal((await read()).day.replayDrops ?? 0, after.day.replayDrops ?? 0)
   await page.close()
   console.log(
     'Verified touch guidance through rotation, one-time rewards and isolation from a legacy checkpoint',
@@ -1369,7 +1452,7 @@ async function tutorial() {
   console.log('Verified all four guided lessons, handoff to the first chapter and in-game objectives')
 }
 
-async function stageResult() {
+async function finishStage(runId, usedDrops) {
   const t = stages[0],
     m = cityBoard(t.city)
   const fixture = startStage(t, t.options[0], newProfile(Date.now()).heroes.units, 42)
@@ -1391,6 +1474,11 @@ async function stageResult() {
   fixture.history.origins = s.players.map((p) => p.station)
   const p = newProfile(Date.now())
   p.story.lesson = tutorialParts
+  if (runId) {
+    p.story.flags[t.id] = 7
+    p.day.replayDrops = usedDrops
+    fixture.runId = runId
+  }
   assert.equal(resumeSession(packSession(fixture))?.stage, t.id)
   const { page, q, click, read } = await open({
     init: [[key, p]],
@@ -1400,6 +1488,11 @@ async function stageResult() {
   await click('.action-options button:first-child')
   await q('.departure-list>button').filter({ hasText: goal }).first().click()
   await click('.primary.go')
+  await q('.reward-body').waitFor()
+  return { page, q, click, read, t }
+}
+async function stageResult() {
+  const { page, q, click, read, t } = await finishStage()
   assert.match(await q('.reward-body').innerText(), /新增 3 星/)
   assert.equal(await q('[data-reward=hero]').count(), 0)
   assert.ok(await q('[data-reward=material]').count())
@@ -1428,6 +1521,27 @@ async function stageResult() {
   assert.deepEqual(await read(), record)
   await page.close()
   console.log('Verified three stars, first clear, next stage and no repeat rewards after reload')
+  // Fixed run IDs for 1-1 cover a miss, the last available drop and a blocked hit.
+  for (const [runId, used, amount] of [
+    ['replay-3', dailyRepeatLimit - 1, 0],
+    ['replay-1', dailyRepeatLimit - 1, 1],
+    ['replay-2', dailyRepeatLimit, 0],
+  ]) {
+    const { page, q, click, read } = await finishStage(runId, used)
+    assert.equal(await q('[data-reward=coins] b').innerText(), '+20')
+    assert.equal(await q('[data-reward=material]').count(), amount)
+    assert.equal(await q('[data-reward]').count(), 1 + amount)
+    const record = await read()
+    assert.equal(record.day.replayDrops, used + amount)
+    assert.deepEqual(record.heroes.stock, amount ? { 'speed-1': 1 } : {})
+    await click('.reward-actions button')
+    await q('.stage-recap').waitFor()
+    await page.reload()
+    await q('.primary.big').waitFor()
+    assert.deepEqual(await read(), record)
+    await page.close()
+  }
+  console.log('Verified replay receipts, inventory, shared daily limit and reload')
 }
 // Exercise actual touch events through the rotated frame and after resizing it.
 async function landscape(short, long, full) {

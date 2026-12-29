@@ -1,13 +1,12 @@
-import { useState, type ReactNode } from 'react'
-import { BookOpenText, Cpu, Layers3, Network, ChevronRight, Check } from 'lucide-react'
+import { useState } from 'react'
+import { Network, ChevronRight, Check } from 'lucide-react'
 import { abilities, skillChoices, unlockLevels } from '../../game/abilities'
 import { pairing, linkDetail } from '../../game/links'
 import { roleIds, roles, organizations, teams } from '../../game/roles'
 import { Face } from '../shared'
 import { todayChips, trainingPlan } from './heroes'
-import { materialById, stockEntries, type Material } from './materials'
-import { MaterialIcon, Coin } from './Resources'
-import { currencies } from './store'
+import type { Material } from './materials'
+import { UpgradeCosts } from './UpgradeCosts'
 import type { Profile } from './progress'
 
 export const panels = ['战术技能', '组织搭档', '培养计划'] as const
@@ -73,15 +72,6 @@ export function Development({
   const { cost } = trainingPlan(h, id, goal)
   const choices = skillChoices(id),
     levels = unlockLevels(id)
-  const resources: [string, ReactNode, number, number, Material?][] = [
-    [roles[id].name + '同名卡', <Layers3 size={16} />, unit?.copies ?? 0, cost.copies],
-    [currencies.coins, <Coin />, h.coins, cost.coins],
-    ['训练手册', <BookOpenText size={16} />, h.manuals, cost.manuals],
-    ['进阶芯片', <Cpu size={16} />, h.chips, cost.chips],
-  ]
-  for (const [key, n] of stockEntries(cost.stock)) {
-    resources.push([materialById[key].name, <MaterialIcon id={key} />, h.stock[key] ?? 0, n, key])
-  }
   const today = todayChips(profile.day.stats.openGames)
   return (
     <>
@@ -106,42 +96,14 @@ export function Development({
         })}
       </div>
       {level === 5 ? (
-        <p className="field-note">已满级 · 多余的同名卡自动转为手册和芯片。</p>
+        <p className="field-note">已满级 · 同名卡仍可在背包中调货。</p>
       ) : (
         <>
           <p>
             {unit ? '从 Lv.' + level : '首次招募后从 Lv.1'} 到 Lv.{goal} 的累计消耗
           </p>
           <div className="growth-plan">
-            {resources.map(([name, icon, n, required, material]) => (
-              <div key={name}>
-                <strong>
-                  {icon}
-                  {material ? (
-                    <button
-                      className="material-source"
-                      data-part={material}
-                      onClick={() => inspect(material)}
-                    >
-                      {name} <ChevronRight size={13} />
-                    </button>
-                  ) : (
-                    name
-                  )}
-                </strong>
-                <div>
-                  <b>
-                    {n} / {required}
-                  </b>
-                  <div>
-                    <i style={{ width: Math.min(1, n / required) * 100 + '%' }} />
-                  </div>
-                </div>
-                <span className={n < required ? 'shortage' : 'enough'}>
-                  {n < required ? '缺 ' + (required - n) : '已齐'}
-                </span>
-              </div>
-            ))}
+            <UpgradeCosts key={goal} profile={profile} cost={cost} inspect={inspect} />
           </div>
         </>
       )}

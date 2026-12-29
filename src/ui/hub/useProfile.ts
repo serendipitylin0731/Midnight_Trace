@@ -40,6 +40,7 @@ export function useProfile() {
         action.type === 'claim' ||
         action.type === 'swap' ||
         action.type === 'order' ||
+        action.type === 'dispatchSupply' ||
         action.type === 'craft')
     )
       enqueue((items) => [...items, award])

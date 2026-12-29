@@ -2,21 +2,7 @@ import { asset } from '../assets'
 import { currencies } from './store'
 import { useTicketTime } from './localClock'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
-import {
-  BookOpenText,
-  Cpu,
-  Layers3,
-  Zap,
-  Route,
-  Radio,
-  Boxes,
-  ShieldPlus,
-  Anvil,
-  BatteryCharging,
-  Aperture,
-  CircuitBoard,
-  Layers,
-} from 'lucide-react'
+import { SupplyArt } from './SupplyArt'
 import type { Supplies } from './heroes'
 export function Coin() {
   return (
@@ -31,24 +17,11 @@ export function Coin() {
     />
   )
 }
-const glyphs = {
-  speed: Zap,
-  routes: Route,
-  intel: Radio,
-  supply: Boxes,
-  support: ShieldPlus,
-  metal: Anvil,
-  power: BatteryCharging,
-  optic: Aperture,
-  logic: CircuitBoard,
-  fiber: Layers,
-}
 export function MaterialIcon({ id }: { id: Material }) {
   const m = materialById[id]
-  const Icon = glyphs[m.type]
   return (
     <span className="material-pict" data-tier={m.tier} style={{ color: branches[m.type].color }} aria-hidden>
-      <Icon />
+      <SupplyArt kind={id} />
       <i>{tierNames[m.tier - 1]}</i>
     </span>
   )
@@ -84,21 +57,9 @@ export function TicketIcon({ large = false }: { large?: boolean }) {
     </svg>
   )
 }
-export function Loot({
-  value,
-  labels = false,
-}: {
-  value: Partial<Supplies> & { copies?: number }
-  labels?: boolean
-}) {
+export function Loot({ value, labels = false }: { value: Partial<Supplies>; labels?: boolean }) {
   return (
     <span className="resource-row">
-      {!!value.copies && (
-        <span title="同名特员卡">
-          <Layers3 />
-          {labels && '同名卡 '}×{value.copies}
-        </span>
-      )}
       {!!value.tickets && (
         <span title={currencies.tickets}>
           <TicketIcon />
@@ -113,13 +74,13 @@ export function Loot({
       )}
       {!!value.manuals && (
         <span title="训练手册">
-          <BookOpenText className="book-symbol" />
+          <SupplyArt kind="manuals" />
           {labels && '手册 '}×{value.manuals}
         </span>
       )}
       {!!value.chips && (
         <span title="进阶芯片">
-          <Cpu className="chip-symbol" />
+          <SupplyArt kind="chips" />
           {labels && '芯片 '}×{value.chips}
         </span>
       )}

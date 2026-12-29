@@ -1,0 +1,157 @@
+.copy-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 0.65em;
+}
+.inventory-detail .copy-actions button {
+  padding-inline: 0.3em;
+  white-space: nowrap;
+  min-height: 34px;
+}
+.veil .dialog.wide:has(.dispatch-supply) {
+  width: min(100%, 51em);
+  border-radius: 5px;
+  font-size: clamp(12px, min(1.24vw, 2.2dvh), 18px);
+  background: linear-gradient(126deg, #0f2641, #071629 74%);
+}
+.dispatch-holder,
+.dispatch-checkout {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+.dispatch-holder {
+  margin-inline: auto 1.6em;
+  font-weight: 700;
+}
+.dispatch-holder .face {
+  width: 2.2em;
+  border-radius: 2px;
+}
+.dispatch-holder b,
+.dispatch-summary strong {
+  color: #ffdd73;
+}
+.dispatch-supply {
+  --art-size: min(11dvh, 6em);
+  padding: 1.15em;
+  overflow-y: auto;
+}
+.dispatch-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.65em;
+}
+.dispatch-options button {
+  position: relative;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  background: radial-gradient(ellipse at 50% 28%, #2050788c, transparent 76%), #112840;
+  border: 1px solid #7ba6ce50;
+  box-shadow: inset 0 -3px #719ac038;
+  border-radius: 3px;
+}
+.dispatch-options button[data-dispatch='training'] {
+  grid-area: 1 / 4 / 3 / 5;
+  background: linear-gradient(152deg, #35416f, #1b2544 74%);
+}
+.dispatch-options button:is(:hover, [aria-pressed='true']) {
+  border-color: #80ffe0;
+}
+.dispatch-options button[aria-pressed='true'] {
+  box-shadow:
+    inset 0 0 1.8em #03edac38,
+    inset 0 0 0 1px #80ffe0;
+}
+.dispatch-options button > svg {
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 1.45em;
+  height: 1.45em;
+  padding: 0.12em;
+  background: #80ffe0;
+  color: #05252d;
+  stroke-width: 3;
+}
+.dispatch-line {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  line-height: 1.2;
+  gap: 0.4em;
+  padding: 0.85em 0;
+}
+.dispatch-line + .dispatch-line {
+  border-top: 1px dashed #a8cbf25e;
+  position: relative;
+}
+.dispatch-line + .dispatch-line::before {
+  content: '+';
+  background: #839eef;
+  color: #071629;
+  font: bold 1.1em/1.12 Arial;
+  position: absolute;
+  width: 1.12em;
+  border-radius: 50%;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.dispatch-line > :is(.material-pict, .item-art) {
+  width: var(--art-size);
+  height: var(--art-size);
+}
+.dispatch-line b {
+  color: #73f5d7;
+}
+.dispatch-line small,
+.dispatch-summary span {
+  color: #b8d5ed;
+  font-size: 0.91em;
+}
+.dispatch-checkout {
+  margin-top: 1.15em;
+  justify-content: space-between;
+}
+.dispatch-summary {
+  display: grid;
+  gap: 0.35em;
+  line-height: 1.25;
+}
+.dispatch-checkout .dispatch-confirm {
+  min-width: 9em;
+  min-height: 3em;
+  font-size: 1.1em;
+}
+@media (max-height: 540px) {
+  .dispatch-supply {
+    padding: 0.6em;
+  }
+  .dispatch-options {
+    gap: 0.4em;
+  }
+  .dispatch-line {
+    padding: 0.5em 0;
+    gap: 0.23em;
+  }
+  .dispatch-checkout {
+    margin-top: 0.63em;
+  }
+}
+@media (max-width: 480px) {
+  .dispatch-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dispatch-options button[data-dispatch='training'] {
+    grid-area: auto / 1 / auto / -1;
+    flex-direction: row;
+  }
+  .dispatch-line + .dispatch-line {
+    border: 0;
+  }
+  .dispatch-line + .dispatch-line::before {
+    left: 0;
+    top: 50%;
+  }
+}

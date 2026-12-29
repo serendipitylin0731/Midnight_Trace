@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { ArrowLeft, Check, ChevronRight, CirclePlus, MapPin, Minus, Plus } from 'lucide-react'
 import { HubTitle, type HubState } from './Kit'
 import { bestMaps } from './drops'
-import { stages, prizeFor } from './campaign'
+import type { Profile } from './progress'
+import { dailyRepeatLimit } from './campaign'
+import { storySources } from './supplySources'
 import { sound } from '../sfx'
 import { MaterialIcon } from './Resources'
 import {
@@ -19,29 +21,43 @@ import {
 } from './materials'
 import './recipes.css'
 
-export function DropGuide({ id }: { id: Material }) {
+export function DropGuide({ id, profile }: { id: Material; profile: Profile }) {
   const drops = bestMaps(id)
-  if (!drops.length) {
-    const firstClear = stages.some((stage) => prizeFor(stage, true).stock[id])
-    return (
-      <p className="no-drops">
-        {firstClear ? '通过合成或指定主线首通获得。' : '通过低阶材料合成，自由对局不直接掉落。'}
-      </p>
-    )
-  }
+  const { best } = storySources(id, profile.story)
+  const capped = (profile.day.replayDrops ?? 0) >= dailyRepeatLimit
   return (
     <section className="drop-guide">
-      <div>
-        <MapPin size={15} /> 推荐地图 <small>自由对局 · 单次掉落率</small>
-      </div>
-      <ul>
-        {drops.map(({ title, chance }) => (
-          <li key={title}>
-            {title}
-            <strong>{chance}%</strong>
-          </li>
-        ))}
-      </ul>
+      {best.length > 0 && (
+        <div className="replay-guide">
+          主线重玩
+          {capped ? (
+            <small>今日已达上限</small>
+          ) : (
+            best.map((row) => (
+              <span key={row.code}>
+                {row.code} <strong>{row.repeat}%</strong>
+              </span>
+            ))
+          )}
+        </div>
+      )}
+      {drops.length ? (
+        <>
+          <div>
+            <MapPin size={15} /> 推荐地图 <small>自由对局 · 单次掉落率</small>
+          </div>
+          <ul>
+            {drops.map(({ title, chance }) => (
+              <li key={title}>
+                {title}
+                <strong>{chance}%</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="no-drops">实战不直接掉落，可通过合成获得。</p>
+      )}
     </section>
   )
 }
@@ -197,7 +213,7 @@ export function Recipes({ start, close, hub }: { start: Material; close: () => v
             </div>
             <strong>{stock[id] ? '持有 ×' + stock[id] : '未持有'}</strong>
           </div>
-          <DropGuide id={id} />
+          <DropGuide id={id} profile={hub.profile} />
           {tier === 1 ? (
             <>
               <div className="assembly-title">

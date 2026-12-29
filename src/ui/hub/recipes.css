@@ -17,6 +17,23 @@
   font-weight: 700;
   white-space: nowrap;
 }
+.drop-guide .replay-guide {
+  font-size: 0.96em;
+  gap: 0.7em;
+  flex-wrap: wrap;
+  margin-bottom: 0.62em;
+}
+.drop-guide .replay-guide span {
+  color: #c7d9ee;
+  font-weight: 550;
+}
+.drop-guide .replay-guide strong {
+  color: #ffe19c;
+}
+.inventory-detail .replay-guide {
+  justify-content: space-between;
+  gap: 0.35em;
+}
 .drop-guide > div small {
   margin-left: auto;
   font-weight: 500;
@@ -135,7 +152,6 @@
 }
 .assembly-grid .material-pict {
   font-size: 1.89em;
-  transform: rotate(-6deg);
 }
 .assembly-grid button > span:last-child {
   display: grid;
@@ -178,10 +194,6 @@
 }
 .assembly-hero .material-pict {
   font-size: 3.54em;
-  transform: rotate(-9deg);
-  box-shadow:
-    0 0.17em 0.25em #06102470,
-    inset 0 -0.08em #0003;
 }
 .assembly-hero small {
   font-weight: 650;

@@ -1,7 +1,15 @@
 import { random } from '../../game/random'
 import type { BoardMap } from '../../game/types'
 import { boards, scaleOf } from '../../maps/catalog'
-import { families, materialById, materialKey, type Material, type Family, type Stock } from './materials'
+import {
+  credits,
+  families,
+  materialById,
+  materialKey,
+  type Material,
+  type Family,
+  type Stock,
+} from './materials'
 
 // The three featured workshops are authored per board. All ten remain
 // obtainable, so no upgrade requires playing a particular mode.
@@ -31,6 +39,15 @@ const specialties: Record<string, [Family, Family, Family]> = {
 
 const grades = { 小型: [78, 20, 2], 中型: [72, 24, 4], 大型: [68, 26, 6] }
 export const materialRolls = { 小型: 1, 中型: 2, 大型: 3 }
+export function fieldPayout(map: BoardMap, result: 'loss' | 'draw' | 'mixed' | 'win') {
+  const size = materialRolls[scaleOf(map)]
+  const outcome = { loss: 0, draw: 1, mixed: 1, win: 2 }[result]
+  return {
+    rolls: size + outcome,
+    coins: credits(size + outcome + Number(size === 3 && outcome === 2)),
+    manuals: 1 + size + outcome,
+  }
+}
 export function dropProfile(map: BoardMap) {
   const focus = specialties[map.id] ?? specialties['shanghai-full']
   const order = [...focus, ...families.filter((x) => !focus.includes(x))]
