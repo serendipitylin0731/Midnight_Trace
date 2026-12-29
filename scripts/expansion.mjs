@@ -1,6 +1,7 @@
 // Real UI, disposable browser contexts. Each battle uses a stationary position
 // or a single final human action. No matches are simulated and no traces saved.
 import assert from 'node:assert/strict'
+import { zoneFor, zones } from '../src/maps/markers.ts'
 import { fixedScene, fixtureRequest, snapshot } from './scene.mjs'
 import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { boards, cityBoard } from '../src/maps/catalog.ts'
@@ -72,10 +73,53 @@ async function open({ phone = false, viewport = defaults, init, scene, motion = 
   await q(scene ? '.game' : '.terminal').waitFor()
   return { page, q, click, read, shot: () => snapshot(surface) }
 }
+async function cityLife() {
+  const { page, q, click } = await open({ motion: true })
+  const canvas = q('.station-motion')
+  await canvas.waitFor()
+  await click('[aria-label=隐藏大厅界面]')
+  await click('[aria-label=仅看城市]')
+  assert.equal(await q('.hub-cutout').isVisible(), false)
+  // Compare two small samples, without writing or keeping a frame sequence.
+  const moving = await canvas.evaluate(async (el) => {
+    const sample = document.createElement('canvas')
+    sample.width = 160
+    sample.height = 90
+    const ctx = sample.getContext('2d')
+    const capture = () => {
+      ctx.clearRect(0, 0, 160, 90)
+      ctx.drawImage(el, 0, 0, 160, 90)
+      return sample.toDataURL()
+    }
+    const first = capture()
+    await new Promise((resolve) => setTimeout(resolve, 320))
+    return first !== capture()
+  })
+  assert.ok(moving)
+  await page.keyboard.press('Escape')
+  assert.ok(await q('.hub-cutout').isVisible())
+  await click('[aria-label=声音设置]')
+  await click('.city-toggle')
+  await click('.dialog-head [aria-label=关闭]')
+  assert.equal(await canvas.count(), 0)
+  await page.reload()
+  await q('.page-hall').waitFor()
+  assert.equal(await canvas.count(), 0)
+  await click('[aria-label=声音设置]')
+  await click('.city-toggle')
+  await click('.dialog-head [aria-label=关闭]')
+  await canvas.waitFor()
+  await click('[data-page=bag]')
+  assert.equal(await canvas.count(), 0)
+  await page.close()
+  console.log('Verified city motion, scenery view, pause preference and page cleanup')
+}
 async function maps() {
   const { page, q, click } = await open()
   const seen = new Set()
+  assert.equal(await q('.station-motion').count(), 0)
   await click('.map-setting')
+  await click('[data-zone="' + zoneFor(boards.at(-1).id).id + '"]')
   await click('[data-map="' + boards.at(-1).id + '"]')
   await page.keyboard.press('Escape')
   assert.equal(await q('.city-network').count(), 0)
@@ -85,11 +129,18 @@ async function maps() {
   assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards[0].id)
   for (const { board: m } of boards) {
     await click('.map-setting')
-    assert.equal(await q('[data-map]').count(), boards.length)
-    assert.equal(await q('.city-dot').count(), boards.length)
-    await q('[data-map="' + m.id + '"]').hover()
-    assert.match(await q('.region-preview').innerText(), new RegExp(m.title))
+    assert.equal(await q('.zone-label[data-zone]').count(), zones.length)
+    assert.equal(await q('[data-map]').count(), 0)
+    const zone = zoneFor(m.id)
+    await click('[data-zone="' + zone.id + '"]')
+    const region = await q('.geo-chart').elementHandle()
+    assert.equal(await q('.map-label').count(), zone.maps.length)
+    assert.equal(await q('.city-dot').count(), zone.maps.length)
     await click('[data-map="' + m.id + '"]')
+    assert.ok(
+      await region.evaluate((node) => node.isConnected && node === document.querySelector('.geo-chart')),
+    )
+    await region.dispose()
     assert.match(await q('.city-network header').innerText(), new RegExp(m.title))
     assert.doesNotMatch(await q('.city-network header').innerText(), new RegExp(m.name))
     assert.equal(await q('.map-info .region-tags span').count(), 3)
@@ -131,7 +182,7 @@ async function maps() {
     const opts = await open({ phone: Math.min(width, height) <= 600, viewport: { width, height } })
     await opts.click('.map-setting')
     const clashes = await opts.q('.geo-chart').evaluate((chart) => {
-      const pins = [...chart.querySelectorAll('button'), document.querySelector('.region-preview')]
+      const pins = [...chart.querySelectorAll('button')]
       return pins.flatMap((p, i) => {
         const b = p.getBoundingClientRect(),
           rect = (p) => p.getBoundingClientRect()
@@ -152,6 +203,7 @@ async function maps() {
     })
     assert.deepEqual(clashes, [], width + 'x' + height + ': ' + clashes.join(', '))
     for (const { board: m } of width === 844 ? boards : [boards[0], boards[7], boards.at(-1)]) {
+      await opts.click('[data-zone="' + zoneFor(m.id).id + '"]')
       await opts.click('[data-map="' + m.id + '"]')
       assert.equal(await opts.q('.map-info h2').textContent(), m.title)
       assert.ok(
@@ -160,6 +212,7 @@ async function maps() {
       )
       await opts.click('.atlas-back')
     }
+    await opts.click('[data-zone="' + zoneFor(boards.at(-1).id).id + '"]')
     await opts.click('[data-map="' + boards.at(-1).id + '"]')
     await opts.click('.map-confirm')
     assert.equal(await opts.q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
@@ -1199,7 +1252,8 @@ async function landscape(short, long, full) {
   assert.equal((await read()).heroes.tickets, 0)
   await click('[data-page=hall]')
   await click('.map-setting')
-  assert.equal(await q('[data-map]').count(), boards.length)
+  assert.equal(await q('.zone-label').count(), zones.length)
+  await click('[data-zone="' + zoneFor('shanghai-full').id + '"]')
   await click('[data-map=shanghai-full]')
   await click('.map-confirm')
   await click('.launch-game')
@@ -1421,6 +1475,7 @@ try {
     await landscape(320, 568, false)
     await landscape(430, 932, false)
     await touchScan()
+    await cityLife()
     await maps()
     await rosterOrder(false)
     await rosterOrder(true)

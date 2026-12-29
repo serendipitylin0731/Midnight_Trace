@@ -9,6 +9,7 @@ import { launchBrowser, previewUrl as url } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { storageKey, fresh, packSession } from '../src/ui/session.ts'
 import { cityBoard } from '../src/maps/catalog.ts'
+import { zoneFor, zones } from '../src/maps/markers.ts'
 import { roll } from '../src/game/engine.ts'
 const browser = await launchBrowser()
 const offline = url.startsWith('file:')
@@ -349,7 +350,10 @@ async function blindPick(page, compact) {
   const q = (selector) => page.locator(selector)
   const pickMap = async (id) => {
     await q('.map-setting').click()
-    assert.equal(await q('.map-label[data-map]').count(), 21)
+    assert.equal(await q('.zone-label').count(), zones.length)
+    const zone = zoneFor(id)
+    await q('[data-zone="' + zone.id + '"]').click()
+    assert.equal(await q('.map-label[data-map]').count(), zone.maps.length)
     await q('[data-map="' + id + '"]').click()
     const first = q('.line-legend [data-line]').first()
     await first.click()

@@ -2,6 +2,7 @@ import { storageKey } from '../src/ui/session.ts'
 // Navigate all city boards in one renderer process. Ask V8
 // to collect garbage before each sample, so retained contexts can be counted.
 import { boards } from '../src/maps/catalog.ts'
+import { zoneFor } from '../src/maps/markers.ts'
 import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { strict as assert } from 'node:assert'
 const browser = await launchBrowser()
@@ -89,8 +90,9 @@ try {
   const rounds = Number(process.env.STRESS_MAPS ?? boards.length)
   const visited = new Set()
   for (let i = 0; i < rounds * cycles; i++) {
+    const id = boards[(i + 1) % boards.length].id
     const key = await page.evaluate(
-      async ({ i, current, recent }) => {
+      async ({ id, zone, current, recent }) => {
         const press = (selector, j = 0) => document.querySelectorAll(selector)[j].click()
         const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
         press('.resign-btn')
@@ -101,7 +103,9 @@ try {
         await settle()
         press('.map-setting')
         await settle()
-        press('.map-label[data-map]', (i + 1) % document.querySelectorAll('.map-label[data-map]').length)
+        press('[data-zone="' + zone + '"]')
+        await settle()
+        press('.map-label[data-map="' + id + '"]')
         await settle()
         press('.map-confirm')
         await settle()
@@ -131,9 +135,10 @@ try {
           throw Error('Incomplete roster for ' + board)
         return board
       },
-      { i, current: storageKey('current'), recent: storageKey('recent') },
+      { id, zone: zoneFor(id).id, current: storageKey('current'), recent: storageKey('recent') },
     )
     await painted()
+    assert.equal(key, id)
     visited.add(key)
     // This test visits renderers only. It never starts the first move.
     assert.equal(await page.locator('.roll-stats').count(), 0)

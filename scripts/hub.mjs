@@ -5,6 +5,7 @@ import { fixedScene, snapshot, fixtureRequest } from './scene.mjs'
 import { roles } from '../src/game/roles.ts'
 import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
+import { zoneFor, zones } from '../src/maps/markers.ts'
 import { fresh, packSession, storageKey } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { emptyPassport } from '../src/ui/passport.ts'
@@ -249,7 +250,8 @@ async function lifecycle(width, height, motion = false) {
   await q('.reveal-hud').waitFor()
   await page.keyboard.press('Escape')
   await click('.map-setting')
-  assert.equal(await q('[data-map]').count(), 21)
+  assert.equal(await q('.zone-label').count(), zones.length)
+  await click('[data-zone="' + zoneFor('guangzhou-night').id + '"]')
   await click('[data-map=guangzhou-night]')
   assert.ok(await q('.map-drawer .line-legend').count())
   await click('.map-confirm')
@@ -372,7 +374,7 @@ async function skaterInHall() {
           bad.push('crop')
         if (getComputedStyle(art).maskImage !== 'none') bad.push('gradient')
         // Lower legs, both shoes, deck and trucks fill the lowest third of this image.
-        const controls = '.actor-tag,.timetable,.reveal-hud'
+        const controls = '.actor-tag,.timetable,.reveal-hud,.city-alone'
         for (const el of document.querySelectorAll(controls)) {
           const b = el.getBoundingClientRect()
           if (
@@ -475,6 +477,7 @@ async function desktopViewport() {
   await q('.fullscreen-action').click()
   await q('.fullscreen-action[aria-label=进入全屏]').waitFor()
   await q('.map-setting').click()
+  await q('[data-zone="' + zoneFor('guangzhou-night').id + '"]').click()
   await q('[data-map=guangzhou-night]').click()
   for (const [width, height] of [
     [390, 844],
@@ -492,7 +495,7 @@ async function desktopViewport() {
   assert.ok(!(await q('#root').evaluate((e) => e.inert)))
   assert.match(await q('.city-network h2').innerText(), /羊城夜行/)
   await q('.atlas-back').click()
-  await q('.atlas-bar button').click()
+  await q('.atlas-bar [aria-label=关闭选图]').click()
   await page.close()
   console.log(
     'Verified fullscreen, minimum desktop dimensions and non-destructive resizing in the map drawer',
