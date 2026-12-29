@@ -1,0 +1,602 @@
+.mixer .fx-toggle {
+  justify-content: start;
+}
+@media (max-height: 590px) {
+  .mixer .record-sleeve {
+    padding: 9px;
+    gap: 1em;
+    border-radius: 4px;
+  }
+  .mixer .record-art {
+    width: 60px;
+    height: 60px;
+  }
+  .mixer .record-sleeve h3 {
+    font-size: 20px;
+    margin: 0;
+  }
+  .mixer .music-volume,
+  .mixer .fx-setting {
+    padding: 6px 2px;
+    margin: 5px 0;
+  }
+  .mixer .fx-setting small {
+    margin-top: 0;
+  }
+}
+
+/* Shared station type and ticket edge for release, drafting and handover. */
+:is(.launch-page, .blind-room, .private-curtain, .dialog) button:focus-visible,
+.terminal button:focus-visible {
+  outline: 2px solid #f8ffcb;
+  outline-offset: -3px;
+  box-shadow: 0 0 0 2px #365988;
+}
+.veil .dialog {
+  border-color: #86bada7d;
+  box-shadow:
+    0 28px 74px #01071591,
+    inset 0 1px #e3f6ff24;
+}
+.veil .dialog-head {
+  background:
+    linear-gradient(105deg, #27516c73, #13294b1a 70%),
+    repeating-linear-gradient(116deg, transparent 0px 6px, #9cdfff05 6px 7px);
+  border-bottom-color: #90ccef36;
+}
+.veil .dialog-head h2 {
+  font-family: var(--title);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0.07em;
+  transform: none;
+}
+.dialog .dialog-foot {
+  background: linear-gradient(100deg, #152e4c6b, #0712269c);
+}
+:is(.dialog, .launch-page, .blind-room) :is(input, select):focus-visible {
+  outline: 2px solid #7cf5df;
+  outline-offset: 1px;
+}
+.dialog .mixer h3 {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+.dialog .mixer .fx-setting b {
+  font-size: 1.1em;
+}
+.dialog .fx-toggle:before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+.dialog .fx-toggle {
+  position: relative;
+}
+@media (hover: hover) {
+  :is(.metal-btn, .secondary, .signal-btn, .primary, .link-btn, .bare-control):enabled:hover {
+    filter: brightness(1.12);
+  }
+}
+.launch-page .launch-sky {
+  opacity: 0.72;
+  filter: saturate(1.12);
+}
+.launch-page:before {
+  background:
+    linear-gradient(90deg, #040c1a82, #07152835, #03132766),
+    linear-gradient(0deg, #071324ed, transparent 32% 72%, #08152cba);
+}
+.launch-page > header h1 {
+  font: 400 2.18em/1 var(--title);
+  letter-spacing: 0.08em;
+}
+.launch-page > header small {
+  font: 700 0.84em/1 var(--mono);
+  letter-spacing: 0.16em;
+}
+.launch-page > header .launch-return,
+.blind-room > header .blind-back {
+  background: linear-gradient(115deg, #f3fdff, #c7e2ee);
+  color: #112137;
+  box-shadow: inset 0 -3px #7998bd63;
+  clip-path: polygon(0.55em 0, 100% 0, 100% 100%, 0 100%, 0 0.55em);
+  border: none;
+  border-radius: 1px;
+}
+.launch-page .crew-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  color: #effaff;
+  text-shadow: 0 2px 6px #031226;
+}
+.crew-summary svg {
+  color: var(--aqua);
+}
+.match-config .network-pane,
+.match-config .crew-config,
+.blind-work .blind-side {
+  border-radius: 2px;
+  background: linear-gradient(120deg, #0a213bed, #071529ef);
+  box-shadow:
+    inset 0 1px #dff5ff33,
+    0 1.2em 2em #010c1a42;
+  border-color: #8fbfdb63;
+}
+.match-config .network-pane {
+  gap: 0.95em;
+  border-top: 2px solid #5effd8;
+  background: linear-gradient(110deg, #163b50ea, #061629e6);
+}
+.network-pane > h2 {
+  font: 400 1.96em/1.18 var(--title);
+  letter-spacing: 0.06em;
+}
+.network-pane > h2 span {
+  font:
+    700 0.48em/1.3 system-ui,
+    sans-serif;
+  color: #c3ffe9;
+}
+.network-pane .network-display {
+  grid-template-rows: minmax(0, 1fr);
+  border-radius: 1px;
+  border-color: #9edfed3d;
+  background-color: #061525;
+}
+.network-pane :is(.lens-tools, .line-journey) {
+  display: flex;
+  align-items: center;
+}
+.network-pane .lens-tools button {
+  width: 2.33em;
+  height: 2.33em;
+  background: #061428ee;
+  border: 1px solid #a9cfe469;
+  border-radius: 2px;
+}
+.network-pane :is(.line-legend, .lens-tools) button svg {
+  width: 1.18em;
+  height: 1.18em;
+  flex: none;
+}
+.network-pane .line-legend button {
+  background: #172e49cf;
+  flex: none;
+  padding: 0.58em 0.36em;
+  border-radius: 1px;
+  font-size: 0.87em;
+}
+.network-pane .line-legend i {
+  width: 0.34em;
+  height: 1.13em;
+  border-radius: 1px;
+}
+.network-pane .line-legend button[aria-pressed='true'],
+.network-pane .line-legend button:hover,
+.network-pane .lens-tools button:enabled:hover {
+  background: #e6f6ff;
+  color: #08182c;
+}
+.network-pane .launch-figures {
+  font-weight: 700;
+  color: #ecf9ff;
+}
+.network-pane p {
+  border-top: 1px solid #aacbe634;
+  padding-top: 0.65em;
+  font-size: 0.97em;
+}
+.network-pane p:before {
+  content: '';
+  display: inline-block;
+  width: 0.4em;
+  height: 0.74em;
+  background: #ffdc62;
+  transform: skew(-11deg);
+  margin-right: 0.55em;
+}
+.match-config .crew-config {
+  border-top: 2px solid #ffdc62;
+  padding-top: 1.15em;
+}
+.match-config .crew-config .setup-heading {
+  margin-top: 0;
+}
+.crew-config .setup-heading .segments {
+  padding: 0;
+  background: none;
+  border: none;
+  gap: 0.55em;
+}
+.crew-config .setup-heading .segments button {
+  min-height: 2.88em;
+  gap: 0.38em;
+  font-weight: 700;
+  font-size: 1em;
+  background: #203954e0;
+  border: 1px solid #aacaff4a;
+  border-radius: 1px;
+  color: #cfdef1;
+  box-shadow: inset 0 -3px #04122763;
+  clip-path: polygon(0.5em 0, 100% 0, 100% 100%, 0 100%, 0 0.5em);
+}
+.crew-config .segments button > svg {
+  width: 1.4em;
+  height: 1.4em;
+  flex: none;
+}
+.crew-config .segments button.on,
+.crew-config .segments button:hover {
+  background: linear-gradient(117deg, #fcfeff, #bcddec);
+  color: #0a2335;
+  box-shadow: inset 0 -3px #7998bd66;
+}
+.crew-config .segments button.on:first-child {
+  background: linear-gradient(125deg, #a6ffdf, #46dfcf);
+}
+.crew-config .segments button.on:nth-child(2) {
+  background: linear-gradient(125deg, #ffafb9, #fd7279);
+}
+.crew-config .segments button.on .insignia {
+  color: #102536;
+  filter: brightness(0.27);
+}
+.crew-config .team-counts {
+  background: linear-gradient(110deg, #4887a32b, #684d7338);
+  border-color: #99bed648;
+  border-radius: 2px;
+  padding: 0.9em;
+}
+.crew-config .count-tools button {
+  border-radius: 2px;
+  font: 700 1.08em/1 var(--mono);
+  color: #dceaff;
+}
+.crew-config .count-tools button[aria-pressed='true'] {
+  color: #142135;
+  background: linear-gradient(115deg, #ffefac, #ffca4b);
+  border-color: #fff29c;
+  box-shadow: inset 0 -3px #cf8a36;
+}
+.crew-config .count-advice span,
+.crew-config .note,
+.crew-config .crew-restore {
+  color: #c0d6ee;
+}
+.crew-config .public-seats section {
+  --team: var(--aqua);
+}
+.crew-config .public-seats [data-force='hunter'] {
+  --team: #ff8193;
+}
+.crew-config .public-seats button {
+  border-radius: 2px;
+  min-height: 2.66em;
+  border-color: #99d5fa38;
+  background: linear-gradient(118deg, #17304c, #142738);
+  border-left: 3px solid color-mix(in srgb, var(--team) 36%, #122736);
+  color: #c6d7eb;
+}
+.crew-config .public-seats button[aria-pressed='true'] {
+  border-color: var(--team);
+  color: #fff;
+  background: linear-gradient(
+    116deg,
+    color-mix(in srgb, var(--team) 27%, #0c2137) 5%,
+    #182a3eb5 65%,
+    #1d3b50
+  );
+  box-shadow: inset 4px 0 var(--team);
+}
+.crew-config .public-seats button[aria-pressed='true'] b {
+  color: var(--team);
+}
+.crew-config .public-seats button:enabled:hover {
+  border-color: #deefff;
+}
+.launch-page footer .signal-btn,
+.blind-room .blind-lock .primary {
+  font: 400 1.43em/1.2 var(--title);
+  letter-spacing: 0.08em;
+}
+.launch-page footer .signal-btn {
+  height: 2.5em;
+}
+@media (max-height: 600px), (max-width: 980px) {
+  .launch-page > header h1 {
+    font-size: 1.84em;
+  }
+  .launch-page footer .signal-btn {
+    height: 2.17em;
+    font-size: 1.31em;
+  }
+  .match-config .network-pane {
+    gap: 0.61em;
+  }
+  .network-pane > h2 {
+    font-size: 1.61em;
+  }
+  .network-pane > h2 span {
+    font-size: 0.57em;
+  }
+  .network-pane .line-legend button {
+    font-size: 0.94em;
+    padding: 0.51em 0.3em;
+  }
+  .match-config .crew-config {
+    padding-top: 0.7em;
+  }
+  .crew-config .setup-heading .segments button {
+    padding: 0.32em 0.15em;
+    gap: 0.25em;
+    min-height: 2.74em;
+    font-size: 0.98em;
+  }
+  .crew-config .setup-heading .segments {
+    gap: 0.3em;
+  }
+  .crew-config .team-counts {
+    padding: 0.55em;
+  }
+  .crew-config .count-tools button {
+    font-size: 1em;
+  }
+  .network-pane .line-journey {
+    flex-wrap: wrap;
+    gap: 0.35em;
+  }
+  .network-pane p {
+    font-size: 0.97em;
+    line-height: 1.38;
+  }
+  .crew-config .public-seats button {
+    padding: 0.32em 0.6em;
+    min-height: 2.54em;
+  }
+}
+/* A single masked city layer keeps the map, deployment and lineup together. */
+.blind-room {
+  isolation: isolate;
+  background: #061424;
+}
+.briefing-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  opacity: 0.57;
+  pointer-events: none;
+}
+.blind-room:before {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(95deg, #041321d9, #071b3344 80%),
+    linear-gradient(180deg, #0412267d, transparent 42%, #051121c4);
+}
+.blind-room > header h1,
+.private-curtain h1 {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.075em;
+}
+.blind-room > header h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.36em;
+}
+.blind-room > header h1 .insignia {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+}
+.blind-room > header small,
+.blind-city .blind-mission {
+  color: #d3e6fa;
+}
+.blind-room .blind-stage {
+  border-radius: 1px;
+  border: 1px solid #95cde350;
+  background: #071224c9;
+}
+.blind-room .blind-stage .current {
+  background: var(--accent);
+  color: #08182b;
+  border-radius: 0;
+  font-weight: 750;
+}
+.blind-room .blind-legend span {
+  background: #06162ddb;
+  padding: 0.27em 0.68em;
+  border-left: 2px solid;
+  line-height: 1.2;
+}
+.blind-room .blind-legend {
+  gap: 0.64em;
+}
+.blind-room .tactical-chart {
+  background-color: #051528;
+  border-color: #9adaef63;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 0 4.2em #00091c63,
+    0 0.45em 2em #01081742;
+}
+.blind-room .chart-search input {
+  border-radius: 2px;
+}
+.blind-room .blind-side {
+  border-top: 2px solid var(--accent);
+}
+.blind-room .blind-tools {
+  gap: 0.36em;
+}
+.blind-room .blind-tools button {
+  min-height: 30px;
+  padding: 0.41em 0.56em;
+  border: 1px solid #a0c6ee61;
+  color: #e1f3ff;
+}
+.blind-room .blind-tools button:hover {
+  background: #2e4868;
+}
+.blind-room .blind-tools > b {
+  font: 400 1.39em/1 var(--title);
+}
+.blind-room .blind-list {
+  scroll-padding: 4px;
+}
+.blind-side .blind-seat {
+  border-radius: 2px;
+  border: 1px solid #8ebcdd44;
+  background: linear-gradient(107deg, #233c59ee, #0d2036);
+}
+.blind-side .blind-seat .face {
+  border-radius: 2px;
+  clip-path: polygon(0.6em 0, 100% 0, 100% 100%, 0 100%, 0 0.6em);
+}
+.blind-member > strong {
+  font: 400 1.4em/1 var(--title);
+}
+.blind-member > strong small {
+  font:
+    500 12px/1.4 system-ui,
+    sans-serif;
+}
+.blind-side .blind-seat[data-human='true'] {
+  border-left: 3px solid var(--accent);
+  background: linear-gradient(108deg, color-mix(in srgb, var(--accent) 18%, #102438), #122941 76%);
+}
+.blind-side .blind-seat.active,
+.blind-side .blind-seat:enabled:hover {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.blind-side .blind-seat:disabled {
+  opacity: 0.9;
+}
+.blind-side .blind-lock .primary {
+  min-height: 2.24em;
+  font-size: 1.28em;
+}
+.blind-room .chase-plan,
+.blind-room .birth-site {
+  border-radius: 2px;
+  background: linear-gradient(108deg, #253e59bf, #152840a3);
+}
+.dialog .formation-schedule > button,
+.dialog .pair-list > button,
+.dialog .assign .cast-grid button,
+.dialog .assign .ability-options button {
+  border-radius: 2px;
+  box-shadow: inset 0 -3px #000c1a4a;
+}
+.dialog .assign .cast-grid button.on,
+.dialog .assign .ability-options button.on,
+.dialog .pair-list > button[aria-pressed='true'] {
+  background: linear-gradient(125deg, #294562, #10223d);
+  border-color: #ffe67e;
+  box-shadow: inset 3px 0 #ffe67e;
+}
+.dialog .assign .filter-org button,
+.dialog .formation-schedule > button {
+  border-radius: 2px;
+}
+.dialog .assign .filter-org .on {
+  background: #fbe17c;
+  color: #132538;
+}
+.dialog .assign .equip-detail {
+  background: linear-gradient(118deg, #172c43b3, transparent 64%);
+  border-top: 1px solid #7ecbee48;
+}
+@media (max-height: 600px), (max-width: 980px) {
+  .blind-room .blind-legend {
+    font-size: 11.5px;
+    gap: 0.46em;
+  }
+  .blind-room .blind-legend span {
+    padding: 0.22em 0.42em;
+  }
+  .blind-side .blind-lock .primary {
+    font-size: 1.12em;
+    min-height: 32px;
+  }
+  .blind-room .blind-tools > b {
+    font-size: 1.1em;
+  }
+  .blind-room .blind-tools button {
+    min-height: 27px;
+    font-size: 11.5px;
+    padding: 0.23em 0.42em;
+  }
+  .blind-side .blind-member > strong {
+    font-size: 1.22em;
+  }
+  .blind-side .blind-member > strong small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-page .match-config {
+    animation: receive-map 0.24s ease-out;
+  }
+  .blind-side .blind-seat:not(:disabled):hover .face {
+    scale: 1.06;
+  }
+  .blind-side .blind-seat .face {
+    transition: scale 0.21s ease;
+  }
+  .dialog .assign .equip-detail {
+    animation: receive-map 0.19s ease-out;
+  }
+}
+@keyframes receive-map {
+  from {
+    opacity: 0.42;
+    translate: 0 0.6em;
+  }
+}
+
+@media (max-height: 600px), (max-width: 980px) {
+  .crew-config .public-seats {
+    margin: 0.44em 0;
+  }
+  .crew-config .public-seats h4 {
+    white-space: nowrap;
+    font-size: 1em;
+    margin-bottom: 0.43em;
+  }
+  .crew-config .crew-restore {
+    margin: 0.18em 0;
+  }
+  .crew-config .team-counts {
+    margin-top: 0.45em;
+    margin-bottom: 0.32em;
+  }
+  .crew-config .count-advice {
+    margin-top: 0.6em;
+  }
+  .network-pane .line-legend .all-tracks {
+    font-size: 0.9em;
+    gap: 0.2em;
+  }
+  .network-pane .line-legend .all-tracks svg {
+    display: none;
+  }
+}
+@media (max-width: 855px) {
+  .crew-config .public-seats h4 span {
+    display: none;
+  }
+}

@@ -24,6 +24,9 @@ import { deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
 import type { GameState, Side, Settings } from '../game/types'
+import { asset } from './assets'
+import { cityScene } from './hub/cities'
+import { FactionMark } from './Look'
 import { modes } from '../maps/catalog'
 import { Formation } from './Formation'
 import { reachLabel } from '../game/sight'
@@ -207,6 +210,7 @@ export function Blind({
     )
   return (
     <section key={step} className={'blind-room' + (deploying ? ' planning' : '')} style={style}>
+      <img alt="" className="briefing-sky" src={asset(cityScene(map.id).file)} draggable={false} />
       <header>
         <button
           className="blind-back"
@@ -221,6 +225,7 @@ export function Blind({
             {map.title} · {modes[map.mode ?? 'full'].name}　夜渡 {settings.runners} · 巡轨 {settings.hunters}
           </small>
           <h1>
+            <FactionMark side={side} />
             {teamName[side]} <span>/ {phase}</span>
           </h1>
         </div>
@@ -311,7 +316,7 @@ export function Blind({
           <p>
             {deploying
               ? '选中席位，再点地图上的彩色圆点或搜索站名。每站限一人。'
-              : '玩家只能选用已拥有的特员和技能。电脑自动补位，相邻席位可以触发联动。'}
+              : '点击席位配置已拥有的特员与技能。相邻席位可触发联动。'}
           </p>
           <div className="blind-list">
             {team.map((p, i) => {
@@ -323,6 +328,7 @@ export function Blind({
                 <button
                   key={p.id}
                   data-seat={p.id}
+                  data-human={humans.includes(p.id)}
                   disabled={!deploying && !roster[p.role]}
                   className={'blind-seat' + (deploying && seat === i ? ' active' : '')}
                   aria-label={p.id + ' · ' + (deploying ? '选择出生站' : '配置' + role.name)}

@@ -55,6 +55,7 @@ import { SizeCover, useSmallDesktop } from './ui/Desktop'
 import { openLandscape } from './ui/phone'
 import './ui/phone.css'
 import './ui/controls.css'
+import './ui/briefing.css'
 
 function App() {
   const career = useProfile()

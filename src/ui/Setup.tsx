@@ -140,6 +140,7 @@ export function Setup({
         <h1>新对局</h1>
         <small>MATCH SETUP</small>
         <span className="crew-summary">
+          <UsersRound size={17} />
           {valid.length ? valid.length + ' 名玩家' : '观战'}　/　{list.length - valid.length} 名电脑
         </span>
       </header>
@@ -152,7 +153,7 @@ export function Setup({
               {scaleOf(map)} · {modes[mode].name}
             </span>
           </h2>
-          <NetworkChart map={map} />
+          <NetworkChart map={map} miniature />
           <div className="launch-figures">
             <span>
               <Waypoints />
@@ -187,6 +188,13 @@ export function Setup({
                   }
                   onClick={() => setHumans(i === 3 ? [] : i === 2 ? shared : [mode + '1'])}
                 >
+                  {mode === 'runner' || mode === 'hunter' ? (
+                    <FactionMark side={mode} />
+                  ) : mode === 'local' ? (
+                    <UsersRound />
+                  ) : (
+                    <Bot />
+                  )}
                   {['夜渡盟', '巡轨署', '同屏轮流', '全 AI'][i]}
                 </button>
               ))}
@@ -251,8 +259,8 @@ export function Setup({
           {combinations.length > 1 && (
             <div className="crew-restore">
               <span>
-                {map.title}推荐 夜渡 {map.settings.runners} · 巡轨 {map.settings.hunters} · 本城有{' '}
-                {combinations.length} 种人数搭配
+                推荐夜渡 {map.settings.runners} · 巡轨 {map.settings.hunters}　/　共 {combinations.length}{' '}
+                种人数搭配
               </span>
               <button
                 className="link-btn"
@@ -263,13 +271,12 @@ export function Setup({
               </button>
             </div>
           )}
-          <p className="note">真人席位上限为本阵营已拥有的特员数。点席位切换，空位由电脑补齐。</p>
           <div className="public-seats">
             {(['runner', 'hunter'] as const).map((side) => (
-              <section key={side}>
+              <section key={side} data-force={side}>
                 <h4 style={{ color: teamColor[side] }}>
                   <FactionMark side={side} /> {teamName[side]} · {side === 'runner' ? '中心撤离' : '外围拦截'}{' '}
-                  · 已有 {pool(side, owned).length} 人
+                  <span> · 已有 {pool(side, owned).length} 人</span>
                 </h4>
                 {list
                   .filter((p) => p.side === side)
@@ -299,6 +306,7 @@ export function Setup({
             ))}
           </div>
 
+          <p className="note">点击席位切换玩家与电脑。每名玩家需拥有一名不同的本阵营特员。</p>
           <PreviewCommission map={map} humans={valid} tickets={tickets} request={request} />
           <details className="seed-setting">
             <summary>指定开局种子</summary>
