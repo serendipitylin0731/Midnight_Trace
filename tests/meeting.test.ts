@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { cityBoard } from '../src/maps/catalog'
-import { opening, deployment } from '../src/game/setup'
+import { opening, deployment, fillTeamStarts } from '../src/game/setup'
 import { createGame, legalMoves, move, visibleLogs, visiblePlayers } from '../src/game/engine'
 import { availableMeetings, needsMeeting, willEscape, meetingRule } from '../src/game/operations'
 import { validSave } from '../src/ui/saves'
@@ -44,7 +44,10 @@ test('只恢复本城要求的联络次数。未完成时可到出口但不能�
 })
 test('必须停靠才登记，不能原地领、重复领，也不能通过日志偷看进度', () => {
   const s = stage(2)
-  const n = move(s, legalMoves(s).find((m) => m.to === '南京东路')!)
+  const n = move(
+    s,
+    legalMoves(s).find((m) => m.to === '南京东路')!,
+  )
   const p = n.players[0]
   assert.deepEqual(p.visits, ['南京东路'])
   assert.deepEqual(s.players[0].visits, [])
@@ -58,11 +61,33 @@ test('必须停靠才登记，不能原地领、重复领，也不能通过日�
   const ready = stage(1)
   ready.players[0].visits = ['南京东路']
   assert.equal(needsMeeting(ready, ready.players[0]), false)
-  const left = move(ready, legalMoves(ready).find((m) => m.to === '陆家嘴')!)
+  const left = move(
+    ready,
+    legalMoves(ready).find((m) => m.to === '陆家嘴')!,
+  )
   assert.ok(left.players[0].escaped)
   assert.equal(left.winner, null)
   assert.equal(left.exits.length, 0)
 })
+test('电脑在玩家锁定后补齐空席，保留非首席和不相邻的真人落点', () => {
+  const cfg = map.settings
+  const zones = opening(map, cfg, seed)
+  const manual = {
+    runners: ['', zones.runners[1], ''],
+    hunters: ['', zones.hunters[5], '', '', zones.hunters[0]],
+  }
+  const positions = {
+    runners: fillTeamStarts(map, 'runner', zones.runners, manual.runners, 7),
+    hunters: fillTeamStarts(map, 'hunter', zones.hunters, manual.hunters, 11),
+  }
+  const game = createGame(map, cfg, seed, positions)
+  assert.equal(game.players.find((p) => p.id === 'runner2')!.station, zones.runners[1])
+  assert.equal(game.players.find((p) => p.id === 'hunter2')!.station, zones.hunters[5])
+  assert.equal(game.players.find((p) => p.id === 'hunter5')!.station, zones.hunters[0])
+  assert.equal(new Set(game.players.map((p) => p.station)).size, game.players.length)
+  assert.deepEqual(manual.runners, ['', zones.runners[1], ''])
+})
+
 test('出生站须在本方范围且唯一，更改一队的秘密选择不会改变公开布点', () => {
   const cfg = map.settings
   const o = opening(map, cfg, seed)

@@ -1,5 +1,5 @@
 import { requiredGates } from '../teamSizes'
-import type { BoardMap, Settings, DeploymentZone } from './types'
+import type { BoardMap, Settings, DeploymentZone, Side } from './types'
 import { bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
 
@@ -238,9 +238,16 @@ function drawGates(map: BoardMap, stream: Seed, pool: Location[], count: number)
   }
   return best.map((g) => g.station)
 }
-function spreadHunters(map: BoardMap, area: DeploymentZone, stream: Seed, pool: Location[], count: number) {
+function spreadHunters(
+  map: BoardMap,
+  area: DeploymentZone,
+  stream: Seed,
+  pool: Location[],
+  count: number,
+  locked: Location[] = [],
+) {
   const remaining = pool.slice()
-  const chosen: Location[] = []
+  const chosen = locked.slice()
   const facing = random(stream, 8)
   while (chosen.length < count && remaining.length) {
     let index = 0,
@@ -263,7 +270,51 @@ function spreadHunters(map: BoardMap, area: DeploymentZone, stream: Seed, pool: 
     }
     chosen.push(remaining.splice(index, 1)[0])
   }
-  return chosen.map((p) => p.station)
+  return chosen.slice(locked.length).map((p) => p.station)
+}
+
+// Plan one side in isolation. Slots keep their original seat numbers even
+// when humans and computers alternate, and only empty seats can be filled.
+export function fillTeamStarts(
+  map: BoardMap,
+  side: Side,
+  options: readonly string[],
+  seats: readonly string[],
+  privateSeed: number,
+): string[] {
+  const locked = seats.filter(Boolean)
+  const free = options.filter((station) => !locked.includes(station))
+  if (
+    new Set(locked).size !== locked.length ||
+    locked.some((n) => !options.includes(n)) ||
+    free.length + locked.length < seats.length
+  )
+    throw new RangeError('只能选择本方候选站，每个站限一人')
+  if (locked.length === seats.length) return seats.slice()
+
+  const stream = { seed: privateSeed }
+  let picks: string[]
+  if (side === 'hunter' && map.deployment) {
+    picks = spreadHunters(
+      map,
+      map.deployment,
+      stream,
+      free.map((n) => location(map, n)),
+      seats.length,
+      locked.map((n) => location(map, n)),
+    )
+  } else {
+    // Stagger departures on different platforms where the central zone permits it.
+    const pool = shuffled(stream, free)
+    picks = []
+    while (picks.length + locked.length < seats.length) {
+      const allies = [...locked, ...picks]
+      const index = pool.findIndex((n) => allies.every((ally) => distance(map, ally, n) >= 3))
+      picks.push(pool.splice(Math.max(0, index), 1)[0])
+    }
+  }
+  let next = 0
+  return seats.map((station) => station || picks[next++])
 }
 export function deployment(
   map: BoardMap,

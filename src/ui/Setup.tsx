@@ -333,7 +333,11 @@ export function Setup({
       <footer>
         <span>
           <UsersRound size={18} />
-          {valid.length ? '席位确认后，双方分别部署' : '观战不发放结算奖励'}
+          {!valid.length
+            ? '观战不发放结算奖励'
+            : valid.length < list.length
+              ? '玩家先选站，电脑随后部署'
+              : '席位确认后，双方分别部署'}
         </span>
         <button className="signal-btn" onClick={create} disabled={!ok}>
           {valid.length ? '进入盲选' : '开始观战'}

@@ -5,6 +5,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import {
   ArrowRight,
   ArrowLeft,
+  Bot,
   Check,
   ChevronRight,
   CircleDashed,
@@ -21,7 +22,7 @@ import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
 import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
-import { departureCount, deployment, opening, type Positions } from '../game/setup'
+import { departureCount, deployment, fillTeamStarts, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
 import type { Side, Settings } from '../game/types'
@@ -46,14 +47,11 @@ function privateDraft(t: Preparation, roster: Roster) {
   let settings = allowedLineup({ ...t.settings, abilities: {} }, roster, t.humans)
   for (const side of sides)
     if (!t.humans.some((id) => id.startsWith(side))) settings = draftLineup(settings, newSeed(), other(side))
-  // A public seed fixes the options only. Auto-deployment doesn't use the
-  // opponent's picks and cannot be recovered from the public random stream.
-  const layout = deployment(t.map, settings, t.seed, undefined, newSeed())
-  const positions: Positions = { runners: layout.runners, hunters: layout.hunters }
-  return { settings, positions }
+  return settings
 }
 export function spectate(t: Preparation, roster: Roster) {
-  const { settings, positions } = privateDraft(t, roster)
+  const settings = privateDraft(t, roster)
+  const positions = deployment(t.map, settings, t.seed, undefined, newSeed())
   return fresh(t.map, settings, [], t.seed, positions, roster)
 }
 export function Blind({
@@ -72,18 +70,16 @@ export function Blind({
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
   // Both teams draft against one snapshot, even if another tab upgrades a hero.
   const [roster] = useState(() => units)
-  const [initial] = useState(() => privateDraft(ticket, roster))
-  const [settings, set] = useState(initial.settings)
-  const [positions, update] = useState<Positions>(() => {
-    const copy = { ...initial.positions }
-    for (const side of teams) copy[field(side)] = Array(settings[field(side)]).fill('')
-    return copy
-  })
+  const [settings, set] = useState(() => privateDraft(ticket, roster))
+  const [positions, update] = useState<Positions>(() => ({
+    runners: Array(settings.runners).fill(''),
+    hunters: Array(settings.hunters).fill(''),
+  }))
   const [step, advance] = useState(0)
   const both = teams.length === 2
   const [sealed, cover] = useState(both)
   const [edit, pick] = useState('')
-  const [seat, activate] = useState(0)
+  const [activeSeat, activate] = useState<string>()
   const [target, select] = useState('')
   const [restarting, restart] = useState(false)
   const preview = useMemo(() => createGame(map, ticket.settings, seed), [ticket])
@@ -93,6 +89,9 @@ export function Blind({
   const deploying = step >= teams.length
   const final = step === teams.length * 2 - 1
   const team = seats(settings).filter((p) => p.side === side)
+  const players = team.filter((p) => humans.includes(p.id))
+  const bots = team.filter((p) => !humans.includes(p.id))
+  const seat = (players.find((p) => p.id === activeSeat) ?? players[0]).index
   const current = team.find((p) => p.id === edit)
   const key = field(side),
     options = zones[key],
@@ -100,21 +99,28 @@ export function Blind({
   const accent = teamColor[side]
   const style = { '--accent': accent } as CSSProperties
   const phase = deploying ? '选择出生站' : '阵容盲选'
-  const done = chosen.every(Boolean)
+  const placed = players.filter((p) => chosen[p.index]).length
+  const done = placed === players.length
   function change(patch: Partial<Settings>) {
     set(allowedLineup({ ...settings, ...patch }, roster, humans))
     pick('')
   }
   function confirm() {
+    if (deploying && !done) return
     if (final) {
+      // Neither side's planner receives the other side's locked choices or random stream.
+      const starts = {
+        runners: fillTeamStarts(map, 'runner', zones.runners, positions.runners, newSeed()),
+        hunters: fillTeamStarts(map, 'hunter', zones.hunters, positions.hunters, newSeed()),
+      }
       start({
-        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, positions, roster),
+        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, starts, roster),
         stage: ticket.stage,
       })
       return
     }
     advance(step + 1)
-    activate(0)
+    activate(undefined)
     select('')
     cover(both)
   }
@@ -123,14 +129,14 @@ export function Blind({
     const next = [...chosen]
     next[seat] = target
     update({ ...positions, [key]: next })
-    const unplaced = next.indexOf('')
-    if (unplaced >= 0) {
-      activate(unplaced)
+    const unplaced = players.find((p) => !next[p.index])
+    if (unplaced) {
+      activate(unplaced.id)
       select('')
     }
   }
   function focus(i: number) {
-    activate(i)
+    activate(team[i].id)
     select(chosen[i])
   }
   const nearest = target
@@ -278,11 +284,7 @@ export function Blind({
         </div>
         <aside className="blind-side">
           <div className="blind-tools">
-            <b>
-              {deploying
-                ? '已选 ' + chosen.filter(Boolean).length + ' / ' + team.length
-                : '本队 ' + team.length + ' 席'}
-            </b>
+            <b>{deploying ? '玩家落点 ' + placed + ' / ' + players.length : '本队 ' + team.length + ' 席'}</b>
             {!deploying && (
               <button onClick={() => pick('formation')}>
                 <Link2 size={15} />
@@ -295,14 +297,20 @@ export function Blind({
                   set(draftLineup(settings, newSeed(), other(side), roster, humans))
                   return
                 }
-                const suggested = deployment(map, settings, seed, undefined, newSeed())[key]
-                // Fill gaps without discarding stations that were just picked by hand.
-                const unused = suggested.filter((n) => !chosen.includes(n))
-                let at = 0
-                const next = done ? suggested : chosen.map((n) => n || unused[at++])
+                const picks = fillTeamStarts(
+                  map,
+                  side,
+                  options,
+                  players.map((p) => (done ? '' : chosen[p.index])),
+                  newSeed(),
+                )
+                const next = chosen.slice()
+                players.forEach((p, i) => {
+                  next[p.index] = picks[i]
+                })
                 update({ ...positions, [key]: next })
-                activate(0)
-                select(next[0])
+                activate(players[0].id)
+                select(picks[0])
               }}
             >
               <Shuffle size={14} />
@@ -311,11 +319,14 @@ export function Blind({
           </div>
           <p>
             {deploying
-              ? '选中席位，再点地图上的彩色圆点或搜索站名。每站限一人。'
+              ? players.length === 1
+                ? '点地图上的候选站或搜索站名，为自己的特员选择出生站。'
+                : '选中玩家席位，再点候选站或搜索站名。每站限一人。'
               : '点击席位配置特员和技能。搭档联动需在特员档案中激活。'}
           </p>
           <div className="blind-list">
-            {team.map((p, i) => {
+            {(deploying ? players : team).map((p) => {
+              const i = p.index
               const role = roles[p.role],
                 org = organizations[role.org],
                 ability = abilities[equipped(p.role, settings.abilities?.[p.id])]
@@ -369,6 +380,22 @@ export function Blind({
                 </button>
               )
             })}
+            {deploying && bots.length > 0 && (
+              <div className="auto-starts">
+                <strong>
+                  <Bot size={16} /> 电脑队友 · {bots.length} 人
+                </strong>
+                <span>玩家锁定后自动选站</span>
+                <div>
+                  {bots.map((p) => (
+                    <span key={p.id}>
+                      <Face id={p.role} />
+                      {roles[p.role].name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           {!deploying && team.length <= 4 && (
             <div className="chase-plan">
