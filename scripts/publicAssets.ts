@@ -27,7 +27,7 @@ function thumbnail(file: string) {
       '-frames:v',
       '1',
       '-q:v',
-      '90',
+      '84',
       '-compression_level',
       '4',
       '-f',
