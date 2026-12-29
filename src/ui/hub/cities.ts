@@ -1,5 +1,4 @@
-// A map is always visible in the concourse. An equipped theme dresses the
-// near side of the platform while the skyline still belongs to this city.
+// An equipped theme colours the sky above the selected city's skyline.
 const scenes: Record<string,string>={
  shanghai:'浦江暮色',
  guangzhou:'珠江流光',
