@@ -58,13 +58,14 @@ test('初始收藏只包含非皮肤基础外观，每位特员头像随角色�
   assert.ok(p.items.owned.includes('portrait-guide'))
   assert.deepEqual(roundTrip(p), p)
 })
-test('行程币商城逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
+test('商城按商品使用两种货币，逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
   const start = newProfile(now)
   assert.equal(updateProfile(start, { type: 'swap', id: 'violet' }, now), start)
   for (const item of collection) {
     const id = item.id
     const p = newProfile(now)
     p.heroes.coins = 100
+    p.heroes.tickets = 100
     const change = { type: 'swap', id } as const
     const bought = updateProfile(p, change, now)
     const cost = storePrice(item)
@@ -72,7 +73,8 @@ test('行程币商城逐项检查价格、余额、所有权及装备位置，�
       assert.equal(bought, p)
       continue
     }
-    assert.equal(bought.heroes.coins, p.heroes.coins - cost)
+    assert.equal(bought.heroes.coins, p.heroes.coins - (item.kind === 'star' ? 0 : cost))
+    assert.equal(bought.heroes.tickets, p.heroes.tickets - (item.kind === 'star' ? cost : 0))
     assert.equal(updateProfile(bought, change, now), bought)
     assert.deepEqual(bought.items.equipped, p.items.equipped)
     const worn = updateProfile(bought, { type: 'wear', id }, now)

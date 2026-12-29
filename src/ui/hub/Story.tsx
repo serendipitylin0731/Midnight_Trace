@@ -117,7 +117,7 @@ export function StoryResult({
         <Rating mask={report?.earned ?? 0} />
       </div>
       <TransitGoals stage={t} mask={0} session={session} />
-      {done && <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访关卡 · 获得行程币'}</p>}
+      {done && <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访关卡 · 获得代币'}</p>}
       <div>
         <small>
           {!report
@@ -578,7 +578,7 @@ export function StoryPage({
             </p>
             <h3>行动补给</h3>
             <p>
-              首通领取招募券、材料与行程币。再次通关只发放行程币。章节开场与尾声的通信可重听，不影响奖励。
+              首通领取行程币、材料与代币。再次通关只发放代币。章节开场与尾声的通信可重听，不影响奖励。
             </p>
           </div>
         </Dialog>

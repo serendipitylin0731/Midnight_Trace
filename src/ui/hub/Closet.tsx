@@ -6,18 +6,32 @@ import { Showcase } from '../Showcase'
 import { appearance } from '../appearance'
 import { roles } from '../../game/roles'
 import { sound } from '../sfx'
-import { byId, collection, kinds, storePrice, wearing, costumesFor, type Collectible } from './collection'
+import {
+  byId,
+  collection,
+  kinds,
+  storePrice,
+  storeCurrency,
+  wearing,
+  costumesFor,
+  type Collectible,
+} from './collection'
 import { Coin, Preview, HubTitle, tint, type HubState } from './Kit'
 import { OutfitPins } from './OutfitPins'
 import { skinPool, bonusRate } from './banners'
 import { isHero } from './heroes'
+import { currencies } from './store'
+import { PassIcon } from './Resources'
 
-function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
+export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
   const [asked, ask] = useState(false)
   const { heroes, items } = hub.profile
   const cost = storePrice(t)
   const pool = skinPool(t.id)
-  const short = cost - heroes.coins
+  const currency = storeCurrency(t)
+  const unit = currencies[currency]
+  const balance = heroes[currency]
+  const short = cost - balance
   function buy() {
     const { award } = hub.apply({ type: 'swap', id: t.id })
     ask(false)
@@ -44,18 +58,25 @@ function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
   return (
     <div className="buy-item">
       <button className="signal-btn purchase" onClick={() => ask(true)} disabled={short > 0}>
-        <Coin />
+        {currency === 'tickets' ? <PassIcon /> : <Coin />}
         {cost}　购买{t.kind === 'star' ? '皮肤' : '外观'}
       </button>
-      {short > 0 && <small>还差 {short} 行程币 · 完成主线或自由对局可获得</small>}
+      {short > 0 && (
+        <small>
+          还差 {short} {unit} · {currency === 'tickets' ? '主线首通或完成任务可获得' : '完成对局或签到可获得'}
+        </small>
+      )}
       {asked && (
         <Dialog title="确认购买" close={() => ask(false)}>
           <div className="confirm-swap">
             <Sparkles size={26} />
             <h3>{t.name}</h3>
             <p>
-              消耗 {cost} 行程币，购买后剩余 {heroes.coins - cost} 行程币。
+              消耗 {cost} {unit}，购买后剩余 {balance - cost} {unit}。
             </p>
+            {t.kind === 'star' && !heroes.units[t.role] && (
+              <p>仅含皮肤，获得{roles[t.role].name}后才可使用。</p>
+            )}
             <div>
               <button className="metal-btn" onClick={() => ask(false)}>
                 取消
@@ -100,7 +121,7 @@ export function Closet({ start, fromCareer, ...hub }: HubState & { start?: strin
     <section className="hub-screen closet-page">
       <HubTitle title="我的收藏" caption="COLLECTION" go={go} back={fromCareer ? 'career' : 'hall'}>
         <div className="owned-count">
-          <Coin /> {p.heroes.coins}{' '}
+          <Coin /> 代币 {p.heroes.coins}{' '}
           <span>
             {' '}
             ·　已拥有 {stock.filter(own).length} / {stock.length}
@@ -222,8 +243,8 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
     <section className="hub-screen outfit-page">
       <HubTitle title="特员皮肤" caption="WARDROBE" go={go}>
         <div className="owned-count">
-          <Coin />
-          {heroes.coins}
+          <PassIcon />
+          行程币 {heroes.tickets}
         </div>
       </HubTitle>
       <div className="outfit-room" style={lookStyle(look)}>

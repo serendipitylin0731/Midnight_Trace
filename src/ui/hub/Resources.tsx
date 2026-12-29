@@ -1,10 +1,18 @@
 import { asset } from '../assets'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
-import { BookOpenText, Cpu, TicketCheck, Layers3, Zap, Route, Radio, Boxes, ShieldPlus } from 'lucide-react'
+import { BookOpenText, Cpu, Layers3, Zap, Route, Radio, Boxes, ShieldPlus } from 'lucide-react'
 import type { Supplies } from './heroes'
 export function Coin() {
   return (
-    <img className="journey-coin" draggable={false} src={asset('coin.svg')} alt="" width={22} height={22} />
+    <img
+      className="journey-coin token-icon"
+      title="代币"
+      draggable={false}
+      src={asset('token.svg')}
+      alt=""
+      width={22}
+      height={22}
+    />
   )
 }
 const glyphs = { speed: Zap, routes: Route, intel: Radio, supply: Boxes, support: ShieldPlus }
@@ -19,7 +27,17 @@ export function MaterialIcon({ id }: { id: Material }) {
   )
 }
 export function PassIcon() {
-  return <TicketCheck className="pass-symbol" size={20} strokeWidth={2.4} aria-hidden />
+  return (
+    <img
+      className="journey-coin pass-symbol"
+      draggable={false}
+      src={asset('coin.svg')}
+      alt=""
+      title="行程币"
+      width={22}
+      height={22}
+    />
+  )
 }
 export function Loot({
   value,
@@ -37,15 +55,15 @@ export function Loot({
         </span>
       )}
       {!!value.tickets && (
-        <span title="招募券">
+        <span title="行程币">
           <PassIcon />
-          {labels && '招募券 '}×{value.tickets}
+          {labels && '行程币 '}×{value.tickets}
         </span>
       )}
       {!!value.coins && (
-        <span title="行程币">
+        <span title="代币">
           <Coin />
-          {labels && '行程币 '}×{value.coins}
+          {labels && '代币 '}×{value.coins}
         </span>
       )}
       {!!value.manuals && (

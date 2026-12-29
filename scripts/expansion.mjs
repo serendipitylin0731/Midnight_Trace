@@ -127,6 +127,92 @@ async function cityLife() {
   await page.close()
   console.log('Verified city motion, scenery view, pause preference and page cleanup')
 }
+async function shopAndCollection(phone) {
+  const p = newProfile(Date.now())
+  p.heroes.coins = 54
+  p.heroes.tickets = 16
+  p.items.owned.push('tracker')
+  p.record.tickets = ['shanghai-runner']
+  Object.assign(p.stats, { games: 12, runner: 8, hunter: 4, stops: 192, skills: 42, wins: 5 })
+  const { page, q, click, read } = await open({
+    phone,
+    viewport: phone ? { width: 844, height: 390 } : defaults,
+    init: [[key, p]],
+  })
+  const shelf = async (id, count) => {
+    await click('.store-tabs [data-section=' + id + ']')
+    assert.equal(await q('.market-grid [data-offer]').count(), count)
+  }
+  await click('[data-page=shop]')
+  await shelf('star', 6)
+  await click('[data-offer=sunrise]')
+  await click('.purchase')
+  await click('.confirm-swap .signal-btn')
+  assert.match(await q('.reward-source').innerText(), /16 行程币/)
+  await click('.reward-actions button')
+  assert.equal((await read()).heroes.tickets, 0)
+  assert.equal((await read()).heroes.coins, 54)
+  assert.equal(await q('.bill-checkout .purchase').count(), 0)
+  await shelf('materials', 12)
+  await click('[data-offer=manuals]')
+  await click('.order-pack')
+  const add = '[aria-label=增加一份]'
+  await click(add)
+  await click(add)
+  assert.ok(await q(add).isDisabled())
+  await click('.order-review .signal-btn')
+  assert.match(await q('.reward-source').innerText(), /6 代币/)
+  await click('.reward-actions button')
+  assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
+  assert.ok(await q('.order-pack').isDisabled())
+  await shelf('scene', 2)
+  await shelf('frame', 8)
+  await shelf('die', 8)
+  await click('[data-offer=lagoon]')
+  const cube = await q('.bill-art .display-die').boundingBox()
+  const small = await q('[data-offer=lagoon] .display-die').boundingBox()
+  assert.ok(small.width > 18 && cube.width > small.width * 2)
+  await click('.purchase')
+  await click('.confirm-swap .signal-btn')
+  await click('.reward-actions button')
+  await click('.bill-checkout .signal-btn')
+  assert.equal((await read()).items.equipped.die, 'lagoon')
+  await page.reload()
+  await q('.hall-id').waitFor()
+  await click('[data-page=bag]')
+  assert.equal(await q('[data-stock^=item-],[data-stock^=ticket-]').count(), 0)
+  await click('.inventory-page .hub-heading button:last-child')
+  assert.ok(await q('.order-pack').isDisabled())
+  await click('.store-page [data-back]')
+  await q('.inventory-page').waitFor()
+  await click('[data-page=career]')
+  await q('.career-data .switch-track button').nth(2).click()
+  await q('.career-analysis .career-split').waitFor()
+  await q('.career-analysis .career-bars').first().waitFor()
+  await q('.career-period button').last().click()
+  await click('.profile-edit')
+  await click('.standby-filters [data-side=hunter]')
+  await click('[data-standby=hound]')
+  await click('[data-standby-look=tracker]')
+  await q('.hub-cutout[data-look=tracker]').waitFor()
+  assert.equal((await read()).items.showcase, p.items.showcase)
+  await click('.standby-actions .signal-btn')
+  await q('.career-analysis').waitFor()
+  assert.equal(await q('.career-period button').last().getAttribute('aria-pressed'), 'true')
+  assert.equal((await read()).items.lobbyLook, 'tracker')
+  assert.equal((await read()).items.avatarLook, p.items.avatarLook)
+  await click('.profile-edit')
+  await click('.standby-back')
+  await click('.book-link')
+  await q('.book-switch button').last().click()
+  assert.equal(await q('.ticket-album [data-ticket]').count(), 42)
+  await click('[data-ticket=shanghai-runner]')
+  await page.close()
+  console.log(
+    'Verified purchases, restock persistence, collection and live lobby preview on ' +
+      (phone ? 'touch' : 'desktop'),
+  )
+}
 async function maps() {
   const { page, q, click } = await open()
   const seen = new Set()
@@ -559,7 +645,7 @@ async function dossier() {
   await click('.bond-partners button:first-child')
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
   await click('.dossier-tabs button:last-child')
-  assert.match(await q('.growth-plan').innerText(), /行程币/)
+  assert.match(await q('.growth-plan').innerText(), /代币/)
   assert.match(await q('.chip-calendar').innerText(), /2 枚进阶芯片/)
   await click('.grade-goals button:nth-child(2)')
   assert.match(await q('.chip-calendar').innerText(), /今天/)
@@ -584,7 +670,7 @@ async function introductory() {
     assert.equal(await q('.draw-one').count(), 0)
     assert.equal(await q('.draw-ten span').innerText(), '14')
     await click('[aria-label=概率与保底]')
-    assert.ok((await q('.pull-notes').innerText()).includes('14 张'))
+    assert.ok((await q('.pull-notes').innerText()).includes('14 枚行程币'))
     await click('.dialog-head .icon-btn')
     await click('.draw-ten')
     const post = (await read()).heroes
@@ -596,7 +682,7 @@ async function introductory() {
     assert.ok(post.journal.some((d) => roles[d.id].rank === 'SR'))
     assert.ok(post.journal.every((d) => d.banner === 'first-train'))
     assert.equal(await q('.arrival-card').count(), 10)
-    assert.match(await q('.arrival-footer').innerText(), /消耗 14 张/)
+    assert.match(await q('.arrival-footer').innerText(), /消耗 14 枚行程币/)
     assert.equal(await q('.arrival-footer .metal-btn').count(), 1)
     await click('.arrival-footer .metal-btn')
     assert.equal(await q('[data-banner=first-train]').count(), 0)
@@ -608,7 +694,7 @@ async function introductory() {
     assert.equal((await read()).heroes.total, 46)
     await page.close()
   }
-  console.log('Verified exactly one 14-ticket mixed ten-pull, independent pity, receipts and reload')
+  console.log('Verified exactly one 14-coin mixed ten-pull, independent pity, receipts and reload')
 }
 async function practiceDeployment() {
   const full = newProfile(Date.now())
@@ -730,7 +816,8 @@ async function recruitment() {
     await page.reload()
     await q('.hall-id').waitFor()
     assert.equal((await read()).items.avatarLook, 'sunrise')
-    assert.equal((await read()).heroes.coins, 12)
+    assert.equal((await read()).heroes.coins, 28)
+    assert.equal((await read()).heroes.tickets, 17)
     await page.close()
   }
   console.log(
@@ -1204,7 +1291,7 @@ async function stageResult() {
   await click('[data-page=career]')
   await click('.log-strip')
   assert.match(await q('.record-stage').innerText(), /3 星/)
-  assert.match(await q('.recap .resource-row').innerText(), /招募券/)
+  assert.match(await q('.recap .resource-row').innerText(), /行程币/)
   await click('.dialog-head .icon-btn')
   await page.reload()
   await q('.primary.big').waitFor()
@@ -1511,6 +1598,8 @@ try {
     await landscape(430, 932, false)
     await touchScan()
     await cityLife()
+    await shopAndCollection(false)
+    await shopAndCollection(true)
     await maps()
     await rosterOrder(false)
     await rosterOrder(true)

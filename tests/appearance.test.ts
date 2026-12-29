@@ -99,7 +99,7 @@ test('穿戴按人保存，更换或恢复其中一人不改大厅展示、其�
 })
 test('皮肤不会招募特员，非本人或未拥有的皮肤不能写入展示和装备', () => {
   const p = newProfile(now)
-  p.heroes.coins = 16
+  p.heroes.tickets = 16
   const drawn = updateProfile(p, { type: 'swap', id: 'skin-scout' }, now)
   assert.equal(drawn.heroes.units.scout, undefined)
   assert.ok(drawn.items.owned.includes('skin-scout'))

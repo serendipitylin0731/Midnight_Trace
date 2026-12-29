@@ -69,7 +69,7 @@ export function Development({ profile, id, help }: Props & { help: () => void })
     levels = unlockLevels(id)
   const resources: [string, ReactNode, number, number][] = [
     [roles[id].name + '同名卡', <Layers3 size={16} />, unit?.copies ?? 0, cost.copies],
-    ['行程币', <Coin />, h.coins, cost.coins],
+    ['代币', <Coin />, h.coins, cost.coins],
     ['训练手册', <BookOpenText size={16} />, h.manuals, cost.manuals],
     ['进阶芯片', <Cpu size={16} />, h.chips, cost.chips],
   ]

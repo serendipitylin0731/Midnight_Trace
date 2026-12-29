@@ -2,12 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Check, EyeOff, UserRound, UserRoundMinus } from 'lucide-react'
 import type { Session } from './session'
 import { sound } from './sfx'
+import { Standby, type PreviewLook } from './hub/Standby'
 import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
 import type { Profile } from './hub/progress'
 import type { Apply } from './hub/useProfile'
 import { Attendance } from './hub/Attendance'
 import { Backpack } from './hub/Backpack'
+import { Shop } from './hub/Shop'
 import { Missions } from './hub/Missions'
 import { Career } from './hub/Career'
 import { PoolPage } from './hub/Recruit'
@@ -31,6 +33,7 @@ import './hub/inventory.css'
 import './hub/platform.css'
 import './hub/station.css'
 import './hub/nightfall.css'
+import './hub/shop.css'
 interface LobbyProps extends Controls {
   hidden: boolean
   landing: 'hall' | 'tasks' | 'story'
@@ -60,6 +63,8 @@ export function Lobby({
 }: LobbyProps) {
   const [tab, setTab] = useState<Tab>(landing)
   const [at, focus] = useState<string>()
+  const [preview, setPreview] = useState<PreviewLook>()
+  const returnTo = useRef<HTMLElement | null>(null)
   const [clean, hide] = useState(false)
   const [scenery, cityOnly] = useState(false)
   const surface = useRef<HTMLDivElement>(null)
@@ -72,7 +77,20 @@ export function Lobby({
     timer.current = window.setTimeout(() => tell(''), 2500)
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
+  const closePreview = () => {
+    setPreview(undefined)
+    sound('select', enabled)
+  }
   const go: HubState['go'] = (next, selected) => {
+    if (next === 'hall' && selected === 'standby') {
+      returnTo.current = document.activeElement as HTMLElement
+      setPreview({ id: profile.items.showcase, variant: profile.items.lobbyLook })
+      tell('')
+      sound('select', enabled)
+      return
+    }
+    setPreview(undefined)
+    returnTo.current = null
     if (tab === 'hall' && next !== 'hall') entrance.current = next
     clearTimeout(timer.current)
     tell('')
@@ -91,33 +109,55 @@ export function Lobby({
   }
   useLayoutEffect(() => {
     const root = surface.current
+    if (preview) {
+      root?.parentElement?.querySelector<HTMLButtonElement>('.standby-back')?.focus({ preventScroll: true })
+      return
+    }
+    if (returnTo.current?.isConnected) {
+      returnTo.current.focus({ preventScroll: true })
+      returnTo.current = null
+      return
+    }
     if (!root || (tab === 'hall' && !entrance.current)) return
     const target = tab === 'hall' ? '[data-page="' + entrance.current + '"]' : '[data-back]'
     root.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
-  }, [tab])
+  }, [tab, !!preview])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.veil') || suspended) return
-      if (clean) hide(false)
+      if (preview) closePreview()
+      else if (clean) hide(false)
+      else if (tab === 'shop' && entrance.current === 'bag') go('bag')
       else if (tab === 'skins') go('heroes', at?.split('@')[0])
       else if (tab === 'closet' && entrance.current === 'career') go('career')
       else if (tab !== 'hall') go('hall')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [clean, suspended, tab, enabled, at])
+  }, [clean, suspended, tab, enabled, at, !!preview])
   return (
     <section
       hidden={hidden}
       className={
         'terminal page-' +
-        tab +
+        (preview ? 'hall standby-preview' : tab) +
         (suspended ? ' rest' : '') +
         (clean ? ' art-mode' : '') +
         (clean && scenery ? ' scenery-only' : '')
       }
     >
-      <Scene paused={suspended || hidden} board={controls.board} profile={profile} front={tab === 'hall'} />
+      <Scene
+        paused={suspended || hidden}
+        board={controls.board}
+        profile={profile}
+        front={tab === 'hall' || !!preview}
+        preview={preview}
+      />
+      {preview && (
+        <div className="hub-page">
+          <Standby hub={hub} preview={preview} setPreview={setPreview} close={closePreview} />
+        </div>
+      )}
       {clean ? (
         <>
           <button className="reveal-hud" onClick={() => hide(false)} aria-label="显示大厅界面">
@@ -134,10 +174,9 @@ export function Lobby({
           </button>
         </>
       ) : (
-        <div key={tab} className="hub-page" ref={surface}>
+        <div key={tab} className="hub-page" ref={surface} style={preview ? { display: 'none' } : undefined}>
           {tab === 'hall' ? (
             <Home
-              standby={at === 'standby'}
               hub={hub}
               controls={controls}
               hide={() => {
@@ -151,6 +190,8 @@ export function Lobby({
             <Barracks key={at} {...hub} start={at} />
           ) : tab === 'calendar' ? (
             <Attendance key={profile.day.key} {...hub} board={controls.board} />
+          ) : tab === 'shop' ? (
+            <Shop hub={hub} start={at} back={entrance.current === 'bag' ? 'bag' : 'hall'} />
           ) : tab === 'bag' ? (
             <Backpack {...hub} />
           ) : tab === 'skins' ? (

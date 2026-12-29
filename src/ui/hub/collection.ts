@@ -176,6 +176,7 @@ export const byId: Record<string, Collectible> = Object.fromEntries(set.map((t) 
 export const basic = set.filter((t) => t.grade === '基础').map((t) => t.id)
 export const costumesFor = (role: string) => set.filter((t) => t.kind === 'star' && t.role === role)
 export const skinPrice = 16
+export const storeCurrency = (item: Collectible) => (item.kind === 'star' ? 'tickets' : 'coins')
 export const storePrice = (item: Collectible) =>
   item.kind === 'star'
     ? skinPool(item.id)

@@ -8,7 +8,7 @@ import { levelOf, type Profile } from './progress'
 import type { Apply } from './useProfile'
 
 export type Tab =
-  'hall' | 'calendar' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins'
+  'hall' | 'calendar' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins' | 'shop'
 export interface HubState {
   profile: Profile
   apply: Apply
@@ -80,7 +80,7 @@ export function HubTitle({
 }: {
   title: string
   caption: string
-  back?: 'hall' | 'career'
+  back?: 'hall' | 'career' | 'bag'
   go: HubState['go']
   children?: ReactNode
 }) {
@@ -90,11 +90,11 @@ export function HubTitle({
         data-page={back}
         data-back
         onClick={() => go(back)}
-        aria-label={back === 'hall' ? '返回大厅' : '返回个人生涯'}
-        title={back === 'hall' ? '返回大厅' : '返回个人生涯'}
+        aria-label={back === 'bag' ? '返回背包' : back === 'hall' ? '返回大厅' : '返回个人生涯'}
+        title={back === 'bag' ? '返回背包' : back === 'hall' ? '返回大厅' : '返回个人生涯'}
       >
         <ArrowLeft />
-        <b>{back === 'hall' ? '大厅' : '生涯'}</b>
+        <b>{back === 'bag' ? '背包' : back === 'hall' ? '大厅' : '生涯'}</b>
       </button>
       <h1>{title}</h1>
       <span>{caption}</span>

@@ -1,3 +1,4 @@
+import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
 import { loot, checkedStock } from './materials'
 import { checkedHeroes, remaining, bonus, lessonHeroes, baseUnit, type Supplies } from './heroes'
@@ -154,6 +155,8 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   if (valid(raw.wearCount)) p.wearCount = raw.wearCount
   p.stats = counters(raw.stats)
   p.day = period(raw.day, p.day)
+  const purchases = checkedPurchases(raw.day?.purchases)
+  if (purchases && p.day.key === raw.day.key) p.day.purchases = purchases
   p.signIns = attendanceDays(raw.signIns, p.day.key)
   if (p.day.claimed.includes('day-check')) {
     if (!p.signIns.includes(p.day.key)) p.signIns.push(p.day.key)

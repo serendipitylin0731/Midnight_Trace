@@ -89,7 +89,7 @@ function Chances({
           <>
             <h3>独立保底</h3>
             <p>
-              新手十连半价，消耗 {drawCost(b.id, 10)} 张招募券，限一次。十连至少获得一名指定
+              新手十连半价，消耗 {drawCost(b.id, 10)} 枚行程币，限一次。十连至少获得一名指定
               SR，可能重复。不会消耗、增加或重置常规招募的任何保底次数。
             </p>
           </>
@@ -249,7 +249,7 @@ function Recruited({
           )}
           <div className="arrival-footer">
             <p>
-              消耗 {drawCost(drops[0].banner, drops.length as 1 | 10)} 张　·　剩余 {h.tickets} 张　·　
+              消耗 {drawCost(drops[0].banner, drops.length as 1 | 10)} 枚行程币　·　剩余 {h.tickets} 枚　·　
               {drops[0].banner === beginner.id ? '新手池已完成' : guarantee - h.pity + ' 抽内获 SR'}
             </p>
             <button className="metal-btn" onClick={close}>
@@ -290,7 +290,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
   function recruit(count: 1 | 10) {
     const { next, before } = hub.apply({ type: 'recruit', banner: banner.id, count, expectedTotal: h.total })
     if (next.heroes.total !== before.heroes.total + count) {
-      hub.note(intro && next.heroes.firstTrainUsed ? '新手招募已完成' : '招募券不足或余额已更新')
+      hub.note(intro && next.heroes.firstTrainUsed ? '新手招募已完成' : '行程币不足或余额已更新')
       return
     }
     sound('go', hub.soundOn)
@@ -317,9 +317,9 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
           <CircleHelp size={16} />
           <span>概率与保底</span>
         </button>
-        <button className="pass-wallet" onClick={() => hub.go('bag')} title="招募券">
+        <button className="pass-wallet" onClick={() => hub.go('tasks')} title="行程币 · 前往任务">
           <PassIcon />
-          {h.tickets}
+          行程币 {h.tickets}
           <ChevronRight size={15} />
         </button>
       </HubTitle>
@@ -341,7 +341,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
           ))}
           {h.tickets < drawCost(banner.id, 10) && (
             <button className="banner-source" onClick={() => hub.go('tasks')}>
-              还差 {drawCost(banner.id, 10) - h.tickets} 张十连 · 前往任务
+              还差 {drawCost(banner.id, 10) - h.tickets} 枚可十连 · 前往任务
               <ChevronRight size={14} />
             </button>
           )}

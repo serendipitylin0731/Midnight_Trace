@@ -1,0 +1,545 @@
+/* Quick access tiles share the tilt, edge light and artwork of the two gates above. */
+.page-hall .pocket-tools .pocket-balance {
+  min-width: 7em;
+  gap: 0.34em;
+  padding: 0 0.58em 0 0.25em;
+}
+.pocket-tools .pocket-balance small {
+  font: 600 0.82em/1 sans-serif;
+  color: #dfeaff;
+  white-space: nowrap;
+}
+.pocket-tools .pocket-balance b {
+  margin: 0 0 0 auto;
+}
+.pocket-tools .pocket-balance .pass-symbol {
+  transform: none;
+}
+.gate-tickets img {
+  position: absolute;
+  width: 72%;
+  height: 80%;
+  right: 2%;
+  top: 11%;
+  object-fit: contain;
+  transform: rotate(14deg);
+}
+.gate-tickets img:first-child {
+  transform: translate(-24%, -23%) rotate(-32deg) scale(0.69);
+  filter: brightness(0.85);
+}
+.gate-tickets img:nth-child(2) {
+  transform: translate(3%, -19%) rotate(26deg) scale(0.77);
+}
+.page-hall .station-gates .field-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.68em;
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-height: 0;
+}
+.page-hall .field-tools:before {
+  display: none;
+}
+.page-hall .station-gates .field-tools button {
+  --tile-left: #28507c;
+  --tile-right: #416e95;
+  font-size: 1em;
+  align-items: center;
+  justify-content: flex-start;
+  background:
+    repeating-linear-gradient(118deg, #102e4215 0 1px, transparent 1px 6px),
+    linear-gradient(112deg, transparent 57%, #fff2 57.6% 71%, transparent 71.5%),
+    linear-gradient(105deg, var(--tile-left), var(--tile-right));
+  border: 1px solid #d2f1ff66;
+  box-shadow:
+    inset 0 -3px #071c3733,
+    inset 0 1px #fff2;
+  padding-left: 1em;
+  color: #fff;
+  border-radius: 2px;
+}
+.page-hall .station-gates .field-tools button:nth-child(2) {
+  --tile-left: #16304e;
+  --tile-right: #326479;
+}
+.page-hall .station-gates .field-tools button:last-child {
+  --tile-left: #fff398;
+  --tile-right: #ffbd43;
+  color: #171e2e;
+}
+.page-hall .station-gates .field-tools strong {
+  font: 400 1.52em/1 var(--title);
+  letter-spacing: 0.04em;
+}
+.page-hall .station-gates .field-tools svg {
+  position: absolute;
+  right: 4%;
+  width: 43%;
+  height: 94%;
+  top: 2%;
+  filter: drop-shadow(-0.18em 0.23em 0.15em #08264488);
+  transition: transform 0.2s ease;
+}
+.page-hall .station-gates .field-tools button:enabled:hover svg {
+  transform: translateY(-5%) rotate(-6deg);
+}
+.page-hall .field-tools .reward-dot {
+  box-shadow: 0 0 0 2px #952722;
+  right: 0;
+}
+@media (max-height: 550px), (max-aspect-ratio: 1.56) {
+  .page-hall .station-gates .field-tools {
+    gap: 0.5em;
+  }
+  .page-hall .station-gates .field-tools button {
+    padding-left: 0.68em;
+  }
+  .page-hall .station-gates .field-tools strong {
+    font-size: 1.31em;
+  }
+  .page-hall .pocket-tools .pocket-balance {
+    min-width: 6.2em;
+  }
+}
+@media (max-width: 980px) {
+  .page-hall .pocket-tools .pocket-balance {
+    font-size: 1em;
+  }
+  .page-hall .pocket-tools .pocket-balance small {
+    font-size: 10px;
+  }
+}
+.terminal.page-shop {
+  --station: #ffd778;
+}
+.terminal .hub-screen.store-page {
+  --gutter: clamp(10px, 1.5dvh, 22px);
+  padding: var(--margin-y) clamp(18px, 4vw, 98px);
+  gap: clamp(12px, 2.7dvh, 36px);
+  font-size: clamp(13px, 1.1vw, 20px);
+}
+.store-cash,
+.store-cash > span,
+.stock-header,
+.shelf-price,
+.material-terms,
+.bill-checkout,
+.order-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.58em;
+}
+.store-cash {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.store-cash > span {
+  background: #05152ed9;
+  border: 1px solid #99becc52;
+  padding: 0.48em 0.8em 0.48em 0.52em;
+  font-size: 0.97em;
+  color: #dbeeff;
+}
+.store-cash b {
+  font: 700 1.15em/1 var(--mono);
+  color: #fff;
+}
+.store-floor {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: clamp(16px, 2.4vw, 48px);
+  min-height: 0;
+  flex: 1;
+}
+.store-bill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+  color: white;
+  background: #0a182c;
+  box-shadow:
+    0 14px 32px #030b163b,
+    inset 0 0 0 1px #9ac5e04d;
+}
+.bill-art {
+  position: absolute;
+  inset: 0 0 5.3em;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(110deg, #0004 32%, transparent 32%, transparent 74%, #fff1 74%),
+    repeating-linear-gradient(118deg, #dffbff11 0 1px, transparent 1px 6px),
+    radial-gradient(ellipse at 58% 41%, color-mix(in srgb, var(--accent) 68%, #183659), #0f203a 80%);
+}
+.bill-art:before {
+  content: '';
+  position: absolute;
+  inset: 13% 4% 21%;
+  background: linear-gradient(
+    116deg,
+    transparent 12%,
+    #fffe 12.3% 22%,
+    transparent 22.3% 27%,
+    #fffe 27.3% 37%,
+    transparent 37.3% 60%,
+    #fffe 60.3% 83%,
+    transparent 83.3%
+  );
+  opacity: 0.13;
+}
+.bill-art:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0211233d, transparent 28% 55%, #051325ce 83%, #09172b);
+}
+.store-bill .costume-art {
+  position: absolute;
+  top: 1.5%;
+  height: 133%;
+  width: auto;
+  aspect-ratio: 2/3;
+  left: 50%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 1em 1.3em #030d19ac);
+}
+.bill-art > .asset-scene {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+}
+.bill-art > .id-face {
+  width: min(18vw, 30dvh);
+  margin-bottom: 10%;
+}
+.bill-art > .display-die {
+  --dice-side: min(11vw, 18dvh);
+  margin-bottom: 10%;
+}
+.store-floor .reward-glyph,
+.store-floor .cargo {
+  color: var(--accent);
+  --low: #0b2442;
+  filter: drop-shadow(0.2em 0.6em 0.54em #020b1d99);
+}
+.bill-art > svg {
+  height: 48%;
+  width: 60%;
+  margin-bottom: 10%;
+}
+.bill-mark {
+  position: absolute;
+  top: 1.25em;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  background: #071625e3;
+  padding: 0.6em 1.7em 0.6em 1.2em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 100%, 0 100%);
+  border-left: 4px solid var(--accent);
+  font-weight: 700;
+}
+.bill-mark:before {
+  content: '';
+  width: 0.47em;
+  height: 0.47em;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+.bill-caption {
+  position: relative;
+  padding: 2.3em 1.65em 1.3em;
+  background: linear-gradient(transparent, #061426ed 68%, #09172b);
+}
+.hub-screen .bill-caption h2 {
+  font: 400 clamp(2em, 5.6dvh, 3.1em)/1.15 var(--title);
+  text-shadow: 0 0.1em 0.24em #061529;
+}
+.bill-caption p {
+  color: #deecfc;
+  font-size: 1em;
+  line-height: 1.62;
+  margin-top: 0.65em;
+}
+.bill-checkout {
+  position: relative;
+  min-height: 5.3em;
+  background: #0e223c;
+  border-top: 1px solid #94c1db45;
+  justify-content: space-between;
+  gap: 0.7em;
+  padding: 0.84em 1.45em;
+}
+.bill-checkout > span {
+  color: #cbdeed;
+  font-size: 0.9em;
+  max-width: 35%;
+}
+.material-terms {
+  flex-direction: column;
+  gap: 0.35em;
+  align-items: flex-start;
+}
+.material-terms strong {
+  color: #8dffe0;
+}
+.bill-checkout .buy-item {
+  align-items: flex-end;
+  gap: 0.36em;
+}
+.bill-checkout .buy-item small {
+  font-size: 0.83em;
+  text-align: right;
+}
+.bill-checkout .signal-btn {
+  gap: 0.52em;
+  min-width: min(14em, 17vw);
+}
+.store-shelves {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+.store-tabs {
+  display: grid;
+  grid-template-columns: 1.1fr 1.1fr 0.92fr 0.9fr 0.99fr;
+  background: #081426ce;
+  border-bottom: 1px solid #779abc70;
+}
+.store-tabs button {
+  font: 400 1.39em/1 var(--title);
+  height: 2.5em;
+  color: #c0d4ec;
+  position: relative;
+}
+.store-tabs button[aria-pressed='true'] {
+  background: linear-gradient(115deg, #fff 40%, #bbd4ed);
+  color: #0b1a2d;
+  box-shadow: inset 0 -4px var(--station);
+}
+.stock-header {
+  padding: 1.12em 0;
+  color: #e0eaf7;
+  font-size: 0.94em;
+}
+.stock-header svg {
+  height: 1.2em;
+  width: 1.2em;
+  color: var(--station);
+}
+.stock-header b {
+  margin-left: auto;
+  color: #fff;
+}
+.market-grid {
+  display: grid;
+  min-height: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gutter);
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #96adcc #06122655;
+  padding-right: 0.32em;
+}
+.market-grid button {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45em;
+  padding: 0 0 0.7em;
+  text-align: left;
+  background: #0b1d34f2;
+  box-shadow: inset 0 0 0 1px #a1cced41;
+}
+.market-grid button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 2px var(--station);
+  background: linear-gradient(135deg, var(--station) 0.83em, transparent 0.88em);
+}
+.market-grid button:focus-visible {
+  outline: 2px dashed white;
+  outline-offset: -5px;
+}
+.shelf-product {
+  position: relative;
+  height: clamp(6em, 15dvh, 11em);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(120deg, #fcfeff0a 0 1px, transparent 1px 6px),
+    radial-gradient(ellipse at 76% 35%, color-mix(in srgb, var(--accent) 30%, #183955), #132740 85%);
+  border-bottom: 2px solid var(--accent);
+}
+.shelf-product .face,
+.shelf-product > .asset-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+.market-grid[data-shelf='star'] .face {
+  inset: 50% auto auto 50%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, -42%);
+}
+.shelf-product > .id-face {
+  width: min(6vw, 10.5dvh);
+}
+.shelf-product > .display-die {
+  font-size: min(1.54vw, 2.6dvh);
+}
+.shelf-product > svg {
+  position: absolute;
+  width: 73%;
+  height: 78%;
+}
+.market-grid .limited,
+.market-grid .skin-owner {
+  position: absolute;
+  top: 0.4em;
+  right: 0;
+  background: #051222d9;
+  border-right: 3px solid var(--accent);
+  color: white;
+  padding: 0.24em 0.5em;
+  font-weight: 700;
+}
+.market-grid strong,
+.shelf-price {
+  font-size: 1.04em;
+  padding: 0 0.95em;
+  white-space: nowrap;
+}
+.market-grid strong {
+  margin-top: 0.3em;
+}
+.shelf-price {
+  line-height: 1.25;
+  color: #dceaff;
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.shelf-price img {
+  height: 1.25em;
+  width: 1.25em;
+}
+.market-grid[data-shelf='star'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.market-grid[data-shelf='star'] .shelf-product {
+  height: clamp(7em, 22dvh, 16em);
+}
+.market-grid[data-shelf='scene'] {
+  grid-template-columns: 1fr;
+}
+.market-grid[data-shelf='scene'] .shelf-product {
+  height: clamp(8em, 23dvh, 17em);
+}
+.order-review .order-stepper button {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+}
+.order-stepper svg {
+  width: 18px;
+}
+.order-stepper strong {
+  width: 6em;
+  text-align: center;
+}
+@media (max-height: 600px), (max-width: 950px) {
+  .terminal .hub-screen.store-page {
+    font-size: 12px;
+    gap: 10px;
+    padding: 12px 2.8vw 14px;
+  }
+  .store-floor {
+    grid-template-columns: minmax(0, 0.93fr) minmax(0, 1.07fr);
+    gap: 14px;
+  }
+  .store-tabs button {
+    font-size: 1.21em;
+    height: 2.25em;
+  }
+  .stock-header {
+    padding: 0.65em 0;
+  }
+  .market-grid {
+    gap: 7px;
+  }
+  .market-grid .limited,
+  .market-grid .skin-owner {
+    font-size: 10px;
+  }
+  .market-grid strong,
+  .shelf-price {
+    padding: 0 0.68em;
+    font-size: 12px;
+  }
+  .market-grid button {
+    gap: 0.17em;
+    padding-bottom: 0.45em;
+  }
+  .bill-art {
+    bottom: 4.3em;
+  }
+  .bill-mark {
+    top: 0.8em;
+  }
+  .bill-checkout {
+    padding: 0.54em 1em;
+    min-height: 4.3em;
+  }
+  .bill-checkout .buy-item small {
+    font-size: 10px;
+  }
+  .bill-caption {
+    padding: 1.6em 1em 0.8em;
+  }
+  .bill-caption p {
+    line-height: 1.37;
+    margin-top: 0.36em;
+  }
+  .store-page .hub-heading {
+    gap: 0.75em;
+  }
+  .store-cash > span {
+    font-size: 1em;
+  }
+  .material-terms small {
+    font-size: 0.93em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store-bill .bill-art {
+    animation: market-arrive 0.28s ease both;
+  }
+  .market-grid button,
+  .store-tabs button {
+    transition: filter 0.18s;
+  }
+  @keyframes market-arrive {
+    from {
+      opacity: 0.65;
+    }
+  }
+}

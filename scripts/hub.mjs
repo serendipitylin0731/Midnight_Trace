@@ -197,23 +197,11 @@ async function dimensions() {
   }
   await tab(page, 7)
   assert.ok(await q('.inventory-grid [data-stock]').count())
-  await q('[data-stock=item-taxi]').click()
+  assert.equal(await q('[data-stock^=item-],[data-stock^=ticket-]').count(), 0)
+  await q('[data-stock=manuals]').click()
   for (const size of sizes) {
     await viewport(size)
     await fits(page, '.bag-empty,.switch-track button,.inventory-detail button')
-    const dice = await q('.bag-object > .display-die').evaluateAll((all) =>
-      all.map((die) => {
-        const slot = die.parentElement.getBoundingClientRect()
-        const cube = die.getBoundingClientRect()
-        return (
-          cube.width > 18 &&
-          cube.width <= slot.width &&
-          cube.height <= slot.height &&
-          [...die.querySelectorAll('b')].every((face) => face.clientHeight > 18 && face.clientWidth > 18)
-        )
-      }),
-    )
-    assert.deepEqual(dice, [true, true], 'Dice must be visible in both inventory and item details')
   }
   await tab(page, 0)
   await q('.launch-game').click()
@@ -237,7 +225,7 @@ async function lifecycle(width, height, motion = false) {
   assert.equal(await q('.hub-tabs').count(), 0)
   assert.deepEqual(
     (await q('.page-hall [data-page]').evaluateAll((nodes) => nodes.map((n) => n.dataset.page))).sort(),
-    ['bag', 'calendar', 'career', 'draw', 'heroes', 'story', 'tasks'],
+    ['bag', 'calendar', 'career', 'draw', 'heroes', 'shop', 'story', 'tasks'],
   )
   assert.equal(await read(page, current), null)
   const start = await profile()
@@ -311,7 +299,9 @@ async function lifecycle(width, height, motion = false) {
   assert.equal((await profile()).name, '天桥夜航')
   const outside = q('.career-data .switch-track button')
   await outside.nth(2).click()
-  assert.equal(await q('.tally-grid>div').count(), 16)
+  assert.equal(await q('.career-period button').count(), 3)
+  await q('.career-period button').last().click()
+  assert.equal(await q('.career-analysis .empty-log').count(), 1)
   await tab(page, 3)
   await click('[data-banner=lantern]')
   await click('.banner-info[aria-label="概率与保底"]')
@@ -532,7 +522,7 @@ async function finish() {
   assert.equal((await read(page)).heroes.coins, 20)
   await click('.purchase')
   await click('.confirm-swap .signal-btn')
-  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 行程币'))
+  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 代币'))
   assert.match(await q('[data-reward=item]').innerText(), /骰子/)
   assert.ok((await q('.reward-mark .display-die').boundingBox())?.width > 18)
   await click('.reward-actions button')

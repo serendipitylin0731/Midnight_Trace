@@ -25,6 +25,7 @@ import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
 import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
+import { fillOrder, type Purchases, type Order } from './store'
 import { scaleOf } from '../../maps/catalog'
 import { craft, components, loot, type Material } from './materials'
 import {
@@ -35,6 +36,7 @@ import {
   ownLook,
   unlockPortraits,
   storePrice,
+  storeCurrency,
   byId,
   originalOutfit,
 } from './collection'
@@ -103,7 +105,7 @@ export interface Profile {
   items: Inventory
   stats: Totals
   signIns: number[]
-  day: Period
+  day: Period & { purchases?: Purchases }
   week: Period
   road: string[]
   wearCount: number
@@ -293,7 +295,7 @@ function claim(p: Profile, g: Group, id?: string) {
   else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
   return result
 }
-export function refresh(p: Profile, now: number) {
+export function refresh(p: Profile, now: number): Profile {
   const { day, week } = periodKeys(now)
   // No backdating or loss of finished tasks if the player misses the reset.
   if (day <= p.day.key) return p
@@ -442,6 +444,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
 }
 export type Action =
   | HeroAction
+  | Order
   | { type: 'lesson'; part: number; replay?: boolean }
   | { type: 'attend'; day: number }
   | { type: 'refresh' }
@@ -513,6 +516,12 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
         return claim(p, action.group, action.id)
       }
       return groups.reduce((acc, g) => claim(acc, g, action.id), p)
+    case 'order': {
+      if (action.day !== p.day.key || action.day !== periodKeys(now).day) return p
+      const result = fillOrder(p.heroes, p.day.purchases, action)
+      if (!result) return p
+      return { ...p, heroes: supply(p.heroes, result.goods), day: { ...p.day, purchases: result.purchases } }
+    }
     case 'craft': {
       const heroes = craft(p.heroes, action.id, action.quantity)
       return heroes === p.heroes ? p : { ...p, heroes }
@@ -544,8 +553,9 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       const t = byId[id]
       if (action.type === 'swap') {
         const cost = storePrice(t)
-        if (!cost || p.items.owned.includes(id) || p.heroes.coins < cost) return p
-        return { ...p, items: addItems(p.items, [id]), heroes: supply(p.heroes, { coins: -cost }) }
+        const currency = storeCurrency(t)
+        if (!cost || p.items.owned.includes(id) || p.heroes[currency] < cost) return p
+        return { ...p, items: addItems(p.items, [id]), heroes: supply(p.heroes, { [currency]: -cost }) }
       }
       if (t.kind === 'star' && !p.heroes.units[t.role]) return p
       const items = wearItem(p.items, t)

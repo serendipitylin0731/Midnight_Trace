@@ -2,7 +2,8 @@ import { calendar } from './calendar'
 import { roles } from '../../game/roles'
 import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
-import { byId, kinds } from './collection'
+import { currencies } from './store'
+import { byId, kinds, storeCurrency } from './collection'
 import { materials, materialById, recipe } from './materials'
 import { bonus, lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
@@ -92,11 +93,24 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       source = '消耗 ' + materialById[base].name + ' ×' + action.quantity * recipe
       break
     }
+    case 'order': {
+      if (next.heroes.coins >= before.heroes.coins) return
+      title = '购买成功'
+      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 代币　·　剩余 ' + next.heroes.coins
+      break
+    }
     case 'swap': {
       const item = byId[action.id]
       if (!item || before.items.owned.includes(item.id) || !next.items.owned.includes(item.id)) return
       title = '购买成功'
-      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 行程币　·　剩余 ' + next.heroes.coins
+      const key = storeCurrency(item)
+      source =
+        '消耗 ' +
+        (before.heroes[key] - next.heroes[key]) +
+        ' ' +
+        currencies[key] +
+        '　·　剩余 ' +
+        next.heroes[key]
       items.push({ kind: 'item', name: item.name, id: item.id, amount: 1, detail: kinds[item.kind] })
       break
     }
@@ -124,8 +138,8 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
   function grant(kind: RewardKind, name: string, from: number, total: number) {
     if (total > from) items.push({ kind, name, amount: total - from, total })
   }
-  grant('tickets', '招募券', before.heroes.tickets, next.heroes.tickets)
-  grant('coins', '行程币', before.heroes.coins, next.heroes.coins)
+  grant('tickets', currencies.tickets, before.heroes.tickets, next.heroes.tickets)
+  grant('coins', currencies.coins, before.heroes.coins, next.heroes.coins)
   grant('manuals', '训练手册', before.heroes.manuals, next.heroes.manuals)
   grant('chips', '进阶芯片', before.heroes.chips, next.heroes.chips)
   for (const { id, name } of materials) {

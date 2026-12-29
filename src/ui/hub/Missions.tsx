@@ -177,7 +177,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             ))}
           </div>
           <small className="task-fineprint">
-            每日全勤可领 1 张招募券。周期结束后，已完成的任务奖励自动发放。
+            每日全勤可领 1 枚行程币。周期结束后，已完成的任务奖励自动发放。
           </small>
         </div>
         <div className="task-right">

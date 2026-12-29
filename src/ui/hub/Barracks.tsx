@@ -56,12 +56,12 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </p>
         <h3>同名卡</h3>
         <p>
-          重复招募同一名特员时获得。单抽消耗 {fares[1]} 张，十连消耗 {fares[10]} 张招募券，至多 {guarantee}{' '}
+          重复招募同一名特员时获得。单抽消耗 {fares[1]} 枚，十连消耗 {fares[10]} 枚行程币，至多 {guarantee}{' '}
           抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
-        <h3>材料与行程币</h3>
+        <h3>材料与代币</h3>
         <p>
-          主线首通发放培养补给，重访只掉落行程币。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得
+          主线首通发放培养补给，重访只掉落代币。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得
           2 枚、1 枚芯片。背包里可以将 4 件同类材料合成 1 件高阶材料。
         </p>
       </div>
@@ -96,7 +96,7 @@ function Costs({ h, id }: { h: Heroes; id: string }) {
       </span>
       <span className={h.coins >= price.coins ? 'enough' : ''}>
         <Coin />
-        行程币 <b>{h.coins}</b>/{price.coins}
+        代币 <b>{h.coins}</b>/{price.coins}
       </span>
       {stockEntries(price.stock).map(([k, n]) => (
         <span key={k} className={(h.stock[k] ?? 0) >= n ? 'enough' : ''}>
@@ -368,7 +368,7 @@ function RecordCard({
                   : h.manuals < price.manuals
                     ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
                     : h.coins < price.coins
-                      ? '还差 ' + (price.coins - h.coins) + ' 行程币'
+                      ? '还差 ' + (price.coins - h.coins) + ' 代币'
                       : '专精材料不足'}
           </button>
         )}

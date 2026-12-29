@@ -1,12 +1,10 @@
-import { useState } from 'react'
+import type { PreviewLook } from './Standby'
 import { CityMotion } from './CityMotion'
 import {
   CalendarDays,
-  Backpack,
   SlidersHorizontal,
   Check,
   ChevronsRight,
-  ClipboardCheck,
   Eye,
   MapPinned,
   RefreshCw,
@@ -19,10 +17,9 @@ import { settingsFor } from '../session'
 import { asset } from '../assets'
 import { Fullscreen } from '../Desktop'
 import { MiniMap } from '../Setup'
-import { Dialog, Face, pad, teamName } from '../shared'
-import { sound } from '../sfx'
+import { Face, pad, teamName } from '../shared'
 import { CostumeArt, Insignia, lookStyle, useLook } from '../Look'
-import { byId, costumesFor } from './collection'
+import { byId } from './collection'
 import { Coin, Identity, type HubState } from './Kit'
 import { unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
@@ -55,14 +52,16 @@ export function Scene({
   front,
   board,
   paused,
+  preview,
 }: {
+  preview?: PreviewLook
   profile: Profile
   front: boolean
   board: string
   paused: boolean
 }) {
   const scene = byId[profile.items.equipped.scene]
-  const look = useLook(profile.items.showcase, profile.items.lobbyLook)
+  const look = useLook(preview?.id ?? profile.items.showcase, preview?.variant ?? profile.items.lobbyLook)
   return (
     <div className={'concourse ' + scene.id + (front ? '' : ' quiet')} aria-hidden="true">
       <CityArt board={board} />
@@ -153,8 +152,8 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
 function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   const { profile, show } = hub
   const balances: [string, number, React.ReactNode][] = [
-    ['招募券', profile.heroes.tickets, <PassIcon />],
-    ['行程币', profile.heroes.coins, <Coin />],
+    ['行程币', profile.heroes.tickets, <PassIcon />],
+    ['代币', profile.heroes.coins, <Coin />],
   ]
   return (
     <div className="pocket-tools">
@@ -162,11 +161,12 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
         <button
           key={name}
           className="pocket-balance"
-          onClick={() => hub.go('bag')}
-          title={name + ' × ' + count + ' · 查看背包'}
+          onClick={() => hub.go('shop', name === '代币' ? 'materials' : 'star')}
+          title={name + ' × ' + count + ' · 查看商城'}
           aria-label={name + ' ' + count}
         >
           {icon}
+          <small>{name}</small>
           <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
         </button>
       ))}
@@ -190,17 +190,56 @@ function Duty({ hub: { profile, go } }: { hub: HubState }) {
         aria-label={'任务' + (pending ? ' · ' + pending + ' 个奖励待领' : '')}
         onClick={() => go('tasks')}
       >
-        <span>
-          <ClipboardCheck />
-          {pending > 0 && <i className="reward-dot" />}
-        </span>
-        任务
+        <strong>任务</strong>
+        <svg viewBox="0 0 72 64" aria-hidden>
+          <g transform="rotate(11 38 35)">
+            <path d="M13 9h42v52H13z" fill="#214b79" stroke="#96e5ff" strokeWidth="2" />
+            <path d="M18 14h32v42H18z" fill="#e3f7ff" />
+            <path d="M20 17h28v35H20z" fill="#d2e9ff" />
+            <path d="M23 27h21m-21 7h15m-15 7h10" fill="none" stroke="#37689b" strokeWidth="3.4" />
+            <path d="M23 6h7a5 5 0 0 1 10 0h7v13H23z" fill="#45bbff" stroke="#13335b" strokeWidth="2" />
+            <path d="M28 12h14" stroke="white" strokeWidth="3" />
+          </g>
+          <path d="M36 43 49 56 69 33" stroke="#163a68" strokeWidth="12" fill="none" />
+          <path d="M36 43 49 56 69 33" stroke="#ffda73" strokeWidth="7" fill="none" />
+        </svg>
+        {pending > 0 && <i className="reward-dot" />}
       </button>
       <button data-page="bag" onClick={() => go('bag')}>
-        <span>
-          <Backpack />
-        </span>
-        背包
+        <strong>背包</strong>
+        <svg viewBox="0 0 72 64" aria-hidden>
+          <g transform="rotate(9 35 35)">
+            <path
+              d="M27 14V6h15v8M16 25 7 42l1 13 9 2m38-32 9 17-1 13-9 2"
+              stroke="#a4edff"
+              strokeWidth="5"
+              fill="#193961"
+            />
+            <path
+              d="M14 54V20L24 10h22l10 10v34l-5 6H19Z"
+              fill="#265c88"
+              stroke="#c4fbff"
+              strokeWidth="2.5"
+            />
+            <path d="M14 20h42l-4 13H19Z" fill="#89daf3" />
+            <path d="M21 27v11m28-11v11" stroke="#f6db76" strokeWidth="6" />
+            <path d="M21 43h29v11H21Z" fill="#0f2744" stroke="#72c9d9" strokeWidth="2" />
+            <path d="M30 46h10m-10 4h7" stroke="#d5fbff" strokeWidth="2" />
+          </g>
+        </svg>
+      </button>
+      <button data-page="shop" onClick={() => go('shop')}>
+        <strong>商城</strong>
+        <svg viewBox="0 0 72 64" aria-hidden>
+          <g transform="rotate(9 36 32)" stroke="#173252" strokeWidth="2.5" strokeLinejoin="round">
+            <path fill="#f9e9ae" d="M11 25h50v34H11z" />
+            <path fill="#276486" d="M17 35h18v16H17zm24 0h13v24H41z" />
+            <path stroke="#a2edff" d="m19 44 7-7m-3 11 10-10" />
+            <path fill="#ffd578" d="M7 23 15 8h42l8 15v4q-7 8-14 0-7 8-15 0-7 8-15 0-7 8-14 0Z" />
+            <path fill="#f57144" d="M25 8h11v19q-7 8-15 0v-4zm21 0h11l8 15v4q-7 8-14 0v-4z" />
+            <path d="M8 23h56M7 59h58" />
+          </g>
+        </svg>
       </button>
     </div>
   )
@@ -218,44 +257,13 @@ function GateCards({ specialist }: { specialist: string }) {
     </span>
   )
 }
-function RecruitmentTickets() {
+function RecruitmentCoins() {
   return (
-    <svg className="gate-tickets" aria-hidden viewBox="0 0 144 110" fill="none">
-      <defs>
-        <linearGradient id="pass-coating" x1=".2" y1="0" x2=".8" y2="1">
-          <stop stopColor="#ffffde" />
-          <stop offset=".29" stopColor="#7ffad2" />
-          <stop offset=".53" stopColor="#e0fff3" />
-          <stop offset=".86" stopColor="#61e6c4" />
-          <stop offset="1" stopColor="#f9fbc9" />
-        </linearGradient>
-        <path
-          id="stub"
-          d="M2 .5h102Q106 1 106 3v19a7 7 0 0 0 0 14v19q0 2-2 2H2q-2 0-2-2V36a7 7 0 0 0 0-14V3Q0 1 2 .5Z"
-        />
-        <pattern id="ticket-code-bars" width="10" height="10" patternUnits="userSpaceOnUse">
-          <rect x="0" width="3.4" height="10" fill="#076666" />
-          <rect x="6" width="1.3" height="10" fill="#076666" />
-        </pattern>
-      </defs>
-      <g transform="translate(68 51) rotate(-51) translate(-49 -30)">
-        <use href="#stub" fill="#124f57" stroke="#75ddca" strokeWidth="2" />
-        <path d="M11 7h72v43H11z" fill="#278576" stroke="#39c9b6" strokeWidth="2" />
-      </g>
-      <g transform="translate(78 54) rotate(-30) translate(-53 -24)">
-        <use href="#stub" fill="#29877d" stroke="#b3ffe7" strokeWidth="2" />
-        <rect x="10" y="5" width="62" height="46" fill="#195763" />
-      </g>
-      <g transform="translate(82 66) rotate(-12) translate(-53 -29)">
-        <use href="#stub" fill="url(#pass-coating)" stroke="#fffadc" strokeWidth="2.3" />
-        <rect x="10" y="6" width="61" height="45" rx="2" fill="#004f4b" />
-        <path d="M14 44 67 9v38H14Z" fill="#076e67" />
-        <path d="M20 16h11l10 12-10 13H20l10-13Zm17 0h11l10 12-10 13H37l10-13Z" fill="url(#pass-coating)" />
-        <path d="M76 1v55" stroke="#087469" strokeDasharray="2 2" />
-        <rect x="82" y="12" width="13" height="29" fill="url(#ticket-code-bars)" />
-        <path d="M82 45h13" stroke="#075c57" strokeWidth="2" />
-      </g>
-    </svg>
+    <span className="gate-tickets" aria-hidden>
+      <PassIcon />
+      <PassIcon />
+      <PassIcon />
+    </span>
   )
 }
 function Destinations({ hub }: { hub: HubState }) {
@@ -298,7 +306,7 @@ function Destinations({ hub }: { hub: HubState }) {
         {training > 0 && <i className="reward-dot green" />}
       </button>
       <button className="gate-recruit" data-page="draw" onClick={() => go('draw')}>
-        <RecruitmentTickets />
+        <RecruitmentCoins />
         <strong>特员招募</strong>
         <small>{!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'}</small>
       </button>
@@ -307,101 +315,43 @@ function Destinations({ hub }: { hub: HubState }) {
   )
 }
 
-function Standby({ hub, close }: { hub: HubState; close: () => void }) {
-  const { profile: p, go } = hub
-  const [role, pick] = useState(p.items.showcase)
-  const [side, select] = useState(roles[role].side)
-  const roster = heroIds.filter((id) => roles[id].side === side && p.heroes.units[id])
-  const look = useLook(role)
-  const skin = costumesFor(role).length > 0
-  const current = role === p.items.showcase && p.items.lobbyLook === (p.items.skins[role] ?? '')
-  function display() {
-    const { next } = hub.apply({ type: 'showcase', id: role })
-    if (next.items.showcase === role) {
-      sound('select', hub.soundOn)
-      close()
-    }
-  }
+export function ActorTag({
+  id,
+  variant,
+  go,
+  preview = false,
+}: PreviewLook & Pick<HubState, 'go'> & { preview?: boolean }) {
+  const who = roles[id]
+  const look = useLook(id, variant)
   return (
-    <Dialog
-      title="大厅展示"
-      wide
-      close={close}
-      actions={<span className="standby-number">已拥有 {ownedCount(p.heroes)} 名特员</span>}
-    >
-      <section className="standby">
-        <div className="standby-art" style={lookStyle(look)}>
-          <CostumeArt look={look} />
-          <b>
-            <Insignia role={role} />
-            {roles[role].name}
-          </b>
-          <small>{look.name}</small>
-        </div>
-        <div className="standby-roster">
-          <div className="switch-track">
-            {(['runner', 'hunter'] as const).map((s) => (
-              <button
-                key={s}
-                aria-pressed={side === s}
-                onClick={() => {
-                  select(s)
-                  if (s !== side)
-                    pick(
-                      roles[p.items.showcase].side === s
-                        ? p.items.showcase
-                        : heroIds.find((id) => roles[id].side === s && p.heroes.units[id])!,
-                    )
-                }}
-              >
-                {teamName[s]}
-              </button>
-            ))}
-          </div>
-          <div className="standby-grid">
-            {roster.map((id) => (
-              <button key={id} data-standby={id} aria-pressed={role === id} onClick={() => pick(id)}>
-                <Face id={id} />
-                {p.items.showcase === id && <Check size={15} />}
-                <b>{roles[id].name}</b>
-              </button>
-            ))}
-          </div>
-          <div className="standby-actions">
-            <button className="metal-btn" onClick={() => go('heroes', role)}>
-              特员档案
-            </button>
-            {skin && (
-              <button className="metal-btn" onClick={() => go('skins', role)}>
-                皮肤
-              </button>
-            )}
-            <button className="signal-btn" disabled={current} onClick={display}>
-              {current ? '展示中' : '确认展示'}
-            </button>
-          </div>
-        </div>
-      </section>
-    </Dialog>
+    <div className="actor-tag" data-role={id} style={lookStyle(look)}>
+      <div className="actor-code">
+        <span className="dispatch-id">{badgeCode(id)}</span>
+        <Insignia role={id} />
+        {teamName[who.side]}
+        <i />
+        {organizations[who.org].name}
+      </div>
+      <div className="actor-label">
+        <button onClick={() => go('heroes', id)} aria-label={who.name + '的特员档案'}>
+          <strong>{who.name}</strong>
+          <b>{look.name}</b>
+        </button>
+        {!preview && (
+          <button onClick={() => go('hall', 'standby')} title="切换展示特员" aria-label="切换展示特员">
+            <RefreshCw />
+          </button>
+        )}
+      </div>
+      <p>“{profiles[id][1]}”</p>
+    </div>
   )
 }
-export function Home({
-  hub,
-  controls,
-  hide,
-  standby = false,
-}: {
-  hub: HubState
-  controls: Controls
-  hide: () => void
-  standby?: boolean
-}) {
+export function Home({ hub, controls, hide }: { hub: HubState; controls: Controls; hide: () => void }) {
   const { profile: p, go, show } = hub
-  const [picking, pick] = useState(standby)
   const signed = p.signIns.includes(p.day.key)
   const id = p.items.showcase,
     who = roles[id]
-  const look = useLook(id, p.items.lobbyLook)
   return (
     <>
       <div className="hall-profile">
@@ -426,32 +376,13 @@ export function Home({
       <button
         className="standby-touch"
         aria-label={'更换大厅展示特员 · ' + who.name}
-        onClick={() => pick(true)}
+        onClick={() => go('hall', 'standby')}
       />
-      <div className="actor-tag" data-role={id} style={lookStyle(look)}>
-        <div className="actor-code">
-          <span className="dispatch-id">{badgeCode(id)}</span>
-          <Insignia role={id} />
-          {teamName[who.side]}
-          <i />
-          {organizations[who.org].name}
-        </div>
-        <div className="actor-label">
-          <button onClick={() => go('heroes', id)} aria-label={who.name + '的特员档案'}>
-            <strong>{who.name}</strong>
-            <b>{look.name}</b>
-          </button>
-          <button onClick={() => pick(true)} title="切换展示特员" aria-label="切换展示特员">
-            <RefreshCw />
-          </button>
-        </div>
-        <p>“{profiles[id][1]}”</p>
-      </div>
+      <ActorTag id={id} variant={p.items.lobbyLook} go={go} />
       <div className="timetable">
         <Destinations hub={hub} />
         <Departure {...controls} show={show} />
       </div>
-      {picking && <Standby hub={hub} close={() => pick(false)} />}
     </>
   )
 }

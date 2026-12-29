@@ -15,7 +15,7 @@ function submit(p: Profile, action: Action, date = now) {
   const items = Object.fromEntries((receipt?.items ?? []).map((i) => [i.kind, i.amount]))
   return { next, receipt, items }
 }
-test('签到列出行程币、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
+test('签到列出代币、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
   const p = newProfile(now)
   const claim = { type: 'attend', day: p.day.key } as const
   const { next, receipt, items } = submit(p, claim)
@@ -110,7 +110,7 @@ test('直购与合成收据包含具体物品和花费，余额不足与重复�
   const p = newProfile(now)
   const op = { type: 'swap', id: 'violet' } as const
   assert.equal(submit(p, op).receipt, undefined)
-  p.heroes.coins = 18
+  p.heroes.tickets = 18
   const { receipt, next } = submit(p, op)
   assert.equal(receipt?.title, '购买成功')
   assert.match(receipt?.source ?? '', /16 行程币/)

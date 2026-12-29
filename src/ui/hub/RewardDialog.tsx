@@ -6,12 +6,13 @@ import { Preview } from './Kit'
 import { byId } from './collection'
 import { taskSupplies } from './progress'
 import type { Award, RewardItem } from './rewards'
-import { Coin, MaterialIcon } from './Resources'
+import { Coin, MaterialIcon, PassIcon } from './Resources'
 import type { Material } from './materials'
 import { SupplyArt } from './SupplyArt'
 import './rewards.css'
 
 function Emblem({ item }: { item: RewardItem }) {
+  if (item.kind === 'tickets') return <PassIcon />
   if (item.kind === 'coins') return <Coin />
   if (item.kind === 'material') return <MaterialIcon id={item.id as Material} />
   if (item.kind === 'hero') return <Face id={item.id!} />
@@ -78,7 +79,7 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
                 <div key={q.id}>
                   <b>{q.name}</b>
                   <span>
-                    {value.tickets > 0 && '招募券 ×' + value.tickets + '　'}行程币 ×{q.coins}　手册 ×
+                    {value.tickets > 0 && '行程币 ×' + value.tickets + '　'}代币 ×{q.coins}　手册 ×
                     {value.manuals}　经验 +{q.xp}
                   </span>
                 </div>
