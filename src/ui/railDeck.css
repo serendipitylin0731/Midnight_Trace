@@ -183,7 +183,7 @@
   white-space: nowrap;
 }
 
-/* The sloping strip on the call sign repeats the shape on the turn portraits. */
+/* Match controls and the active seat's faction colours. */
 .workspace.rail-deck .panel {
   background:
     radial-gradient(ellipse at 18% 25%, #152b4273, transparent 58%), linear-gradient(155deg, #0d1b2e, #09121f);
@@ -198,77 +198,11 @@
 .rail-deck .panel.hunter {
   --team: #ff6b79;
 }
-.rail-deck .panel .identity {
-  background:
-    linear-gradient(115deg, #0e2034 0%, #102237b5 49%, transparent 49.5%, transparent 52%, #09172a47 52.5%),
-    radial-gradient(circle at 72% 40%, color-mix(in srgb, var(--team) 64%, #0a172b), #0b182b 80%);
-}
-.rail-deck .panel .identity::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  background: linear-gradient(
-    transparent 6%,
-    var(--team) 6% 16%,
-    transparent 16% 19%,
-    var(--team) 19% 94%,
-    transparent 94%
-  );
-}
-.rail-deck .hero-pattern {
-  pointer-events: none;
-  mask-image: none;
-  background: repeating-linear-gradient(115deg, #eeffff08 0 1px, transparent 1px 9px);
-}
-.rail-deck .hero-pattern .insignia {
-  position: absolute;
-  width: 48%;
-  top: -5%;
-  left: 14%;
-  opacity: 0.115;
-  transform: rotate(-12deg);
-}
-.rail-deck .role-title h1,
 .rail-deck .panel .section-head h3 {
   font-family: var(--title);
   font-weight: 400;
   letter-spacing: 0.06em;
   text-shadow: 0 2px 5px #041220;
-}
-.rail-deck .role-title > span {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-  gap: 0.23em;
-  border-radius: 5px 1px;
-}
-.rail-deck .role-title .insignia {
-  width: 1.25em;
-}
-.rail-deck .skill-row {
-  background: linear-gradient(95deg, color-mix(in srgb, var(--team) 11%, #0b1826), #0b1626);
-  border-top-color: color-mix(in srgb, var(--team) 30%, #18253a);
-}
-.rail-deck .skill-row button {
-  color: #dae8f5;
-}
-.rail-deck .skill-row button:first-child {
-  color: var(--team);
-}
-.rail-deck .panel-inner {
-  scrollbar-width: thin;
-  scrollbar-color: #384d66 #0a1627;
-}
-.rail-deck .action .skill-launch {
-  border-radius: 6px 1px;
-  border-color: #4e5170;
-  background: linear-gradient(115deg, #263049, #131f34 65%);
-}
-.rail-deck .action .skill-launch.ready {
-  background: linear-gradient(115deg, #433467, #221e3e 80%);
-  border-color: #b290f5a6;
-  box-shadow: inset 2px 0 #cdb1ff;
 }
 .rail-deck .action button.probe {
   border-radius: 6px 1px;
@@ -303,12 +237,6 @@
 }
 .rail-deck .station-pop .stop-meta {
   line-height: 1.5;
-}
-.rail-deck .action .mission {
-  color: #c1d7e7;
-}
-.rail-deck .action .mission b {
-  white-space: nowrap;
 }
 .rail-deck .action .primary:enabled {
   background: linear-gradient(
@@ -487,9 +415,6 @@
   .rail-deck .departure-list .route-start {
     padding-block: 4px;
   }
-  .phone-play .rail-deck .panel-inner .action {
-    padding-block: 5px;
-  }
 }
 /* Instrument scale on the scan console reflects the proposed spend. */
 .signal-meter .reserve-cells {
@@ -595,15 +520,6 @@
   }
   .rail-deck .board:not(.suspended) .station[data-reach] .reach {
     animation-duration: 1.8s;
-  }
-  .rail-deck .panel .turn-caption i {
-    animation: deck-light 1.6s ease-in-out infinite alternate;
-  }
-  @keyframes deck-light {
-    to {
-      opacity: 0.65;
-      transform: scale(0.8);
-    }
   }
   @keyframes deck-sweep {
     to {

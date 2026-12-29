@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => ({
                 if (id.includes('/node_modules/')) return 'runtime'
                 if (id.endsWith('/maps/atlas.json')) return 'atlas'
                 if (id.endsWith('/maps/networks.json')) return 'networks'
+                // Keep the city geometry and illustrations cacheable across HUD updates.
+                if (/\/ui\/(City|Atmosphere|Skyline|Landmarks|districts|cityPlan|miniature|layout)\.tsx?$/.test(id))
+                  return 'city'
                 // Cache static rule tables separately from the frequently changing interface.
                 if (/\/game\/(cards|links|mastery|roles|stories)\.ts$/.test(id)) return 'catalog'
                 if (/\/ui\/hub\/(collection|profiles|transmissions)\.ts$/.test(id)) return 'catalog'

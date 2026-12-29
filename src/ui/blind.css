@@ -466,14 +466,3 @@
   display: inline-block;
   font-size: 12px;
 }
-.skill-row .contact-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  line-height: 1.4;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: #fec266;
-  color: #412c0b;
-}

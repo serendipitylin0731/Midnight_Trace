@@ -39,7 +39,7 @@ type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
 }
 
 // Live play and chapter zero have separate controllers, but share the board,
-// information filters, hardware controls and side panel down to each button.
+// information filters, hardware controls and action bar down to each button.
 export function MatchTable({
   humans,
   revision,
