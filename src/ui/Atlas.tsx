@@ -138,12 +138,10 @@ const paint = (id: string) => asset(cityScene(id).file)
 function Overview({
   zone,
   record,
-  inspect,
   enter,
 }: {
   zone: Zone
   record: Passport
-  inspect: (z: Zone) => void
   enter: (z: Zone) => void
 }) {
   const seen = zone.maps.filter((m) => record.boards.includes(m.id)).length
@@ -183,8 +181,6 @@ function Overview({
             data-zone={z.id}
             aria-label={z.title + ' · ' + z.maps.length + ' 张地图'}
             onClick={() => enter(z)}
-            onFocus={() => inspect(z)}
-            onMouseEnter={() => inspect(z)}
             className="zone-label"
             style={place(z.u, z.v, nation)}
             aria-pressed={zone === z}
@@ -365,7 +361,7 @@ export function MapDrawer({
   close: () => void
 }) {
   const [id, select] = useState(current)
-  const [zone, inspect] = useState(() => zoneFor(current))
+  const [zone, setZone] = useState(() => zoneFor(current))
   const [regional, zoom] = useState(false)
   const panel = useRef<HTMLElement>(null)
   const dismiss = useRef(close)
@@ -438,7 +434,7 @@ export function MapDrawer({
   function enter(next: Zone) {
     if (!next.maps.some((m) => m.id === id))
       select(next.maps.find((m) => m.id === current)?.id ?? next.maps[0].id)
-    inspect(next)
+    setZone(next)
     zoom(true)
   }
   return (
@@ -491,7 +487,7 @@ export function MapDrawer({
               <MapBrief map={cityBoard(id)} record={record} confirm={confirm} />
             </>
           ) : (
-            <Overview zone={zone} record={record} inspect={inspect} enter={enter} />
+            <Overview zone={zone} record={record} enter={enter} />
           )}
           <div className="geo-credit">地理数据 © GeoJSON.CN</div>
         </div>

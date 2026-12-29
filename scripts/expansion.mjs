@@ -381,6 +381,19 @@ async function maps() {
   const seen = new Set()
   assert.equal(await q('.station-motion').count(), 0)
   await click('.map-setting')
+  const zoneState = async () => [
+    await q('.map-drawer').getAttribute('data-zoom'),
+    await q('.zone-label[aria-pressed=true]').getAttribute('data-zone'),
+    await q('.zone-brief h2').innerText(),
+    await q('.zone-brief img').getAttribute('src'),
+  ]
+  const initial = await zoneState()
+  for (const z of zones) {
+    const label = q('[data-zone="' + z.id + '"]')
+    await label.hover()
+    await label.focus()
+    assert.deepEqual(await zoneState(), initial)
+  }
   await click('[data-zone="' + zoneFor(boards.at(-1).id).id + '"]')
   await click('[data-map="' + boards.at(-1).id + '"]')
   await page.keyboard.press('Escape')
