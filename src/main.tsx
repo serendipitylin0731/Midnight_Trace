@@ -51,19 +51,22 @@ import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
 import './ui/hub/chrome.css'
+import { SizeCover, useSmallDesktop } from './ui/Desktop'
 import { openLandscape } from './ui/phone'
 import './ui/phone.css'
 import './ui/controls.css'
 
 function App() {
   const career = useProfile()
+  const small = useSmallDesktop()
   return (
     <Costumes.Provider value={career.profile.items.skins}>
-      <GameView career={career} />
+      <GameView career={career} constrained={small} />
+      {small && <SizeCover />}
     </Costumes.Provider>
   )
 }
-function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
+function GameView({ career, constrained }: { career: ReturnType<typeof useProfile>; constrained: boolean }) {
   const [session, setSession] = useState(lobbySession)
   const [home, setHome] = useState(true)
   const [nextCity, chooseCity] = useState(() => {
@@ -93,7 +96,8 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   })
   const [revision, bump] = useState(0)
   const [clip, playClip] = useState<Clip | null>(null)
-  const [away, hide] = useState(document.hidden)
+  const [hidden, hide] = useState(document.hidden)
+  const away = hidden || constrained
   const theme = useTheme(away)
   const overlay = useDialogOpen()
   useEffect(() => {
@@ -312,7 +316,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   }, [s, blocked, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (blocked || pass || e.repeat) return
+      if (away || blocked || pass || e.repeat) return
       if (e.key === 'Escape') {
         if (modal) close()
         else if (document.querySelector('.veil'))

@@ -16,6 +16,7 @@ import { cityBoard, modes } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { settingsFor } from '../session'
 import { asset } from '../assets'
+import { Fullscreen } from '../Desktop'
 import { MiniMap } from '../Setup'
 import { Dialog, Face, pad, teamName } from '../shared'
 import { sound } from '../sfx'
@@ -153,6 +154,7 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
           <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
         </span>
       ))}
+      <Fullscreen variant="hall" />
       <button className="bare-control" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
         <Eye />
       </button>

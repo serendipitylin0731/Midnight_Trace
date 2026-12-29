@@ -281,6 +281,7 @@ export function MapDrawer({
     const last = document.activeElement as HTMLElement | null
     const root = panel.current!
     const keys = (e: KeyboardEvent) => {
+      if (root.closest('[inert]')) return
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopImmediatePropagation()

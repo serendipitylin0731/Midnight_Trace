@@ -12,6 +12,7 @@ import {
 import { modes } from '../maps/catalog'
 import { roles } from '../game/roles'
 import { asset } from './assets'
+import { Fullscreen } from './Desktop'
 import { Board } from './Board'
 import type { PaneSize } from './camera'
 import { Panel } from './Panel'
@@ -127,6 +128,7 @@ export function MatchTable({
           </div>
         </div>
         <nav>
+          <Fullscreen variant="match" />
           <button
             className="icon-btn sound-btn"
             aria-label="声音设置"
