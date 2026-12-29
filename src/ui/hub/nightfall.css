@@ -15,7 +15,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 39% 48%;
+  /* The route sign is 20% down the image. Pin it below the player ID on wide phones. */
+  object-position: 39% 20%;
   pointer-events: none;
 }
 .station-setting:not([data-built]) {
