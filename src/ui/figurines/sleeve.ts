@@ -37,6 +37,12 @@ const armColour: Record<string, number> = {
   engineer: 0x915831,
   falcon: 0x8794af,
   'skin-radar': 0xe5ddb9,
+  'skin-nova': 0x282147,
+  'skin-mint': 0xb74920,
+  'skin-clock': 0xffebca,
+  'skin-dealer': 0x77213a,
+  'skin-lens': 0x22203c,
+  'skin-engineer': 0xffe8da,
   'skin-crane': 0xffe1bb,
   'skin-guide': 0xffb523,
   'skin-ink': 0x086954,
@@ -88,7 +94,7 @@ export function sleeve(
   const formal = cut === 'marshal' || cut === 'suit',
     plate = cut === 'shell'
   const bare =
-    [
+    ([
       'comet',
       'vanguard',
       'bridge',
@@ -99,7 +105,8 @@ export function sleeve(
       'guide',
       'skater',
       'mint',
-    ].includes(role) ||
+    ].includes(role) &&
+      variant !== 'skin-mint') ||
     variant === 'tracker' ||
     variant === 'skin-copper'
   const blue = armColour[variant ?? role] ?? coat
@@ -344,12 +351,14 @@ export function sleeve(
     (['helm', 'skin-radar', 'bridge', 'outpost', 'infra', 'skin-scout', 'skin-lucky'].includes(id) &&
       d < 0) ||
     (['tracker', 'skin-dispatch'].includes(id) && d > 0)
-  const open = d > 0 && ['pilot', 'crane', 'dealer', 'fox', 'mint', 'nova', 'skin-crane'].includes(id)
+  const carrying = id === 'skin-engineer'
+  const open =
+    carrying || (d > 0 && ['pilot', 'crane', 'dealer', 'fox', 'mint', 'nova', 'skin-crane'].includes(id))
   const gesture = salute || open
   cord(forearm, palm, 3.46 * build, [wrist, grip])
   if (gesture) {
     const hand = (u: number, v: number, h: number): V => [
-      grip[0] + (salute ? -d * u : 0.76 * u),
+      grip[0] + (salute ? -d * u : carrying ? -d * 0.55 * u : 0.76 * u),
       grip[1] + (salute ? 0.56 * u + v : 0.31 * u + h),
       grip[2] + (salute ? h : v + u * 0.59),
     ]
@@ -388,7 +397,7 @@ export function sleeve(
 
   if (role !== 'ram' && !gesture) {
     const start = glovePart.positions.length
-    glove(glovePart, center, d, jacket && card, finger, palm)
+    glove(glovePart, center, d, jacket && card, finger, palm, id === 'skin-nova' && d < 0)
     if (!jacket)
       for (let i = start; i < glovePart.positions.length; i++)
         glovePart.positions[i] = center[i % 3] + (glovePart.positions[i] - center[i % 3]) * size
@@ -432,7 +441,15 @@ export function sleeve(
   return { elbow, grip }
 }
 
-function glove(p: Part, center: V, d: number, card: boolean, skin: number, leather: number) {
+function glove(
+  p: Part,
+  center: V,
+  d: number,
+  card: boolean,
+  skin: number,
+  leather: number,
+  pointing: boolean,
+) {
   const [x, y, z] = center
   const at = (i: number, j: number, h: number): V => [x + i, y + j, z + h]
   const path = (color: number, r: number, points: V[], outline = 0.09) =>
@@ -483,6 +500,16 @@ function glove(p: Part, center: V, d: number, card: boolean, skin: number, leath
     const r = 1.05 - i * 0.052,
       dy = 3.27 - i * 1.93,
       h = 3.7 - 0.36 * Math.abs(i - 1.46)
+    if (pointing && i === 0) {
+      path(leather, 1.36, [
+        [3.77, 2, 1.1],
+        [2.77, 6, 1.53],
+        [2.43, 10, 1.62],
+        [2.61, 12.1, 1.55],
+      ])
+      p.oval(leather, at(2.61 * d, 12.1, 1.55), [1.29, 1.3, 1.26])
+      continue
+    }
     const end = i === 3 ? -0.41 : -1.35
     path(leather, r, [
       [4.98, dy - 1.1, 1.59],

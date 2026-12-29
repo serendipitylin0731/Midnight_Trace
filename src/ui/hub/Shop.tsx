@@ -7,7 +7,7 @@ import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
 import { CostumeArt } from '../Look'
 import { appearance } from '../appearance'
-import { releases, series, skinSeries, type Series } from '../skinSeries'
+import { performances, releases, series, skinSeries, type Series } from '../skinSeries'
 import { sound } from '../sfx'
 import { HubTitle, Preview, tint, type HubState } from './Kit'
 import { byId, collection, storePrice, wearing, type Collectible } from './collection'
@@ -243,7 +243,7 @@ function SkinRack({ hub }: { hub: HubState }) {
           {performance && !original && (
             <button className="metal-btn fit-play" onClick={() => perform(play + 1)}>
               <Play size={15} fill="currentColor" />
-              {performance}
+              {performances[performance]}
             </button>
           )}
         </div>

@@ -66,3 +66,61 @@ Outfit strongly different from the reference overcoat: rolled sleeves exposing m
 Costume redesign for 调度员, the adult female rail dispatcher coordinating a special midnight train. Her familiar chin-length tousled raven bob, scarlet eyes, one dark gold headset with a short boom microphone, natural composed and confident small smile, looking UP toward the upper picture LEFT (head turned 28 degrees to image left, face clear). New confident gesture: one hand gently touching the headset cup on the right of the image (her left), elbow out. Her other hand low at picture left raising an ornate small brass pocket watch with a midnight-blue enamel dial, visible slim gold clock hands pointing upward, watch chain linked to vest. Natural fingers. No tablet, stylus or hat. Her coat and hanging scarlet cords sweep dramatically towards the right.
 Costume palette: snow white and luminous kingfisher cobalt-blue with peacock aqua accents. Snow-white short mantle over an elegant cobalt embroidered Chinese railway conductress tunic, fantasy gold epaulets, graceful flaring split fishtails, subtle peacock embroidery on the sleeve, red plum blossom hair comb set with glossy white pearls and two little red hanging knots. Narrow red scarf, polished brass closures and slim white belt, midnight pleated wide-leg trousers with gold side stripe. Distinct little red bullseye pin on upper arm. Her blue-and-gold outfit should read as festive luxury fashion at a glance. Delicate warm red light from lanterns at lower left.
 ```
+
+## 暮钟学社
+
+共同提示词如下。
+
+```text
+Use case: identity-preserving costume design for an original strategy game. Output one premium transparent 1024x1536 vertical 2:3 anime illustrated character cutout. Use the attached original illustration as reference for the same adult person's identity and rendering technique only. Preserve their recognizable facial features, hairstyle colors, eyes, signature identifying features and build while entirely changing body pose and clothes. The reference already has transparency; disregard any stray colors in transparent pixels.
+Collection “暮钟学社” at the metropolitan railway university after the last autumn lecture. A sophisticated adult collegiate look in tailored blazers and vintage academia fabrics, leatherwork, tactile knits, brass hardware, personal club accoutrements. Ties across the collection: small gold open-book-and-four-point-star enamel college lapel badge and a fine check detail. Design a very individual silhouette and palette. Crisp inked contours of varied weight with an expressive striking face, dimensional cel-shaded folds, rich color, polished painterly reflections, warm amber sunset rim light balanced with cool blue shadows. Match the reference's quality, dramatic foreshortening, high-detail material textures and confident dynamic anime game key art.
+Composition: one adult, filling the cutout from hair to mid-thigh, entire head in frame near top, both arms and both hands in frame with natural shoulder elbow wrist alignment and correct fingers, both legs visibly connected below the waist. Hair and fabrics fluttering, energetic original diagonal gesture. No straight-on or 90 degree profile, no back view. No lettering, no numbers, no additional people, no watermark or UI. No floor, scenery, background decoration, effects, checkered pattern in the background or cast shadows. True transparent alpha, clean silhouette. Keep all objects physically attached to the character.
+```
+
+### 群星 · 星轨讲席
+
+参照 `public/agent-nova.webp`，成品 `public/skin-nova.webp`。
+
+```text
+Star of the series: the charismatic adult astrophysics lecturer 群星. Same expressive ruby eyes, beauty mark high on cheek, full braided vivid raspberry-magenta hair, little double gold hoop earrings and delighted grin. Her hair sweeps off toward the upper RIGHT and ends in a gold star ornament, a few curls catch the light. Absolutely no spacesuit, helmet, bubble, visor, hat or backpack. Dramatic indigo midnight-blue tailored academic topcoat with wide split tails, deep cornflower blue silk lining, limited area of gold star-map embroidery, ivory gathered high-collar blouse, a rich emerald cravat held by a faceted four-pointed star pin, fitted indigo waistcoat, aubergine and navy checked trouser fabric, brass armillary jewelry. On one upper sleeve is the original small black patch with a bright red concentric target insignia. Both eyes visible, facing 35 degrees toward the LEFT of the image. A moment halfway through a lively explanation, leaning slightly forward, one arm on the viewer's RIGHT securely cradling a closed thick burgundy astronomy folio with gold corner details against her hip, other sleeve flaring. IMPORTANT: on the viewer's LEFT, extend her right arm naturally out sideways and bend the elbow to raise ONE elegantly extended index finger pointing vertically up at shoulder height, other fingers curled loosely as if spinning an invisible world on her fingertip. Her gaze is aimed at EMPTY SPACE above that raised fingertip. Leave a generous round transparent area (around 290 pixels across) directly above that finger to the left of her face and away from loose hair, for an animated mechanical model to be developed separately. Do not draw any model, globe, orbit, stars, light or magic in that area.
+```
+
+### 薄荷 · 银杏采集
+
+参照 `public/agent-mint.webp`，成品 `public/skin-mint.webp`。
+
+```text
+Design the adult botany research fellow 薄荷 for the collection. Her vivid pale mint-green wavy bob with the two pearl hair clips, pink-tinted round glasses with red eyes clearly visible, little rectangular earrings and contagious sunny happy grin remain instantly recognizable. She leans forward and steps briskly toward the RIGHT of the canvas, torso angled 32 degrees right, eyes looking up to the right, as if about to show off a rare specimen. Dynamic wind from the right. She wears a rich russet-orange cropped corduroy collegiate blazer with buttercream piping, small brass buttons, thick ivory cricket cable-knit waistcoat over a crisp fine striped shirt, silk forest green neck bow with trailing ribbons, matching high-waisted olive glen plaid wide leg slacks with belt, leather botanical field satchel with brass buckles, a sprig of pressed leaves tucked in the flap. One upper arm has the original small black badge with twin teal chevrons. On picture RIGHT her left hand holds a single delicate stem with 3 fresh, distinct round golden ginkgo leaves and she is looking toward it. On picture LEFT, right hand casually grips the broad brown satchel strap, thumb hooked under the strap. Keep the leaf stem clearly nestled between thumb and finger, leaf shapes are attached, no other flora. Healthy skin, natural hands and nail length. No soda bottle, hoodie or armor.
+```
+
+### 骰师 · 弃马开局
+
+参照 `public/agent-dealer.webp`，成品 `public/skin-dealer.webp`。
+
+```text
+Illustrate the adult professor and chess club patron 骰师 during a flamboyant demonstration of a chess puzzle. He has tousled indigo-purple curls, his recognizable slim mustache and distinct goatee, gold hoop earring, small rectangular dark tinted glasses with thin gold rims and a self-assured playful half-smile. He faces the RIGHT with head tilted up slightly, strong 3/4 view (28 degrees). A playful raised eyebrow visible just above the glasses. Give him a chestnut herringbone newsboy flat cap and tailored long deep burgundy tweed professor's jacket flaring open, pale blue oxford shirt, black and cream miniature check V-neck vest, asymmetrical loosely knotted ochre-gold tie flying out to the LEFT, brass chess knight brooch next to the gold open book badge, high-waisted pleated dark trousers. On the upper arm keep the original small black badge with two turquoise chevrons. No fedora, no white jacket, no dice, no playing cards. One hand coming down and forward mid-move in the lower left of the image, dark brown gloved right thumb and index gripping an unmistakable polished ivory chess knight with horse head and round pedestal from above. On the picture RIGHT, carry a folded chess board in a rectangular wooden case with some contrasting chess squares visible across its side, under his left arm at his side. Leaning energetically forward into his move. Both arms and hands visible. Credible grips and elegant proportions.
+```
+
+### 钟摆 · 发令时刻
+
+参照 `public/agent-clock.webp`，成品 `public/skin-clock.webp`。
+
+```text
+Make 钟摆, the adult male university athletics coach and official timekeeper. Keep his sharp intense green eyes, angular jaw, tan skin, recognizable black undercut and exuberant metallic teal crest of hair, and the original brass gear and segmented cheek implant clearly visible. No leather harness, waistcoat, pocket watch held in hand, neck ribbons or cape. A fresh and much sportier academic design. He wears an open heavy forest green college varsity jacket with ivory leather sleeves, ribbed single mustard stripe at cuffs and collar, embroidered running laurel crest on chest with a small brass star and book pin, black trim, a black knit turtleneck, slim deep charcoal plaid track trousers with a clean bright cream side seam. One upper arm has a small black patch with original twin teal chevrons. A round silver analog stopwatch on a black cord swings in front of his chest as he calls the start of a race. Heroic and athletic diagonal composition, facing LEFT about 45 degrees, chin lifted, eyes looking into the middle distance at the track, mouth partly open calling out. He is stepping decisively while sweeping a short lacquered wood baton with a flowing orange race start pennant diagonally downward across the lower part of the picture in his RIGHT hand (on viewer's left), grasping the staff firmly with all fingers wrapped round it. Other arm bent with hand at his waist. Show both sleeves, hands, both thighs in a wide stance. Flag clearly visible and attached to its staff. No numbers or text on the varsity jacket.
+```
+
+### 摄影师 · 钟楼留影
+
+参照 `public/agent-lens.webp`，成品 `public/skin-lens.webp`。
+
+```text
+Redesign the adult campus press photographer in the reference. Keep the same espresso-dark short wavy hair, round red glass over one eye, crimson eyes and beauty mark on cheek. She is an alumna walking quickly, looking to the LEFT across the canvas at a thoughtful three-quarter angle. A soft ivory beret, light cream wool capelet billowing out behind her, robin's egg blue tie on a white shirt, sharp navy checked trousers, red target patch on one sleeve. With her right hand on the left of the image she lifts a white-bordered instant photograph of a clock tower by one corner exactly at eye level to examine it, at arm's length. Vintage twin-lens camera with two lenses vertically stacked hangs beside her waist on a leather neck strap, her left hand resting under its base. Both hands accurate with proper proportions.
+```
+
+### 工匠 · 沙盘快车
+
+参照 `public/agent-engineer.webp`，成品 `public/skin-engineer.webp`。
+
+```text
+A new railway engineering faculty costume for this adult woman 工匠. Keep her recognizable windswept cropped scarlet red hair, cheek beauty mark, gold hoop earrings and proud grin. No hard hat, wrench, overalls or work jacket. She wears a white pressed blouse with big rolled sleeves, petrol blue check high-waisted trousers, tailored peacock blue double breasted academic waistcoat with brass edging, neat red and white striped necktie, and a slim leather belt of precision instruments. Small black patch with red target on one upper sleeve. A pair of small brass workshop goggles tucked above her bangs. Facing 32 degrees right, walking briskly and looking with delight to the RIGHT as she presents a single, intricately detailed GREEN model steam locomotive, with gold fittings, red wheels, black smokestack, on a short wood plinth. Both hands supporting the plinth from BELOW naturally in front of her chest, train clear of the face, correct anatomy. Slim rolled blueprint protruding from a leather case at her side.
+```

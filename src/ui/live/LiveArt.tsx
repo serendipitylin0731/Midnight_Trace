@@ -1,9 +1,13 @@
 import { useEffect, useRef } from 'react'
 import { lantern } from './lantern'
+import { orrery } from './orrery'
+import type { Performance } from '../skinSeries'
+
+const scenes = { origami: lantern, orrery }
 
 // Keep illustration and projection at the same intrinsic ratio. CSS then
 // applies the identical contain/cover crop in every view, including phones.
-export function LiveArt({ play, paused }: { play: number; paused: boolean }) {
+export function LiveArt({ kind, play, paused }: { kind: Performance; play: number; paused: boolean }) {
   const surface = useRef<HTMLCanvasElement>(null)
   const request = useRef<() => void>(() => {})
   useEffect(() => {
@@ -28,7 +32,7 @@ export function LiveArt({ play, paused }: { play: number; paused: boolean }) {
       const playing = clock - action < 3.9
       const still = (reduced.matches || paused) && !playing
       g.clearRect(0, 0, 1024, 1536)
-      lantern(g, still ? 0 : clock, still ? 10 : (clock - action) % 20)
+      scenes[kind](g, still ? 0 : clock, still ? 10 : (clock - action) % 20)
       if (!still) run()
       else last = 0
     }
@@ -69,9 +73,9 @@ export function LiveArt({ play, paused }: { play: number; paused: boolean }) {
       document.removeEventListener('visibilitychange', visibility)
       reduced.removeEventListener('change', visibility)
     }
-  }, [paused])
+  }, [paused, kind])
   useEffect(() => {
     if (play) request.current()
   }, [play])
-  return <canvas className="live-art" width={640} height={960} ref={surface} />
+  return <canvas className="live-art" data-performance={kind} width={640} height={960} ref={surface} />
 }

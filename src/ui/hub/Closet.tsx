@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Check, ChevronLeft, LockKeyhole, Sparkles, Shirt, Play } from 'lucide-react'
-import { releases, series, skinSeries } from '../skinSeries'
+import { performances, releases, series, skinSeries } from '../skinSeries'
 import { Dialog, Face, teamName } from '../shared'
 import { CostumeArt, Insignia, lookStyle } from '../Look'
 import { Showcase } from '../Showcase'
@@ -289,7 +289,7 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
           {performance && (
             <button className="metal-btn outfit-play" onClick={() => perform(play + 1)}>
               <Play size={15} fill="currentColor" />
-              {performance}
+              {performances[performance]}
             </button>
           )}
           <button className="metal-btn outfit-back" onClick={() => go('heroes', who)}>

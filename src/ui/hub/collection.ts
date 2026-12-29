@@ -1,7 +1,7 @@
 import { roleIds, roles } from '../../game/roles'
 import { skinPool } from './banners'
 import { credits } from './materials'
-import { appearance, type Worn } from '../appearance'
+import { appearance, editions, type Worn } from '../appearance'
 import { releases } from '../skinSeries'
 
 export const kinds = {
@@ -105,7 +105,7 @@ for (const [role, text] of Object.entries(skinNotes)) {
   illustration('star', id, undefined, roles[role].name + ' · ' + look.name, text, look.accent, role)
 }
 for (const [id, { story }] of Object.entries(releases)) {
-  const role = id.slice('skin-'.length)
+  const [role] = editions[id]
   const look = appearance(role, id)
   illustration('star', id, undefined, roles[role].name + ' · ' + look.name, story, look.accent, role)
 }

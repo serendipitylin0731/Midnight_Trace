@@ -159,6 +159,64 @@ async function cityLife() {
   await page.close()
   console.log('Verified city motion, scenery view, pause preference and page cleanup')
 }
+async function dynamicOutfit(phone) {
+  const [role, line, title] = phone ? ['nova', 'academy', '推演星轨'] : ['crane', 'lantern', '放飞纸鹤']
+  const skin = 'skin-' + role
+  const p = newProfile(Date.now())
+  p.heroes.units[role] = baseUnit(role)
+  p.heroes.tickets = 20
+  const { page, q, click, read } = await open({
+    phone,
+    viewport: phone ? { width: 844, height: 390 } : defaults,
+    init: [[key, p]],
+  })
+  await click('[data-page=shop]')
+  await click('[data-line=' + line + ']')
+  await click('.skin-rack [data-offer=' + skin + ']')
+  await click('.purchase')
+  await click('.confirm-swap .signal-btn')
+  assert.match(await q('.reward-source').innerText(), /20 张零时车票/)
+  await click('.reward-actions button')
+  assert.equal((await read()).heroes.tickets, 0)
+  await click('.bill-checkout button')
+  await q('.outfit-art canvas.live-art').waitFor()
+  await click('.outfit-tools button')
+  await click('.outfit-tools .standby-access')
+  await click('[data-page=hall]')
+  const saved = (await read()).items
+  assert.equal(saved.skins[role], skin)
+  assert.equal(saved.lobbyLook, skin)
+  await click('.hall-view')
+  const projection = q('.hub-cutout canvas.live-art')
+  await projection.waitFor()
+  assert.equal(await q('.performance-replay').getAttribute('aria-label'), title)
+  // Reduced motion suppresses the idle loop but a manual replay should animate.
+  await click('.performance-replay')
+  const changed = await projection.evaluate(async (canvas) => {
+    const sample = document.createElement('canvas')
+    sample.width = 96
+    sample.height = 144
+    const ctx = sample.getContext('2d')
+    const frame = () => {
+      ctx.clearRect(0, 0, 96, 144)
+      ctx.drawImage(canvas, 0, 0, 96, 144)
+      return sample.toDataURL()
+    }
+    const initial = frame()
+    await new Promise((resolve) => setTimeout(resolve, 420))
+    return frame() !== initial
+  })
+  assert.ok(changed, title)
+  await click('.city-alone')
+  assert.equal(await projection.isVisible(), false)
+  assert.equal(await q('.performance-replay').count(), 0)
+  await click('.city-alone')
+  await projection.waitFor()
+  await click('.reveal-hud')
+  assert.equal(await q('.performance-replay').count(), 0)
+  await page.close()
+  console.log('Verified purchase, equipment, lobby and replay for ' + skin)
+}
 async function shopAndCollection(phone) {
   const p = newProfile(Date.now())
   p.heroes.units.swift.copies = 1
@@ -206,15 +264,23 @@ async function shopAndCollection(phone) {
     }
   }
   await click('[data-page=shop]')
-  await shelf('star', 12)
-  await click('[data-line=lantern]')
-  assert.equal(await q('.skin-rack [data-series=lantern]').count(), 6)
-  await click('[data-offer=skin-crane]')
-  await q('.fit-stage canvas.live-art').waitFor()
-  await click('.fit-play')
-  await click('.fit-toggle')
-  assert.equal(await q('.fit-stage canvas.live-art').count(), 0)
-  await click('.fit-back')
+  await shelf('star', 18)
+  assert.equal(await q('.skin-rack button').last().getAttribute('data-offer'), 'tracker')
+  await click('.skin-lines [aria-label=下一组皮肤]')
+  assert.ok(await q('.skin-rack').evaluate((el) => el.scrollLeft > 0))
+  for (const [line, skin, scene] of [
+    ['lantern', 'skin-crane', 'origami'],
+    ['academy', 'skin-nova', 'orrery'],
+  ]) {
+    await click('[data-line=' + line + ']')
+    assert.equal(await q('.skin-rack [data-series=' + line + ']').count(), 6)
+    await click('[data-offer=' + skin + ']')
+    await q('.fit-stage canvas.live-art[data-performance=' + scene + ']').waitFor()
+    await click('.fit-play')
+    await click('.fit-toggle')
+    assert.equal(await q('.fit-stage canvas.live-art').count(), 0)
+    await click('.fit-back')
+  }
   await click('[data-line=classic]')
   const checkOwned = async (ids) => {
     const owned = await q('.skin-rack button').evaluateAll((buttons) =>
@@ -1997,12 +2063,17 @@ async function lessonMotion(phone) {
 try {
   if (process.argv.includes('--motion')) {
     console.table([await lessonMotion(false), await lessonMotion(true)])
+  } else if (process.argv.includes('--costumes')) {
+    await dynamicOutfit(false)
+    await dynamicOutfit(true)
   } else {
     await landscape(390, 844, true)
     await landscape(320, 568, false)
     await landscape(430, 932, false)
     await touchScan()
     await cityLife()
+    await dynamicOutfit(false)
+    await dynamicOutfit(true)
     await shopAndCollection(false)
     await shopAndCollection(true)
     await dailyTrade(false)

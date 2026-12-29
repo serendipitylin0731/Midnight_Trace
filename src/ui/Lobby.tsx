@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, EyeOff, UserRound, UserRoundMinus } from 'lucide-react'
+import { Check, EyeOff, Play, UserRound, UserRoundMinus } from 'lucide-react'
+import { performances, releases } from './skinSeries'
 import type { Session } from './session'
 import { sound } from './sfx'
 import { Standby, type PreviewLook } from './hub/Standby'
@@ -68,6 +69,8 @@ export function Lobby({
   const returnTo = useRef<HTMLElement | null>(null)
   const [clean, hide] = useState(false)
   const [scenery, cityOnly] = useState(false)
+  const [cue, perform] = useState(0)
+  const scene = clean && !scenery && releases[profile.items.lobbyLook]?.performance
   const surface = useRef<HTMLDivElement>(null)
   const entrance = useRef<Tab | undefined>(undefined)
   const [toast, tell] = useState('')
@@ -149,6 +152,8 @@ export function Lobby({
     >
       <Scene
         paused={suspended || hidden}
+        actorHidden={clean && scenery}
+        cue={scene ? cue : 0}
         board={controls.board}
         profile={profile}
         front={tab === 'hall' || !!preview}
@@ -166,13 +171,26 @@ export function Lobby({
           </button>
           <button
             className="city-alone"
-            onClick={() => cityOnly(!scenery)}
+            onClick={() => {
+              perform(0)
+              cityOnly(!scenery)
+            }}
             aria-pressed={scenery}
             title={scenery ? '显示特员' : '仅看城市'}
             aria-label={scenery ? '显示特员' : '仅看城市'}
           >
             {scenery ? <UserRound size={20} /> : <UserRoundMinus size={20} />}
           </button>
+          {scene && (
+            <button
+              className="performance-replay"
+              onClick={() => perform((previous) => previous + 1)}
+              title={performances[scene]}
+              aria-label={performances[scene]}
+            >
+              <Play size={18} fill="currentColor" />
+            </button>
+          )}
         </>
       ) : (
         <div key={tab} className="hub-page" ref={surface} style={preview ? { display: 'none' } : undefined}>
@@ -181,6 +199,7 @@ export function Lobby({
               hub={hub}
               controls={controls}
               hide={() => {
+                perform(0)
                 cityOnly(false)
                 hide(true)
               }}

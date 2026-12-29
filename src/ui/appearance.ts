@@ -34,6 +34,12 @@ const framing: Record<string, number> = {
   'skin-fox': 1.77,
   'skin-copper': 1.86,
   'skin-dispatch': 1.96,
+  'skin-nova': 1.84,
+  'skin-mint': 1.84,
+  'skin-dealer': 1.7,
+  'skin-clock': 1.8,
+  'skin-lens': 1.81,
+  'skin-engineer': 1.94,
 }
 const signatures: Record<string, Palette> = {
   swift: ['蓝调快递', 0x244ab6, 0x171343, 0xffab3d, 35, 9],
@@ -102,6 +108,12 @@ export const editions: Record<string, [role: string, ...Palette]> = {
   'skin-fox': ['fox', '绛灯藏影', 0x612c8e, 0x26133e, 0xff9bdf, 31],
   'skin-copper': ['copper', '鼓震千门', 0x251c26, 0xb8202b, 0xff9259, 63],
   'skin-dispatch': ['dispatch', '零点钟声', 0x2553a8, 0xf6f1dc, 0x98dcff, 45],
+  'skin-nova': ['nova', '星轨讲席', 0x292145, 0x134a44, 0x9cddff, 56, 4],
+  'skin-mint': ['mint', '银杏采集', 0xb75321, 0x264a35, 0xffd858, 56],
+  'skin-dealer': ['dealer', '弃马开局', 0x70203c, 0xe4a850, 0xffca81, 66],
+  'skin-clock': ['clock', '发令时刻', 0x153f34, 0xffb12e, 0x9ef6ce, 40],
+  'skin-lens': ['lens', '钟楼留影', 0x24223a, 0xc4e9ff, 0xffe0c6, 55],
+  'skin-engineer': ['engineer', '沙盘快车', 0x1a4452, 0xb42d37, 0xffac67, 43],
 }
 export const colorHex = (c: number) => '#' + c.toString(16).padStart(6, '0')
 export type Worn = Record<string, string>

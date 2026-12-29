@@ -93,7 +93,7 @@ export function CostumeArt({
       />
       {live && painted === look.file && (
         <Suspense fallback={null}>
-          <LiveArt key={look.file} play={play} paused={paused} />
+          <LiveArt key={look.file} kind={live} play={play} paused={paused} />
         </Suspense>
       )}
     </span>

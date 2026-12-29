@@ -1,6 +1,8 @@
 import type { Look } from '../appearance'
 import type { Part } from '../figurePart'
 import { patterns } from '../tailoring'
+import { collegePin, academicDetails } from './academy'
+import { skinSeries } from '../skinSeries'
 import {
   along,
   blend,
@@ -89,6 +91,12 @@ const costumes: Record<string, Pattern> = {
   'skin-ace': [0x241725, 53, 0x6a1430, 35],
   'skin-scout': [0x26364b, 53, 0xe0ecff, 25],
   'skin-radar': [0x141f3a, 52, 0xf0eee5, 36],
+  'skin-nova': [0xede4cd, 41, 0x33285b, 46],
+  'skin-mint': [0xffefd3, 34, 0xa23c1b, 16],
+  'skin-clock': [0x211f25, 48, 0x153f34, 11],
+  'skin-dealer': [0xe7d5be, 35, 0x662136, 41],
+  'skin-lens': [0xe9d9c2, 49, 0x18203b, 31],
+  'skin-engineer': [0xfcf4de, 51, 0x184658, 23],
   'skin-crane': [0xfff0d5, 46, 0x9e1524, 39],
   'skin-guide': [0x181932, 39, 0xf2a416, 21],
   'skin-ink': [0xf7efd5, 38, 0x075449, 40],
@@ -1084,6 +1092,8 @@ export function coat(p: Part, look: Look, build: number) {
     })
   if (back === 'mantle' || has('kite', 'heart', 'judge', 'sunrise', 'lark'))
     p.flow('cloth', 46, -14, () => {
+      const outer = id === 'skin-lens' ? 0xf6dcac : tone
+      const inner = id === 'skin-lens' ? 0x925032 : shadow
       const cape = (u: number, v: number, r = 0): V => {
         const s = (u - 0.5) * 2,
           t = 1 - v,
@@ -1101,7 +1111,7 @@ export function coat(p: Part, look: Look, build: number) {
           fine ? 34 : 12,
           fine ? 18 : 7,
           (u, v) => cape(u, v),
-          (u, v) => blend(shadow, tone, 0.68 + 0.39 * wave(u * 24 + v * 3) - 0.24 * v ** 4),
+          (u, v) => blend(inner, outer, 0.68 + 0.39 * wave(u * 24 + v * 3) - 0.24 * v ** 4),
           true,
           blend(facing, ink, 0.26),
         ),
@@ -1573,6 +1583,10 @@ export function coat(p: Part, look: Look, build: number) {
         if (fine && id === 'amber') trace(p, 0xffdd7e, 3, (t) => hex(t * 0.41), 0.103)
       }
     }
+  }
+  if (skinSeries(id) === 'academy') {
+    collegePin(p, front((id === 'skin-clock' || id === 'skin-dealer' ? 1 : -1) * 11.6 * build, 41, 3.37))
+    academicDetails(p, id)
   }
   if (id === 'skin-lucky' || id === 'skin-ink') {
     // Gold koi embroidery, with a forked tail and two lines of curved scales.

@@ -97,13 +97,14 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   }
   // The camera, crystal and handheld consoles are cradled in both hands.
   // Keep the wrists in the torso frame so each grip follows the same object.
-  const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper'].includes(variant ?? role)
+  const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper', 'skin-engineer'].includes(id)
   const [rightGrip, leftGrip, width, depthStep] = stanceMarks(look)
   const stride = depthStep * 0.62
   const pairs = [-1, 1].map((d) => {
     const glove = part()
     // Tossed props pivot about their own center, independently of the palm.
-    const prop = d > 0 && action.rhythm === 'toss' && id !== 'dealer' ? part() : undefined
+    const rotating = id === 'skin-nova' && d < 0
+    const prop = rotating || (d > 0 && action.rhythm === 'toss' && id !== 'dealer') ? part() : undefined
     const grip = new THREE.Vector3()
     const arm = limb((a, b, d) => {
       const joints = sleeve(a, b, glove, prop, d, look, build, skin, facing, gear)
@@ -241,16 +242,22 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
       }
       roll?.(moving ? 0 : actionTime / action.duration, strength)
       if (item) {
-        const fly = motion.flight
-        item.position.copy(center)
-        item.position.y += fly * (id === 'pilot' ? 15 : id === 'crane' ? 16 : 20) + breath * 1.1
-        item.position.x += fly * (id === 'crane' ? 7 : 2)
-        item.position.z += 5 * fly
-        item.rotation.set(
-          -0.14 * fly,
-          id === 'nova' ? Math.PI * 2 * motion.follow : 0.6 * fly,
-          fly * Math.sin(13 * actionTime) * 0.13,
-        )
+        if (id === 'skin-nova') {
+          item.position.copy(center)
+          item.position.y += 0.87 * breath + motion.reach * 2.9
+          item.rotation.set(0.17, t * 0.85 + motion.reach * 1.39, 0.16 * Math.sin(t * 1.52))
+        } else {
+          const fly = motion.flight
+          item.position.copy(center)
+          item.position.y += fly * (id === 'pilot' ? 15 : id === 'crane' ? 16 : 20) + breath * 1.1
+          item.position.x += fly * (id === 'crane' ? 7 : 2)
+          item.position.z += 5 * fly
+          item.rotation.set(
+            -0.14 * fly,
+            id === 'nova' ? Math.PI * 2 * motion.follow : 0.6 * fly,
+            fly * Math.sin(13 * actionTime) * 0.13,
+          )
+        }
       }
       leg.root.position.set(d * hip + weight, hipY, 0)
       // Solve both hips to a shared height. The planted foot stays horizontal

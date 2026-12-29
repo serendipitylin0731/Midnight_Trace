@@ -55,6 +55,8 @@ export function Scene({
   front,
   board,
   paused,
+  actorHidden,
+  cue,
   preview,
 }: {
   preview?: PreviewLook
@@ -62,6 +64,8 @@ export function Scene({
   front: boolean
   board: string
   paused: boolean
+  actorHidden: boolean
+  cue: number
 }) {
   const scene = byId[profile.items.equipped.scene]
   const look = useLook(preview?.id ?? profile.items.showcase, preview?.variant ?? profile.items.lobbyLook)
@@ -85,7 +89,7 @@ export function Scene({
       <div className="hub-vignette" />
       {front && (
         <>
-          <CostumeArt className="hub-cutout" look={look} paused={paused} />
+          <CostumeArt className="hub-cutout" look={look} paused={paused || actorHidden} play={cue} />
           <div className="hub-fade" />
         </>
       )}

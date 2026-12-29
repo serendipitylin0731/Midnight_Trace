@@ -282,10 +282,13 @@
 .outfit-art > .showcase {
   bottom: 4.5%;
 }
-.hub-screen .outfit-art button.outfit-back {
+.terminal .hub-screen .outfit-art button.outfit-back {
   position: absolute;
-  top: 4.6%;
-  left: 5%;
+  top: 3%;
+  left: 2%;
+  min-width: 0;
+  padding-inline: 0.55em;
+  gap: 0.22em;
   background: #0a1b30cf;
 }
 .outfit-name {

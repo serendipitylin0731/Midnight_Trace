@@ -29,7 +29,9 @@
 
 [主线关卡](docs/chapters.md)只按本人表现评星。单局三星首次发放零时车票、行程币和材料。一星通关即解锁代理，常规通关和代理必得行程币，另有概率掉落材料，每日不限件数。普通关每次消耗 12 体力，章末战 18 体力，手动和代理同价。体力上限 120 点，每 6 分钟恢复 1 点。实战和第零章教学免费。教学仅首次通关有奖励。
 
-[商城](docs/lantern-rack.jpg)可按系列浏览 12 套直购皮肤，已拥有的置灰排在末尾。点立绘[试穿和对比原装](docs/lantern-fit.jpg)。普通款 16 张零时车票，动态款 20 张。[灯市夜行](docs/lantern-rack.jpg)的纸鸢可[放飞纸鹤](docs/lantern.mp4)。**零时车票**用于招募和兑换皮肤，**行程币**用于特员升级、购买补给及其他外观。商城「外观」分为[大厅天幕](docs/appearance-sky.jpg)和[骰子](docs/appearance-dice.jpg)，可在当前地图预览细雨、薄雾和不同时段。4 款骰子在商城出售，另 4 款和全部 9 款装饰头像框可在「任务 → 生涯成就」领取。
+[商城](docs/lantern-rack.jpg)可按系列浏览 18 套直购皮肤，已拥有的置灰排在末尾。点立绘[试穿和对比原装](docs/lantern-fit.jpg)。普通款 16 张零时车票，动态款 20 张。[灯市夜行](docs/lantern-rack.jpg)的纸鸢可[放飞纸鹤](docs/lantern.mp4)，[暮钟学社](docs/academy-rack.jpg)的群星可[推演星轨](docs/academy.mp4)。两组服装的[美术记录](docs/skin-art.md)列出原画参照、提示词和文件位置。
+
+**零时车票**用于招募和兑换皮肤，**行程币**用于特员升级、购买补给及其他外观。商城「外观」分为[大厅天幕](docs/appearance-sky.jpg)和[骰子](docs/appearance-dice.jpg)，可在当前地图预览细雨、薄雾和不同时段。4 款骰子在商城出售，另 4 款和全部 9 款装饰头像框可在「任务 → 生涯成就」领取。
 
 [背包](docs/bag.jpg)只展示已持有的零时车票、特员兑换券、培养材料和同名卡。零时车票的票面按设备本地时间显示时分，每分钟更新。[42 件培养物品](docs/materials-atlas.jpg)都有独立插画。在[培养计划](docs/upgrade-plan.jpg)中悬停或点击材料，可查[高掉率关卡与实战地图](docs/source.jpg)和[合成表](docs/recipe.jpg)。升级无需同名卡。用 1 张同名卡可为该特员永久激活一个[组织搭档](docs/organization.jpg)特性，也可以在背包[自选补给](docs/dispatch.jpg)。商城的[特员交易](docs/trade.jpg)支持同名卡换券，每日零点轮换名单，限兑换当期未拥有的特员。每张地图在选图及配队时都可查看[材料掉落](docs/drop-map.jpg)。
 

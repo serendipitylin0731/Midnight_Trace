@@ -408,7 +408,7 @@ export function figurineFace(p: Part, look: Look, base: number, visor: boolean) 
   const raised = ['heart', 'helm', 'dealer', 'lucky', 'engineer'].includes(role) ? 0.17 : 0
   const style: Portrait = {
     skin,
-    iris,
+    iris: variant === 'skin-mint' || variant === 'skin-nova' ? 0xb0293a : iris,
     brow,
     angle,
     opening,

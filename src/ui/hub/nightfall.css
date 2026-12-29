@@ -35,6 +35,7 @@
 .scenery-only .concourse .hub-cutout {
   visibility: hidden;
 }
+.page-hall .performance-replay,
 .page-hall .city-alone,
 .page-hall .reveal-hud {
   position: absolute;
@@ -49,6 +50,11 @@
 }
 .page-hall .city-alone {
   left: calc(var(--edge-x) + 52px);
+}
+.page-hall .performance-replay {
+  left: calc(var(--edge-x) + 104px);
+  color: #ffde76;
+  border-color: #ffde769c;
 }
 .page-hall .city-alone[aria-pressed='true'] {
   color: var(--ink);
@@ -71,6 +77,13 @@
   }
   .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) :is(img, .live-art) {
     mask-image: linear-gradient(90deg, transparent, black 3.5% 96.5%, transparent);
+  }
+  .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skin-crane'],
+  .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skin-nova'] {
+    --portrait: min(61dvh, 44vw);
+  }
+  .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skin-nova'] {
+    left: 31%;
   }
   .page-hall .standby-touch {
     left: calc(var(--portrait-anchor) - 10.5%);

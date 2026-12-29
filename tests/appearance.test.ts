@@ -23,7 +23,7 @@ test('50 套独立原装、双阵营袖标及专属皮肤一一对应', () => {
   for (const k of ['file', 'name', 'coat'] as const)
     assert.equal(new Set(all.map((id) => appearance(id)[k])).size, 50, k)
   assert.deepEqual(Object.keys(editions).sort(), outfits.map((t) => t.id).sort())
-  assert.equal(outfits.length, 14)
+  assert.equal(outfits.length, 20)
   assert.equal(outfits.filter((t) => skinPool(t.id)).length, 2)
   for (const t of outfits) {
     assert.ok(!('grade' in t))
@@ -50,31 +50,38 @@ test('50 套独立原装、双阵营袖标及专属皮肤一一对应', () => {
     }
   }
 })
-test('灯市夜行六人共享主题，仅动态演出定价二十张，未持有特员可以收藏但不能出战', () => {
-  const festival = Object.keys(releases).filter((id) => releases[id].series === 'lantern')
-  assert.equal(new Set(festival.map((id) => byId[id].role)).size, 6)
-  assert.deepEqual(
-    festival.filter((id) => releases[id].performance),
-    ['skin-crane'],
-  )
-  for (const id of festival) {
-    const p = newProfile(now)
-    const cost = id === 'skin-crane' ? 20 : 16
-    assert.ok(!skinPool(id))
-    const buy = { type: 'swap', id } as const
-    p.heroes.tickets = cost - 1
-    assert.equal(updateProfile(p, buy, now), p)
-    p.heroes.tickets = cost
-    const bought = updateProfile(p, buy, now)
-    assert.equal(bought.heroes.tickets, 0)
-    assert.ok(bought.items.owned.includes(id))
-    assert.equal(updateProfile(bought, { type: 'wear', id }, now), bought)
-    const role = byId[id].role!
-    bought.heroes.units[role] = baseUnit(role)
-    const equipped = updateProfile(bought, { type: 'wear', id }, now)
-    assert.equal(equipped.items.skins[role], id)
-  }
-})
+for (const [series, live] of [
+  ['lantern', 'skin-crane'],
+  ['academy', 'skin-nova'],
+] as const) {
+  test(`${series} 双方各三款，仅动态演出定价二十张，未持有特员可以收藏但不能出战`, () => {
+    const festival = Object.keys(releases).filter((id) => releases[id].series === series)
+    assert.equal(festival.length, 6)
+    assert.equal(new Set(festival.map((id) => byId[id].role)).size, 6)
+    assert.equal(festival.filter((id) => roles[byId[id].role!].side === 'runner').length, 3)
+    assert.deepEqual(
+      festival.filter((id) => releases[id].performance),
+      [live],
+    )
+    for (const id of festival) {
+      const p = newProfile(now)
+      const cost = id === live ? 20 : 16
+      assert.ok(!skinPool(id))
+      const buy = { type: 'swap', id } as const
+      p.heroes.tickets = cost - 1
+      assert.equal(updateProfile(p, buy, now), p)
+      p.heroes.tickets = cost
+      const bought = updateProfile(p, buy, now)
+      assert.equal(bought.heroes.tickets, 0)
+      assert.ok(bought.items.owned.includes(id))
+      assert.equal(updateProfile(bought, { type: 'wear', id }, now), bought)
+      const role = byId[id].role!
+      bought.heroes.units[role] = baseUnit(role)
+      const equipped = updateProfile(bought, { type: 'wear', id }, now)
+      assert.equal(equipped.items.skins[role], id)
+    }
+  })
+}
 test('原装和皮肤均为 1024 × 1536 的透明 WebP，头像与棋盘共用相同比例', () => {
   const files = [...all.map((id) => appearance(id).file), ...outfits.map((item) => item.file!)]
   assert.equal(new Set(files).size, all.length + outfits.length)
@@ -182,7 +189,7 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
       assert.ok(hasColor(parts[3], look.light), look.file)
       // A stride passes through neutral. Check the entire period so
       // both opposite-phase swings and the neutral pose are covered.
-      const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper'].includes(skin ?? id)
+      const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper', 'skin-engineer'].includes(skin ?? id)
       const stride = []
       for (let frame = 0; frame < 24; frame++) {
         animate((frame * Math.PI) / 144, true)
@@ -215,7 +222,7 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
 })
 
 test('全套特员转身待机时双脚可分辨，手持物离地，走完一步能复位', () => {
-  const poses = new Set<string>()
+  const poses = new Map<string, string>()
   for (const id of all) {
     for (const skin of [undefined, ...outfits.filter((t) => t.role === id).map((t) => t.id)]) {
       const { model, animate, facing } = createFigure(id, skin)
@@ -233,7 +240,9 @@ test('全套特员转身待机时双脚可分辨，手持物离地，走完一�
       }
       const rest = transforms()
       const pose = [facing, body.rotation.x, head.rotation.z, right.rotation.x, left.rotation.x]
-      poses.add(pose.map((n) => Math.round(THREE.MathUtils.radToDeg(n))).join('/'))
+      const signature = pose.map((n) => Math.round(THREE.MathUtils.radToDeg(n))).join('/')
+      assert.ok(!poses.has(signature), label + ' repeats the stance of ' + poses.get(signature))
+      poses.set(signature, label)
       for (const t of [0, 0.56, 1.18, 1.8, 2.2, 2.91, 3.4, 4.1, 4.8, 5.55, 6.18]) {
         animate(t, false)
         model.updateMatrixWorld(true)

@@ -8,6 +8,7 @@ import { roles } from '../game/roles'
 import { blend, sculptHair, ponytail, earcups, shades } from './headpieces'
 import { hoodShell } from './figurines/hood'
 import { festivalHead, festivalProp } from './figurines/lantern'
+import { academyProp } from './figurines/academy'
 import { skinSeries } from './skinSeries'
 
 type V = [number, number, number]
@@ -625,6 +626,7 @@ function baton(p: Part) {
 function gear(p: Part, look: Look, d: number) {
   const { role, trim, light: tint } = look
   if (look.variant && skinSeries(look.variant) === 'lantern') return festivalProp(p, look.variant, d)
+  if (look.variant && skinSeries(look.variant) === 'academy') return academyProp(p, look.variant, d)
   if (role === 'vanguard' && d === 1) baton(p)
   else if (role !== 'vanguard') tool(p, role, tint, trim, d, look.variant)
   if (d === -1 && (role === 'swift' || role === 'swallow')) pass(p, role === 'swallow')

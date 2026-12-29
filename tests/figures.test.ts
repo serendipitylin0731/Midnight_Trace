@@ -152,7 +152,7 @@ test('全套造型的呼吸与招牌动作独立，鞋底不滑动，动作结�
       const a = tips(right),
         b = tips(left)
       peak = Math.max(peak, neutral[0].distanceTo(a), neutral[1].distanceTo(b))
-      if (['lens', 'moon', 'dispatch', 'copper', 'matrix'].includes(id)) {
+      if (['lens', 'moon', 'dispatch', 'copper', 'matrix', 'skin-engineer'].includes(id)) {
         assert.ok(Math.abs(a.distanceTo(b) - neutral[0].distanceTo(neutral[1])) < 0.00001, id)
       }
       assert.ok(tips(legR).distanceTo(feet[0]) < 0.00001 && tips(legL).distanceTo(feet[1]) < 0.00001, id)

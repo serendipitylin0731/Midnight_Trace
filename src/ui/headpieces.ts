@@ -1138,7 +1138,7 @@ export function sculptHair(
     }
   }
   if (style === 'braid' && role !== 'tide') {
-    const d = role === 'nova' ? -1 : 1
+    const d = role === 'nova' && variant !== 'skin-nova' ? -1 : 1
     const width = role === 'nova' ? 7 : 3.73
     // Weave, clasp and tassel bend together, keeping the band attached
     // even on the largest turn of the head.

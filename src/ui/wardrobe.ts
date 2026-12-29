@@ -242,7 +242,7 @@ function scarf(p: Part, tint: number) {
 export function newHead(p: Part, role: string, tint: number, trim: number, variant?: string) {
   const { style, base, shine } = wardrobe(role)!
   if (variant === 'skin-fox') sculptHair(p, role, 'long', 0x1f1622, 0x754154, tint)
-  else sculptHair(p, role, style, base, shine, tint)
+  else sculptHair(p, role, style, base, shine, variant === 'skin-nova' ? gold : tint, variant)
   switch (role) {
     case 'comet':
       p.oval(tint, [0, 11, 0], [24.5, 4, 23.2], [0, 0, -0.15])
@@ -372,11 +372,44 @@ export function newHead(p: Part, role: string, tint: number, trim: number, varia
       }
       break
     case 'mint':
+      if (variant === 'skin-mint') {
+        for (const d of sides) {
+          ring(p, d * 10, -1, 24, 7.3, 0xc8455c, 0.85)
+          ring(p, d * 10, -1, 24.34, 7.33, 0xffbc88, 0.41, Math.PI * 0.85)
+          p.oval(0xffdbcd, [d * 10 - 3, 3, 24.91], [1.64, 0.61, 0.4], [0, 0, 0.6])
+          p.oval(0xff99af, [d * 10 + 3, -5.7, 24.5], [1.28, 0.44, 0.4], [0, 0, 0.59])
+          p.stroke(gold, [
+            [d * 17, -1, 24, 0.76],
+            [d * 21, 0.51, 19, 0.76],
+            [d * 22, 1, 1, 0.6],
+          ])
+        }
+        p.box(gold, [0, 0.1, 24], [5, 1.1, 1.1])
+        for (const y of [9, 13]) p.box(white, [-18, y, 18], [9, 2.45, 3], [0, -0.45, -0.39])
+        break
+      }
       p.oval(0xf378ae, [18, 15, 11], [4, 3, 4])
       for (const y of [7, 11]) p.box(white, [16, y, 19], [9, 2.5, 3], [0, 0.45, -0.45])
       break
     case 'dealer':
-      cap(p, 0xf1e4cd, 0x762642, 'wide')
+      if (variant === 'skin-dealer') {
+        p.oval(0x874827, [0, 18, -2], [27, 11.5, 25], [0, 0, -0.14], 0.64)
+        p.oval(0x442222, [0, 12, -1], [24, 5.4, 22], [0, 0, -0.15])
+        p.oval(0x492b1f, [1, 13, 15], [23, 2.26, 15], [0.12, 0, -0.16])
+        p.oval(0xa4622b, [1, 13.6, 15], [23.2, 1.83, 15.3], [0.12, 0, -0.16])
+        for (const d of sides) {
+          p.stroke(0x58261d, [
+            [-2, 29.6, -1, 0.44],
+            [d * 5, 28.6 - d, 8, 0.59],
+            [d * 9, 25 - d, 15, 0.6],
+            [d * 12, 21 - d * 2, 19.9, 0.61],
+            [d * 14, 15 - d * 2, 19, 0.67],
+          ])
+          p.oval(gold, [d * 18, 15 - d * 2.7, 16.5], [1.46, 1.43, 0.94])
+        }
+        p.oval(0x8f5331, [-3.7, 30, -1], [2.8, 1.37, 2.8])
+        p.box(gold, [-16, 17, 18], [5.34, 3.21, 1.94], [0, -0.46, -0.18])
+      } else cap(p, 0xf1e4cd, 0x762642, 'wide')
       specs(p, dark, ink, true)
       for (let i = -3; i <= 3; i++)
         p.box(steel, [i * 3, -17 + Math.abs(i) * 0.5, 17.7], [1, 2.5, 1], [0.34, 0, i * 0.1])
@@ -396,6 +429,7 @@ export function newHead(p: Part, role: string, tint: number, trim: number, varia
       for (const d of sides) headset(p, d, jade)
       break
     case 'clock':
+      if (variant === 'skin-clock') tint = gold
       // The clockwork headpiece sits at the temple, above the ear.
       lens(p, 19, 6, 16, 6.5, 0x733c1e, gold)
       for (let i = 0; i < 10; i++) {
@@ -546,6 +580,19 @@ export function newHead(p: Part, role: string, tint: number, trim: number, varia
       respirator(p, white)
       break
     case 'engineer':
+      if (variant === 'skin-engineer') {
+        for (const d of sides) {
+          lens(p, 10 * d, 17, 17, 6.61, 0x77484c, gold)
+          ring(p, 21 * d, -8, 7, 3.6, gold, 0.72)
+          p.stroke(0x6d4234, [
+            [d * 16, 18, 14, 1.84],
+            [d * 23, 14, 5, 2.22],
+            [d * 22, 11, -11, 2.33],
+          ])
+        }
+        p.box(gold, [0, 18, 17], [5.8, 1.74, 2.42])
+        break
+      }
       cap(p, 0xe19129, ink, 'work')
       p.stroke(
         base,
@@ -737,6 +784,19 @@ export function newHead(p: Part, role: string, tint: number, trim: number, varia
       scarf(p, 0x344131)
       break
     case 'nova':
+      if (variant === 'skin-nova') {
+        for (const d of sides) ring(p, 21 * d, -9, 6, 3.5, gold, 0.85)
+        p.oval(0x8c2634, [14, -5, 18], [0.66, 0.61, 0.56])
+        p.flow('hair', 0, -43, () => {
+          p.stroke(gold, [
+            [30, -25, -6, 1],
+            [35, -27, -3, 0.64],
+            [37, -30, -2, 0.64],
+          ])
+          p.box(gold, [37, -31, -2], [5, 5, 1.4], [0, 0.1, 0.78])
+        })
+        break
+      }
       ring(p, 0, 4, 6, 30, white, 3)
       ring(p, 0, 4, 8, 29, trim, 1.6)
       p.stroke(blue, [
@@ -755,8 +815,15 @@ export function newHead(p: Part, role: string, tint: number, trim: number, varia
       }
       break
     case 'lens':
-      p.oval(0x9c3547, [-3, 20, -1], [27, 10, 25], [0, 0, 0.22], 0.9)
+      p.oval(variant === 'skin-lens' ? 0xf3d9b8 : 0x9c3547, [-3, 20, -1], [27, 10, 25], [0, 0, 0.22], 0.9)
       p.oval(dark, [-2, 14, -1], [25, 4, 24], [0, 0, 0.22])
+      if (variant === 'skin-lens') {
+        ring(p, -9, -1, 24, 7.7, 0xbc1c35, 1.19)
+        p.box(0x8d4235, [-18, 0, 21], [8, 2.97, 2], [0, -0.54, 0])
+        p.oval(0xd94f62, [-12, 1, 24], [2.44, 0.58, 0.53], [0, 0, 0.67])
+        p.box(gold, [14, 17, 18], [5, 5, 2.4], [0, 0.47, 0.78])
+        break
+      }
       for (const d of sides) ring(p, d * 9, -2, 24, 7.7, 0xb78f76, 0.98)
       p.box(0xb78f76, [0, 0, 24], [5, 1.5, 1.3])
       break
