@@ -77,6 +77,17 @@ async function cityLife() {
   const { page, q, click } = await open({ motion: true })
   const canvas = q('.station-motion')
   await canvas.waitFor()
+  const station = q('.station-setting[data-built]')
+  const track = () =>
+    station.evaluate((el) => {
+      const sample = document.createElement('canvas')
+      sample.width = 160
+      sample.height = 90
+      sample.getContext('2d').drawImage(el, 0, 0, el.width * 0.37, el.height, 0, 0, 160, 90)
+      return sample.toDataURL()
+    })
+  const platform = await track()
+  assert.equal(await q('.city-art').isVisible(), false)
   await click('[aria-label=隐藏大厅界面]')
   await click('[aria-label=仅看城市]')
   assert.equal(await q('.hub-cutout').isVisible(), false)
@@ -102,8 +113,10 @@ async function cityLife() {
   await click('.city-toggle')
   await click('.dialog-head [aria-label=关闭]')
   assert.equal(await canvas.count(), 0)
+  assert.equal(await track(), platform, 'Disabling traffic should leave the exact same station')
   await page.reload()
-  await q('.page-hall').waitFor()
+  await station.waitFor()
+  assert.equal(await q('.city-art').isVisible(), false)
   assert.equal(await canvas.count(), 0)
   await click('[aria-label=声音设置]')
   await click('.city-toggle')
@@ -159,6 +172,7 @@ async function maps() {
     await click('[aria-label=线路全景]')
     assert.equal(await q('.rail-lens').getAttribute('data-magnified'), 'false')
     await click('.map-confirm')
+    await q('.station-setting[data-built="' + m.id + '"]').waitFor()
     const art = q('.terminal-art.city-art')
     await art.evaluate((img) => img.decode())
     assert.equal(await art.getAttribute('data-city'), m.id)
@@ -1286,8 +1300,22 @@ async function landscape(short, long, full) {
     assert.ok(ok, 'Map, action and tools visible simultaneously')
   }
   await board()
+  const framing = () =>
+    q('svg.map>g')
+      .first()
+      .evaluate((g) => {
+        const { x, y, width, height } = g.closest('.board').getBoundingClientRect()
+        return [x, y, width, height, g.getScreenCTM().toString()]
+      })
+  const startFrame = await framing()
+  await click('.seat-profile')
+  await q('.field-dossier .traits').waitFor()
+  await q('.field-dossier .seat-effects').waitFor()
+  assert.deepEqual(await framing(), startFrame)
+  await click('.dialog-head .icon-btn')
   await click('.quick-panel button:nth-child(2)')
   await q('.panel .hand').waitFor()
+  assert.deepEqual(await framing(), startFrame)
   await click('.quick-panel button:nth-child(3)')
   await q('.near-report').waitFor()
   await click('.dialog-head .icon-btn')
@@ -1296,6 +1324,11 @@ async function landscape(short, long, full) {
   await q('.rolled-face').waitFor()
   const rolled = Number(await q('.rolled-face').innerText())
   assert.ok(rolled > 0)
+  await click('.action .roll-stats')
+  await q('.turn-breakdown .ticket-value').waitFor()
+  assert.deepEqual(await framing(), startFrame)
+  await click('.dialog-head .icon-btn')
+  await board()
   if (full) {
     await page.setViewportSize({ width: short, height: long })
     await check('rotated')

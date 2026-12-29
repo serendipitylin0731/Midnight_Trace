@@ -30,6 +30,7 @@ import { boards, cityBoard } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
+import { CurrentEffects } from './ui/TurnDetails'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronRight, ArrowRight, LockKeyhole } from 'lucide-react'
@@ -648,6 +649,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
               <Showcase role={info.role} />
             </div>
             <div className="profile-text">
+              {info.id === player.id && <CurrentEffects s={s} p={info} />}
               <CharacterTraits p={info} map={s.map} />
               {watch && (
                 <button
