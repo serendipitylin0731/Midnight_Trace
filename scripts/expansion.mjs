@@ -141,6 +141,7 @@ async function cityLife() {
   await page.keyboard.press('Escape')
   assert.ok(await q('.hub-cutout').isVisible())
   await click('[aria-label=声音设置]')
+  assert.equal(await q('.exit-match').count(), 0)
   await click('.city-toggle')
   await click('.dialog-head [aria-label=关闭]')
   assert.equal(await canvas.count(), 0)
@@ -1331,8 +1332,8 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         ),
       )
       assert.equal(await q('.action .primary.big[data-coached]').count(), 1)
-      await click('.sound-btn')
-      assert.equal(await q('.mixer').count(), 0)
+      await click('.turn-deck .round')
+      assert.equal(await q('.roster').count(), 0)
       assert.equal(await q('.academy').getAttribute('data-step'), 'roll')
     }
     if (action === 'scope') {
@@ -1838,6 +1839,20 @@ async function landscape(short, long, full) {
     await board()
   }
   assert.equal(await q('.home-brand,.new-btn').count(), 0)
+  if (full) {
+    const before = await read()
+    await click('.match-settings[aria-label=游戏设置]')
+    await q('.mixer').waitFor()
+    await click('.dialog-foot button:has-text("继续游戏")')
+    assert.equal(Number(await q('.rolled-face').innerText()), rolled)
+    await click('.match-settings')
+    await click('.exit-match')
+    await q('.page-hall').waitFor()
+    assert.equal(await q('.turn-deck,.veil').count(), 0)
+    const after = await read()
+    assert.deepEqual(after.matches, before.matches)
+    assert.deepEqual(after.heroes, before.heroes)
+  }
   await page.reload()
   await q('.page-hall').waitFor()
   assert.equal(await q('.continue-trip').count(), 0)

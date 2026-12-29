@@ -33,6 +33,8 @@ type Academy = {
   first: number
   close: () => void
   enabled: boolean
+  openSettings: () => void
+  inSettings: boolean
   skin: string
   units: Roster
 }
@@ -67,6 +69,8 @@ function Lesson({
   close,
   part,
   enabled,
+  openSettings,
+  inSettings,
   skin,
   units,
   repeat,
@@ -188,6 +192,7 @@ function Lesson({
     <div
       ref={root}
       className="academy"
+      inert={inSettings}
       data-step={busy ?? action}
       data-part={part}
       onClick={(e) => {
@@ -203,7 +208,6 @@ function Lesson({
           humans={[actor.id]}
           revision={part}
           stage={'0-' + (part + 1)}
-          audio={enabled}
           returnHome={close}
           framing={trips[part]}
           pane={pane}
@@ -282,6 +286,8 @@ function Lesson({
         </Dialog>
       ) : (
         <Coach
+          openSettings={openSettings}
+          inSettings={inSettings}
           part={part}
           summary={lessons[part]}
           step={step}

@@ -224,3 +224,52 @@
     padding: 7px 3px;
   }
 }
+
+/* Keep both actions reachable while the options scroll on short screens. */
+.veil:has(.match-controls) {
+  z-index: 40;
+}
+.match-paused {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 auto 0 14px;
+  color: var(--aqua);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.dialog-foot.match-controls {
+  flex: none;
+  gap: 14px;
+}
+.match-controls small {
+  flex: 1;
+  line-height: 1.55;
+  color: #bdd1e5;
+  font-size: 12px;
+  text-wrap: pretty;
+}
+.match-controls button {
+  flex: none;
+  min-height: 40px;
+  white-space: nowrap;
+}
+.match-controls .exit-match {
+  --key-glass: linear-gradient(120deg, #592b3d, #322337);
+  --key-line: #fa8d947a;
+  --key-type: #ffc2be;
+}
+.handover .match-settings {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+}
+@media (max-width: 460px) {
+  .dialog-foot.match-controls {
+    flex-wrap: wrap;
+  }
+  .match-controls small {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

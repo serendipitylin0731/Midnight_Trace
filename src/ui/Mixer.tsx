@@ -1,5 +1,16 @@
 import type { Computer } from './computer'
-import { AudioLines, Bot, Bell, Headphones, Pause, Play, TrainFront, Volume2, VolumeX } from 'lucide-react'
+import {
+  AudioLines,
+  Bot,
+  Bell,
+  Headphones,
+  LogOut,
+  Pause,
+  Play,
+  TrainFront,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { read, save } from './session'
 import { Dialog } from './shared'
@@ -105,12 +116,14 @@ export function Mixer({
   effects,
   theme,
   toggleEffects,
+  exit,
 }: {
   close: () => void
   computer: Computer
   effects: boolean
   theme: ReturnType<typeof useTheme>
   toggleEffects: () => void
+  exit?: { hint: string; leave: () => void }
 }) {
   const { music, status, toggle, volume, setVolume } = theme
   const motion = useCityMotion()
@@ -125,7 +138,18 @@ export function Mixer({
     error: '当前设备无法播放',
   }[status]
   return (
-    <Dialog title="游戏设置" close={close}>
+    <Dialog
+      title="游戏设置"
+      close={close}
+      actions={
+        exit && (
+          <span className="match-paused">
+            <Pause size={12} fill="currentColor" />
+            已暂停
+          </span>
+        )
+      }
+    >
       <section className="scroll-inner mixer">
         <div className={'record-sleeve' + (playing ? ' spinning' : '')}>
           <div className="record-art" aria-hidden="true">
@@ -226,6 +250,17 @@ export function Mixer({
         </section>
         <small>离开页面时自动暂停配乐。</small>
       </section>
+      {exit && (
+        <div className="dialog-foot match-controls">
+          <button className="secondary exit-match" aria-describedby="exit-hint" onClick={exit.leave}>
+            <LogOut size={17} /> 退出对局
+          </button>
+          <small id="exit-hint">{exit.hint}</small>
+          <button className="primary" onClick={close}>
+            <Play size={15} fill="currentColor" /> 继续游戏
+          </button>
+        </div>
+      )}
     </Dialog>
   )
 }

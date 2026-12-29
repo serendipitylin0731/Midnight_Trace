@@ -2,8 +2,7 @@ import type { ComponentProps, RefObject } from 'react'
 import {
   ChevronDown,
   FlagTriangleRight,
-  Volume2,
-  VolumeX,
+  Settings,
   ChevronRight,
   Map as MapIcon,
   House,
@@ -26,7 +25,6 @@ type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
   humans: string[]
   revision: number
   stage?: string
-  audio: boolean
   returnHome: () => void
   goal: string
   setGoal: (name: string) => void
@@ -44,7 +42,6 @@ export function MatchTable({
   humans,
   revision,
   stage,
-  audio,
   returnHome,
   goal,
   setGoal,
@@ -134,28 +131,24 @@ export function MatchTable({
             ))}
           </div>
         </div>
-        <nav>
-          <Fullscreen variant="match" />
-          <button
-            className="icon-btn sound-btn"
-            aria-label="声音设置"
-            title="配乐与音效"
-            onClick={() => show('sound')}
-          >
-            {audio ? <Volume2 size={20} /> : <VolumeX size={20} />}
-          </button>
-          {!!humans.length && !s.winner && (
-            <button
-              className="icon-btn resign-btn"
-              aria-label="投降"
-              title="投降"
-              disabled={rolling}
-              onClick={() => show('resign')}
-            >
-              <FlagTriangleRight size={18} />
-            </button>
-          )}
-        </nav>
+        {/* During a lesson the usable controls live above the coaching mask. */}
+        {!framing && (
+          <nav>
+            <Fullscreen variant="match" />
+            {!!humans.length && !s.winner && (
+              <button
+                className="icon-btn resign-btn"
+                aria-label="投降"
+                title="投降"
+                disabled={rolling}
+                onClick={() => show('resign')}
+              >
+                <FlagTriangleRight size={18} />
+              </button>
+            )}
+            <MatchSettingsButton open={() => show('sound')} />
+          </nav>
+        )}
       </header>
       <div className="workspace rail-deck">
         <Board
@@ -195,5 +188,19 @@ export function MatchTable({
         />
       </div>
     </>
+  )
+}
+
+export function MatchSettingsButton({ open }: { open: () => void }) {
+  return (
+    <button
+      className="icon-btn match-settings"
+      aria-label="游戏设置"
+      title="游戏设置"
+      aria-haspopup="dialog"
+      onClick={open}
+    >
+      <Settings size={20} />
+    </button>
   )
 }

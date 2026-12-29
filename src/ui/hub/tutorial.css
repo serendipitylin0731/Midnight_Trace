@@ -402,3 +402,17 @@
     display: none;
   }
 }
+
+/* Leave room for the gear next to the map tools and step counter. */
+@media (max-height: 560px), (max-width: 740px) {
+  .coach-buttons {
+    gap: 3px;
+  }
+  .coach-buttons button {
+    width: 29px;
+    height: 32px;
+  }
+  .coach-top:has([aria-label='定位教学站点']) small {
+    display: none;
+  }
+}

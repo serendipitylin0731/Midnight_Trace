@@ -3,7 +3,7 @@ import { MatchClock } from './ui/matchTime'
 import { turnDelay } from './pace'
 import { acknowledge } from './ui/actionFacts'
 import { recordTrip } from './ui/review'
-import { MatchTable } from './ui/MatchTable'
+import { MatchSettingsButton, MatchTable } from './ui/MatchTable'
 import { highlight, type Alert } from './ui/alerts'
 import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
@@ -152,16 +152,20 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const visible = visiblePlayers(s, player.side)
   const timer = useRef<number>(0)
   const close = () => show('')
+  const openSettings = () => show('sound')
   const returnHome = () => leaveBoard('hall')
   function leaveBoard(destination: 'hall' | 'tasks' | 'story') {
-    if (rolling || (!s.winner && !watch)) return
     close()
     clearTimeout(timer.current)
+    setRolling(false)
+    setPaused(false)
+    select(null)
     playClip(null)
     setReceipt(null)
     tell(null)
     spot(false)
-    if (!session.stage) chooseCity(session.board)
+    if (!home && !session.stage) chooseCity(session.board)
+    setLesson(undefined)
     land(destination)
     setHome(true)
     apply({ type: 'refresh' })
@@ -290,14 +294,15 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     const clear = window.setTimeout(() => playClip(null), clip.duration + 680)
     return () => clearTimeout(clear)
   }, [clip])
+  const inSettings = modal === 'sound'
   useEffect(() => {
-    if (!rolling) return
+    if (!rolling || inSettings) return
     const id = window.setTimeout(() => {
       setSession((g) => ({ ...g, s: roll(g.s) }))
       setRolling(false)
     }, 360)
     return () => clearTimeout(id)
-  }, [rolling])
+  }, [rolling, inSettings])
   useEffect(() => {
     if (!spotlight || rolling) return
     const id = window.setTimeout(() => spot(false), 780)
@@ -366,15 +371,17 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   ])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (away || blocked || pass || e.repeat) return
+      if (away || blocked || e.repeat) return
       if (e.key === 'Escape') {
         if (modal) close()
         else if (document.querySelector('.veil'))
           document.querySelector<HTMLButtonElement>('.dialog-head .icon-btn')?.click()
-        else select(null)
+        else if (chosen || document.querySelector('.board .station-pop, .board .layer-panel')) select(null)
+        else if (!s.winner) openSettings()
         return
       }
       if (
+        pass ||
         modal ||
         document.querySelector('.veil') ||
         !human ||
@@ -408,21 +415,54 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       />
     ) : null
   if (setupPage && !home) return setupPage
+  const settings = inSettings && (
+    <Mixer
+      computer={computer}
+      close={close}
+      effects={enabled}
+      theme={theme}
+      toggleEffects={() => {
+        setEnabled(!enabled)
+        save('audio', !enabled)
+        sound('select', !enabled)
+      }}
+      exit={
+        lesson !== undefined || (!home && !s.winner)
+          ? {
+              leave: returnHome,
+              hint:
+                lesson !== undefined
+                  ? '返回大厅，本节需重新练习。'
+                  : watch
+                    ? '结束观战，返回大厅。'
+                    : challenge
+                      ? '返回大厅，无奖励，已消耗的体力不返还。'
+                      : '返回大厅，本局不结算、不发奖励。',
+            }
+          : undefined
+      }
+    />
+  )
   if (lesson !== undefined)
     return (
-      <Tutorial
-        cleared={profile.story.lesson}
-        units={profile.heroes.units}
-        skin={profile.items.equipped.die}
-        first={lesson}
-        saved={profileSaved}
-        apply={apply}
-        enabled={enabled}
-        close={() => {
-          setLesson(undefined)
-          land('story')
-        }}
-      />
+      <>
+        <Tutorial
+          openSettings={openSettings}
+          inSettings={inSettings}
+          cleared={profile.story.lesson}
+          units={profile.heroes.units}
+          skin={profile.items.equipped.die}
+          first={lesson}
+          saved={profileSaved}
+          apply={apply}
+          enabled={enabled}
+          close={() => {
+            setLesson(undefined)
+            land('story')
+          }}
+        />
+        {settings}
+      </>
     )
   if (brief)
     return (
@@ -444,18 +484,22 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   if (scanReport && s.phase !== 'move') return scanReport
   if (!home && pass)
     return (
-      <div className="handover">
-        <LockKeyhole size={24} />
-        <h3>第 {s.round} 回合 · 请交给下一位玩家</h3>
-        <Face id={player.role} />
-        <h1>
-          <UnitName player={player} />
-        </h1>
-        <p>{player.name}　·　准备好后，独自查看自己的手牌和地图。</p>
-        <button className="primary" onClick={() => setSession({ ...session, pass: false })}>
-          进入我的回合 <ArrowRight size={17} />
-        </button>
-      </div>
+      <>
+        <div className="handover">
+          <MatchSettingsButton open={openSettings} />
+          <LockKeyhole size={24} />
+          <h3>第 {s.round} 回合 · 请交给下一位玩家</h3>
+          <Face id={player.role} />
+          <h1>
+            <UnitName player={player} />
+          </h1>
+          <p>{player.name}　·　准备好后，独自查看自己的手牌和地图。</p>
+          <button className="primary" onClick={() => setSession({ ...session, pass: false })}>
+            进入我的回合 <ArrowRight size={17} />
+          </button>
+        </div>
+        {settings}
+      </>
     )
   return (
     <div className="game">
@@ -487,7 +531,6 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           humans={humans}
           stage={challenge?.id}
           returnHome={returnHome}
-          audio={enabled || (theme.music && theme.volume > 0)}
           goal={goal}
           setGoal={setGoal}
           clip={clip}
@@ -649,19 +692,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           </div>
         </Dialog>
       )}
-      {modal === 'sound' && (
-        <Mixer
-          computer={computer}
-          close={close}
-          effects={enabled}
-          theme={theme}
-          toggleEffects={() => {
-            setEnabled(!enabled)
-            save('audio', !enabled)
-            sound('select', !enabled)
-          }}
-        />
-      )}
+      {settings}
       {modal === 'log' && (
         <Dialog title="对局动态" close={close}>
           <div className="scroll-inner">

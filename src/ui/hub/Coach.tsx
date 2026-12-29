@@ -4,6 +4,7 @@ import { afterAction } from './sequence'
 import { pad } from '../shared'
 import { lessonMarks, type Instruction } from './training'
 import { RouteIcon } from '../RouteIcon'
+import { MatchSettingsButton } from '../MatchTable'
 
 type Props = {
   summary: readonly string[]
@@ -12,6 +13,8 @@ type Props = {
   index: number
   total: number
   busy: boolean
+  openSettings: () => void
+  inSettings: boolean
   wrongStop?: string
   close: () => void
   repeat: () => void
@@ -101,7 +104,20 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
 
 // The overlay has no proxy for the highlighted button. A permitted pointer or
 // keyboard interaction goes directly to the live component under the window.
-export function Coach({ summary, step, part, index, total, busy, wrongStop, close, repeat, proceed }: Props) {
+export function Coach({
+  summary,
+  step,
+  part,
+  index,
+  total,
+  busy,
+  wrongStop,
+  close,
+  repeat,
+  proceed,
+  openSettings,
+  inSettings,
+}: Props) {
   const [explained, begin] = useState(false)
   const [compact, fold] = useState(false)
   const intro = !explained && !index
@@ -120,6 +136,9 @@ export function Coach({ summary, step, part, index, total, busy, wrongStop, clos
     latest.current = { close, proceed }
   })
   useLayoutEffect(() => {
+    // Give the settings dialog exclusive pointer and keyboard input, then
+    // restore the highlighted control without resetting the current lesson.
+    if (inSettings) return
     const layer = mask.current!
     delete layer.dataset.ready
     const academy = layer.parentElement!
@@ -304,7 +323,7 @@ export function Coach({ summary, step, part, index, total, busy, wrongStop, clos
       window.removeEventListener('resize', refit)
       window.removeEventListener('scroll', reposition, true)
     }
-  }, [busy, step, browse])
+  }, [busy, step, browse, inSettings])
   useLayoutEffect(() => {
     const layer = mask.current!
     const el = layer.parentElement!.querySelector('[data-coached]')
@@ -316,7 +335,7 @@ export function Coach({ summary, step, part, index, total, busy, wrongStop, clos
       className="coach-mask"
       data-mode={intro ? 'explain' : 'play'}
       data-compact={!intro && compact}
-      hidden={busy}
+      hidden={busy || inSettings}
     >
       <div ref={ring} className={'coach-hole' + (step.station ? ' round-hole' : '')} aria-hidden />
       <div className="coach-card" ref={card}>
@@ -341,6 +360,7 @@ export function Coach({ summary, step, part, index, total, busy, wrongStop, clos
             <button aria-label="重新练习本节" title="重新练习本节" onClick={repeat}>
               <RotateCcw />
             </button>
+            <MatchSettingsButton open={openSettings} />
             <button className="leave-lesson" aria-label="退出教学" title="退出教学" onClick={close}>
               <X />
             </button>
