@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attendanceDays, attendanceGifts, calendar } from '../src/ui/hub/calendar'
+import { attendanceDays, attendanceGifts, calendar, nextCheckDelay } from '../src/ui/hub/calendar'
 import { newProfile, periodKeys, updateProfile, type Profile } from '../src/ui/hub/progress'
 import { awardFor } from '../src/ui/hub/rewards'
 import { checkedProfile } from '../src/ui/hub/profileStore'
@@ -9,6 +9,35 @@ import { disciplines } from '../src/ui/hub/materials'
 
 const at = (year: number, month: number, date: number) => new Date(year, month - 1, date, 12).getTime()
 const day = (year: number, month: number, date: number) => periodKeys(at(year, month, date)).day
+test('每分钟检查日期，跨月、跨年和闰日到本地零点立即刷新', () => {
+  for (const end of [new Date(2026, 11, 30), new Date(2027, 0, 1), new Date(2028, 2, 1)]) {
+    const midnight = end.getTime()
+    assert.equal(nextCheckDelay(midnight - 61_000), 60_000)
+    assert.equal(nextCheckDelay(midnight - 35_020), 35_020)
+    assert.equal(nextCheckDelay(midnight - 1), 1)
+    assert.equal(nextCheckDelay(midnight), 60_000)
+  }
+})
+
+test('跨日时旧按钮失效，今日格和领取按钮共用一次到账记录', () => {
+  const midnight = new Date(2026, 11, 30).getTime()
+  const before = newProfile(midnight - 1)
+  const stale = { type: 'attend', day: before.day.key } as const
+  const today = updateProfile(before, stale, midnight)
+  assert.equal(awardFor(before, today, stale), undefined)
+  assert.equal(today.heroes.coins, before.heroes.coins)
+  const action = { ...stale, day: today.day.key }
+  const signed = updateProfile(today, action, midnight)
+  assert.deepEqual(signed.signIns, [today.day.key])
+  assert.equal(signed.heroes.coins, before.heroes.coins + 1)
+  assert.equal(signed.xp, before.xp + 20)
+  assert.deepEqual(signed.heroes.stock, attendanceGifts(30).stock)
+  assert.match(awardFor(today, signed, action)!.source, /12 月 30 日/)
+  const restored = checkedProfile(signed, emptyPassport(), midnight)
+  assert.equal(updateProfile(restored, action, midnight + 1), restored)
+  assert.equal(awardFor(restored, restored, action), undefined)
+})
+
 test('签到表使用自然月和周一开头，兼容闰日、跨年和六周月份', () => {
   const leap = day(2028, 2, 29)
   assert.deepEqual(calendar(leap), {

@@ -3,6 +3,7 @@ import { storageKey } from '../session'
 import { type Profile, type Action, refresh, updateProfile } from './progress'
 import { awardFor, type Award } from './rewards'
 import { loadProfile, profileKey, saveProfile } from './profileStore'
+import { nextCheckDelay } from './calendar'
 
 export type Apply = (action: Action) => { before: Profile; next: Profile; award?: Award }
 
@@ -60,12 +61,16 @@ export function useProfile() {
     const changed = (e: StorageEvent) => {
       if (e.key === storageKey(profileKey)) sync()
     }
-    sync()
-    const timer = window.setInterval(sync, 60000)
+    let timer: number
+    const tick = () => {
+      timer = window.setTimeout(tick, nextCheckDelay(Date.now()))
+      sync()
+    }
+    tick()
     window.addEventListener('storage', changed)
     document.addEventListener('visibilitychange', sync)
     return () => {
-      window.clearInterval(timer)
+      window.clearTimeout(timer)
       window.removeEventListener('storage', changed)
       document.removeEventListener('visibilitychange', sync)
     }

@@ -10,11 +10,13 @@ import { attendanceGifts, attendanceXP, calendar } from './calendar'
 import { cityScene } from './cities'
 import './attendance.css'
 
-export function Attendance({ profile: p, go, apply, soundOn, board }: HubState & { board: string }) {
+export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubState & { board: string }) {
   const today = p.day.key
   const { year, month, date, first, length, offset } = calendar(today)
-  const [preview, inspect] = useState(today)
-  const chosen = preview >= first && preview < first + length ? preview : today
+  // A preview of another day expires at midnight, even within the same month.
+  const [preview, setPreview] = useState({ today, day: today })
+  const chosen = preview.today === today ? preview.day : today
+  const inspect = (day: number) => setPreview({ today, day })
   const signed = p.signIns.includes(today)
   const selected = chosen - first + 1
   const status = (day: number) =>
@@ -37,8 +39,10 @@ export function Attendance({ profile: p, go, apply, soundOn, board }: HubState &
       ?.focus({ preventScroll: true })
   }
   function collect() {
-    const { award } = apply({ type: 'attend', day: today })
+    const { award, next } = apply({ type: 'attend', day: today })
     if (award) sound('card', soundOn)
+    else if (today !== next.day.key) note('已跨日，请领取今天的补给')
+    else if (!next.signIns.includes(today)) note('签到日期不符，请检查设备时间')
     inspect(today)
   }
   return (
@@ -128,10 +132,10 @@ export function Attendance({ profile: p, go, apply, soundOn, board }: HubState &
                   tabIndex={chosen === day ? 0 : -1}
                   onKeyDown={(e) => navigate(e, day)}
                   style={{ gridColumnStart: i === 0 ? offset + 1 : undefined }}
-                  onClick={() => inspect(day)}
+                  onClick={day === today && !done ? collect : () => inspect(day)}
                 >
                   <b>{pad(n)}</b>
-                  {day === today && <em>今日</em>}
+                  {day === today && <em>{done ? '已领' : '领取'}</em>}
                   <span className="day-item">
                     {item ? (
                       <MaterialIcon id={item} />

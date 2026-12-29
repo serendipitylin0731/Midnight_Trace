@@ -1,6 +1,14 @@
 import { disciplines, loot, type Material } from './materials'
 
 const ms = 86400000
+// Align the last background check of the day with local midnight. Calendar days
+// may be shorter or longer than 24 hours when the clock changes.
+export function nextCheckDelay(now: number) {
+  const midnight = new Date(now)
+  midnight.setHours(24, 0, 0, 0)
+  return Math.min(60_000, midnight.getTime() - now)
+}
+
 // Day numbers are already projected into the player's local civil calendar.
 export function calendar(day: number) {
   const stamp = new Date(day * ms)
