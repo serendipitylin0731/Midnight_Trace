@@ -752,7 +752,14 @@ async function liveTicketTime() {
     const page = await freshPage(
       phone ? 844 : 1366,
       phone ? 390 : 768,
-      (p) => p.clock.install({ time: new Date(2026, 11, 30, 23, 58, 39) }),
+      async (p) => {
+        await p.clock.install({ time: new Date(2026, 11, 30, 23, 58, 39) })
+        // A legacy fixed daylight preference must never override the hall.
+        await p.addInitScript(
+          (key) => localStorage.setItem(key, JSON.stringify('day')),
+          storageKey('station-daylight'),
+        )
+      },
       phone,
     )
     const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
@@ -766,14 +773,10 @@ async function liveTicketTime() {
     await check('23:58', 1)
     await q('.station-setting[data-period=night]').waitFor()
     await click('.hall-settings')
-    await click('.mixer [data-time=day]')
+    assert.equal(await q('.mixer [data-time]').count(), 0)
+    assert.match(await q('.daylight-setting').innerText(), /23:58 · 夜晚/)
     await click('.dialog-head [aria-label=关闭]')
-    await q('.station-setting[data-period=day]').waitFor()
     await page.reload()
-    await q('.station-setting[data-period=day]').waitFor()
-    await click('.hall-settings')
-    await click('.mixer [data-time=auto]')
-    await click('.dialog-head [aria-label=关闭]')
     await q('.station-setting[data-period=night]').waitFor()
     assert.equal(await q('.pocket-balance[aria-label="行程币 0"] .journey-coin').count(), 1)
     const before = (await read(page)).heroes
@@ -791,6 +794,12 @@ async function liveTicketTime() {
     await check('08:05', 2)
     await click('.banner-page [data-page=hall]')
     await q('.station-setting[data-period=day]').waitFor()
+    await page.clock.setSystemTime(new Date(2026, 11, 31, 16, 59, 42))
+    await q('body').evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await check('16:59', 1)
+    await page.clock.fastForward(19_000)
+    await check('17:00', 1)
+    await q('.station-setting[data-period=dusk]').waitFor()
     assert.deepEqual((await read(page)).heroes, before)
     await page.close()
   }

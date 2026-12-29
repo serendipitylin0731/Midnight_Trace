@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
-import { useDaylight, TimePicker } from './Daylight'
+import { useDaylight, PreviewTimePicker } from './Daylight'
 import { times, type TimeSetting } from './cityRoutes'
 import { boards, cityBoard } from '../../maps/catalog'
 import { roles } from '../../game/roles'
@@ -284,8 +284,8 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
   const [original, showBase] = useState(false)
   const scene = original ? 'concourse' : sky.id
   const lighting = useDaylight()
-  const [setting, preview] = useState<TimeSetting>(lighting.selected)
-  const period = setting === 'auto' ? lighting.local : setting
+  const [setting, preview] = useState<TimeSetting>('auto')
+  const period = setting === 'auto' ? lighting.period : setting
   return (
     <div className="sky-shop" style={tint(sky)}>
       <div className="sky-frame" data-preview={scene}>
@@ -300,7 +300,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
         <div className="sky-caption">
           {cityBoard(board).title}　/　{times[period]} · {byId[scene].name}
         </div>
-        <TimePicker preview value={setting} change={preview} />
+        <PreviewTimePicker value={setting} change={preview} />
         <div className="sky-comparison">
           <button aria-pressed={original} onClick={() => showBase(true)}>
             晴空对照
@@ -314,7 +314,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
         <div className="sky-copy">
           <h2>{sky.name}</h2>
           <p>{sky.text}</p>
-          <small>时段仅供预览，可在大厅设置中固定或随设备时间切换。</small>
+          <small>时段仅供预览。大厅始终跟随设备时间。</small>
         </div>
         <div className="market-grid sky-samples" data-shelf="scene">
           {skies.map((item) => (

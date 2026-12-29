@@ -5,7 +5,8 @@ import { read, save } from './session'
 import { Dialog } from './shared'
 import { asset } from './assets'
 import { Fullscreen } from './Desktop'
-import { setDaylight, useDaylight, TimePicker } from './hub/Daylight'
+import { useDaylight } from './hub/Daylight'
+import { useTicketTime } from './hub/localClock'
 import { times } from './hub/cityRoutes'
 import { switchCityMotion, useCityMotion } from './hub/CityMotion'
 import './mixer.css'
@@ -113,7 +114,8 @@ export function Mixer({
 }) {
   const { music, status, toggle, volume, setVolume } = theme
   const motion = useCityMotion()
-  const { selected, local } = useDaylight()
+  const { period } = useDaylight()
+  const time = useTicketTime()
   const playing = status === 'playing'
   const label = {
     idle: '已暂停',
@@ -216,14 +218,11 @@ export function Mixer({
           </button>
         </div>
         <section className="daylight-setting">
-          <div>
-            <b>大厅时段</b>
-            <small>
-              {selected === 'auto' ? '随设备时间 · ' + times[local] : '已固定 · ' + times[selected]}
-            </small>
-            <Fullscreen variant="settings" />
-          </div>
-          <TimePicker value={selected} change={setDaylight} />
+          <b>大厅时间</b>
+          <small>
+            <time dateTime={time}>{time}</time> · {times[period]} · 与设备同步
+          </small>
+          <Fullscreen variant="settings" />
         </section>
         <small>离开页面时自动暂停配乐。</small>
       </section>
