@@ -1,0 +1,1576 @@
+/* Signage for the secondary concourse screens. The hall itself has a separate HUD. */
+.terminal:not(.page-hall) {
+  --ink: #050f20;
+  --lit: #5ef3d7;
+  --rail-gold: #ffd356;
+  --panel-edge: #7599b74d;
+  --glass: linear-gradient(124deg, #102c46e8, #0a1829eb 68%);
+  --station: var(--lit);
+  --gate-cut: polygon(0 0.63em, 0.63em 0, 100% 0, 100% calc(100% - 0.63em), calc(100% - 0.63em) 100%, 0 100%);
+}
+.terminal:is(.page-calendar, .page-tasks) {
+  --station: #ffd36b;
+}
+.terminal:is(.page-bag, .page-closet) {
+  --station: #78c8ff;
+}
+.terminal:is(.page-draw, .page-skins) {
+  --station: #ffb881;
+}
+.terminal:not(.page-hall) .concourse.quiet .terminal-art {
+  filter: saturate(0.75);
+  opacity: 0.69;
+  transform: none;
+}
+.terminal:not(.page-hall) .concourse.quiet .hub-vignette {
+  background:
+    radial-gradient(
+      ellipse at 21% -10%,
+      color-mix(in srgb, var(--station) 12%, transparent),
+      transparent 47%
+    ),
+    linear-gradient(110deg, #05101ee8, #0a1e36ab 55%, #05152677),
+    linear-gradient(#05142861, #04122336 47%, #030b18bd);
+}
+.terminal:not(.page-hall) .concourse.quiet:after {
+  background:
+    repeating-linear-gradient(118deg, #9ad5fd24 0 1px, transparent 1px 14px),
+    radial-gradient(circle at 0.5px 0.5px, #a8ddfc8c 0.85px, transparent 1px) 0 0/9px 9px;
+  mask-image: linear-gradient(122deg, #0005, transparent 25%, transparent 78%, #0006);
+}
+.terminal:not(.page-hall) .hub-screen {
+  font-variant-numeric: tabular-nums;
+}
+.terminal:not(.page-hall) .hub-heading {
+  position: relative;
+  isolation: isolate;
+}
+.terminal:not(.page-hall) .hub-heading > button:first-child {
+  background: linear-gradient(120deg, #ffffff 27%, #d3e4f6 84%, var(--station) 84%);
+  color: var(--ink);
+  clip-path: var(--gate-cut);
+  padding-right: 1.5em;
+  border-radius: 0;
+  transform: none;
+  box-shadow: inset 0 -2px #09172945;
+  transition:
+    background 0.18s,
+    transform 0.17s;
+}
+.terminal:not(.page-hall) .hub-heading > button:first-child:is(:hover, :focus-visible) {
+  background: var(--station);
+}
+.terminal:not(.page-hall) .hub-heading > button:first-child svg {
+  transition: transform 0.17s;
+}
+.terminal:not(.page-hall) .hub-heading > button:first-child:hover svg {
+  transform: translateX(-0.16em);
+}
+.terminal:not(.page-hall) .hub-heading h1 {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.045em;
+  text-shadow:
+    0 3px 12px #030b17,
+    0 1px #1b6184;
+}
+.terminal:not(.page-hall) .hub-heading > span {
+  flex: 1;
+  color: #d4e6f6;
+  min-width: 0;
+  font-family: 'Arial', sans-serif;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.85em;
+  letter-spacing: 0.18em;
+  transform: none;
+  white-space: nowrap;
+}
+.terminal:not(.page-hall) .hub-heading > span:before {
+  height: 1.25em;
+  transform: skewX(-24deg);
+  background: var(--station);
+  box-shadow: 6px 0 color-mix(in srgb, var(--station) 35%, transparent);
+}
+.terminal:not(.page-hall) .hub-heading > span:after {
+  content: '';
+  flex: 1;
+  height: 14px;
+  background:
+    radial-gradient(circle at 6px 7px, var(--ink) 2px, var(--station) 2.5px 4px, transparent 4.5px),
+    linear-gradient(90deg, var(--station), #8dc0e83b 55%, transparent) 6px 50%/100% 1px no-repeat;
+}
+.terminal:not(.page-hall) .hub-heading > button:not(:first-child, .signal-btn),
+.terminal:not(.page-hall) .hub-heading .pass-wallet {
+  background: linear-gradient(115deg, #1b3c54, #0d2136);
+  box-shadow:
+    inset 0 1px #a7ddff1f,
+    inset 2px 0 var(--station);
+  border: 1px solid #7eadd669;
+  border-radius: 0.15em;
+  color: #e8f5ff;
+}
+.terminal:not(.page-hall) .hub-screen :where(.metal-btn, .signal-btn) {
+  clip-path: var(--gate-cut);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  border-radius: 0;
+}
+.terminal:not(.page-hall) .hub-screen button.metal-btn {
+  color: #e5f3ff;
+  border-color: #6288ac96;
+  background: linear-gradient(116deg, #234764, #163652 15%, #10273f 66%, #17324e);
+  box-shadow:
+    inset 0 1px #caf1ff24,
+    inset 0 -2px #050c1d54;
+}
+.terminal:not(.page-hall) .hub-screen .signal-btn:enabled {
+  color: #161f2b;
+  background: linear-gradient(112deg, #fff198 0%, #ffdc66 37%, #ffba32 100%);
+  box-shadow:
+    inset 0 1px #fff7c5,
+    inset 0 -3px #e6831b8a,
+    inset -3px 0 #f2b32c;
+}
+.terminal:not(.page-hall) .hub-screen button:disabled:is(.signal-btn, .metal-btn) {
+  color: #aec1d5;
+  background: repeating-linear-gradient(122deg, #c7ddff07 0 5px, transparent 5px 11px), #17314a;
+  box-shadow: inset 0 1px #91b4d046;
+}
+.terminal:not(.page-hall) .hub-screen button.metal-btn:enabled:is(:hover, :focus-visible),
+.terminal:not(.page-hall) .hub-heading button:not(:first-child, .signal-btn):is(:hover, :focus-visible) {
+  background: #1d405b;
+  color: white;
+  border-color: var(--station);
+}
+.terminal:not(.page-hall) .hub-screen .switch-track {
+  border-color: #91bed63b;
+  gap: 0.4em;
+  background: linear-gradient(90deg, #17314755, transparent);
+}
+.terminal:not(.page-hall) .switch-track button[aria-pressed='false'] {
+  color: #c3d7ed;
+}
+.terminal:not(.page-hall) .switch-track button[aria-pressed='true'] {
+  color: #ffe073;
+  background: linear-gradient(113deg, #ffdf6324, #ffbd5409);
+  box-shadow:
+    inset 3px 0 var(--rail-gold),
+    inset 0 -1px #ffd35633;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.8em) 100%, 0 100%);
+}
+.terminal:not(.page-hall) .switch-track button[aria-pressed='false']:hover {
+  background-color: #86dcff19;
+  color: white;
+}
+.terminal:not(.page-hall)
+  :is(.task-scroll, .inventory-grid, .chapters, .career-flow, .shelf, .hero-info, .outfit-select) {
+  scrollbar-color: #87bed996 #08192972;
+  scrollbar-width: thin;
+}
+@media (max-width: 950px), (max-height: 550px) {
+  .terminal:not(.page-hall) .hub-heading > button:first-child {
+    padding-right: 0.9em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal:not(.page-hall) .hub-page {
+    animation: station-in 0.22s cubic-bezier(0.15, 0.65, 0.28, 1);
+  }
+  .terminal:not(.page-hall) .hub-heading > span:after {
+    animation: line-in 0.55s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+    transform-origin: left;
+  }
+  .terminal:not(.page-hall)
+    :is(
+      .task-scroll,
+      .inventory-detail,
+      .usage-grid,
+      .tally-grid,
+      .task-rail,
+      .monthly-pass,
+      .roster-layout,
+      .wardrobe
+    ) {
+    animation: station-card-in 0.32s ease-out both;
+  }
+  .terminal:not(.page-hall) .hub-screen :is(.metal-btn, .signal-btn):enabled:active {
+    transform: translateY(1px) scale(0.978);
+  }
+}
+@keyframes station-in {
+  from {
+    opacity: 0.5;
+    transform: translateX(0.72em);
+  }
+}
+@keyframes station-card-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(0.6em);
+  }
+}
+@keyframes line-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Task dispatch board */
+.terminal
+  .hub-screen
+  :is(
+    .task-rail,
+    .task-right,
+    .career-main,
+    .career-data,
+    .inventory-main,
+    .inventory-detail,
+    .datebook,
+    .wardrobe,
+    .fitting
+  ) {
+  border-color: var(--panel-edge);
+  border-radius: 2px;
+  background: var(--glass);
+  box-shadow:
+    inset 0 1px #d4eff817,
+    0 1em 1.8em #020b1536;
+}
+.terminal .hub-screen :is(.task-rail, .inventory-detail, .pass-card) {
+  clip-path: var(--gate-cut);
+}
+.terminal .task-sections button {
+  border-left: 3px solid #b4dafc35;
+  background: linear-gradient(90deg, #7692bb16, transparent);
+  color: #d3e6fb;
+}
+.terminal .task-sections button[aria-pressed='true'] {
+  background: linear-gradient(111deg, #fff4a2, #ffce4c 81%, #ffaa25 81% 84%, #ffd659 84%);
+  color: var(--ink);
+  border-color: #fff;
+}
+.terminal .quest-page .quest {
+  --tone: #75cfff;
+  border-left-color: var(--tone);
+  border-radius: 1px;
+  background: linear-gradient(109deg, color-mix(in srgb, var(--tone) 13%, #0d233b), #142d45 58%, #12233b);
+  box-shadow: inset 0 1px #f5fcff08;
+  gap: clamp(7px, 1.3vw, 2em);
+  padding-inline: 2%;
+}
+.terminal .quest-page .quest.complete {
+  --tone: var(--rail-gold);
+}
+.terminal .quest-page .quest.claimed {
+  --tone: var(--lit);
+}
+.quest-badge {
+  flex: none;
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 3.5em;
+  aspect-ratio: 1;
+  color: var(--tone);
+  background: linear-gradient(131deg, #101d36a6, #07193069);
+  clip-path: var(--gate-cut);
+}
+.quest-badge:before {
+  position: absolute;
+  content: '';
+  inset: 7%;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  clip-path: var(--gate-cut);
+}
+.quest-badge svg {
+  width: 51%;
+  height: 51%;
+  stroke-width: 1.7;
+}
+.terminal .quest-page .chip-bonus {
+  background:
+    repeating-linear-gradient(115deg, #d8c3ff06 0 4px, transparent 4px 10px) left/30% 100% no-repeat,
+    linear-gradient(112deg, #44376c, #1a2947 73%);
+  color: #e4d2ff;
+}
+.chip-bonus .bonus-cpu {
+  width: 1.55em;
+  height: 1.55em;
+  color: #deb5ff;
+}
+.terminal .quest-page .quest-info strong {
+  color: var(--tone);
+}
+.terminal .quest-info > div > span {
+  background-color: #020d1b82;
+}
+.terminal .quest-info > div > span i {
+  background: var(--tone);
+}
+.terminal .quest-page .task-scroll:has(.chip-bonus) {
+  grid-template-rows: auto repeat(4, minmax(82px, 1fr));
+}
+@media (max-width: 900px), (max-height: 560px) {
+  .quest-badge {
+    width: 2.7em;
+  }
+  .terminal .quest-page .quest {
+    padding-inline: 0.62em;
+  }
+}
+@media (max-width: 735px) {
+  .quest-badge,
+  .chip-bonus .bonus-cpu {
+    display: none;
+  }
+}
+.terminal .quest-page .chip-bonus {
+  margin-bottom: 0.58em;
+}
+@media (min-width: 901px) and (min-height: 651px) {
+  .terminal .quest-page .chip-bonus {
+    margin-bottom: 0;
+  }
+}
+
+/* Calendar: one perforated monthly pass and a stamp book. */
+@media (min-height: 581px) and (min-width: 921px) {
+  .terminal .calendar-sheet {
+    max-height: 81dvh;
+  }
+}
+.terminal .monthly-pass {
+  border-color: #bce6ff59;
+  box-shadow: inset 0 3px var(--station);
+}
+.terminal .monthly-pass:before {
+  background: linear-gradient(170deg, #041222cc, transparent 33%, #0511259b 53%, #071426f2 72%, #111f36);
+}
+.terminal .monthly-pass section {
+  position: relative;
+  border-color: #bedffa87;
+}
+.terminal .monthly-pass section:before,
+.terminal .monthly-pass section:after {
+  content: '';
+  position: absolute;
+  width: 1.6em;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  top: -0.8em;
+  border: 1px solid #aecde85e;
+  background: #031227;
+}
+.terminal .monthly-pass section:before {
+  left: calc(-1 * clamp(14px, 2.1vw, 40px) - 0.8em);
+}
+.terminal .monthly-pass section:after {
+  right: calc(-1 * clamp(14px, 2.1vw, 40px) - 0.8em);
+}
+.ticket-bars {
+  position: absolute;
+  top: clamp(22px, 2.5vw, 52px);
+  right: clamp(16px, 2.2vw, 50px);
+  width: 23%;
+  height: 7%;
+  background: repeating-linear-gradient(
+    90deg,
+    #dcecff 0 1px,
+    transparent 1px 4px,
+    #dcecff 4px 6px,
+    transparent 6px 8px,
+    #dcecff 8px 12px,
+    transparent 12px 15px
+  );
+  opacity: 0.78;
+}
+.terminal .datebook .days button {
+  border-radius: 1px;
+  background: linear-gradient(143deg, #315169, #162f4e);
+  box-shadow:
+    inset 0 1px #def0fe13,
+    inset 0 -2px #84c1f026;
+  transition:
+    filter 0.17s,
+    border-color 0.17s;
+}
+.terminal .datebook .days .missed {
+  filter: none;
+  background: linear-gradient(110deg, #1a344b, #11233a);
+}
+.terminal .datebook .missed b {
+  color: #9fbcd3;
+}
+.terminal .datebook .missed .day-item {
+  opacity: 0.53;
+  filter: saturate(0.65);
+}
+.terminal .datebook .days .boost {
+  background: linear-gradient(138deg, #574e86, #242953);
+  border-color: #bca2ff77;
+}
+.terminal .datebook .days .stamped {
+  background: linear-gradient(145deg, #216265, #112d44);
+  border-color: #67ffdc80;
+}
+.terminal .datebook .days button[aria-current] {
+  background: radial-gradient(circle, #b47424 0, #743d23 64%, #462d1d);
+  box-shadow:
+    inset 0 1px #ffeab7,
+    0 0 1em #ffa60030;
+}
+.terminal .datebook .days button:is(:hover, :focus-visible) {
+  border-color: #9ed7ff;
+  filter: brightness(1.2);
+}
+.terminal .datebook .days button[aria-pressed='true'] {
+  outline-color: var(--station);
+}
+@media (max-width: 720px) {
+  .ticket-bars {
+    display: none;
+  }
+}
+/* Player pass and train log */
+.terminal .career-main {
+  border-top: 2px solid var(--station);
+}
+.terminal .career-totals {
+  background:
+    repeating-linear-gradient(111deg, #acd7ff09 0 5px, transparent 5px 12px) right/15% 100% no-repeat,
+    linear-gradient(117deg, #122e45, #08172c);
+}
+.terminal .career-totals > div small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  color: #c2dff6;
+  white-space: nowrap;
+}
+.career-totals > div small svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--station);
+}
+.terminal .career-main .book-link {
+  border-top: 1px dashed #c6e4ff69;
+}
+.terminal .career-main .book-link:hover {
+  color: var(--rail-gold);
+}
+.terminal .titles .title-choice {
+  border-radius: 1px;
+  background: linear-gradient(123deg, #214563, #0f243e);
+}
+.terminal .titles .title-choice:disabled {
+  background: #0a192d;
+  color: #afc3df;
+}
+.terminal .titles .title-choice:is(:enabled:hover, :focus-visible) {
+  border-color: var(--rail-gold);
+}
+.terminal .titles .title-choice[aria-pressed='true'] {
+  color: #ffe285;
+  background: linear-gradient(112deg, #504430, #12283b 90%);
+  box-shadow: inset 3px 0 var(--rail-gold);
+}
+.terminal .recap :is(.recap-info, .recap-team span, .recap-stats div) {
+  border-radius: 1px;
+}
+.terminal .career-page :is(.profile-edit, .edit-name) {
+  color: #edf8ff;
+  background: #081829ce;
+  border: 1px solid #a9d1ef6e;
+  border-radius: 0;
+}
+.terminal .career-page :is(.profile-edit, .edit-name):hover {
+  border-color: var(--station);
+}
+.terminal .career-data .empty-log {
+  isolation: isolate;
+  position: relative;
+  background: radial-gradient(circle at 0.5px 0.5px, #88cdff17 0.8px, transparent 1px) 0 0/11px 11px;
+}
+.terminal .career-data .empty-log > svg {
+  color: var(--lit);
+}
+.terminal .career-data .empty-route {
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  width: min(87%, 680px);
+  height: 6em;
+  left: 50%;
+  top: calc(50% - 3.55em);
+  transform: translate(-50%, -50%);
+  opacity: 0.52;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 28%,
+    #000 36%,
+    transparent 44% 56%,
+    #000 64%,
+    #000 72%,
+    transparent
+  );
+}
+.terminal .career-page :is(.log-strip, .usage-grid > button, .tally-grid > div) {
+  border-radius: 1px;
+  background-image: linear-gradient(114deg, #41648136, #06142936);
+}
+.terminal .career-page .log-strip:hover {
+  outline: 1px solid var(--station);
+  outline-offset: -1px;
+}
+@media (max-width: 880px), (max-height: 470px) {
+  .career-totals > div small svg {
+    display: none;
+  }
+}
+.terminal .career-data .switch-track > button {
+  padding-inline: 1.25em;
+}
+@media (max-height: 530px) {
+  .terminal .career-flow {
+    gap: 0.7em;
+  }
+  .terminal .career-data:has(.empty-log) {
+    padding-bottom: 0.7em;
+  }
+  .terminal .career-data:has(.empty-log) .career-note {
+    margin: 0.38em 0;
+  }
+  .terminal .career-data .empty-log {
+    gap: 0.3em;
+    min-height: 76px;
+  }
+  .terminal .career-data .empty-log > svg {
+    display: none;
+  }
+  .terminal .career-data .empty-log button {
+    margin-top: 0.12em;
+  }
+}
+
+/* Inventory: item-type tint follows the currently inspected object. */
+.terminal .inventory-page {
+  --tint: #8bd5ff;
+  --low: #133656;
+}
+.terminal .inventory-page :is([data-stock='tickets'], [data-kind='tickets']) {
+  --tint: var(--lit);
+  --low: #074449;
+}
+.terminal .inventory-page :is([data-stock='chips'], [data-kind='chips']) {
+  --tint: #e3bdff;
+  --low: #5f3788;
+}
+.terminal .inventory-page :is([data-family='同名卡'], [data-kind^='copy-']) {
+  --tint: #ffd070;
+}
+.terminal .inventory-page :is([data-family='外观'], [data-kind^='item-']) {
+  --tint: #b2aeff;
+}
+.terminal .bag-object svg.reward-glyph {
+  color: var(--tint);
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0.17em 0.22em #0005);
+}
+.terminal .inventory-grid button {
+  border-radius: 1px;
+  background:
+    radial-gradient(circle at 42% 4%, color-mix(in srgb, var(--tint) 17%, transparent), transparent 70%),
+    linear-gradient(#17314b 0 74%, #0c1d32 74%);
+  box-shadow:
+    inset 0 1px #dbeeff1c,
+    inset 0 -2px color-mix(in srgb, var(--tint) 36%, transparent);
+}
+.terminal .inventory-grid button[aria-pressed='true'] {
+  border-color: var(--lit);
+  box-shadow:
+    inset 0 0 1.7em #02d4b650,
+    inset 0 -2px var(--lit),
+    0 0 0 1px var(--lit);
+}
+.terminal .inventory-grid button:is(:hover, :focus-visible) {
+  border-color: var(--tint);
+}
+.terminal .inventory-grid button small {
+  color: var(--tint);
+  z-index: 1;
+}
+.terminal .inventory-page .inventory-detail {
+  border-top: 2px solid var(--tint);
+  background:
+    radial-gradient(
+      ellipse 78% 35% at 50% 30%,
+      color-mix(in srgb, var(--tint) 16%, transparent),
+      transparent
+    ),
+    linear-gradient(116deg, #112942ed, #07152bf2);
+}
+.terminal .inventory-detail .stock-title {
+  border-color: #7fb4d764;
+}
+.terminal .inventory-detail .stock-title > :last-child {
+  color: var(--tint);
+}
+.terminal .inventory-detail p {
+  color: #cde2f5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal .datebook .days .day-item,
+  .terminal .inventory-grid .bag-object {
+    transition: scale 0.2s ease;
+  }
+  .terminal .datebook .days button:hover .day-item,
+  .terminal .inventory-grid button:hover .bag-object {
+    scale: 1.07;
+  }
+}
+
+/* Specialist photo passes. Keep faction and rarity readable even in monochrome. */
+.terminal
+  .hub-screen
+  :is(.file-card .file-name, .hero-id-copy h2, .outfit-name h1, .outfit-header h2, .fitting-label h2) {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.055em;
+}
+.terminal .file-toolbar .hero-filters :is(label, select) {
+  color: #eef8ff;
+  border-radius: 1px;
+  border-color: #74a0bc77;
+  background: linear-gradient(103deg, #17334b, #0a1b30);
+}
+.terminal .file-toolbar .hero-filters :is(label:focus-within, select:focus-visible, select:hover) {
+  border-color: var(--lit);
+}
+.terminal .file-toolbar .own-switch button[aria-pressed='true'] {
+  background: linear-gradient(118deg, #fff1a2, #ffcb40);
+  color: var(--ink);
+}
+.terminal .hero-shelf-scroll .file-card {
+  border-radius: 0;
+  clip-path: polygon(0 0.71em, 0.71em 0, 100% 0, 100% calc(100% - 0.71em), calc(100% - 0.71em) 100%, 0 100%);
+  border-color: #abc5df63;
+}
+.terminal .hero-shelf-scroll .file-card[data-rank='SR'] {
+  border-color: #ffd970c7;
+}
+.terminal .hero-shelf-scroll .file-card[data-rank='S'] {
+  border-color: #c8a0ffbb;
+}
+.terminal .file-card .file-print:before {
+  background:
+    linear-gradient(
+      119deg,
+      transparent 74%,
+      #e0f5ff48 74% 76%,
+      transparent 76% 78%,
+      #e0f5ff58 78% 79%,
+      transparent 79%
+    ),
+    radial-gradient(circle at 0.5px 0.5px, #e8fbff78 0.9px, transparent 1px) 0 0/7px 7px;
+  mask-image: linear-gradient(35deg, transparent 35%, #000 100%);
+}
+.terminal .file-card .file-print:after {
+  background: linear-gradient(169deg, #06152936, transparent 25% 49%, #020917b0 66%, #031121 80%);
+}
+.terminal .file-card .file-side {
+  background: linear-gradient(100deg, #092138, #0a192a);
+  box-shadow: inset 0 2px var(--edge);
+}
+.terminal .file-card .file-code {
+  right: 0;
+  top: 0;
+  min-width: 22cqw;
+  padding-inline: 8cqw 4cqw;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 17% 100%);
+  box-shadow: inset 0 2px currentColor;
+}
+.terminal .file-card[data-rank='SR'] .file-code {
+  background: linear-gradient(130deg, #3e260d, #121827);
+  text-shadow: 0 0 0.55em #ffb23878;
+}
+.terminal .file-card .file-strip {
+  background: linear-gradient(168deg, transparent 38%, color-mix(in srgb, var(--edge) 18%, transparent));
+}
+.terminal .file-card .file-rank {
+  text-shadow:
+    0 1px 4px #020717,
+    0 0 6px #030916;
+}
+.terminal .file-card .file-name {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.2em;
+}
+.terminal .file-card .file-name:after {
+  content: attr(data-code);
+  color: #c6e5fbaa;
+  font:
+    700 6.2cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.06em;
+}
+@container (width<140px) {
+  .terminal .file-card .file-name:after {
+    display: none;
+  }
+}
+.terminal .file-card .file-org span {
+  color: #d7e5f2;
+}
+.terminal .file-card .file-level {
+  right: 0.82em;
+}
+.terminal .faction-tabs button {
+  background: linear-gradient(159deg, color-mix(in srgb, var(--hue) 19%, #0a172a), #0a172a 53%);
+}
+.terminal .faction-tabs button[aria-pressed='true'] {
+  background: linear-gradient(157deg, #f4ffffad, transparent 34% 72%, #0b2e4933), var(--hue);
+  box-shadow:
+    inset -3px 0 #ffffff94,
+    inset 0 3px #ffffff80;
+}
+.terminal .faction-tabs button:before {
+  background:
+    linear-gradient(
+      120deg,
+      transparent 22%,
+      #f8ffff24 22% 28%,
+      transparent 28% 29%,
+      #f8ffff32 29% 31%,
+      transparent 31%
+    ),
+    repeating-linear-gradient(131deg, currentColor 0 2px, transparent 2px 6px) 0 100%/100% 13% no-repeat;
+  mask-image: linear-gradient(black, transparent 79%, #0004);
+}
+/* Portrait lighting is driven by each costume's own palette. */
+.terminal .barracks.open-record .hero-reader,
+.terminal .outfit-room {
+  background: var(--glass);
+  border-radius: 1px;
+}
+.terminal .barracks .hero-reader {
+  --signal: var(--hue);
+  --shine: var(--group);
+}
+.terminal .open-record .hero-id-banner,
+.terminal .outfit-art {
+  background:
+    radial-gradient(ellipse at 47% 29%, color-mix(in srgb, var(--shine) 66%, transparent), transparent 62%),
+    linear-gradient(142deg, color-mix(in srgb, var(--signal) 28%, #112039), #071425 82%);
+  border-right: 1px solid color-mix(in srgb, var(--signal) 54%, transparent);
+}
+.terminal :is(.open-record .hero-id-banner, .outfit-art):before {
+  content: '';
+  position: absolute;
+  z-index: -2;
+  pointer-events: none;
+  inset: 0;
+  background:
+    repeating-radial-gradient(
+      circle at 49% 41%,
+      transparent 0 34%,
+      #def8ff38 34.1% 34.23%,
+      transparent 34.36% 36%,
+      #def8ff40 36.14% 36.75%,
+      transparent 36.95% 50%
+    ),
+    linear-gradient(
+      121deg,
+      transparent 54%,
+      #fff2 54% 55%,
+      transparent 55% 56%,
+      #fff3 56% 60%,
+      transparent 60%
+    ),
+    radial-gradient(circle at 0.5px 0.5px, #e8f9ff4d 0.9px, transparent 1px) 0 0/8px 8px;
+  mask-image: linear-gradient(#000, transparent);
+}
+.terminal .open-record .hero-id-banner .reader-lines {
+  background: linear-gradient(178deg, #030e2082, transparent 16% 46%, #04152893 74%, #071424 99%);
+}
+.terminal .open-record .hero-id-copy h2,
+.terminal .outfit-name h1 {
+  text-shadow: 0 0.11em 0.27em #020915;
+}
+.terminal .open-record .hero-id-copy h2 small {
+  font-family: var(--display);
+  font-weight: 700;
+}
+.terminal
+  .open-record
+  .hero-id-banner
+  :is(.dossier-nav button, .figure-actions button, .portrait-inspect span, .reader-return),
+.terminal .outfit-tools :is(.standby-access, .avatar-access) {
+  color: #e5f4ff;
+  background: linear-gradient(117deg, #19394fdd, #08142add);
+  border: 1px solid #a3cbe07d;
+  border-radius: 1px;
+}
+.terminal
+  .open-record
+  .hero-id-banner
+  :is(.dossier-nav button, .figure-actions button, .reader-return):enabled:hover,
+.terminal .open-record .hero-id-banner .portrait-inspect:is(:hover, :focus-visible) span,
+.terminal .outfit-tools :is(.standby-access, .avatar-access):enabled:hover {
+  color: var(--lit);
+  border-color: var(--lit);
+}
+.terminal .open-record .hero-id-banner .figure-actions button:disabled {
+  border-color: var(--signal);
+  color: var(--signal);
+}
+.terminal .open-record .dossier-tabs button[aria-pressed='true'] {
+  color: var(--rail-gold);
+  background: linear-gradient(113deg, #ffdd6038, #ffb54114);
+  box-shadow: inset 0 -3px currentColor;
+}
+.terminal .open-record .dossier-tabs button[aria-pressed='false']:hover {
+  color: white;
+  background: #77b3ed1c;
+}
+.terminal .hero-reader .skill-heading > svg {
+  color: var(--rail-gold);
+}
+.terminal .hero-reader .skill-track button {
+  border-radius: 1px;
+  background: linear-gradient(127deg, #193758, #142740);
+  color: #e7f2ff;
+}
+.terminal .hero-reader .skill-track button.locked {
+  color: #b9c9df;
+}
+.terminal .hero-reader .skill-track button[aria-pressed='true'] {
+  color: #ffdb61;
+  border-color: var(--rail-gold);
+  box-shadow: inset 3px 0 var(--rail-gold);
+  background: linear-gradient(119deg, #faca3c27, #c5a0450c 70%, #ffc7592b 70% 72%, transparent 72%);
+}
+.terminal
+  .hero-reader
+  :is(.tech-detail, .bond-partners button, .grade-goals > div, .growth-plan, .supply-note) {
+  border-radius: 1px;
+  background: linear-gradient(100deg, #071a2eeb, #07172ac9);
+  border-color: #80b2d752;
+}
+.terminal .hero-reader .tech-detail {
+  border-left: 3px solid var(--signal);
+}
+.terminal .portrait-view .portrait-heading h2 {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.065em;
+}
+.terminal .portrait-view .portrait-heading > b {
+  background: linear-gradient(105deg, #061627c9, transparent);
+  border-left: 0.18em solid currentColor;
+  padding: 0.28em 0.78em;
+}
+.terminal .portrait-view button {
+  clip-path: var(--gate-cut);
+  border-radius: 0;
+  background: linear-gradient(115deg, #143552e0, #071824cf);
+}
+.terminal .portrait-view button:focus-visible {
+  outline-offset: -3px;
+}
+.terminal .portrait-view button[aria-pressed='true'] {
+  background: var(--signal);
+  color: #061325;
+}
+.terminal .hero-reader .field-note {
+  color: #dafbf7;
+  background: #4deec710;
+}
+.terminal .hero-reader .reader-actions {
+  background: #0615289e;
+}
+/* Outfit fitting room and the personal collection. */
+.terminal .outfit-select {
+  background:
+    linear-gradient(127deg, color-mix(in srgb, var(--signal) 13%, transparent), transparent 60%),
+    repeating-linear-gradient(121deg, #bbddff0e 0 2px, transparent 2px 8px) right top/28% 10% no-repeat;
+}
+.terminal .outfit-header h2 > svg {
+  color: var(--signal);
+}
+.terminal .outfit-options button {
+  border-radius: 1px;
+  background: linear-gradient(154deg, #204664, #0b192e 83%);
+  overflow: hidden;
+}
+.terminal .outfit-options button .face {
+  border-radius: 0;
+  clip-path: var(--gate-cut);
+}
+.terminal .outfit-options button[aria-pressed='true'] {
+  background: linear-gradient(145deg, #266172, #0c343f);
+  box-shadow:
+    inset 0 0 0 2px var(--lit),
+    inset 0 -4px var(--lit);
+}
+.terminal .outfit-options button:hover {
+  outline: 1px solid var(--lit);
+  outline-offset: -1px;
+}
+.terminal .outfit-tools {
+  border-top: 1px dashed #88b5dc75;
+}
+.terminal .closet-page .shelf button {
+  border-radius: 1px;
+  box-shadow: inset 0 1px #99d9ff29;
+}
+.terminal .closet-page .shelf button[aria-pressed='true'] {
+  outline: 2px solid var(--rail-gold);
+  outline-offset: -2px;
+}
+.terminal .closet-page .equipped-chip {
+  color: var(--ink);
+  background: var(--lit);
+}
+.terminal .closet-page .fitting {
+  background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--rank) 24%, #0c2946), #061427 86%);
+  border-color: color-mix(in srgb, var(--rank) 56%, #071528);
+}
+.terminal .fitting .fitting-label {
+  background: linear-gradient(0deg, #041427 24%, #061429e6 72%, transparent);
+}
+.terminal .fitting-label small {
+  color: #95e4ff;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal .hero-info,
+  .terminal .fitting-label,
+  .terminal .outfit-tools {
+    animation: station-card-in 0.24s ease-out;
+  }
+  .terminal .faction-tabs button[aria-pressed='true'] .insignia {
+    animation: station-card-in 0.34s ease-out;
+  }
+  .terminal .outfit-options .face {
+    transition: scale 0.22s;
+  }
+  .terminal .outfit-options button:hover .face {
+    scale: 1.09;
+  }
+}
+
+/* The story page follows a single railway line. */
+.terminal .story-page .chapters button {
+  position: relative;
+  isolation: isolate;
+  border-radius: 0;
+  clip-path: var(--gate-cut);
+  background: linear-gradient(108deg, #224968d9, #0d2035);
+}
+.terminal .story-page .chapters button:disabled {
+  background:
+    repeating-linear-gradient(118deg, #6390b711 0 1px, transparent 1px 6px) right/21% 100% no-repeat,
+    linear-gradient(112deg, #12273d, #08192d);
+  opacity: 0.85;
+  color: #acc4df;
+}
+.terminal .chapters button progress {
+  position: absolute;
+  inset: auto 0 0;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border: 0;
+  background: #4463808c;
+  color: var(--lit);
+  accent-color: var(--lit);
+}
+.terminal .chapters button progress::-webkit-progress-bar {
+  background: transparent;
+}
+.terminal .chapters button progress::-webkit-progress-value {
+  background: var(--lit);
+}
+.terminal .chapters button progress::-moz-progress-bar {
+  background: var(--lit);
+}
+.terminal .story-page .chapters button[aria-pressed='true'] {
+  color: var(--ink);
+  background: linear-gradient(117deg, #fff499, #ffcd4a 80%, #ffb72a 80% 83%, #ffd14e 83%);
+  box-shadow: inset 0 1px #fff8bd;
+}
+.terminal .story-page .chapters button[aria-pressed='true'] :is(i, b, small, svg) {
+  color: inherit;
+}
+.terminal .story-page .chapters button[aria-pressed='true'] progress {
+  visibility: hidden;
+}
+.terminal .chapters button:enabled:is(:hover, :focus-visible) {
+  border-color: var(--rail-gold);
+}
+.terminal .story-main {
+  border-radius: 1px;
+  border-color: #7da6c788;
+  box-shadow: 0 1em 2em #030d194d;
+}
+.terminal .chapter-art:after {
+  background:
+    linear-gradient(123deg, #031026dd 3%, transparent 48%),
+    linear-gradient(#0618325c, transparent 26%, #061a3144 38%, #0713296b 60%, #041022b5 83%, #021024);
+}
+.terminal .chapter-copy h2,
+.terminal .stage-script .operation-title h3 {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.065em;
+}
+.terminal .chapter-copy small {
+  font-style: normal;
+  color: #ffe179;
+  text-shadow: 0 1px 0.3em #061325;
+}
+.terminal .chapter-copy small:before {
+  height: 0.8em;
+  width: 0.7em;
+  box-shadow: 0.28em 0 0 #ffcc4444;
+  transform: skewX(-27deg);
+}
+.terminal .station-path .rail-base {
+  stroke: #061327;
+  stroke-width: 7;
+}
+.terminal .station-path .completed .rail-guide {
+  stroke: #6affdd;
+  stroke-width: 3.6;
+}
+.terminal .station-path .rail-travel {
+  stroke: #fff0ad;
+  stroke-width: 4.6;
+  stroke-dasharray: 13 107;
+  animation-duration: 1s;
+}
+.terminal .station-path button > span {
+  background: linear-gradient(117deg, #06152ae8, #071625f7);
+  border-radius: 0;
+  text-shadow: 0 0.1em 0.2em #010914;
+  box-shadow: 0 0.4em 0.8em #03102152;
+}
+.terminal .station-path .passed > span {
+  border-color: #77e3ce;
+}
+.terminal .station-path .passed > i {
+  color: #041929;
+  border-color: #e4fff7;
+  background: linear-gradient(113deg, #bafffa, #51dcc6);
+  box-shadow:
+    0 0 0 4px #042338df,
+    0 0 1.4em #35ffc5b3;
+}
+.terminal .station-path .sealed > i {
+  background: linear-gradient(135deg, #244766, #071527 77%);
+  border-color: #a6c1dd;
+  color: #b3c7d9;
+}
+.terminal .station-path [data-final] > i:after {
+  content: '';
+  position: absolute;
+  inset: -0.68em;
+  border: 2px solid var(--rail-gold);
+  box-shadow: 0 0 1em #ffb02573;
+  border-radius: 1px;
+  mask-image:
+    linear-gradient(90deg, #000 28%, transparent 28% 72%, #000 72%),
+    linear-gradient(#000 28%, transparent 28% 72%, #000 72%);
+  mask-composite: intersect;
+}
+.terminal .station-path button[aria-pressed='true'] > i {
+  background: linear-gradient(111deg, #fff8c2, #ffbe30);
+  color: var(--ink);
+  border-color: white;
+  box-shadow:
+    0 0 0 4px #031325dc,
+    0 0 0 6px #ffe06cbb,
+    0 0 1.9em #ffd459cc;
+}
+.terminal .station-path button[aria-pressed='true'] > span {
+  background: linear-gradient(110deg, #ffdf66, #ffba34);
+  color: #102035;
+  text-shadow: none;
+  border-color: white;
+}
+.terminal .station-path button[aria-pressed='true'] > span > b {
+  color: inherit;
+}
+.terminal .station-path button[aria-pressed='true'] .field-mark {
+  color: #061527;
+}
+.terminal .station-path button:focus-visible > i {
+  outline: 2px solid white;
+  outline-offset: 5px;
+}
+.terminal .chapter-launch .begin-stage:focus-visible {
+  outline-offset: -4px;
+}
+.terminal .story-channel .read-scene {
+  border-radius: 0;
+  border-color: #8acdeb99;
+  background: linear-gradient(111deg, #193952, #0e2540bd);
+}
+.terminal .story-channel .read-scene:enabled:hover {
+  border-color: var(--lit);
+  color: var(--lit);
+}
+.terminal .story-page .stage-detail {
+  position: relative;
+  background: linear-gradient(135deg, #152f49, #081627);
+}
+.terminal .stage-detail[data-finale] {
+  background:
+    repeating-linear-gradient(123deg, #ffe48f11 0 3px, transparent 3px 8px) right top/19% 5% no-repeat,
+    linear-gradient(162deg, #534b39, #14283d 29%, #07172b);
+  border-color: #f0ce738f;
+}
+.terminal .stage-script {
+  scrollbar-color: #c7e3f98c #08192952;
+  scrollbar-width: thin;
+  background:
+    linear-gradient(transparent, #0d1f34) bottom/100% 1.2em no-repeat local,
+    linear-gradient(transparent, #010d21c9) bottom/100% 0.95em no-repeat scroll;
+}
+.terminal .stage-script .operation-title > i {
+  color: var(--rail-gold);
+}
+.terminal .stage-script .transit-goals li {
+  border-color: #80a8ce42;
+}
+.terminal .stage-script .mode-brief,
+.terminal .stage-script .lesson-overview {
+  border-left: 2px solid var(--lit);
+  background: linear-gradient(90deg, #67dce916, transparent);
+  color: #d2e3fa;
+}
+.terminal .story-page .chapter-launch {
+  background: linear-gradient(137deg, #0d243eee, #061326);
+}
+.terminal .mission-squad .mission-seat {
+  border-radius: 1px;
+  background: linear-gradient(112deg, #1c3953, #11243d);
+  color: #edf4ff;
+}
+.terminal .mission-squad .mission-seat:is(:hover, :focus-visible),
+.terminal .mission-squad .mission-skill:hover {
+  border-color: var(--lit);
+}
+.terminal .mission-squad .mission-seat[aria-pressed='true'] {
+  border-color: var(--lit);
+  box-shadow:
+    inset 0 -3px var(--lit),
+    inset 0 0 1em #0dffbb47;
+  background: linear-gradient(131deg, #0c2241, #145759);
+}
+.terminal .mission-squad .mission-skill {
+  background: #061628cf;
+  border-radius: 1px;
+}
+.terminal .mission-squad .crew-swap {
+  background: linear-gradient(116deg, #1f4652, #0b293d);
+  color: var(--lit);
+}
+.dialog .chapter-comm :is(.transcript-line, .scene-platform) {
+  border-radius: 1px;
+}
+.dialog .chapter-comm .transcript-line {
+  background: linear-gradient(105deg, #16324d, #0d1f38);
+  border-left: 3px solid #59efd2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal .story-page .chapter-copy,
+  .terminal .story-page .stage-script {
+    animation: station-card-in 0.26s ease-out;
+  }
+  .terminal .station-path button[aria-current] > i:before {
+    content: '';
+    position: absolute;
+    inset: -0.36em;
+    border: 2px solid #fff3ad;
+    animation: station-active 2.5s ease-out infinite;
+  }
+}
+@keyframes station-active {
+  0% {
+    scale: 0.92;
+    opacity: 1;
+  }
+  65%,
+  100% {
+    scale: 1.58;
+    opacity: 0;
+  }
+}
+
+/* Recruitment posters use the selected specialist's art and pool colour. */
+.terminal .banner-rail button[data-banner] {
+  border-left-width: 0.32em;
+  border-radius: 0;
+  clip-path: var(--gate-cut);
+  color: #c9def5;
+}
+.terminal .banner-rail button[data-banner][aria-pressed='true'] {
+  border-color: var(--poster);
+  box-shadow: inset 0 0 0 1px var(--poster);
+  color: #fff;
+}
+.terminal .banner-rail button[data-banner][aria-pressed='true']:before {
+  background:
+    linear-gradient(93deg, #031329 0, #061427ad 49%, transparent 95%),
+    linear-gradient(152deg, transparent 56%, color-mix(in srgb, var(--poster) 62%, transparent));
+}
+.terminal .banner-rail button[data-banner][aria-pressed='true']:after {
+  position: absolute;
+  content: '';
+  right: 1em;
+  bottom: 0.45em;
+  height: 0.46em;
+  width: 2.9em;
+  background: repeating-linear-gradient(90deg, var(--poster) 0 20%, transparent 20% 26%);
+  transform: skewX(-26deg);
+}
+.terminal .banner-rail button[data-banner] b,
+.terminal .banner-copy h2,
+.dialog .spot-copy h1,
+.dialog.wide:has(.admission, .pull-result, .reward-body) .dialog-head h2 {
+  font-family: var(--title);
+  font-weight: 400;
+  font-style: normal;
+  transform: none;
+  letter-spacing: 0.055em;
+}
+.terminal .banner-panel {
+  border-radius: 1px;
+  border-color: color-mix(in srgb, var(--poster) 39%, #05213c);
+  box-shadow: 0 1em 3em #03091878;
+}
+.terminal .banner-stage:after {
+  background:
+    linear-gradient(96deg, #041121fc 2%, #081b31bb 27%, transparent 61%),
+    linear-gradient(176deg, transparent 61%, #061325b8);
+}
+.terminal .banner-stage .banner-bg {
+  opacity: 0.85;
+}
+.terminal .banner-member.lead {
+  filter: drop-shadow(-0.24em 0.04em 0 color-mix(in srgb, var(--poster) 60%, transparent))
+    drop-shadow(0.65em 0 1em #020d23a6);
+}
+.terminal .banner-cast .billboard-number {
+  position: absolute;
+  right: 3%;
+  bottom: 2%;
+  font: 1000 italic 42cqh/0.79 Arial;
+  letter-spacing: -0.07em;
+  color: color-mix(in srgb, var(--poster) 33%, transparent);
+  -webkit-text-stroke: 0.011em #fff9;
+  transform: rotate(-12deg);
+  pointer-events: none;
+  user-select: none;
+}
+.terminal .banner-copy > small {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--poster) 21%, transparent), transparent);
+  border-left-color: var(--poster);
+}
+.terminal .banner-copy h2 {
+  text-shadow:
+    0.03em 0.04em #071b29,
+    0.05em 0.06em color-mix(in srgb, var(--poster) 68%, transparent),
+    0 0.06em 0.28em #0008;
+}
+.terminal .banner-copy p {
+  color: #f0f7ff;
+}
+.terminal .banner-headliners button {
+  border-radius: 1px;
+  background: linear-gradient(119deg, #213953, #09182a);
+  border-bottom: 2px solid var(--rank);
+}
+.terminal .banner-headliners button[aria-pressed='true'] {
+  background: linear-gradient(128deg, #16304b, color-mix(in srgb, var(--rank) 36%, #061428));
+  box-shadow:
+    0 0 0 1px var(--rank),
+    0 0 0.9em color-mix(in srgb, var(--rank) 47%, transparent);
+  border-color: var(--rank);
+}
+.terminal .banner-headliners button:is(:hover, :focus-visible) {
+  border-color: var(--rank);
+}
+.terminal .banner-bio b {
+  color: var(--poster);
+}
+.terminal .banner-bio:is(:hover, :focus-visible) b {
+  color: white;
+}
+.terminal .banner-extras {
+  border-radius: 1px;
+  border-color: var(--poster);
+  background: linear-gradient(122deg, color-mix(in srgb, var(--poster) 18%, #112033), #06142bee 78%);
+  box-shadow:
+    inset 0 1px #f3fffd26,
+    0 0.3em 1em #04102077;
+}
+.terminal .banner-sales {
+  border-top-color: color-mix(in srgb, var(--poster) 42%, #102947);
+  background:
+    repeating-linear-gradient(125deg, #bbddff09 0 2px, transparent 2px 8px) right top/18% 100% no-repeat,
+    linear-gradient(115deg, #152f47, #08182b 68%);
+}
+.terminal .banner-sales :is(.first-promise, .pity-counter) {
+  color: #cce4f8;
+  border-left: 2px solid var(--poster);
+  padding-left: 0.84em;
+}
+.terminal .banner-sales .pity-counter > span {
+  background: repeating-linear-gradient(90deg, #6a99c460 0 calc(10% - 2px), transparent calc(10% - 2px) 10%);
+}
+.terminal .banner-sales > button[data-recruit] {
+  background: linear-gradient(115deg, #fff8ba, #ffd85d 47%, #ffc042 77%, #ffbc32);
+  color: #081426;
+  border-radius: 0;
+  clip-path: polygon(
+    0 0.75em,
+    0.75em 0,
+    100% 0,
+    100% 38%,
+    calc(100% - 0.34em) 45%,
+    calc(100% - 0.34em) 55%,
+    100% 62%,
+    100% calc(100% - 0.75em),
+    calc(100% - 0.75em) 100%,
+    0 100%,
+    0 62%,
+    0.34em 55%,
+    0.34em 45%,
+    0 38%
+  );
+  box-shadow:
+    inset 0 2px #fff7bdad,
+    inset 0 -0.18em #ac61164a;
+  overflow: hidden;
+}
+.terminal .banner-sales > button.draw-one {
+  background: linear-gradient(115deg, #ebfffb, #7afbe1 58%, #51d8d5);
+  box-shadow:
+    inset 0 2px #fff9,
+    inset 0 -0.18em #25546f44;
+}
+.terminal .banner-sales > button:disabled {
+  filter: saturate(0.29);
+  opacity: 0.78;
+}
+.terminal .banner-sales > button:before {
+  content: '';
+  position: absolute;
+  width: 86%;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, #07182f33 6px 7px) bottom right/18% 16%
+    no-repeat;
+  pointer-events: none;
+  inset: 0 auto auto;
+}
+.terminal .banner-sales button > strong {
+  letter-spacing: 0.02em;
+}
+.terminal .banner-sales button > span {
+  font-style: normal;
+}
+@media (min-width: 1080px) and (min-height: 570px) {
+  .terminal .banner-sales button[data-recruit] {
+    flex-direction: row;
+    gap: 0.82em;
+  }
+  .terminal .banner-sales button[data-recruit] span {
+    flex-direction: column;
+    padding-right: 0.74em;
+    gap: 0.26em;
+    border-right: 1px dashed #0f233c73;
+  }
+  .terminal .banner-sales button[data-recruit] strong {
+    font-size: min(1.45em, 1.63vw);
+  }
+}
+@media (max-width: 970px) {
+  .terminal .banner-sales :is(.first-promise, .pity-counter) {
+    padding-left: 0.48em;
+  }
+  .terminal .banner-sales > button:before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal .banner-stage,
+  .terminal .banner-bio {
+    animation: station-card-in 0.25s ease-out;
+  }
+  .terminal .banner-cast .lead {
+    animation: poster-in 0.38s cubic-bezier(0.13, 0.8, 0.39, 1);
+  }
+  .terminal .banner-sales > button:enabled:hover {
+    filter: brightness(1.09);
+  }
+  .terminal .banner-sales > button:enabled:active {
+    scale: 0.976;
+  }
+}
+@keyframes poster-in {
+  from {
+    opacity: 0.72;
+    translate: 4% 2%;
+  }
+}
+
+/* Keep all ten results visible above the receipt actions. */
+.terminal .dialog.wide:has(.arrivals) {
+  width: min(94vw, 145dvh, 1180px);
+  border-radius: 2px;
+  background: linear-gradient(128deg, #14314c, #08172c 82%);
+}
+.terminal .dialog.wide .pull-result.arrivals {
+  padding: clamp(8px, 1.9dvh, 24px) 3.1%;
+}
+.terminal .arrivals .hero-drops:not(.single) {
+  gap: clamp(6px, 1.45dvh, 15px);
+  grid-template-columns: repeat(5, minmax(0, min(15vw, 23dvh, 208px)));
+}
+.terminal .arrivals .hero-drops .arrival-card {
+  border-radius: 1px;
+  border-color: color-mix(in srgb, var(--rarity) 66%, #0d1a36);
+  border-bottom-color: var(--rarity);
+}
+.terminal .arrivals .hero-drops .arrival-card:before {
+  background:
+    linear-gradient(180deg, transparent 44%, #031327da 68%, #06132a 78%),
+    linear-gradient(121deg, #fff4, transparent 33% 72%, color-mix(in srgb, var(--rarity) 26%, transparent));
+}
+.terminal .arrivals .hero-drops .arrival-card.on-target {
+  box-shadow: 0 0 1.15em color-mix(in srgb, var(--rarity) 48%, transparent);
+}
+.terminal .arrivals .arrival-card strong {
+  background: #051224c9;
+  top: 0;
+  left: 0;
+  padding: 0.22em 0.41em 0.25em 0.23em;
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+}
+.terminal .arrivals .arrival-card[data-rank='SR'] strong {
+  background: linear-gradient(110deg, #45290e, #0f1c28);
+  color: #ffe080;
+}
+.terminal .arrivals .arrival-footer {
+  margin-top: clamp(8px, 1.7dvh, 24px);
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #0a1b2eee;
+}
+.terminal .arrivals .arrival-footer button {
+  white-space: nowrap;
+}
+.terminal .arrivals .arrival-footer p {
+  color: #c1d7ec;
+}
+.terminal .admission .spot-copy > div {
+  border-radius: 0;
+  border-left: 3px solid var(--hue);
+}
+.terminal .admission .ticket-controls {
+  background: linear-gradient(0deg, #041021dd, transparent);
+}
+.terminal .admission .ticket-tabs button[aria-pressed='true'] {
+  border-color: var(--rail-gold);
+  box-shadow: 0 0 0.7em #ffb40077;
+}
+.terminal .dialog .odds-table > div:first-child {
+  color: #ffee92;
+  background: #58401863;
+}
+.terminal .dialog .dispatch-log {
+  border-color: #8ac2f73d;
+}
+@media (max-width: 980px), (max-height: 560px) {
+  .terminal .arrivals .hero-drops:not(.single) {
+    grid-template-columns: repeat(5, minmax(0, min(15vw, 21.5dvh)));
+  }
+  .terminal .arrivals .hero-drops:not(.single) .arrival-card {
+    gap: 0.21em;
+    padding-bottom: 0.4em;
+  }
+}
+@media (max-height: 450px) {
+  .terminal .arrivals .hero-drops:not(.single) .arrival-card em {
+    padding: 0.2em 0.26em;
+    font-size: 9px;
+    right: 0.15em;
+  }
+  .terminal .arrivals .hero-drops:not(.single) .arrival-card strong {
+    font-size: 1em;
+  }
+  .terminal .arrivals .hero-drops:not(.single) .arrival-card b {
+    font-size: 1.05em;
+  }
+}
+.veil .dialog.wide:has(.reward-body) {
+  --gate-cut: polygon(0 0.65em, 0.65em 0, 100% 0, 100% calc(100% - 0.65em), calc(100% - 0.65em) 100%, 0 100%);
+  border-color: #809fbd9c;
+  border-radius: 1px;
+  background:
+    radial-gradient(ellipse at 93% 0%, #ffcb421b, transparent 41%),
+    radial-gradient(circle at 0.5px 0.5px, #dcfaff0e 0.9px, transparent 1px) 0 0/9px 9px,
+    linear-gradient(117deg, #15304b, #08182d 90%);
+}
+.dialog.wide:has(.reward-body) .dialog-head:before {
+  width: 22%;
+  left: var(--pad);
+  background: repeating-linear-gradient(90deg, #ffdc63 0 7%, transparent 7% 10%);
+}
+.dialog .reward-source {
+  letter-spacing: 0.1em;
+}
+.dialog .rewards li {
+  clip-path: var(--gate-cut);
+  border-radius: 0;
+  border-color: color-mix(in srgb, var(--tone) 41%, #081829);
+  border-bottom-color: var(--tone);
+  background:
+    linear-gradient(117deg, #fff1, transparent 52%),
+    radial-gradient(ellipse at 50% 25%, color-mix(in srgb, var(--tone) 20%, transparent), transparent 61%),
+    linear-gradient(0deg, color-mix(in srgb, var(--tone) 21%, #051427), #041224cc 52%);
+}
+.dialog .rewards li:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 21%;
+  height: 7%;
+  background: repeating-linear-gradient(115deg, var(--tone) 0 3px, transparent 3px 6px);
+  opacity: 0.46;
+}
+.dialog .reward-tasks summary {
+  background: #1739557a;
+}
+.dialog .reward-actions button.primary {
+  background: linear-gradient(116deg, #fff39c, #ffd759 52%, #ffb328);
+  color: #0b1928;
+  clip-path: var(--gate-cut);
+  border-radius: 0;
+}

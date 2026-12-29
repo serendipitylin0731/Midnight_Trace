@@ -41,6 +41,7 @@ const FileCard = memo(function FileCard({
     <button
       className={'file-card' + (unit ? '' : ' undiscovered')}
       data-hero={id}
+      data-rank={role.rank}
       style={{ ...lookStyle(look), '--group': org.color } as CSSProperties}
       aria-label={[role.name, role.rank + ' 级', rank, teamName[role.side], org.name, can ? '可升级' : '']
         .filter(Boolean)
@@ -79,7 +80,9 @@ const FileCard = memo(function FileCard({
             </small>
           )}
         </span>
-        <span className="file-name">{role.name}</span>
+        <span className="file-name" data-code={badgeCode(id)}>
+          {role.name}
+        </span>
         <span className="file-org">
           {org.name}
           <span>{profiles[id][0]}</span>

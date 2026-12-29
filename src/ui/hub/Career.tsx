@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import {
+  Activity,
+  Award,
+  Gauge,
+  TrainFront,
   HardDriveDownload,
   GalleryVerticalEnd,
   PencilLine,
@@ -154,11 +158,17 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
           <section className="career-totals">
             <div>
               <b>{book.played}</b>
-              <small>完成对局</small>
+              <small>
+                <TrainFront />
+                完成对局
+              </small>
             </div>
             <div>
               <b>{listed ? ((stats.wins * 100) / listed).toFixed(1) + '%' : '—'}</b>
-              <small>单阵营胜率</small>
+              <small>
+                <Gauge />
+                单阵营胜率
+              </small>
             </div>
             <div>
               <b>
@@ -168,11 +178,16 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
                 <i>/</i>
                 {listed - stats.wins - stats.draws}
               </b>
-              <small>胜 / 平 / 负</small>
+              <small>
+                <Award />胜 / 平 / 负
+              </small>
             </div>
             <div>
               <b>{book.miles}</b>
-              <small>累计站数</small>
+              <small>
+                <Activity />
+                累计站数
+              </small>
             </div>
             <button className="book-link" onClick={() => show('passport')}>
               <BookOpen size={16} />
@@ -222,6 +237,31 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
             </div>
           ) : !stats.games ? (
             <div className="empty-log">
+              <svg className="empty-route" viewBox="0 0 480 100" aria-hidden="true">
+                <path
+                  d="M0 68H90L127 31H176L210 65H270L304 31H353L390 68H480"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  fill="none"
+                />
+                <path
+                  d="M0 86H96L132 50H163L196 83H284L317 50H348L384 86H480"
+                  stroke="currentColor"
+                  fill="none"
+                  strokeDasharray="3 7"
+                />
+                {[90, 151, 329, 390].map((x) => (
+                  <circle
+                    key={x}
+                    cx={x}
+                    cy={x < 100 || x > 380 ? 68 : 31}
+                    r="6"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                    fill="#09192a"
+                  />
+                ))}
+              </svg>
               {tab === 0 ? <Route size={37} /> : <UsersRound size={37} />}
               <b>{tab === 0 ? '第一段旅程，从这里开始' : '还没有特员出场记录'}</b>
               <small>完成一场有真人参与的对局，解锁详细统计。</small>

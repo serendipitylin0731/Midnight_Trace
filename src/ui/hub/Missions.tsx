@@ -1,5 +1,31 @@
 import { useState } from 'react'
-import { CalendarDays, Check, CircleCheckBig, Flag, Map, TicketCheck, ArrowRight, Clock3 } from 'lucide-react'
+import {
+  CalendarDays,
+  Check,
+  CircleCheckBig,
+  Flag,
+  Map,
+  TicketCheck,
+  ArrowRight,
+  Clock3,
+  TrainFront,
+  Route,
+  Layers,
+  Zap,
+  Waypoints,
+  MapPin,
+  Ticket,
+  Users,
+  Trophy,
+  Radio,
+  Cpu,
+  Sparkles,
+  Shirt,
+  ArrowLeftRight,
+  Star,
+  Book,
+  type LucideIcon,
+} from 'lucide-react'
 import { Commissions } from '../Commissions'
 import { contracts } from '../contracts'
 import { asset } from '../assets'
@@ -17,6 +43,38 @@ const sections = [
   ['jobs', '城市委托', Map],
 ] as const
 
+const taskIcons: Record<string, LucideIcon> = {
+  game: TrainFront,
+  stops: Route,
+  cards: Layers,
+  skills: Zap,
+  changes: ArrowLeftRight,
+  finds: MapPin,
+  bonus: TicketCheck,
+  days: CalendarDays,
+  maps: Map,
+  switch: ArrowLeftRight,
+  roles: Users,
+  win: Trophy,
+  draw: Ticket,
+  wear: Shirt,
+  promote: Star,
+  academy: Book,
+  trip: Route,
+  master: Trophy,
+  start: TrainFront,
+  escape: Waypoints,
+  caught: Flag,
+  lock: Radio,
+  job: Ticket,
+  journey: MapPin,
+  court: Users,
+  career: Star,
+  album: Sparkles,
+  cities: Map,
+  all: Users,
+  jobs: TicketCheck,
+}
 export function Missions({ profile: p, show, note, apply, soundOn, go }: HubState) {
   const [group, switchTo] = useState<Group | 'jobs'>('day')
   const list = group === 'jobs' ? [] : quests(p, group)
@@ -26,6 +84,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
   const chips = todayChips(p.day.stats.openGames)
   const row = (q: Quest) => {
     const done = q.value >= q.goal
+    const Glyph = q.claimed ? Check : (taskIcons[q.id.slice(q.id.indexOf('-') + 1)] ?? Flag)
     function handle() {
       if (ready(q)) collect(q.id)
       else if (q.action === 'play') show('setup')
@@ -35,6 +94,9 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
     }
     return (
       <article key={q.id} className={'quest' + (q.claimed ? ' claimed' : done ? ' complete' : '')}>
+        <div className="quest-badge" aria-hidden="true">
+          <Glyph />
+        </div>
         <div className="quest-info">
           <b>{q.name}</b>
           <span>{q.text}</span>
@@ -144,6 +206,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
               <>
                 {group === 'day' && (
                   <div className="chip-bonus">
+                    <Cpu className="bonus-cpu" aria-hidden="true" />
                     <b>
                       进阶芯片　{chips.collected} / {dailyChips}
                     </b>

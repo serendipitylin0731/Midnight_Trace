@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { Check, Cpu, CalendarCheck, ChevronsRight, CalendarDays } from 'lucide-react'
 import { asset } from '../assets'
 import { pad } from '../shared'
@@ -19,6 +19,23 @@ export function Attendance({ profile: p, go, apply, soundOn, board }: HubState &
   const selected = chosen - first + 1
   const status = (day: number) =>
     p.signIns.includes(day) ? '已签到' : day === today ? '今日可领' : day < today ? '已错过' : '未到站'
+  function navigate(event: KeyboardEvent<HTMLButtonElement>, day: number) {
+    const steps: Record<string, number> = {
+      ArrowLeft: -1,
+      ArrowRight: 1,
+      ArrowUp: -7,
+      ArrowDown: 7,
+      Home: first - day,
+      End: first + length - day - 1,
+    }
+    if (!Object.hasOwn(steps, event.key)) return
+    event.preventDefault()
+    const target = Math.max(first, Math.min(first + length - 1, day + steps[event.key]))
+    inspect(target)
+    event.currentTarget.parentElement
+      ?.querySelector<HTMLButtonElement>('[data-date="' + (target - first + 1) + '"]')
+      ?.focus({ preventScroll: true })
+  }
   function collect() {
     const { award } = apply({ type: 'attend', day: today })
     if (award) sound('card', soundOn)
@@ -36,6 +53,7 @@ export function Attendance({ profile: p, go, apply, soundOn, board }: HubState &
         <aside className="monthly-pass">
           <img className="pass-art" alt="" src={asset(cityScene(board).file)} />
           <div className="pass-date">
+            <span className="ticket-bars" aria-hidden="true" />
             <b>{pad(month)}</b>
             <span>
               {year}
@@ -107,6 +125,8 @@ export function Attendance({ profile: p, go, apply, soundOn, board }: HubState &
                   aria-pressed={chosen === day}
                   aria-current={day === today ? 'date' : undefined}
                   data-date={n}
+                  tabIndex={chosen === day ? 0 : -1}
+                  onKeyDown={(e) => navigate(e, day)}
                   style={{ gridColumnStart: i === 0 ? offset + 1 : undefined }}
                   onClick={() => inspect(day)}
                 >

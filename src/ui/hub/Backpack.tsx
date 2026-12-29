@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { ArrowRight, BookOpenText, ChevronRight, Cpu, Layers3, Shirt, Ticket } from 'lucide-react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, ChevronRight, Layers3, Shirt, Ticket } from 'lucide-react'
 import { roles } from '../../game/roles'
 import { Face } from '../shared'
 import { contracts } from '../contracts'
@@ -7,7 +7,8 @@ import { byId, kinds } from './collection'
 import { heroIds } from './heroes'
 import { HubTitle, Preview, type HubState } from './Kit'
 import { materials, branches, tierNames, recipe, type Material } from './materials'
-import { MaterialIcon, PassIcon } from './Resources'
+import { MaterialIcon } from './Resources'
+import { SupplyArt } from './SupplyArt'
 import { sound } from '../sfx'
 
 const tabs = ['全部', '培养材料', '同名卡', '外观', '纪念票'] as const
@@ -29,7 +30,7 @@ function contents({ profile, go, show }: HubState) {
       name: '招募券',
       amount: h.tickets,
       tag: '全部',
-      icon: <PassIcon />,
+      icon: <SupplyArt kind="tickets" />,
       detail: '单抽 3 张，十连 28 张，新手专列首个十连 14 张。主线首通、每日全勤及部分周常和生涯任务可获得。',
       jump: ['前往招募', () => go('draw')],
     },
@@ -38,7 +39,7 @@ function contents({ profile, go, show }: HubState) {
       name: '训练手册',
       amount: h.manuals,
       tag: '培养材料',
-      icon: <BookOpenText className="book-symbol" />,
+      icon: <SupplyArt kind="manuals" />,
       detail: '通用的特员升级教材，可通过主线首通、任务与自由对局获得。',
       jump: ['培养特员', () => go('heroes')],
     },
@@ -47,7 +48,7 @@ function contents({ profile, go, show }: HubState) {
       name: '进阶芯片',
       amount: h.chips,
       tag: '培养材料',
-      icon: <Cpu className="chip-symbol" />,
+      icon: <SupplyArt kind="chips" />,
       detail: '升级时用于写入新的战术记录。来自主线首通及每天前两局自由对局。',
       jump: ['主线行动', () => go('story')],
     },
@@ -137,6 +138,11 @@ export function Backpack(hub: HubState) {
   const all = contents(hub)
   const list = all.filter((t) => (tab === '全部' || t.tag === tab) && (t.amount || include))
   const selected = list.find((t) => t.key === key) ?? list[0]
+  const highlighted = useRef<HTMLButtonElement>(null)
+  // Following a recipe can reveal a material several rows away.
+  useLayoutEffect(() => {
+    highlighted.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [selected?.key, include, tab])
   const m = materials.find((m) => m.id === selected?.material)
   const target = m && materials.find((t) => t.source === m.id)
   const source = m?.source && materials.find((t) => t.id === m.source)
@@ -176,6 +182,8 @@ export function Backpack(hub: HubState) {
               <button
                 key={t.key}
                 data-stock={t.key}
+                ref={selected === t ? highlighted : null}
+                data-family={t.tag}
                 aria-pressed={selected === t}
                 className={!t.amount ? 'empty-slot' : ''}
                 onClick={() => pick(t.key)}
@@ -197,7 +205,7 @@ export function Backpack(hub: HubState) {
             )}
           </div>
         </div>
-        <div className="inventory-detail" key={selected?.key}>
+        <div className="inventory-detail" data-kind={selected?.key} key={selected?.key}>
           {selected ? (
             <>
               <span className="bag-object">{selected.icon}</span>

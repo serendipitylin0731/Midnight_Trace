@@ -211,6 +211,7 @@ function Recruited({
               <button
                 key={d.number}
                 className={'arrival-card' + (d.target ? ' on-target' : '')}
+                data-rank={roles[d.id].rank}
                 style={
                   {
                     ...tone(d.id),
@@ -283,9 +284,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
   const intro = banner === beginner
   const [member, inspect] = useState(selected.sr)
   const feature = featuredIds(banner).includes(member) ? member : banner.sr
-  const [sr, s1, s2] = intro
-    ? [feature, ...inaugural.SR.filter((id) => id !== feature).slice(0, 2)]
-    : featuredIds(banner)
+  const [west, east] = (intro ? inaugural.SR : featuredIds(banner)).filter((id) => id !== feature)
   const primary = roles[feature]
   const extra = banner.bonus && byId[banner.bonus]
   function recruit(count: 1 | 10) {
@@ -349,15 +348,18 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
         </div>
         <article className="banner-panel">
           <div className="banner-stage" key={banner.id}>
-            <img className="banner-bg" src={asset('recruit-' + roles[sr].side + '.webp')} alt="" />
+            <img className="banner-bg" src={asset('recruit-' + primary.side + '.webp')} alt="" />
             <span className="transit-orbit" />
             <span className="transit-rails" />
             <div className="banner-cast">
-              {[s1, s2, sr].map((id) => (
+              <div className="billboard-number" aria-hidden="true">
+                {primary.rank}
+              </div>
+              {[west, east, feature].map((id) => (
                 <CostumeArt
                   key={id}
                   look={appearance(id)}
-                  className={'banner-member ' + (id === sr ? 'lead' : id === s1 ? 'west' : 'east')}
+                  className={'banner-member ' + (id === feature ? 'lead' : id === west ? 'west' : 'east')}
                 />
               ))}
             </div>
@@ -371,7 +373,11 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
                     key={id}
                     aria-pressed={id === feature}
                     style={{ '--rank': rankColor[roles[id].rank] } as CSSProperties}
-                    onClick={() => inspect(id)}
+                    title={roles[id].name + ' · ' + abilities[id].name + '　' + abilities[id].desc}
+                    onClick={() => {
+                      if (feature !== id) sound('select', hub.soundOn)
+                      inspect(id)
+                    }}
                   >
                     <Face id={id} variant="" />
                     <span>{roles[id].rank}</span>
@@ -379,7 +385,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
                   </button>
                 ))}
               </div>
-              <button className="banner-bio" onClick={() => hub.go('heroes', feature)}>
+              <button className="banner-bio" key={feature} onClick={() => hub.go('heroes', feature)}>
                 <b>
                   {primary.name}　/　{abilities[feature].name}
                   <ChevronRight size={16} />

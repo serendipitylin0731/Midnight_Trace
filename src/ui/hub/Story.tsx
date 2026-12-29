@@ -241,6 +241,7 @@ export function StoryPage({
                 ref={index === chapter ? active : undefined}
                 onClick={() => jump(index)}
               >
+                {!locked && <progress value={count} max={total} aria-label="章节进度" />}
                 <i>{pad(index)}</i>
                 <span>
                   <b>{locked ? '未解锁' : title}</b>
@@ -269,7 +270,7 @@ export function StoryPage({
           <div className="operation-map">
             <div className="chapter-art">
               <img key={scene.file} src={asset(scene.file)} alt={board.title} />
-              <div className="chapter-copy">
+              <div className="chapter-copy" key={chapter}>
                 <small>CHAPTER　{pad(chapter)}</small>
                 <h2>{chapters[chapter][0]}</h2>
                 <p>{chapters[chapter][1]}</p>
@@ -298,6 +299,7 @@ export function StoryPage({
                     data-lesson={t ? undefined : i}
                     data-stage={t?.id}
                     data-practice={t && practices[t.id] ? true : undefined}
+                    aria-current={can && !done ? 'step' : undefined}
                     data-final={t?.finale || undefined}
                     data-side={t?.side}
                     aria-label={code + ' ' + (t?.title ?? lessons[i][0])}
@@ -352,7 +354,7 @@ export function StoryPage({
               soundOn={hub.soundOn}
             />
           </div>
-          <div className="stage-detail">
+          <div className="stage-detail" data-finale={choice?.finale || undefined}>
             <div key={choice?.id ?? part} className="stage-script" ref={playlist}>
               <div className="operation-title">
                 <i>{eventCode}</i>
