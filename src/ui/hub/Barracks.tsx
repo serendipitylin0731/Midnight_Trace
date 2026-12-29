@@ -202,7 +202,7 @@ function RecordCard({
             </button>
           </div>
         )}
-        <Showcase role={id} />
+        <Showcase role={id} zoomable />
         <div className="figure-actions">
           <OutfitPins hub={hub} id={id} variant={look.variant} />
           <button className="look-access" onClick={() => hub.go('skins', id)}>
@@ -484,7 +484,12 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
   useEffect(() => {
     if (!opened) return
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape' || document.querySelector('.veil,dialog[open],.cost-popover:popover-open'))
+      if (
+        e.key !== 'Escape' ||
+        document.querySelector(
+          '.veil,dialog[open],.cost-popover:popover-open,.showcase[data-expanded="true"]:focus-within',
+        )
+      )
         return
       e.preventDefault()
       back()

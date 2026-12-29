@@ -1,8 +1,14 @@
+import { sleeve } from './sleeves'
+import { fitBoot } from './footwear'
+import { tailor } from './tailoring'
+import { figurineFace } from './figurineFace'
 import { wardrobe, newHead, insignia, tool } from './wardrobe'
 import * as THREE from 'three'
+import { miniatureMaterial, surface, type Finish } from './miniatureMaterial'
 import { appearance, type Look } from './appearance'
 import { roles } from '../game/roles'
 import { stance } from './stances'
+import { blend, locks, nape, earcups, shades } from './headpieces'
 
 type V = [number, number, number]
 type Knot = [number, number, number, number]
@@ -10,9 +16,31 @@ const ink = 0x070d1b,
   black = 0x151b2d,
   steel = 0x36425a,
   white = 0xf6fcff
-const sphere = new THREE.SphereGeometry(1, 16, 10)
-const bead = new THREE.SphereGeometry(1, 10, 7)
-const detail = new THREE.SphereGeometry(1, 8, 6)
+// Weld the longitude seam and poles before baking the ellipsoids into the
+// coloured mesh. No UV seam is needed, and normals stay continuous in a turn.
+function orb(segments: number, rings: number) {
+  const source = new THREE.SphereGeometry(1, segments, rings)
+  const points = source.getAttribute('position')
+  const positions: number[] = [],
+    remap: number[] = []
+  for (let row = 0; row <= rings; row++) {
+    const start = positions.length / 3
+    for (let j = 0; j <= segments; j++) {
+      const i = row * (segments + 1) + j
+      if (j === segments || (j > 0 && (row === 0 || row === rings))) remap.push(start)
+      else {
+        remap.push(positions.length / 3)
+        positions.push(points.getX(i), points.getY(i), points.getZ(i))
+      }
+    }
+  }
+  const shape = new THREE.BufferGeometry()
+  shape.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  shape.setIndex(Array.from(source.index!.array, (i) => remap[i]))
+  return shape
+}
+const displayOrbs = [orb(9, 6), orb(16, 10), orb(28, 18)]
+const boardOrbs = [orb(6, 4), orb(9, 6), orb(16, 10)]
 const cube = new THREE.BoxGeometry()
 const both = [-1, 1]
 const tau = Math.PI * 2
@@ -20,14 +48,24 @@ const colors = new Map<number, THREE.Color>()
 
 // Each rigid part is a single indexed mesh. Inverted outlines share its draw call.
 export class Part {
+  constructor(readonly detailed = true) {}
   positions: number[] = []
   colors: number[] = []
   faces: number[] = []
+  private finishes: number[] = []
+  private coating: Finish = 'matte'
+  finish(kind: Finish, draw: () => void) {
+    const previous = this.coating
+    this.coating = kind
+    draw()
+    this.coating = previous
+  }
   point(x: number, y: number, z: number, tint: number) {
     let c = colors.get(tint)
     if (!c) colors.set(tint, (c = new THREE.Color(tint)))
     this.positions.push(x, y, z)
     this.colors.push(c.r, c.g, c.b)
+    this.finishes.push(tint === ink ? 0 : surface[this.coating])
   }
   shape(source: THREE.BufferGeometry, tint: number, at: V, size: V, rot: V, outline: number) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot))
@@ -51,17 +89,19 @@ export class Part {
   }
   oval(tint: number, at: V, size: V, rot: V = [0, 0, 0], outline = 0) {
     const radius = Math.max(...size)
-    this.shape(radius > 15 ? sphere : radius > 7 ? bead : detail, tint, at, size, rot, outline)
+    const shapes = this.detailed ? displayOrbs : boardOrbs
+    this.shape(shapes[radius > 15 ? 2 : radius > 7 ? 1 : 0], tint, at, size, rot, outline)
   }
   box(tint: number, at: V, size: V, rot: V = [0, 0, 0], outline = 0) {
     this.shape(cube, tint, at, size, rot, outline * 2)
   }
   // Cross-sections run along a curve, from the thick root to the tip of a lock.
   stroke(tint: number, path: Knot[], depth = 1, outline = 0, count = 7) {
+    if (!this.detailed) count = Math.max(5, Math.ceil(count * 0.72))
     const points = path.map(([x, y, z]) => new THREE.Vector3(x, y, z))
     const dir = points.at(-1)!.clone().sub(points[0]).normalize()
-    const ref = Math.abs(dir.z) > 0.82 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
     for (const thick of outline ? [0, outline] : [0]) {
+      const ref = Math.abs(dir.z) > 0.82 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0, 1)
       for (let i = 0; i < points.length; i++) {
         const p = points[i],
           r = path[i][3] + thick
@@ -69,8 +109,12 @@ export class Part {
           .clone()
           .sub(points[Math.max(0, i - 1)])
           .normalize()
-        const across = ref.clone().cross(tangent).normalize()
-        const normal = tangent.cross(across)
+        const across = ref.clone().cross(tangent)
+        if (across.lengthSq() < 1e-8) {
+          across.set(Math.abs(tangent.x) < 0.9 ? 1 : 0, Math.abs(tangent.x) < 0.9 ? 0 : 1, 0).cross(tangent)
+        }
+        across.normalize()
+        const normal = ref.crossVectors(tangent, across)
         const offset = this.positions.length / 3
         for (let j = 0; j < count; j++) {
           const angle = (tau * j) / count
@@ -131,10 +175,11 @@ export class Part {
       this.faces[i + 1] = a
     }
   }
-  mesh(material: THREE.MeshLambertMaterial) {
+  mesh(material: THREE.Material) {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
+    g.setAttribute('coating', new THREE.Uint8BufferAttribute(this.finishes, 1))
     g.setIndex(this.faces)
     g.computeVertexNormals()
     const mesh = new THREE.Mesh(g, material)
@@ -147,11 +192,12 @@ function hood(p: Part, cat: boolean, look: Look) {
   const { coat, trim, light: highlight } = look
   const lining = cat || look.variant === 'courier' ? highlight : white
   // The rim is open at the face, with a raised pointed peak at the brow.
-  const n = 24
+  const n = p.detailed ? 40 : 24
   const rows: [number, number, number, number][] = [
-    [1, 1, -27, ink],
-    [18, 19, -22, trim],
-    [27, 26, -10, trim],
+    [1, 1, -27, coat],
+    [9, 10, -26, coat],
+    [18, 19, -22, coat],
+    [27, 27.5, -10, coat],
     [30, 27, 5, coat],
     [29, 26, 16, coat],
     [27, 25, 21, coat],
@@ -169,7 +215,60 @@ function hood(p: Part, cat: boolean, look: Look) {
       const y = h * s - 1 + front * (Math.max(0, s) * (3 - 7 * Math.abs(c)))
       p.point(w * c, y, z + front * (4 * s - 1.6 * Math.abs(c)), color)
       if (index) p.join(row - n, row, i, n)
+      else if (i > 1) p.faces.push(row, row + i, row + i - 1)
     }
+  }
+  // Double taped seam at the peak and a reflective set of darts on the back.
+  for (const d of both) {
+    const edge = blend(coat, lining, 0.42)
+    p.stroke(
+      edge,
+      [
+        [d * 1.4, 27.6, 24, 0.38],
+        [d * 1.5, 27.3, 8, 0.64],
+        [d * 1.6, 26.8, -10, 0.68],
+        [d * 1.6, 18.6, -22, 0.63],
+        [d * 1.6, 8, -26.3, 0.51],
+        [d * 1.4, 1, -27.2, 0.38],
+      ],
+      0.86,
+    )
+    const band = cat ? blend(coat, black, 0.34) : trim
+    for (const q of [1, 0]) {
+      const y = q * 4
+      p.stroke(
+        q ? band : edge,
+        [
+          [d * 1, -9 + y, -25.8, 1],
+          [d * 8, -5 + y, -26.1, 1.36],
+          [d * 17, 0.7 + y, -23.6, 1.4],
+          [d * 23, 6 + y, -16, 0.3],
+        ],
+        0.62,
+      )
+    }
+    if (look.variant === 'skin-scout') {
+      for (const [angle, z, width, height] of [
+        [0.84, 16, 29, 26],
+        [0.28, 5, 30, 27],
+        [0.45, -10, 27, 27.5],
+        [-0.23, -10, 27, 27.5],
+        [0.94, -22, 18, 19],
+        [-0.13, -22, 18, 19],
+      ]) {
+        const x = width * Math.cos(angle),
+          y = height * Math.sin(angle) - 1
+        p.oval(0x40597c, [d * (x - 0.35), y, z], [1.38, 2.1, 2.4], [0.15, 0, d * angle])
+        p.oval(0x66ccc9, [d * (x - 0.23), y + 0.26, z + 0.55], [1.42, 1.46, 1.62], [0.15, 0, d * angle])
+      }
+    }
+    p.oval(ink, [d * 18, -17, 16], [2, 2, 2])
+    p.stroke(highlight, [
+      [d * 18, -17, 17, 0.86],
+      [d * 17, -22, 16, 0.76],
+      [d * 16, -27, 18, 0.62],
+    ])
+    p.finish('metal', () => p.box(steel, [d * 16, -27, 18], [2.2, 3, 2]))
   }
   for (const d of both) {
     if (cat) {
@@ -228,11 +327,7 @@ function hood(p: Part, cat: boolean, look: Look) {
 }
 
 function headset(p: Part, d: number, tint: number) {
-  const rot: V = [0, 0, -0.08 * d]
-  p.oval(ink, [d * 23, -1, 0], [6, 11, 10], rot, 1)
-  p.oval(tint, [d * 25, -1, 1], [5.3, 9, 8], rot)
-  p.oval(black, [d * 26, -1, 1], [5, 7, 6.5], rot)
-  p.box(tint, [d * 29, -1, 2], [4, 2, 11], [0.25, 0, 0])
+  earcups(p, d, tint)
 }
 
 function helmet(p: Part, guard: boolean, look: Look) {
@@ -241,6 +336,65 @@ function helmet(p: Part, guard: boolean, look: Look) {
   p.oval(shell, [0, 7, -2], [27, 21, 25], [0, 0, 0], 1.2)
   p.oval(black, [guard ? 0 : 3, 8, 0], [guard ? 21 : 15, 20.7, 24.6])
   p.oval(ink, [0, 6, 1], [26, 9, 25.5])
+  // Wrapped shell, vents and the rear safety light remain visible in motion.
+  p.plate(
+    ink,
+    [
+      [-15, 12, -25],
+      [-11, 17, -25],
+      [11, 17, -25],
+      [15, 12, -25],
+      [9, 4, -25.8],
+      [-9, 4, -25.8],
+    ],
+    1.1,
+  )
+  p.box(steel, [0, 11, -27.2], [20, 7.2, 2.6], [0.1, 0, 0])
+  p.box(ink, [0, 11, -28.6], [18, 5.8, 1.5], [0.1, 0, 0])
+  for (const i of [-1, 0, 1])
+    p.finish('glow', () => p.box(light, [i * 5.5, 11, -29.6], [4, 2.3, 1], [0.1, 0, 0]))
+  for (const d of both) {
+    p.stroke(steel, [
+      [d * 21, 4, -14, 1.9],
+      [d * 16, 7, -22, 2.3],
+      [d * 9, 8, -27, 1.3],
+    ])
+    p.stroke(light, [
+      [d * 22, 6, -15, 0.58],
+      [d * 15, 10, -22.8, 0.71],
+      [d * 11, 10, -26, 0.38],
+    ])
+    p.stroke(
+      guard ? light : coat,
+      [
+        [d * 11, 15, -22, 1.1],
+        [d * 12, 23, -15, 1.8],
+        [d * 10, 27, -9, 1.4],
+        [d * 10, 29, 1, 1.1],
+        [d * 13, 23, 14, 0.42],
+      ],
+      0.72,
+    )
+  }
+  if (!guard) {
+    const saddle = locks(p, black, 0x495071)
+    for (let i = -2; i <= 2; i++) {
+      const dx = look.variant === 'tracker' ? 2 : 0
+      saddle(
+        [
+          [13, 4, -21, 5],
+          [22 + i * 3, 7 + dx, -25, 6.8],
+          [32 + i * 3, -3, -26 + i, 6.8],
+          [33 + i * 3, -12 + i * 3, -21, 4.7],
+          [28 + i * 3, -21 + i * 3, -19, 1.45],
+          [33 + i * 2, -24 + i * 3, -19, 0.22],
+        ],
+        0.79,
+        [0.6, 0, -1],
+      )
+    }
+  }
+
   for (const d of both) {
     p.stroke(
       guard ? trim : coat,
@@ -350,7 +504,46 @@ function helmet(p: Part, guard: boolean, look: Look) {
   }
 }
 
-function visor(p: Part, tint: number, trim: number, guard: boolean) {
+function visor(p: Part, tint: number, trim: number, guard: boolean, raised = false) {
+  if (raised) {
+    for (const d of both) {
+      p.plate(
+        ink,
+        [
+          [0, 16, 26],
+          [d * 17, 14, 21],
+          [d * 24, 8, 15],
+          [d * 20, 5, 20],
+          [0, 7, 29],
+        ],
+        3,
+      )
+      p.finish('glass', () =>
+        p.plate(
+          0xb2132a,
+          [
+            [0, 15, 27],
+            [d * 16, 13, 22],
+            [d * 22, 8, 17],
+            [d * 20, 6, 21],
+            [0, 8, 30],
+          ],
+          2,
+        ),
+      )
+      p.stroke(tint, [
+        [0, 8, 30, 0.57],
+        [d * 12, 7, 25.5, 0.83],
+        [d * 21, 6, 20, 0.43],
+      ])
+      p.stroke(white, [
+        [d * 5, 12, 26.5, 0.27],
+        [d * 10, 11, 25.3, 0.82],
+        [d * 15, 10, 23.2, 0.24],
+      ])
+    }
+    return
+  }
   for (const d of both) {
     p.plate(
       ink,
@@ -405,197 +598,230 @@ function visor(p: Part, tint: number, trim: number, guard: boolean) {
 }
 
 function glasses(p: Part, role: string, tint: number, trim: number) {
+  if (role === 'guide' || role === 'ace') {
+    const glass = role === 'guide' ? 0x0f5964 : trim
+    return shades(p, role === 'guide' ? 0xcaa670 : 0xcc9763, glass, true)
+  }
+  if (role === 'radar') {
+    p.box(ink, [-1, -0.8, 23], [4, 1.3, 1.1])
+    p.stroke(ink, [
+      [-16, 1, 20, 1.4],
+      [-20, 2, 15, 1.2],
+      [-22, 1, 5, 1],
+    ])
+    p.finish('metal', () => p.box(tint, [-9, -1, 23], [17, 10, 2], [0, -0.32, -0.11]))
+    p.finish('glass', () =>
+      p.box(blend(trim, ink, 0.48), [-9.5, -1, 24.86], [15.6, 8.2, 1.2], [0, -0.32, -0.11]),
+    )
+    p.stroke(white, [
+      [-14, 1.2, 24.6, 0.28],
+      [-10, 1.5, 25.74, 0.68],
+      [-6, 1.8, 27, 0.14],
+    ])
+    return
+  }
   p.box(ink, [0, -1, 24], [7, 1.7, 2])
   for (const d of both) {
-    if (role === 'radar' && d === 1) continue
-    if (role === 'scout') {
-      p.oval(ink, [d * 9, -2, 22], [8.6, 8.5, 2], [0, d * 0.26, 0])
-      p.oval(0x18f4bb, [d * 9, -2, 23], [7.1, 7.1, 1.7], [0, d * 0.26, 0])
-      p.oval(0x0e7c76, [d * 9, -2, 24], [3.5, 4, 1.3])
-      p.oval(white, [d * 9 - 2, 1, 25.5], [1.7, 2, 1])
-    } else {
-      const w = role === 'guide' ? 0x175058 : trim
-      p.plate(
-        ink,
-        [
-          [d * 1, 4, 25],
-          [d * 19, 6, 18],
-          [d * 17, -6, 20],
-          [d * 6, -8, 25],
-          [d * 2, -5, 25],
-        ],
-        2,
-      )
-      p.plate(
-        tint,
-        [
-          [d * 2, 3, 26],
-          [d * 18, 5, 19],
-          [d * 16, -5, 21],
-          [d * 6, -7, 26],
-          [d * 3, -4, 26],
-        ],
-        1,
-      )
-      p.plate(
-        w,
-        [
-          [d * 3, 1.5, 26.5],
-          [d * 16, 3.5, 20.5],
-          [d * 14, -4, 22.8],
-          [d * 6, -5.5, 26.5],
-        ],
-        0.75,
-      )
-      p.plate(
-        white,
-        [
-          [d * 6, 1, 26],
-          [d * 11, 2, 25],
-          [d * 7, -2, 26],
-        ],
-        0.4,
-      )
-      p.stroke(tint, [
-        [d * 17, 3, 19, 1.2],
-        [d * 22, 3, 5, 1.5],
-      ])
-    }
+    const a: V = [0, d * 0.26, 0]
+    p.oval(ink, [d * 9, -2, 22], [8.65, 8.5, 2.1], a)
+    p.finish('metal', () => p.oval(0x7fcabc, [d * 9, -2, 22.65], [8.1, 8.0, 2.1], a))
+    p.finish('glass', () => p.oval(0x20deb7, [d * 9, -2, 23.45], [7.3, 7.24, 2.3], a))
+    p.stroke(
+      0x129a9b,
+      [
+        [d * 9 - 3, -6.5, 24.4, 0.18],
+        [d * 9 + 0.2, -7.3, 24.6, 0.51],
+        [d * 9 + 4, -5.3, 24.3, 0.11],
+      ],
+      0.62,
+    )
+    p.stroke(white, [
+      [d * 9 - 5, -3, 25.45, 0.26],
+      [d * 9 - 2, 1.1, 26, 1.23],
+      [d * 9 + 1, 3, 25.25, 0.2],
+    ])
+    p.oval(white, [d * 9 + 2.1, -3.7, 25.35], [0.81, 0.81, 0.43])
+    p.stroke(steel, [
+      [d * 17, -0.5, 20.8, 0.92],
+      [d * 21, 0, 14, 0.69],
+      [d * 22, 0.5, 8, 0.52],
+    ])
   }
 }
 
-function hair(p: Part, role: string, tint: number) {
+function hair(p: Part, role: string, tint: number, variant?: string) {
   const pale = role === 'ace' || role === 'medic'
-  const main = pale ? (role === 'medic' ? 0xd8efff : 0xffefe7) : black
-  const shade = pale ? 0x869eb7 : ink
-  const streak = pale ? white : 0x323952
-  p.oval(shade, [0, 2, -4], [24, 24, 22], [0, 0, 0], 0.9)
-  p.oval(main, [0, 7, -2], [23.6, 19.5, 22])
+  const hooded = (role === 'swift' && variant !== 'sunrise') || role === 'scout'
+  const main = pale
+    ? role === 'medic'
+      ? 0xc2cbe4
+      : 0xe9dfe8
+    : role === 'radar' && !variant
+      ? 0x411e36
+      : black
+  const shine = pale
+    ? white
+    : role === 'radar' && !variant
+      ? 0xab476c
+      : role === 'hound'
+        ? 0x6a50a4
+        : 0x435176
+  const accent = blend(main, shine, 0.67)
+  const draw = locks(p, main, shine)
+  if (hooded) {
+    // Keep the cranium wholly inside the hood, with the fringe projecting
+    // through the opening instead of piercing the back of the fabric.
+    p.oval(ink, [0, 4, -1], [22.2, 19.6, 21])
+  } else {
+    p.oval(blend(main, ink, 0.26), [0, 4, -4], [23, 21.3, 21.5])
+    p.oval(main, [0, 9, -2], [23.5, 17.6, 22])
+    nape(
+      p,
+      main,
+      shine,
+      role === 'dispatch'
+        ? 'bob'
+        : role === 'guide'
+          ? 'crop'
+          : role === 'lucky' || role === 'radar'
+            ? 'pony'
+            : 'swept',
+      role,
+    )
+  }
   if (role === 'guide') {
-    // Pale twisted locks, swept asymmetrically over the shaved sides.
-    for (let i = -3; i <= 3; i++) {
-      const x = i * 6,
-        y = 26 - Math.abs(i) * 1.5
-      p.stroke(
-        i % 2 ? 0xffe0b1 : 0xfff1d4,
+    const dreads = locks(p, 0xe2ad66, 0xfff6c8)
+    for (let i = -5; i <= 5; i++) {
+      const z = i * 3.7 + Math.sin(i * 4) * 1.3
+      dreads(
         [
-          [x * 0.55, y - 2, -8, 3.8],
-          [x * 0.85, y, 5, 4.4],
-          [x - 4, y - 6, 16, 4.1],
-          [x - 7, 12 + i, 21 - Math.abs(i), 3.3],
-          [x - 11, 6 + i * 2, 23 - Math.abs(i), 1.3],
+          [5, 16, z * 0.67, 4],
+          [3 + i * 1.55, 26 + Math.cos(i) * 3, z, 4.4],
+          [-12 + i * 2, 28 + Math.sin(i) * 4, z + 1, 3.8],
+          [-22 + i, 19 + 2 * Math.sin(i), z + 5, 3.3],
+          [-26 + i * 1.6, 8 + i * 2 + 4 * Math.cos(i * 5), z + 5, 2.1],
+          [-26 + Math.cos(i) * 6, 1 + i * 2 + 6 * Math.sin(i * 4), z + 8, 0.25],
         ],
-        1,
-        0.65,
+        0.93,
+        [0, 1, 0.4],
       )
     }
-    for (const d of both)
-      for (const z of [-10, 0])
-        p.stroke(
-          0xfde8c9,
-          [
-            [d * 4, 24, z, 3],
-            [d * 19, 20, z + 4, 4],
-            [d * 26, 13, z + 6, 3],
-            [d * 29, 7, z + 4, 0.8],
-          ],
-          1,
-          0.65,
-        )
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 6
+      dreads([
+        [x * 0.6, 18, 7, 3.3],
+        [x - 1, 24 + i * 1.8, 15, 3.9],
+        [x - 4, 15 + i, 21, 3.5],
+        [x - 6, 10 + i * 2, 22, 2.25],
+        [x - 12, 6 + i * 1.7, 22 - Math.abs(i), 0.6],
+      ])
+    }
+    p.stroke(tint, [
+      [17, 10, 12, 0.69],
+      [21, 13, 7, 1.1],
+      [22, 14, 3, 0.36],
+    ])
     return
   }
-  if (role === 'lucky' || role === 'radar') {
-    p.oval(ink, [16, 7, -17], [9, 9, 10])
-    p.oval(tint, [17, 9, -18], [9.5, 8.5, 9])
-    if (role === 'lucky') {
-      p.oval(black, [22, 11, -20], [12, 16, 13], [0, 0, 0.3], 1)
-      p.stroke(
-        black,
+  if (role === 'lucky' || role === 'hound' || role === 'dispatch' || (role === 'radar' && !variant)) {
+    const dir = role === 'dispatch' ? -1 : 1
+    const y = role === 'radar' ? 4 : role === 'dispatch' ? 15 : 20
+    const band = variant === 'skin-lucky' ? 0xffbc32 : tint
+    p.oval(band, [dir * 14, y, -17], [8.6, 6.7, 8.7], [0, 0, dir * 0.44])
+    for (let i = -2; i <= 2; i++) {
+      draw(
         [
-          [22, 19, -20, 7],
-          [31, 9, -18, 8],
-          [31, -4, -16, 5],
-          [25, -15, -10, 0.3],
+          [dir * 14, y, -17, 5],
+          [dir * (20 + i * 3), y + 10, -21 + i * 2, 6.3],
+          [dir * (30 + i * 3), y + 3, -23 + i * 3, 6.7],
+          [dir * (32 + i * 3), y - 9, -19 + i * 3, 5.6],
+          [dir * (26 + i * 3), y - 18, -17 + i * 3, 3],
+          [dir * (31 + i * 4), y - 26, -10 + i * 2, 0.2],
         ],
-        1,
-        1,
+        0.83,
+        [dir, 0.33, -0.6],
       )
-      p.stroke(steel, [
-        [19, 25, -16, 2],
-        [27, 19, -12, 3],
-        [31, 9, -11, 0.3],
-      ])
-    } else p.oval(black, [16, -9, -16], [12, 11, 12], [0, 0, 0], 1)
-  }
-  if (role === 'dispatch') {
-    p.oval(black, [0, -1, -6], [26, 26, 21], [0, 0, 0], 1.2)
-    for (const d of both)
-      p.stroke(
-        black,
+    }
+    if (variant === 'skin-lucky')
+      for (const i of both)
+        p.stroke(
+          band,
+          [
+            [13, 23, -14, 2],
+            [24, 32, -17, 2.2],
+            [35, 31 + i * 3, -17, 1.8],
+            [45, 25 + i * 5, -12, 0.36],
+          ],
+          0.53,
+        )
+  } else if (role === 'radar') {
+    p.oval(main, [12, -8, -20], [11.5, 9, 10])
+    for (let i = -2; i <= 2; i++)
+      draw(
         [
-          [d * 17, 12, 8, 6],
-          [d * 21, -2, 10, 6],
-          [d * 21, -17, 10, 5],
-          [d * 26, -20, 7, 0.1],
+          [8, 3, -15 + i * 2, 3.5],
+          [19, -1, -18 + i * 3, 3.8],
+          [23, -8, -21 + i * 3, 3.2],
+          [15, -16, -20 + i * 3, 2.7],
+          [5, -14, -18 + i * 3, 0.4],
         ],
-        1,
         0.85,
+        [0.3, -0.2, -1],
       )
   }
   for (const d of both) {
-    p.stroke(
-      shade,
+    draw(
       [
-        [d * 12, 15, 11, 6],
-        [d * 19, 5, 12, 5],
-        [d * 19, -6, 12, 3.5],
-        [d * 16, -14, 14, 0.1],
+        [d * 13, 15, 12, 6],
+        [d * 19, 8, 13, 5],
+        [d * 19, -4, 14, 3],
+        [d * 16, -12, 14, 0.1],
       ],
-      0.8,
-      0.5,
+      0.7,
     )
-    if (pale) {
-      for (let i = 0; i < 3; i++) {
-        const y = 19 - i * 7
-        p.stroke(
-          i === 1 ? main : streak,
+    if (pale)
+      for (let i = 0; i < 4; i++) {
+        const y = 21 - i * 5.2
+        draw(
           [
-            [d * 5, y, -6, 7],
-            [d * 19, y - 3, -3, 6],
-            [d * 24, y - 8, -4, 3.6],
-            [d * 28, y - 6, -6, 0.1],
+            [d * 4, y, 7, 5],
+            [d * 16, y - 2, 5, 6],
+            [d * 24, y - 5, 0, 4],
+            [d * 28, y - 3, -6, 2.4],
+            [d * 29, y + 2, -10, 0.15],
           ],
-          0.9,
-          0.55,
+          0.78,
+          [d, 0.8, 0],
         )
       }
-    }
   }
-  const out = role === 'ace' ? 7 : 0
-  const fringe: Knot[][] = [
+  const lift = role === 'ace' ? 5 : 0
+  const paths: Knot[][] = [
     [
-      [-2, 20, 6, 5],
-      [-10, 16, 15, 7],
-      [-18, 9 + out, 15, 5],
-      [-23, 1 + out, 13, 0.2],
+      [-2, 19, 6, 5],
+      [-10, 16, 15, 6.4],
+      [-18, 9 + lift, 15, 4.5],
+      [-22, 8 + lift, 14, 1.6],
+      [-24, 11 + lift, 13, 0.15],
     ],
     [
-      [4, 20, 5, 6],
+      [4, 17, 5, 6],
       [10, 15, 14, 6],
-      [16, 9 + out, 17, 5],
-      [21, 1 + out, 13, 0.2],
+      [16, 9 + lift, 17, 4.8],
+      [21, 4 + lift, 13, 0.2],
     ],
     [
-      [-3, 24, 6, 5],
+      [-3, 21, 6, 5],
       [3, 17, 15, 7],
-      [11, 12 + out, 19, 4],
-      [16, 5 + out, 19, 0.2],
+      [11, 12 + lift, 19, 4],
+      [16, 5 + lift, 19, 0.2],
     ],
     [
-      [2, 24, 3, 4],
+      [2, 21, 3, 4],
       [0, 19, 15, 6],
       [-4, 11, 21, 5],
-      [-9, 5, 23, 0.2],
+      [-10, 7, 23, 2.2],
+      [-15, 8, 22, 0.17],
     ],
     [
       [-2, 17, 15, 4],
@@ -604,109 +830,68 @@ function hair(p: Part, role: string, tint: number) {
       [3, 4, 23, 0.1],
     ],
   ]
-  fringe.forEach((path, i) => p.stroke(i === 2 || i === 4 ? streak : main, path, 0.75, 0.55))
-  if (role === 'lucky') {
-    for (const y of [9, 13]) p.box(tint, [15, y, 20], [9, 2, 2], [0, 0.34, 0.46])
+  for (const path of paths)
+    draw(
+      role === 'radar' ? path.map(([x, y, z, r]) => [x, y * 0.55 + 1, z * 0.91, r * 0.82] as Knot) : path,
+      0.76,
+    )
+  if (!hooded && role !== 'radar')
+    for (let i = -2; i <= 2; i++) {
+      const x = i * 6.2
+      const dir = i < 1 ? -1 : 1
+      draw(
+        [
+          [x * 0.6, 17, 4, 4],
+          [x, 24 + lift * 0.2, 7, 5.2],
+          [x + dir * 3, 26 - i * i * 0.93, 12, 4.6],
+          [x + dir * 10, 19 + lift * 0.7 - i * i * 1.1, 13, 3.1],
+          [x + dir * 13, 15 + lift - i * i * 1.1, 10, 0.25],
+        ],
+        0.76,
+        [0, 1, 0.7],
+      )
+    }
+  if (role === 'swift' || role === 'medic' || role === 'scout')
     p.stroke(
-      0x00cfa6,
+      role === 'swift' ? 0x21b6de : accent,
       [
-        [-23, 0, 0, 2],
-        [-21, 16, 0, 2],
-        [-10, 24, 0, 2],
-        [2, 26, 0, 2],
-        [17, 21, 0, 2],
-        [24, 5, 0, 2],
+        [-1, 14, 22, 0.22],
+        [-6, 10, 24.2, 0.91],
+        [-12, 8, 23.8, 0.15],
       ],
-      2,
+      0.6,
+    )
+  if (role === 'lucky' || role === 'dispatch') {
+    if (role === 'lucky') for (const y of [9, 13]) p.box(0x20e9cc, [15, y, 20], [9, 2, 2], [0, 0.34, 0.46])
+    p.stroke(
+      role === 'lucky' ? (variant ? 0xd02737 : 0x6535ab) : 0x1c5447,
+      [
+        [-24, 0, -1, 2],
+        [-23, 15, 0, 2],
+        [-12, 25, 0, 2],
+        [0, 27.8, 0, 2],
+        [16, 22, 0, 2],
+        [24, 4, 0, 2],
+      ],
+      2.1,
     )
   }
 }
 
-function head(look: Look) {
+function head(look: Look, detailed: boolean) {
   const { role, light: tint, variant, trim, coat } = look
-  const p = new Part(),
+  const p = new Part(detailed),
     outfit = wardrobe(role),
     skin = outfit?.skin ?? (role === 'guide' ? 0xa3624a : role === 'radar' ? 0xcb8565 : 0xffc6a1)
-  const runner = roles[role].side === 'runner',
-    masked = role === 'swift' || role === 'medic'
-  const iris =
-    role === 'swift' || role === 'lucky' || role === 'medic'
-      ? 0x42f7de
-      : role === 'vanguard' || role === 'dispatch' || role === 'hound'
-        ? 0xfc4053
-        : tint
   const visorHat = role === 'guard' || (role === 'hound' && variant !== 'violet')
-  if (!['guard', 'fox', 'bastion'].includes(role)) {
-    p.oval(skin, [0, -2, 3], [21, 20.5, 19], [0, 0, 0], 0.8)
-    for (const d of both) {
-      p.oval(skin, [d * 20, -4, 4], [3.8, 5, 4])
-      if (!visorHat && role !== 'infra' && role !== 'falcon') {
-        const a: V = [0, 0.34 * d, 0.12 * d]
-        p.oval(white, [d * 8.6, -2, 19.6], [5.5, 5.6, 2.3], a)
-        p.oval(ink, [d * 8.3, -2, 21], [4.1, 5.7, 2.5], a)
-        p.oval(iris, [d * 8, -4, 22.4], [2.7, 2.8, 1.5], a)
-        p.oval(white, [d * 8 - 1, 0.1, 23.5], [1.35, 1.65, 1])
-        p.stroke(ink, [
-          [d * 3, 3, 22, 1],
-          [d * 9, 5, 20.5, 1.65],
-          [d * 14, 5.7, 17, 0.7],
-        ])
-        if (runner) p.box(iris, [d * 14, -8, 17], [4.5, 1.8, 2], [0, d * 0.75, d * 0.42])
-        if (role === 'guide' || role === 'radar' || role === 'ace')
-          p.oval(white, [d * 21, -10, 6], [1.9, 3, 2])
-      }
-    }
-    if (masked) {
-      const mask = role === 'medic' ? white : 0x222d42
-      for (const d of both) {
-        p.plate(
-          mask,
-          [
-            [0, -6, 25],
-            [d * 12, -8, 20],
-            [d * 19, -6, 12],
-            [d * 13, -18, 13],
-            [0, -23, 18],
-          ],
-          4,
-        )
-        p.stroke(tint, [
-          [d * 9, -14, 20, 0.6],
-          [d * 14, -11, 18, 1.1],
-        ])
-      }
-    } else if (['lucky', 'mint', 'amber', 'lamp', 'nova', 'crane', 'lark'].includes(role)) {
-      p.oval(0x5d1b32, [0, -12, 19.8], [4.7, 3.7, 1.3])
-      p.oval(0xff6170, [0, -13.4, 20.9], [2.5, 1.35, 0.6])
-    } else
-      p.stroke(0x75383e, [
-        [-4, -12, 19.8, 0.6],
-        [0, -12.8, 19.8, 0.8],
-        [4, -11.5, 20, 0.42],
-      ])
-  }
+  const blink = ['guard', 'fox', 'bastion'].includes(role) ? undefined : figurineFace(p, look, skin, visorHat)
   if (outfit) {
     newHead(p, role, tint, trim)
   } else if (visorHat) {
     helmet(p, role === 'guard', look)
-    visor(p, tint, trim, role === 'guard')
-
-    if (role === 'hound' && variant !== 'tracker') {
-      p.stroke(
-        ink,
-        [
-          [9, 17, -15, 6],
-          [22, 25, -18, 8],
-          [34, 23, -15, 6],
-          [38, 16, -10, 1],
-          [39, 15, -9, 0.2],
-        ],
-        0.9,
-        0.65,
-      )
-    }
+    visor(p, tint, trim, role === 'guard', variant === 'tracker')
   } else {
-    hair(p, role, tint)
+    hair(p, role, tint, variant)
     if ((role === 'swift' && variant !== 'sunrise') || role === 'scout') hood(p, role === 'scout', look)
     if (variant === 'sunrise' || variant === 'violet') {
       const y = variant === 'violet' ? 14 : 16
@@ -717,19 +902,6 @@ function head(look: Look) {
         p.box(white, [d * 9 - 2, y, 25.45], [2, 7, 1], [0, 0.31 * d, -0.5])
         if (variant === 'violet') headset(p, d, coat)
       }
-      if (variant === 'violet')
-        p.stroke(
-          ink,
-          [
-            [14, 15, -11, 7],
-            [22, 21, -15, 11],
-            [30, 12, -12, 8],
-            [36, 0, -8, 6],
-            [39, 1, -3, 1],
-          ],
-          0.75,
-          0.65,
-        )
     }
     if (['guide', 'scout', 'ace', 'radar'].includes(role))
       glasses(p, role, tint, role === 'ace' ? coat : trim)
@@ -769,106 +941,14 @@ function head(look: Look) {
       p.box(tint, [0, 18, 25], [5, 5, 1], [0, 0, 0.78])
     }
   }
-  return p
+  return { shape: p, blink }
 }
 
-function body(look: Look) {
-  const p = new Part()
-  const { role, coat, trim, light: tint } = look
-  p.box(black, [0, 10, -10], [26, 23, 10], [0, 0, 0], 1.1)
-  p.box(trim, [0, 12, -15], [22, 15, 4])
-  p.stroke(
-    coat,
-    [
-      [0, -2, 0, 12],
-      [0, 4, 0, 15],
-      [0, 18, 0, 17],
-      [0, 24, 0, 13],
-    ],
-    0.72,
-    1.2,
-    12,
-  )
-  p.oval(ink, [0, 1, 0], [16, 6, 11])
-  p.box(steel, [0, 1, 11], [8, 5, 3])
-  p.box(tint, [0, 1, 12.6], [5, 2, 1])
-  for (const d of both) {
-    p.box(trim, [d * 12, 12, 5], [5, 19, 6], [0, d * 0.25, -d * 0.2])
-    p.plate(
-      coat,
-      [
-        [d * 1, 12, 13],
-        [d * 11, 18, 10],
-        [d * 12, 23, 8],
-        [d * 15, 25, 3],
-        [d * 15, 11, 8],
-        [d * 8, 4, 11],
-        [d * 2, 6, 13],
-      ],
-      3,
-    )
-    p.box(ink, [d * 11, 4, 10], [6, 6, 4], [0, d * 0.32, 0])
-    p.box(steel, [d * 11, 5, 12], [6, 2, 1], [0, d * 0.32, 0])
-  }
-  p.box(tint, [0, 11, 12], [2, 14, 2])
-  p.oval(trim, [0, 23, 0], [19, 7, 15], [0, 0, 0], 0.8)
-  p.oval(tint, [0, 24, 1], [19.5, 5, 15])
-  if (wardrobe(role)) insignia(p, role, tint, trim)
-  if (role === 'swift' || role === 'ace' || role === 'scout') {
-    p.stroke(
-      tint,
-      [
-        [-9, 23, -4, 4],
-        [-24, 23, -8, 3.5],
-        [-30, 17, -14, 2.5],
-        [-36, 18, -20, 0.3],
-      ],
-      0.5,
-      0.7,
-    )
-  }
-  if (role === 'medic') {
-    p.box(white, [0, 13, 14], [12, 11, 2])
-    p.box(trim, [0, 13, 16], [3, 9, 1])
-    p.box(trim, [0, 13, 16], [9, 3, 1])
-  } else if (role === 'guard') {
-    p.plate(
-      steel,
-      [
-        [-14, 18, 14],
-        [0, 14, 16],
-        [14, 18, 14],
-        [12, 7, 14],
-        [0, 3, 16],
-        [-12, 7, 14],
-      ],
-      4,
-    )
-    p.box(tint, [0, 10, 17], [10, 3, 2])
-  } else if (role === 'guide' || role === 'scout' || role === 'dispatch') {
-    p.box(ink, [0, 11, 14], [30, 4.5, 3], [0, 0, -0.55])
-    p.box(white, [4, 8, 16], [5, 4, 1.5], [0, 0, -0.55])
-  } else if (role === 'radar' || role === 'ace') {
-    p.plate(
-      ink,
-      [
-        [-9, 19, 15],
-        [0, 6, 16],
-        [9, 19, 15],
-      ],
-      3,
-    )
-    p.plate(
-      white,
-      [
-        [-4, 19, 16],
-        [0, 11, 17],
-        [4, 19, 16],
-      ],
-      2,
-    )
-  }
-  specialGear(p, look)
+function body(look: Look, detailed: boolean) {
+  const p = new Part(detailed)
+  tailor(p, look)
+  if (look.variant) specialGear(p, look)
+  else insignia(p, look.role, look.light, look.trim)
   return p
 }
 
@@ -891,157 +971,279 @@ function sleeveBadge(p: Part, runner: boolean, pad: number, d: number) {
   }
 }
 
-function specialGear(p: Part, look: Look) {
-  const { variant: skin, light, trim, coat } = look
-  const gold = 0xffbe49
-  if (skin === 'sunrise') {
-    const cloth = gold
-    p.oval(cloth, [0, 22, 3], [20, 7.8, 16], [0, 0, 0.16], 0.65)
-    p.stroke(
-      cloth,
-      [
-        [-11, 21, -4, 5],
-        [-20, 20, -7, 4.8],
-        [-27, 14, -12, 4],
-        [-38, 12, -17, 0.6],
-      ],
-      0.47,
-      0.56,
-    )
-    p.oval(gold, [7, 15, 17], [4.6, 4.6, 1.3])
-    p.oval(ink, [7, 15, 18.4], [3.4, 3.4, 1])
-    p.box(light, [7, 15, 19.35], [1.7, 5.7, 1], [0, 0, -0.38])
-  }
-  if (skin === 'violet' || skin === 'skin-ace') {
-    for (const d of both) {
-      p.plate(
-        trim,
-        [
-          [d * 15, 20, 14],
-          [d * 7, 21, 18],
-          [0, 2, 18],
-          [d * 14, 8, 13],
-        ],
-        3,
-      )
-      p.box(light, [d * 7, 13, 18], [1.7, 18, 1.5], [0, 0, -d * 0.62])
+function specialGear(p: Part, { variant, light, trim }: Look) {
+  const gold = 0xffbf49
+  if (variant === 'sunrise' || variant === 'courier') {
+    const dawn = variant === 'sunrise'
+    const satin = dawn ? gold : light
+    p.finish('satin', () => {
+      if (dawn) p.oval(gold, [0, 22, 2], [18.5, 6, 15.5], [0, 0, 0.12], 0.63)
+      for (const dy of dawn ? [0, 6] : [0]) {
+        p.stroke(
+          satin,
+          [
+            [-8, 23, -5, 3.5],
+            [-18, 20, -8, 3.2],
+            [-23, 16 + dy, -12, 3.5],
+            [-31, 17 + dy, -17, 2.9],
+            [-37, 12 + dy * 2, -18, 1.3],
+          ],
+          0.42,
+          0.6,
+        )
+        p.stroke(white, [
+          [-18, 19, -9, 0.15],
+          [-23, 16 + dy, -10, 0.44],
+          [-31, 17 + dy, -15, 0.54],
+          [-35, 14 + dy * 1.7, -17, 0.22],
+        ])
+      }
+    })
+    if (dawn) {
+      p.finish('metal', () => {
+        p.oval(gold, [7, 15, 15], [4.8, 4.8, 1.3])
+        p.oval(ink, [7, 15, 16.2], [3.8, 3.8, 1])
+        p.oval(gold, [7, 15, 17.1], [1.6, 1.6, 0.7])
+        for (const d of both)
+          p.stroke(light, [
+            [7, 15, 17.8, 0.3],
+            [7 + d * 2, 15 + d * 2, 17.5, 0.6],
+          ])
+      })
+    } else {
+      for (const d of both)
+        p.plate(light, [
+          [d * 11, 5, 10],
+          [d * 8, 7, 12],
+          [d * 12, 13, 10],
+        ])
     }
-    p.box(gold, [0, 15, 19], [4, 4, 2], [0, 0, 0.78])
-    if (skin === 'skin-ace')
-      for (const d of both) p.box(coat, [d * 8, 0, -7], [12, 22, 5], [-0.23, 0, 0.18 * d])
-  }
-
-  if (skin === 'skin-scout') {
-    const box = trim
-    p.box(box, [6, 6, 14], [17, 11, 7], [0, 0.1, 0.1], 0.9)
-    p.box(white, [6, 7, 18], [16, 3, 1], [0, 0.1, 0.1])
-    p.oval(light, [6, 6, 19], [2, 2, 1])
-  }
-  if (skin === 'skin-lucky') {
-    for (const d of both) {
-      p.box(trim, [d * 10, 9, 13], [5, 12, 2], [0, 0, -d * 0.32])
-      p.oval(gold, [d * 10, 10, 14], [2, 4, 1], [0, 0, -d * 0.32])
-    }
-    p.box(ink, [0, 14, 16], [4, 17, 2])
-    for (const y of [10, 15, 20]) p.oval(gold, [0, y, 17], [1.3, 1.3, 0.75])
-  }
-  if (skin === 'skin-radar') {
-    // Gala cape, officer's cords and epaulettes.
-    p.plate(
-      coat,
-      [
-        [-16, 22, -8],
-        [16, 22, -8],
-        [24, -7, -19],
-        [-13, -10, -21],
-        [-24, -7, -18],
-      ],
-      3,
-    )
-    for (const d of both) {
-      p.box(gold, [d * 15, 22, 5], [10, 4, 14], [0, 0, -d * 0.15], 0.4)
-      for (const y of [6, 11, 16]) p.oval(gold, [d * 5, y, 16], [1.7, 1.7, 0.9])
-      p.stroke(light, [
-        [d * 2, 17, 18, 0.6],
-        [d * 10, 13, 17, 0.85],
-        [d * 17, 20, 12, 0.65],
+  } else if (variant === 'violet' || variant === 'skin-ace' || variant === 'skin-radar') {
+    const violet = variant === 'violet'
+    p.finish(violet ? 'glow' : 'metal', () => {
+      for (const d of both) {
+        p.stroke(violet ? light : gold, [
+          [d * 2, 6, 14, 0.37],
+          [d * 10, 13, 13, 0.68],
+          [d * 13, 14, 12, 0.54],
+        ])
+        if (variant === 'skin-radar') {
+          for (let i = 0; i < 3; i++)
+            p.stroke(gold, [
+              [d * (12 + i * 2), 21, 11, 0.87],
+              [d * (13 + i * 2), 17, 10, 0.86],
+            ])
+        } else if (!violet) {
+          p.stroke(gold, [
+            [d * 14, 19, 11, 0.65],
+            [d * 11, 13, 13, 0.49],
+            [d * 8, 11, 14, 0.48],
+            [d * 5, 15, 14, 0.6],
+          ])
+        }
+      }
+      p.box(gold, [0, 15, 15.8], [5, 5, 1.5], [0, 0, 0.78])
+      p.box(violet ? light : 0xd51c42, [0, 15, 16.7], [3.5, 3.5, 1.2], [0, 0, 0.78])
+    })
+    if (variant === 'skin-radar')
+      p.plate(0xba1439, [
+        [0, 18, 17],
+        [5, 8, 15],
+        [13, 4, 14],
+        [4, 5, 15],
+        [-2, 16, 17],
       ])
+  } else if (variant === 'skin-scout') {
+    p.stroke(
+      trim,
+      [
+        [-13, 20, 8, 2.4],
+        [0, 12, 13.6, 2.4],
+        [13, 4, 9, 2.2],
+      ],
+      0.48,
+      0.4,
+    )
+    p.finish('metal', () => {
+      p.oval(gold, [0, 16, 15.6], [2.5, 2.5, 2.3])
+      p.oval(ink, [0, 15.6, 17.7], [0.57, 0.6, 0.34])
+    })
+    for (const d of both) {
+      for (const y of [8, 12, 16]) {
+        const x = d * (y === 12 ? 9 : 11)
+        p.oval(steel, [x, y, 9.6], [1.65, 1.22, 1.06])
+        p.oval(light, [x, y, 10.6], [0.85, 0.58, 0.48])
+      }
+    }
+  } else if (variant === 'skin-lucky') {
+    p.finish('metal', () => {
+      // A raised golden koi on the front flap of her festival bag.
+      if (!p.detailed) return
+      p.oval(gold, [4, 9, -20.3], [2.1, 4.7, 1.15], [0, 0, -0.94])
+      p.oval(ink, [6.4, 10.4, -21.3], [0.5, 0.5, 0.32])
+      for (const d of both)
+        p.plate(gold, [
+          [2, 7, -21.3],
+          [3, 8, -21.3],
+          [-1 + d, 6 - d * 2.5, -21.3],
+        ])
+      p.stroke(white, [
+        [0, 6, -20, 0.35],
+        [4, 4, -20, 0.5],
+        [9, 6, -20.8, 0.55],
+        [10, 4, -20, 0.37],
+      ])
+    })
+    for (const d of both)
+      p.stroke(gold, [
+        [d * 3, 21, 15, 0.67],
+        [d * 6, 17, 14, 0.84],
+        [d * 13, 18, 10, 0.54],
+      ])
+  } else if (variant === 'tracker') {
+    for (const d of both) {
+      p.box(ink, [d * 8, 13, 11.8], [3.7, 16, 2.6], [0, d * 0.25, -d * 0.22])
+      p.box(steel, [d * 8, 14, 13.5], [5.7, 5, 1.8], [0, d * 0.25, -d * 0.22])
+      p.box(black, [d * 8, 14, 14.4], [3.4, 2.8, 1.3], [0, d * 0.25, -d * 0.22])
     }
   }
 }
 
-function arm(look: Look, d: number, facing: number) {
-  const { role, trim, coat, light: tint } = look
-  const p = new Part(),
-    pad = roles[role].org === 'wall' ? 9 : 7
+// Draw a pass in its own plane, with a raised train pictogram, foil edge
+// and the near thumb wrapped across one corner. All details follow the hand.
+function pass(p: Part, letter: boolean) {
+  const z = 15.5,
+    paper = letter ? 0xfff1fb : 0xffbe35,
+    trim = letter ? 0x8652a2 : 0x6d3717
+  const pose: V = [0.17, 0.32, -0.32]
+  const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(...pose))
+  const at = (x: number, y: number, h: number): V => {
+    const point = new THREE.Vector3(x, y, h).applyQuaternion(spin)
+    return [point.x - 4, point.y - 14, point.z + z]
+  }
+  p.box(trim, at(0, 0, 0), [12.3, 9.6, 1.3], pose, 0.23)
+  p.finish('satin', () => p.box(paper, at(0, 0, 0.61), [11.8, 9, 0.7], pose))
+  if (letter) {
+    for (const d of both)
+      p.stroke(trim, [
+        [...at(5.7 * d, 4, 1.22), 0.36],
+        [...at(0, -0.25, 1.25), 0.4],
+      ])
+    p.oval(0xc8325a, at(0, 0.15, 1.5), [1.72, 1.72, 0.45], pose)
+  } else {
+    p.box(trim, at(-1.15, 0.22, 1.1), [5.6, 5.5, 0.5], pose)
+    p.box(paper, at(-1.15, 0.8, 1.42), [4.4, 2.6, 0.4], pose)
+    p.box(trim, at(-1.1, 0.8, 1.7), [0.5, 3, 0.31], pose)
+    for (const d of both) p.oval(white, at(-1.15 + d * 1.7, -1.52, 1.43), [0.43, 0.43, 0.26])
+    p.box(trim, at(3.36, 0, 1.15), [0.47, 8.75, 0.36], pose)
+    p.finish('metal', () => p.box(0xffefa3, at(4.64, 0, 1.15), [1, 8.8, 0.38], pose))
+  }
+  p.oval(steel, at(2, -3.8, 1.8), [2.37, 1.5, 1.27], pose, 0.23)
+}
+
+function baton(p: Part) {
+  // A short lanyard hangs from the pommel. A dark collar separates the
+  // light tube from the grip so it is still legible on a bright map.
   p.stroke(
-    black,
+    ink,
     [
-      [0, 0, 0, 6],
-      [d * 4, -10, 1, 5.8],
-      [d * 3, -16, 7, 5.5],
+      [2, -24, 13, 2.21],
+      [5, -11, 15, 2.36],
     ],
     1,
-    1,
+    0.32,
+    10,
   )
-  p.oval(trim, [d * 1.4, -2, 0], [pad, pad + 1, pad], [0, 0, d * 0.12], 1)
-  p.oval(coat, [d * 2, 0, -1], [pad, pad * 0.78, pad], [0, 0, d * 0.12])
-  if (role === 'guard') p.box(coat, [d * 3, 0, 0], [17, 8, 17], [0, 0, d * -0.3], 1)
-  if (role === 'radar') p.box(white, [d * 3, 3, 2], [11, 3, 12], [0, 0, d * -0.3])
-  p.oval(trim, [d * 4, -12, 4], [6.4, 5, 5.7])
-  p.oval(tint, [d * 4, -14, 5], [6, 3, 6], [-0.53, 0, 0])
-  p.oval(black, [d * 3, -18, 9], [6, 6, 6], [0, 0, 0], 0.95)
-  p.oval(steel, [0, -17, 12], [3.5, 3.5, 3])
-  if (d * facing < 0) sleeveBadge(p, look.side === 'runner', pad, d)
-  if (role === 'vanguard' && d === 1) {
-    // The signal light is clamped in the gloved fist, clear of the sleeve.
-    p.box(ink, [d * 4, -17, 14], [4, 13, 4], [0.1, 0, -0.16], 0.35)
+  p.stroke(
+    0xee5e0c,
+    [
+      [5, -11, 15, 2.52],
+      [16, 9, 19, 2.52],
+    ],
+    1,
+    0.26,
+    12,
+  )
+  p.finish('glow', () =>
     p.stroke(
-      0xff830e,
+      0xffb42f,
       [
-        [d * 5, -11, 15, 2.5],
-        [d * 16, 9, 19, 2.5],
+        [5.1, -10.1, 15.4, 2.38],
+        [15.6, 8.6, 19.4, 2.38],
       ],
       1,
-      0.42,
+      0,
+      12,
+    ),
+  )
+  p.stroke(0xfff1ab, [
+    [5.1, -10.3, 17.4, 0.56],
+    [15.28, 8.06, 21.68, 0.51],
+  ])
+  p.finish('metal', () => {
+    p.stroke(
+      0x563339,
+      [
+        [4.5, -12, 14.85, 2.96],
+        [5.35, -10.4, 15.2, 3.17],
+      ],
+      1,
+      0,
+      12,
     )
-    p.stroke(0xffed86, [
-      [d * 5, -10, 17, 0.79],
-      [d * 15.5, 8, 21, 0.79],
+    p.stroke(
+      0x84302b,
+      [
+        [15.5, 8.3, 18.8, 2.86],
+        [16.4, 10, 19.22, 2.58],
+      ],
+      1,
+      0,
+      12,
+    )
+    p.stroke(steel, [
+      [1.94, -24.75, 12.8, 2.67],
+      [2.3, -23.2, 13.14, 2.74],
     ])
-  } else if (role !== 'vanguard') tool(p, role, tint, trim, d)
-  if (d === -1 && (role === 'swift' || role === 'swallow')) {
-    p.box(role === 'swift' ? 0xffb627 : 0xf8e4fe, [-4, -16, 14], [11, 8, 1.5], [0.38, -0.3, -0.18], 0.35)
-    p.box(ink, [-5, -16, 15], [6, 1.8, 1], [0.38, -0.3, -0.18])
-  }
+  })
+  p.stroke(black, [
+    [2, -24, 13, 0.74],
+    [4, -30, 14, 0.6],
+    [2, -32, 13, 0.63],
+    [0.15, -30, 13, 0.6],
+    [2, -24, 13, 0.58],
+  ])
+  for (let i = 0; i < 3; i++)
+    p.oval(
+      0x3c4453,
+      [4 - i * 0.5, -15.25 - i * 2.25, 16.1 - i * 0.27],
+      [2.5, 1.16, 1.26],
+      [0, 0, -0.26],
+      0.12,
+    )
+}
+
+function arm(look: Look, d: number, facing: number, detailed: boolean) {
+  const { role, trim, light: tint } = look
+  const p = new Part(detailed)
+  const pad = sleeve(p, look, d)
+  if (d * facing < 0) sleeveBadge(p, look.side === 'runner', pad, d)
+  if (role === 'vanguard' && d === 1) baton(p)
+  else if (role !== 'vanguard') tool(p, role, tint, trim, d, look.variant)
+  if (d === -1 && (role === 'swift' || role === 'swallow')) pass(p, role === 'swallow')
   return p
 }
 
-function leg(d: number, tint: number) {
-  const p = new Part()
-  p.stroke(
-    black,
-    [
-      [0, 1, 0, 7],
-      [d, -8, 1, 6.5],
-      [d, -17, -1, 5],
-    ],
-    1,
-    1.1,
-    10,
-  )
-  p.oval(steel, [d, -9, 4], [5.8, 5.5, 4])
-  p.oval(tint, [d, -14, 1], [6.5, 3, 6.8])
-  p.box(ink, [d, -21, 3], [14, 4, 19], [0, d * 0.08, 0], 0.7)
-  p.box(tint, [d, -20, 3.5], [14.6, 2.5, 19.5], [0, d * 0.08, 0])
-  p.oval(black, [d, -17, 4], [7.4, 5, 10], [0, d * 0.08, 0], 0.75)
-  p.box(white, [d, -14, 11.4], [8, 1.5, 3], [0.32, 0, 0])
+function leg(look: Look, d: number, detailed: boolean) {
+  const p = new Part(detailed)
+  fitBoot(p, look, d)
   return p
 }
 
 export function createFigure(
   role: string,
   skin?: string,
+  view: 'board' | 'showcase' = 'showcase',
 ): {
   model: THREE.Group
   facing: number
@@ -1055,19 +1257,31 @@ export function createFigure(
   model.add(rig)
   // Three registers disposal listeners that close over the renderer. Keep a
   // single material for this rig, never a module-wide one spanning canvases.
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
-  const face = head(look).mesh(material),
-    torso = body(look).mesh(material)
+  const detailed = view === 'showcase'
+  const material = miniatureMaterial()
+  const { shape, blink } = head(look, detailed)
+  const face = shape.mesh(material),
+    torso = body(look, detailed).mesh(material)
   rig.add(face, torso)
-  const arms = both.map((d) => arm(look, d, pose.facing).mesh(material)),
-    legs = both.map((d) => leg(d, look.light).mesh(material))
+  const arms = both.map((d) => arm(look, d, pose.facing, detailed).mesh(material)),
+    legs = both.map((d) => leg(look, d, detailed).mesh(material))
   for (let i = 0; i < 2; i++) {
     arms[i].position.set(both[i] * 16, 43, 0)
     legs[i].position.set(both[i] * 8, 23.7, 0)
     rig.add(arms[i], legs[i])
   }
   const phase = Object.keys(roles).indexOf(role) * 1.46
+  const interval = 4.2 + Math.sin(phase) * 0.81
   function animate(t: number, moving: boolean) {
+    if (blink) {
+      const elapsed = (t % interval) - interval * 0.6
+      // Quick close, short pause, then ease back open.
+      const openness = elapsed < 0 ? -elapsed / 0.085 : (elapsed - 0.036) / 0.13
+      blink(
+        face.geometry.attributes.position as THREE.BufferAttribute,
+        1 - THREE.MathUtils.smoothstep(openness, 0, 1),
+      )
+    }
     const cycle = t * 12 + phase,
       step = moving ? Math.sin(cycle) : 0
     const breath = Math.sin(t * 2.7 + phase),

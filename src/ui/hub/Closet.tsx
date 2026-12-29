@@ -286,7 +286,7 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
             <ChevronLeft size={16} />
             特员档案
           </button>
-          <Showcase role={who} variant={id} />
+          <Showcase role={who} variant={id} zoomable />
           <div className="outfit-name">
             <span>
               <Insignia role={who} />

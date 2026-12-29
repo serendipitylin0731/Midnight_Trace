@@ -20,7 +20,7 @@ export const tw = 112,
   tileSize = 96,
   pitch = 0.59
 function build(p: Pose) {
-  const { model, animate } = createFigure(p.role, p.skin)
+  const { model, animate } = createFigure(p.role, p.skin, 'board')
   const root = new THREE.Group()
   // New off-screen units must stay out of the first occupied atlas tile.
   // draw() will enable each root after assigning it a tile for this frame.

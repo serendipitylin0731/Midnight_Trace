@@ -3,17 +3,36 @@ import * as THREE from 'three'
 import { roles } from '../game/roles'
 import { createFigure } from './figures'
 import { useLook } from './Look'
-import { createRenderer, lightStage, releaseModel } from './stage'
+import { createRenderer, releaseModel } from './stage'
 import { teamColor } from './shared'
 import './showcase.css'
 
 // A single canvas is part of the portrait. The uniform and the joints are
 // shared with the board figure. Manual rotation interrupts the slow turn.
-export function Showcase({ role, variant }: { role: string; variant?: string }) {
+export function Showcase({
+  role,
+  variant,
+  zoomable = false,
+}: {
+  role: string
+  variant?: string
+  zoomable?: boolean
+}) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [unavailable, fail] = useState(false)
+  const [large, expand] = useState(false)
   const { variant: skin } = useLook(role, variant)
-  const input = useRef({ role, skin, angle: 0, touched: 0, left: 0, drag: false, hold: 0 })
+  const input = useRef({
+    role,
+    skin,
+    angle: 0,
+    touched: 0,
+    left: 0,
+    top: 0,
+    drag: false,
+    moved: false,
+    hold: 0,
+  })
   const state = input.current
   const color = teamColor[roles[role].side]
   useLayoutEffect(() => {
@@ -30,11 +49,10 @@ export function Showcase({ role, variant }: { role: string; variant?: string }) 
     }
     const scene = new THREE.Scene()
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 30)
-    const pitch = 0.44
+    const pitch = 0.37
     camera.position.set(0, 10 * Math.sin(pitch) + 0.49, 10 * Math.cos(pitch))
     camera.lookAt(0, 0.49, 0)
-    lightStage(scene, 0xb8d9ff)
-    renderer.setPixelRatio(Math.min(2.25, Math.max(1.55, window.devicePixelRatio)))
+    renderer.setPixelRatio(Math.min(2.25, Math.max(1.8, window.devicePixelRatio)))
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let model: ReturnType<typeof createFigure> | undefined
     let selected = '',
@@ -75,7 +93,7 @@ export function Showcase({ role, variant }: { role: string; variant?: string }) 
         h = el.clientHeight
         if (w && h) {
           renderer.setSize(w, h, false)
-          const span = Math.max(0.645, (0.51 * h) / w)
+          const span = Math.max(0.61, (0.49 * h) / w)
           camera.left = (-span * w) / h
           camera.right = (span * w) / h
           camera.top = span
@@ -88,7 +106,7 @@ export function Showcase({ role, variant }: { role: string; variant?: string }) 
       if (!state.drag && !reduced && now > state.hold) state.angle += elapsed * 0.000245
       model.model.rotation.y = state.angle + 0.24 * Math.sign(model.facing) * (1 - phase) ** 3
       model.model.scale.setScalar(1 - 0.19 * (1 - phase) ** 3)
-      model.animate(reduced ? 0 : now * 0.001, false)
+      model.animate(reduced ? 0 : (now - last) * 0.001, false)
       renderer.render(scene, camera)
     }
     frame = requestAnimationFrame(render)
@@ -104,13 +122,19 @@ export function Showcase({ role, variant }: { role: string; variant?: string }) 
   if (unavailable) return null
   const name = roles[role].name
   return (
-    <div className="showcase" style={{ color }}>
+    <div className="showcase" style={{ color }} data-expanded={zoomable ? large : undefined}>
       <div className="showcase-floor" />
       <canvas
         ref={canvas}
-        role="img"
+        role={zoomable ? 'button' : 'img'}
+        aria-pressed={zoomable ? large : undefined}
         tabIndex={0}
         onKeyDown={(e) => {
+          if (zoomable && (e.key === 'Enter' || e.key === ' ' || (large && e.key === 'Escape'))) {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!e.repeat) expand(!large)
+          }
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault()
             state.angle += e.key === 'ArrowLeft' ? -Math.PI / 8 : Math.PI / 8
@@ -118,24 +142,39 @@ export function Showcase({ role, variant }: { role: string; variant?: string }) 
             state.hold = state.touched + 2000
           }
         }}
-        aria-label={name + '的 3D 模型，左右拖动旋转'}
+        aria-label={
+          name + '的 3D 模型，左右拖动旋转' + (zoomable ? (large ? '，点击收起' : '，点击放大') : '')
+        }
         onPointerDown={(e) => {
           if (!e.isPrimary || e.button !== 0) return
           e.currentTarget.setPointerCapture(e.pointerId)
           state.left = e.clientX
+          state.top = e.clientY
+          state.moved = false
           state.drag = true
         }}
         onPointerMove={(e) => {
           if (!state.drag || !e.currentTarget.hasPointerCapture(e.pointerId)) return
-          state.angle += (e.clientX - state.left) * 0.025
+          if (!state.moved && Math.hypot(e.clientX - state.left, e.clientY - state.top) < 5) return
+          state.moved = true
+          state.angle += (e.clientX - state.left) * (large ? 0.013 : 0.025)
           state.left = e.clientX
           state.touched = performance.now()
+        }}
+        onClick={(e) => {
+          // Resize after the native click so a touch can't land on the portrait underneath.
+          if (zoomable && (!state.moved || e.detail === 0)) expand(!large)
         }}
         onLostPointerCapture={() => {
           state.drag = false
           state.hold = performance.now() + 1800
         }}
       />
+      {zoomable && (
+        <span className="model-scale" aria-hidden>
+          {large ? '拖动旋转　·　点击收起' : '3D ↗'}
+        </span>
+      )}
     </div>
   )
 }

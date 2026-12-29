@@ -35,7 +35,7 @@
   bottom: 2%;
   border: 1px solid currentColor;
   border-radius: 100%;
-  background: #0b1624;
+  background: radial-gradient(ellipse, #000c 0% 23%, transparent 67%), linear-gradient(#2b425a, #0b1624);
   box-shadow:
     0 4px 0 #09121e,
     0 5px 0 color-mix(in srgb, currentColor 28%, transparent),
@@ -91,5 +91,83 @@
   .profile:has(.showcase) .face {
     width: 62px;
     height: 62px;
+  }
+}
+
+/* Enlarge in the illustration's own space. The navigation, equipment actions
+   and controls outside it stay in place while the player inspects a model. */
+.model-scale {
+  pointer-events: none;
+  position: absolute;
+  bottom: 1%;
+  right: 0;
+  font:
+    italic 800 clamp(10px, 1.4dvh, 14px) / 1.45 Arial,
+    sans-serif;
+  letter-spacing: 0.03em;
+  color: #f1f8ff;
+  border-right: 2px solid var(--hue, var(--signal, #72fae3));
+  background: #07121fda;
+  padding: 0 0.46em;
+  white-space: nowrap;
+}
+.showcase canvas:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+.showcase:is(:hover, :focus-within) .model-scale {
+  color: inherit;
+}
+.open-record .hero-id-banner > .showcase[data-expanded='true'],
+.outfit-art > .showcase[data-expanded='true'] {
+  top: 10%;
+  bottom: 16%;
+  left: 6%;
+  right: 12%;
+  height: auto;
+  width: auto;
+  aspect-ratio: auto;
+}
+.outfit-art > .showcase[data-expanded='true'] {
+  inset: 10% 6% 9%;
+}
+.showcase[data-expanded='true'] .model-scale {
+  font: 600 clamp(10px, 1.5dvh, 15px) / 1.7 sans-serif;
+  bottom: 0;
+}
+:is(.hero-id-banner, .outfit-art):has(> .showcase[data-expanded='true']) > .costume-art {
+  opacity: 0.09;
+}
+.hero-id-banner:has(.showcase[data-expanded='true']) :is(.portrait-inspect, .hero-id-copy > :not(h2)) {
+  visibility: hidden;
+}
+.open-record .hero-id-banner:has(.showcase[data-expanded='true']) .hero-id-copy {
+  position: absolute;
+  left: 5%;
+  bottom: auto;
+  top: 3%;
+}
+.open-record .hero-id-banner:has(.showcase[data-expanded='true']) .hero-id-copy > :not(h2) {
+  display: none;
+}
+:is(.hero-id-banner, .outfit-art):has(.showcase[data-expanded='true']) h2,
+.outfit-art:has(.showcase[data-expanded='true']) h1 {
+  font-size: clamp(16px, 3.5dvh, 34px);
+}
+.hero-id-banner:has(.showcase[data-expanded='true']) .hero-id-copy h2 small {
+  display: none;
+}
+.showcase[data-expanded='true'] .showcase-floor {
+  width: min(66%, 39dvh);
+  left: 50%;
+  translate: -50%;
+}
+@media (max-height: 550px) {
+  .open-record .hero-id-banner > .showcase[data-expanded='true'] {
+    inset: 9% 11% 20% 1%;
+  }
+  .showcase[data-expanded='true'] .model-scale {
+    right: 1%;
+    bottom: 0;
   }
 }
