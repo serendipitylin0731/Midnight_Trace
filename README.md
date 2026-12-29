@@ -35,7 +35,7 @@
 
 头像旁是[每月签到](docs/checkin-phone.jpg)，点击今天的日期格可直接[领奖](docs/attendance-award.jpg)。点头像进入生涯，查看[行动统计](docs/stats.jpg)、收藏和城市护照里的[纪念票册](docs/album.jpg)。从大厅或生涯都能进入[全屏展示预览](docs/standby.jpg)，确认或返回后回到原处。
 
-[关卡清单](docs/chapters.md) · [招募、皮肤、背包与养成](docs/hub.md) · [特员立绘](docs/specialists.jpg) · [3D 棋子](docs/characters.png) · [技能、道具和事件图鉴](docs/handbook.md)
+[关卡清单](docs/chapters.md) · [招募、皮肤、背包与养成](docs/hub.md) · [全员立绘与皮肤](docs/specialists.jpg) · [精修前后对照](docs/portrait-detail.jpg) · [3D 棋子](docs/characters.png) · [技能、道具和事件图鉴](docs/handbook.md)
 
 ## 自由对局
 

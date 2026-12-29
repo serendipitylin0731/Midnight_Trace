@@ -24,6 +24,10 @@ const framing: Record<string, number> = {
   lens: 1.7,
   heart: 1.7,
   fox: 1.65,
+  tide: 1.96,
+  courier: 1.68,
+  sunrise: 1.84,
+  'skin-ace': 1.8,
 }
 const signatures: Record<string, Palette> = {
   swift: ['蓝调快递', 0x244ab6, 0x171343, 0xffab3d, 35, 9],
@@ -50,7 +54,7 @@ const signatures: Record<string, Palette> = {
   moon: ['朔月潮汐', 0x2c305d, 0xb991ef, 0xd2c8ff, 49],
   rime: ['冰川足迹', 0xd4eaff, 0x5d87ad, 0x8fd2ff, 55, 7],
   crane: ['折纸春风', 0xa67ac9, 0xd86696, 0xffc3ed, 57],
-  tide: ['潮汐暗涌', 0x103857, 0x167b81, 0x82eee8, 67, 7],
+  tide: ['潮汐暗涌', 0x103857, 0x167b81, 0x82eee8, 74, 26],
   hound: ['极昼追缉', 0xf3eee8, 0x222441, 0xf9f24b, 66, 5],
   dispatch: ['午间播报', 0xe1cfaa, 0x1d633f, 0x99ddaa, 60],
   ace: ['蓝焰超频', 0x2255bf, 0xf3f6ff, 0xff9d58, 33, 4],
@@ -79,9 +83,9 @@ const signatures: Record<string, Palette> = {
 }
 export const editions: Record<string, [role: string, ...Palette]> = {
   courier: ['swift', '夜行信使', 0x165c55, 0x101c31, 0x46f5d4],
-  tracker: ['hound', '赤隼特勤', 0xc32b46, 0x361d38, 0xff6379],
-  sunrise: ['swift', '破晓特快', 0xffbe33, 0x392239, 0xffe18b],
-  violet: ['hound', '霓虹夜巡', 0x7633b5, 0x161842, 0xe499ff],
+  tracker: ['hound', '赤隼特勤', 0xc32b46, 0x361d38, 0xff6379, 57],
+  sunrise: ['swift', '破晓特快', 0xffbe33, 0x392239, 0xffe18b, 54],
+  violet: ['hound', '霓虹夜巡', 0x7633b5, 0x161842, 0xe499ff, 42],
   'skin-lucky': ['lucky', '灯火游园', 0xe64624, 0x6d1725, 0xffd575, 44],
   'skin-scout': ['scout', '雪线潜行', 0xe3f3ff, 0xff7832, 0x51edff, 45],
   'skin-ace': ['ace', '午夜牌局', 0x6a1635, 0x1f1937, 0xff909b, 44],
