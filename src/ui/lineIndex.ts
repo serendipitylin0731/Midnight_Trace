@@ -13,12 +13,21 @@ function normalize(text: string) {
 function stationKeys(n: string) {
   return [...new Set([normalize(n), normalize(stationCaption(n)), normalize(n).replace(/航站楼/g, '')])]
 }
+// Former names and local platform names should point to the existing stop.
+const aliases: Record<string, Record<string, string[]>> = {
+  苏州: { 苏州乐园: ['阳山南'] },
+  南京: { 友谊街: ['友谊桥'] },
+  重庆: { 璧山: ['1号地铁站', '一号地铁站'] },
+  武汉: { 汤逊湖: ['城铁汤逊湖'] },
+}
 const register = new WeakMap<BoardMap, ReturnType<typeof index>>()
 export function clearSearchIndex(map: BoardMap) {
   register.delete(map)
 }
 function index(m: BoardMap) {
   const station = new Map(Object.keys(m.stations).map((n) => [n, stationKeys(n)]))
+  for (const [name, other] of Object.entries(aliases[m.name] ?? {}))
+    station.get(name)?.push(...other.map(normalize))
   const routes = m.lines.map((l) => {
     const type = tariffs[l.service ?? 'urban'].name
     return {

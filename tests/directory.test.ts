@@ -26,6 +26,13 @@ test('station search recognizes abbreviations, branch numbers and local network 
   assert.equal(findStops(m, '  ').length, 0)
   assert.equal(findStops(m, '唯亭').length, 0)
   assert.equal(findLines(cityBoard('苏州'), '花桥')[0].id, '11')
+  assert.equal(findStops(cityBoard('苏州'), '阳山南')[0], '苏州乐园')
+  assert.equal(findStops(cityBoard('重庆'), '1号地铁站')[0], '璧山')
+  assert.equal(findLines(cityBoard('杭州'), '杭德')[0].id, '10')
+  assert.deepEqual(
+    findLines(cityBoard('苏州'), 'T2').map((l) => l.id),
+    ['苏T2A', '苏T2B'],
+  )
 })
 test('a directory ride follows the chosen direction and applies whole-leg service tariffs', () => {
   const m = cityBoard('上海')

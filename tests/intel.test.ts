@@ -249,7 +249,7 @@ test('逐站检查每条交路的监听极限，任何中心或增幅都不能�
         )
       }
     }
-  assert.deepEqual({ total, allowed, centers }, { total: 318, allowed: 283, centers: 6542 })
+  assert.deepEqual({ total, allowed, centers }, { total: 326, allowed: 285, centers: 6639 })
 })
 test('短线禁止付费监听，线路区间按真实站序截断，换乘站不跨线', () => {
   const s = scanStage()

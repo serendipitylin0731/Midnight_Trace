@@ -90,16 +90,64 @@ test('城市补充交通按本地网络算，地面接驳与真实线路分开�
   assert.equal(plan(tj, '东海路', '9', '北塘', 0)?.cost, 3)
   assert.equal(qd.lines.find((l) => l.service === 'tram')?.stops.length, 12)
   assert.ok(qd.lines.find((l) => l.id === '8')?.stops.includes('胶东机场'))
-  assert.deepEqual(nb.lines.find((l) => l.id === '甬余')?.stops, ['宁波火车站', '余姚站'])
+  assert.deepEqual(nb.lines.find((l) => l.id === '甬余')?.stops, ['宁波火车站', '余姚站', '牟山站'])
   assert.equal(nb.stations['杭州南站'], undefined)
   assert.equal(
     fullMaps.reduce((n, m) => n + Object.keys(m.stations).length, 0),
-    5276,
+    5328,
   )
   assert.equal(
     fullMaps.reduce((n, m) => n + m.lines.length, 0),
-    318,
+    326,
   )
+})
+
+test('苏州有轨电车双向分岔，共线站不重复收费或虚增换乘站', () => {
+  const m = cityBoard('苏州')
+  const stops = (id: string) => m.lines.find((l) => l.id === id)!.stops
+  const a = stops('苏T2A'),
+    b = stops('苏T2B')
+  assert.deepEqual(stops('苏T1').slice(5, 12), [
+    '苏州乐园',
+    '高新区管委会',
+    '稼先路',
+    '龙山路',
+    '嘉陵江路',
+    '龙康路',
+    '南京大学南',
+  ])
+  assert.deepEqual(a.slice(0, 3), ['龙康路', '航船浜', '漓江路'])
+  assert.deepEqual(b.slice(0, 3), ['南京大学东', '龙塘港路', '航船浜'])
+  assert.deepEqual(a.slice(1, -1), b.slice(2, -1))
+  assert.equal(new Set([...a, ...b]).size, 16)
+  assert.deepEqual(a.slice(-2), ['鸿福路', '文昌路'])
+  assert.deepEqual(b.slice(-2), ['鸿福路', '苏州新区火车站'])
+  assert.equal(network(m).hubs.has('通安'), false)
+  assert.equal(changeFare(m, '航船浜', '苏T2A', '苏T2B'), 0)
+  assert.equal(changeFare(m, '龙康路', '苏T1', '苏T2A'), 1)
+})
+
+test('贯通交路按停靠站计费，越行站和暂缓站不能落脚', () => {
+  const stops = (city: string, id: string) => cityBoard(city).lines.find((l) => l.id === id)!.stops
+  assert.deepEqual(
+    stops('杭州', '10').slice(0, 11),
+    '德清高铁站 浙工大莫干山校区 德清体育中心 春晖公园 地信小镇 启航路 仁和 东山漾 云会 双陈 逸盛路'.split(
+      ' ',
+    ),
+  )
+  assert.equal(stops('北京', '亦T1').at(-1), '屈庄')
+  assert.deepEqual(stops('广州', '4').slice(7, 10), ['新造', '官桥', '石碁'])
+  assert.deepEqual(
+    stops('广州', '12').slice(8, 17),
+    '广州体育馆 景泰 柯子岭 中医药大学 麓湖 建设六马路 烈士陵园 东湖 二沙岛'.split(' '),
+  )
+  assert.equal(stops('广州', '13').length, 34)
+  assert.ok(stops('广州', '13').includes('建设六马路'))
+  assert.equal(stops('重庆', '璧云').length, 15)
+  assert.equal(stops('武汉', '光L3').length, 15)
+  assert.ok(stops('武汉', '光L1').includes('华夏学院'))
+  assert.ok(!stops('武汉', '光L2').includes('光谷大道'))
+  assert.equal(plan(cityBoard('成都'), '龙泉驿火车站', '2', '龙泉驿火车站南', 0)?.cost, 2)
 })
 
 test('快速线的中途站也是其他线路终点，不能当作三点直达的开局出口', () => {

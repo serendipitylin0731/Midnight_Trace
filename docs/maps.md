@@ -1,5 +1,7 @@
 # 线路收录与棋盘边界
 
+[2026 年 12 月 30 日逐城核查记录](rail-audit.md)列出 21 张地图的站点变化与收录依据。广州、杭州按当日公告提前收录。
+
 [全国选图页](map-drawer.jpg)先显示 7 个战区。进入战区后，右侧只标注本区地图，标签紧贴标记。点不同地图，左侧原地切换背景画、规则和线路，右侧仍可继续选择。Esc 返回全国图，再按一次关闭。[线路全景](map-detail.jpg)使用棋盘的站序和连线，可按交路高亮。背景缩景与地标位置为游戏示意。图形基于 [GeoJSON.CN 全国地图数据](https://geojson.cn/data/atlas/china)，经 [atlas.py](../scripts/atlas.py) 转换并简化后随网页提供。选图无需请求在线地图服务。[横屏预览](map-detail-phone.jpg)可通过双指缩放查看密集区域。
 
 | 战区 | 地图 |
@@ -19,28 +21,28 @@
 |地铁站序快照|棋盘站点|交路及连接|补充与特征|
 |---|---:|---:|---|
 |[上海](https://amap-pc-ssr.amap.com/ssr/subway/shanghai-3100)|465|28|1 至 18 号线、浦江、磁浮、市域机场、金山铁路、松江电车与会展中心步行连接|
-|[广州](https://amap-pc-ssr.amap.com/ssr/subway/guangzhou-4401)|374|32|广佛、APM、广州东环、琶莲、广惠、穗深、广清的广州段及海珠、黄埔电车|
-|[北京](https://amap-pc-ssr.amap.com/ssr/subway/beijing-1100)|464|37|首都和大兴两条机场线、四条市郊铁路及支线、亦庄电车。朱辛庄至延庆标为公交接驳|
+|[广州](https://amap-pc-ssr.amap.com/ssr/subway/guangzhou-4401)|392|33|4 号线官桥、12 和 13 号线贯通、广佛、APM、广州东环、琶莲、广惠、穗深、广清的广州段及海珠、黄埔电车|
+|[北京](https://amap-pc-ssr.amap.com/ssr/subway/beijing-1100)|463|37|首都和大兴两条机场线、四条市郊铁路及支线、亦庄电车。朱辛庄至延庆标为公交接驳|
 |[深圳](https://amap-pc-ssr.amap.com/ssr/subway/shenzhen-4403)|381|20|2 / 8 贯通、11 号线、穗深深圳段、坪山云巴与龙华电车|
-|[成都](https://amap-pc-ssr.amap.com/ssr/subway/chengdu-5101)|426|25|双机场、资阳线、成灌、成彭、成蒲、离堆支线和蓉 2 电车|
-|[重庆](https://amap-pc-ssr.amap.com/ssr/subway/chongqing-5000)|289|17|单轨、环线、空港支线、璧铜、江跳和铁路枢纽东环|
-|[杭州](https://amap-pc-ssr.amap.com/ssr/subway/hangzhou-3301)|259|14|3、6 号线分交路，16 号线和 19 号线机场快线|
-|[武汉](https://amap-pc-ssr.amap.com/ssr/subway/wuhan-4201)|362|23|12 号环线、阳逻线、汉孝、武咸、武石市内段、光谷和车都电车|
+|[成都](https://amap-pc-ssr.amap.com/ssr/subway/chengdu-5101)|426|26|双机场、资阳线、成灌、成彭、成蒲、离堆支线、蓉 2 电车与龙泉驿火车站步行换乘|
+|[重庆](https://amap-pc-ssr.amap.com/ssr/subway/chongqing-5000)|303|18|单轨、环线、空港支线、璧铜、江跳、璧山云巴和铁路枢纽东环|
+|[杭州](https://amap-pc-ssr.amap.com/ssr/subway/hangzhou-3301)|269|14|3、6 号线分交路，10 号线杭德贯通、16 号线和 19 号线机场快线|
+|[武汉](https://amap-pc-ssr.amap.com/ssr/subway/wuhan-4201)|367|28|12 号环线、阳逻线、汉孝、武咸、武石市内段、光谷电车 L1 至 L3 和车都电车|
 |[南京](https://amap-pc-ssr.amap.com/ssr/subway/nanjing-3201)|282|17|机场、宁马、宁和、宁句、宁溧、宁天、宁高及河西、麒麟电车|
 |[西安](https://amap-pc-ssr.amap.com/ssr/subway/xian-6101)|248|13|8 号环线、14 号线机场段和西户铁路|
 |[长沙](https://amap-pc-ssr.amap.com/ssr/subway/changsha-4301)|160|8|磁浮快线、3 号线西环段和长株潭城际长沙段|
 |[郑州](https://amap-pc-ssr.amap.com/ssr/subway/zhengzhou-4101)|237|16|城郊、郑许、郑机、郑开和郑焦郑州段|
-|[苏州](https://amap-pc-ssr.amap.com/ssr/subway/suzhou-3205)|258|12|1 至 8 号线、苏州 11 号线和两条有轨电车及支线|
+|[苏州](https://amap-pc-ssr.amap.com/ssr/subway/suzhou-3205)|263|12|1 至 8 号线、苏州 11 号线、有轨电车 T1 和 T2 两种交路|
 |[天津](https://amap-pc-ssr.amap.com/ssr/subway/tianjin-1200)|253|15|4 号线分段、津静线、津滨轻轨、Z4 线北段与滨海接驳|
 |[青岛](https://amap-pc-ssr.amap.com/ssr/subway/qingdao-3702)|194|9|8 号线机场段、蓝谷与西海岸快线、城阳有轨电车|
-|[宁波](https://amap-pc-ssr.amap.com/ssr/subway/ningbo-3302)|188|11|市域 10、12 号线，宁波至余姚城际|
+|[宁波](https://amap-pc-ssr.amap.com/ssr/subway/ningbo-3302)|189|11|市域 10、12 号线，宁波至余姚城际延至牟山|
 |[石家庄](https://amap-pc-ssr.amap.com/ssr/subway/shijiazhuang-1301)|64|3|1、2、3 号线，1 号线从槐安西路到东洋|
 |[徐州](https://amap-pc-ssr.amap.com/ssr/subway/xuzhou-3203)|70|4|1、2、3、6 号线，1 号与 6 号共用徐州东站终点|
 |[无锡](https://amap-pc-ssr.amap.com/ssr/subway/wuxi-3202)|94|5|1 至 4 号线与锡澄 S1，4 号线至锡士路，S1 至江阴外滩|
 |[南宁](https://amap-pc-ssr.amap.com/ssr/subway/nanning-4501)|95|5|完整 1 至 5 号线，火车站与朝阳广场均可在 1、2 号线之间换乘|
 |[南昌](https://amap-pc-ssr.amap.com/ssr/subway/nanchang-3601)|113|4|1 至 4 号线，含昌北机场、麻丘和南昌东站|
 
-2026 年 12 月整理。21 座城市共 5,276 个棋盘站点、318 条交路及连接。交路数按实际可选路径计，含支线、贯通交路和单列的站外接驳。地铁底图采用高德城市线路的站序数据，额外通勤线按下列资料补充。每座城市在本地做坐标投影、间距调整和换乘节点合并，没有加载在线底图。线路颜色、不同站台之间的换乘费、车速、站外连接均有游戏化处理。番禺与广州南站、花都与广州北站等相邻换乘节点以地铁站名显示。棋盘静态收录，不跟踪新线分期开通、施工停运、列车单行限制、预留站或具体班表。仅供游戏使用。
+2026 年 12 月整理。21 座城市共 5,328 个棋盘站点、326 条交路及连接。交路数按实际可选路径计，含支线、贯通交路和单列的站外接驳。地铁底图采用高德城市线路的站序数据，额外通勤线按下列资料补充。每座城市在本地做坐标投影、间距调整和换乘节点合并，没有加载在线底图。线路颜色、不同站台之间的换乘费、车速、站外连接均有游戏化处理。番禺与广州南站、花都与广州北站等相邻换乘节点以地铁站名显示。棋盘静态收录，不跟踪新线分期开通、施工停运、列车单行限制、预留站或具体班表。仅供游戏使用。
 
 ## 小型城市的取舍
 
@@ -56,7 +58,7 @@
 
 - 天津　[Z4 北段](https://www.tj.gov.cn/sy/tjxw/202601/t20260115_7223517.html) · [北塘站地面交通](https://tj.bendibao.com/traffic/2026114/164658.shtm) · [东海路出发的滨海公交](https://m.icauto.com.cn/chuxing/bl_68922.html)。东海路与北塘之间折算为一次游戏接驳，不能视作实际直达车次。
 - 青岛　[8 号线全线](https://www.qingdao.gov.cn/zwgk/zdgk/zdlyzt/zdly/gzgqxx/qyyy/202610/t20261013_10752263.shtml) · [电车及农业大学换乘](https://m.dzplus.dzng.com/share/general/0/NEWS3722923BYZFICDQXYEBF) · [城阳电车站序](https://www.gzhphb.com/cx/bl_76826.html) · [东段](https://m.icauto.com.cn/chuxing/bl_76827.html)
-- 宁波　[10 号线](https://zjnews.zjol.com.cn/zjnews/202612/t20261226_32112518.shtml?v=1.0) · [12 号线](https://news.cnnb.com.cn/system/2026/09/23/030817912.shtml) · [宁波至余姚](https://www.yynews.com.cn/yy/202607/t20260712_7551104.shtml)。仅保留市内运行的宁波至余姚段。
+- 宁波　[10 号线](https://zjnews.zjol.com.cn/zjnews/202612/t20261226_32112518.shtml?v=1.0) · [12 号线](https://news.cnnb.com.cn/system/2026/09/23/030817912.shtml) · [宁波至余姚](https://www.yynews.com.cn/yy/202607/t20260712_7551104.shtml) · [牟山站启用](https://www.cnnb.com.cn/yongpai/static_pages/news/2026/12/27/6b30c3c8e4b0bc9e120185e8.html)
 
 - 上海　[机场联络线先开段](https://www.shanghai.gov.cn/nw31406/20261013/cbaf7d81fa8e45258e4f2ebef3c77a80.html) · [金山铁路](https://www.shanghai.gov.cn/nw17239/20260313/cc9fe6e3e47a47aca3a55b29cd0fb089.html) · [莘庄](https://www.shanghai.gov.cn/nw4411/20250105/e7e7af64896845e1af9f6bcd1453e7b2.html) · [松江 1](https://www.lucabus.com/shanghai/line/松江有轨电车1号线/) · [松江 2](https://www.lucabus.com/shanghai/line/松江有轨电车2号线/)
 - 北京　[市郊铁路四线](https://jtw.beijing.gov.cn/sjtl/202111/t20211118_2540164.html) · [通密线](https://hsc.beijing.gov.cn/hsc/ywdt8/zxdt72/e1d91a4ce7c2454ebbdd/index.shtml) · [延庆接驳](https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/tzxx/202510/t20251021_4234624.html) · [亦庄电车](https://www.modiauto.com.cn/cx/ditie_10041.html)
@@ -64,11 +66,11 @@
 - 成都与重庆　[成灌](https://cd.bendibao.com/news/20191012/105394.shtm) · [成蒲](https://www.sohu.com/a/228623815_188535) · [蓉 2 支线](https://www.icauto.com.cn/chuxing/dt_1170.html) · [蓉 2 主线](https://www.modiauto.com.cn/cx/ditie_10596.html) · [重庆枢纽东环](https://jtj.cq.gov.cn/sy_240/bmdt/202505/t20250516_14628318.html)
 - 武汉与长沙　[武汉环线](https://www.hubei.gov.cn/hbfb/rdgz/202610/t20261030_6043652.shtml) · [武咸](https://zh.wikipedia.org/wiki/%E6%AD%A6%E5%92%B8%E5%9F%8E%E9%99%85%E9%93%81%E8%B7%AF) · [汉孝](https://m.wuhan.com/life/21944.html) · [武石](https://www.hb-railway.cn/businessArea/railwayOperation/202409/t20240902_131671.shtml) · [光谷](https://www.wuhan.com/life/34936.html) · [车都](https://news.sina.cn/2017-07-26/detail-ifyinryq6276437.d.html) · [长株潭](https://cs.bendibao.com/traffic/20261210/139620.shtm)
 - 南京、郑州与西安　[河西](https://zh.wikipedia.org/wiki/%E5%8D%97%E4%BA%AC%E6%9C%89%E8%BD%A8%E7%94%B5%E8%BD%A6) · [麒麟](https://sjw.nanjing.gov.cn/gdzsj/xydt/jddt/201710/t20171031_530814.html) · [郑开](https://www.youtube.com/watch?v=RgUVWvgAxOI) · [郑焦](https://zz.bendibao.com/traffic/201555/47933.shtm) · [郑机](https://wap.zzwb.cn/news/344458.html) · [西户](https://bkso.baidu.com/item/%E8%A5%BF%E6%88%B7%E9%93%81%E8%B7%AF/62052338?fromModule=lemma_inlink)
-- 苏州　[有轨电车 1](https://www.sndtd.cn/show/662) · [有轨电车 2](https://www.sndtd.cn/show/663)
+- 苏州　[T1 南京大学南](https://www.yzwb.net/news/jiangsu/suzhou/202508/t20250830_257026.html) · [T2 文昌路交路](https://www.modiauto.com.cn/cx/bus_43798.html) · [T2 南京大学东交路](https://www.modiauto.com.cn/cx/bus_79213.html)
 
 ## 维护
 
-游戏直接使用版本库内的 `src/maps/networks.json`。更新站序时可运行 `python3 scripts/networks.py --download`，把公开站序快照临时放在 `tmp/net`。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试，用 `npm run lines` 和 `npm run formats` 更新目录，再用 `npm run check:docs` 核对。
+游戏直接使用版本库内的 `src/maps/networks.json`。运行 `python3 scripts/networks.py --download --check` 可将公开站序快照临时放在 `tmp/net`，按交路检查新增、移除、重排和环线变更，保留原棋盘文件。补充线路与公告仍需单独复核。若源数据交路变更，需核对标识、归属和支线，再运行 `python3 scripts/networks.py`。脚本检查站点唯一性、覆盖、交路和连通性。最后复核新旧站点差异，运行地图测试，用 `npm run lines` 和 `npm run formats` 更新目录，再用 `npm run check:docs` 核对。
 
 ## 站内换乘
 

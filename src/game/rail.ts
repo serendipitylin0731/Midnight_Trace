@@ -33,7 +33,7 @@ export function lineName(id: string, map?: BoardMap) {
   )
 }
 export function baseLine(id: string) {
-  return id.replace(/^(\d+)[AB]$/, '$1')
+  return id.replace(/(\d)[AB]$/, '$1')
 }
 export function sameLine(a: string, b: string) {
   return a === b || baseLine(a) === baseLine(b)

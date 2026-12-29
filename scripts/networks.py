@@ -1,6 +1,6 @@
 """Build the board topology from city stop lists and curated commuter routes.
 
-Usage: python3 scripts/networks.py [--download]
+Usage: python3 scripts/networks.py [--download] [--check]
 Only the distilled game network is shipped. Downloaded snapshots stay in tmp/.
 No operator maps, tiles, imagery or other external dependencies at runtime.
 """
@@ -140,6 +140,9 @@ class Board:
         """Monotone, density-aware projection into a district, then relax nodes."""
         records = read(city)
         codes = IDS[city].split()
+        # December 30 through service replaces the two disconnected halves.
+        if city == "guangzhou" and sum(r["ln"] == "12号线" for r in records) == 1:
+            codes[codes.index("12A"):codes.index("12B") + 1] = ["12"]
         assert len(codes) == len(records), city + " network changed: review identifiers first"
         positions = {}
         for l, code in zip(records, codes):
@@ -162,6 +165,8 @@ class Board:
                 title = "长沙磁浮快线 S2"
             if city == "shenzhen" and code == "2/8":
                 title = "2 / 8 号线贯通运营"
+            if city == "hangzhou" and code == "10" and "德清高铁站" in stations:
+                title = "10 号线 · 杭德贯通"
             self.line(
                 code,
                 stations,
@@ -373,7 +378,7 @@ def beijing():
     b.regional(
         "亦T1",
         "亦庄有轨电车 T1",
-        "定海园 定海园西 经海一路 亦创会展中心 荣昌东街 亦庄同仁 鹿圈东 泰河路 九号村 四海庄 太和桥北 瑞合庄 融兴街 屈庄 老观里",
+        "定海园 定海园西 经海一路 亦创会展中心 荣昌东街 亦庄同仁 鹿圈东 泰河路 九号村 四海庄 太和桥北 瑞合庄 融兴街 屈庄",
         (576, 715),
         "tram",
         "#559cff",
@@ -384,6 +389,37 @@ def beijing():
 
 def guangzhou():
     b = Board("guangzhou").urban("guangzhou", (55, 113, 849, 672))
+    # The Dec 30 service notice supersedes the earlier schematic. Only
+    # patch known gaps; keep official coordinates as the feed catches up.
+    lines = {l["id"]: l for l in b.lines}
+    four = lines["4"]["stops"]
+    if "官桥" not in four:
+        i = four.index("石碁")
+        assert four[i - 1] == "新造"
+        four.insert(i, "官桥")
+        b.points["官桥"] = (636, 570)
+    if "12A" in lines:
+        west, east = lines["12A"], lines["12B"]
+        assert west["stops"][-1] == "广州体育馆" and east["stops"][0] == "二沙岛"
+        middle = "景泰 柯子岭 中医药大学 麓湖 建设六马路 烈士陵园 东湖".split()
+        west.update(id="12", stops=west["stops"] + middle + east["stops"])
+        west.pop("title")
+        b.lines.remove(east)
+        b.points.update({"景泰": (385, 329), "柯子岭": (365, 322), "麓湖": (392, 346), "建设六马路": (403, 370)})
+    thirteen = lines["13"]["stops"]
+    if "鸦岗" not in thirteen:
+        assert thirteen[0] == "天河公园"
+        thirteen[:0] = (
+            "鸦岗 庆丰 凰岗 西洲 槎龙 松洲 罗冲围 西场 彩虹桥 纪念堂 仓边路 建设六马路 "
+            "执信 梅东路 花城广场北 冼村 石牌南 暨大 员村山顶"
+        ).split()
+        b.points.update({
+            "鸦岗": (158, 223), "庆丰": (177, 242), "凰岗": (186, 262),
+            "槎龙": (193, 301), "松洲": (183, 318), "罗冲围": (183, 340),
+            "仓边路": (355, 379), "执信": (427, 380), "梅东路": (451, 395),
+            "花城广场北": (506, 408), "石牌南": (545, 406), "暨大": (557, 417),
+            "员村山顶": (571, 427),
+        })
     b.points.update(
         {
             "白云机场东": (497, 97),
@@ -428,8 +464,13 @@ def guangzhou():
         "tram",
         "#fc95a3",
     )
-    for short, title, link in [("长隆", "广州长隆", "汉溪长隆 广州长隆"), ("新塘", "新塘南", "新塘 新塘南")]:
+    for short, title, link in [
+        ("长隆", "广州长隆", "汉溪长隆 广州长隆"),
+        ("新塘", "新塘南", "新塘 新塘南"),
+        ("官桥", "官桥北", "官桥 官桥北"),
+    ]:
         b.regional(short, title + " · 站外换乘", link, service="walk", color="#98a8bc")
+    b.regional("淘金", "淘金 · 站内步行换乘", "淘金 建设六马路", service="walk", color="#98a8bc")
     b.regional(
         "黄T2",
         "黄埔有轨电车 2 号线 · 北段",
@@ -508,6 +549,9 @@ def chengdu():
         "双流", "双流机场 · 出站步行", "双流机场2航站楼 双流机场2航站楼东", service="walk", color="#98a8bc"
     )
     b.regional(
+        "龙泉驿", "龙泉驿火车站 · 出站步行", "龙泉驿火车站 龙泉驿火车站南", service="walk", color="#98a8bc"
+    )
+    b.regional(
         "蓉2支",
         "蓉 2 号线 · 支线",
         "新业路 百叶路 晨风 天河路 龙吟 交大犀浦校区 犀方路 国宁 大田 西华大学 双林村 金土 技师学院 仁和",
@@ -521,6 +565,13 @@ def chengdu():
 
 def chongqing():
     b = Board("chongqing").urban("chongqing", (91, 98, 856, 654))
+    # The Cloud Bus calls its interchange with metro line 1 "1号地铁站".
+    b.points.update({"秀湖公园": (38, 380), "双鱼": (71, 483)})
+    b.regional(
+        "璧云", "璧山云巴 1 号线",
+        "璧山 科创小镇 景山路 千层岩 秀湖公园 秀水湾 东岳公园 儿童公园 聚金大道 双鱼 莲花湖 刘家嘴 高观音 沙坡 成渝高铁站",
+        (38, 588), "tram", "#8eca60",
+    )
     b.points.update({"龙兴站": (881, 227), "古路": (796, 95), "珞璜南": (531, 711), "迎龙站": (903, 504)})
     b.regional(
         "东环铁",
@@ -561,25 +612,41 @@ def wuhan():
         ("武汉西廊", "武汉火车站 武汉站西广场"),
     ]:
         b.regional(code, code + " · 出站步行", stops, service="walk", color="#98a8bc")
-    b.points.update(
-        {"当代国际花园": (719, 554), "工程大学": (788, 496), "奥体中心": (813, 576), "华中大": (651, 450)}
-    )
+    # The tram crosses several streets far from the metro stops named
+    # after them. Keep these platforms separate and model actual walks.
+    b.points.update({
+        "华中大": (637, 456), "光谷步行街省中医院": (602, 465),
+        "华夏学院": (599, 580), "当代国际花园": (625, 594), "工程大学": (676, 602),
+        "奥体中心": (726, 646), "光谷四路·电车": (754, 594), "光谷五路·电车": (777, 591),
+    })
+    west = "华中大 光谷步行街省中医院 常青藤路 创业街 雄楚大道 新竹路 武汉职院 光谷天地 软件园路 华夏学院"
+    south = "汤逊湖 三园路 华中科技园 武大园 万科城市花园"
+    trunk = "当代国际花园 光谷大道·电车 工程大学"
     b.regional(
         "光L1",
         "光谷有轨电车 L1",
-        "华中大 珞雄路 常青藤路 创业街 雄楚大道 新竹路 武汉职院 光谷天地 软件园路 当代国际花园 光谷大道 工程大学 流芳园横路 高新四路 高新五路 佛祖岭",
+        f"{west} {trunk} 流芳园横路 高新四路 高新五路 佛祖岭",
         service="tram",
         color="#65ddc3",
     )
     b.regional(
         "光L2",
         "光谷有轨电车 L2",
-        "汤逊湖 三园路 华中科技园 武大园 万科城市花园 当代国际花园 光谷大道 工程大学 仪表学校 国际网球中心 奥体中心 奥风路 大吕路 光谷四路 光谷五路 花溪路 神墩五路 高科园路 高科园二路 高新二路 神墩三路 光谷七路 华为武汉基地 九峰一路 光谷植物园",
+        f"{south} {trunk} 仪表学校 国际网球中心 奥体中心 奥风路 大吕路 光谷四路·电车 光谷五路·电车 "
+        "花溪路 神墩五路 高科园路 高科园二路 高新二路 神墩三路 光谷七路 华为武汉基地 九峰一路 光谷植物园",
         (963, 514),
         "tram",
         "#f4b768",
         bend=-13,
     )
+    b.regional("光L3", "光谷有轨电车 L3", west + " " + " ".join(reversed(south.split())), service="tram", color="#ffc362")
+    for code, stops in [
+        ("华中大", "华中科技大学 华中大"),
+        ("步行街", "珞雄路 光谷步行街省中医院"),
+        ("金融港", "金融港北 光谷大道·电车"),
+        ("新月溪", "新月溪公园 光谷四路·电车"),
+    ]:
+        b.regional(code, code + " · 出站步行", stops, service="walk", color="#98a8bc")
     b.regional(
         "车T1",
         "车都有轨电车 T1",
@@ -597,7 +664,7 @@ def nanjing():
     b.regional(
         "河西",
         "河西有轨电车",
-        "奥体中心东门 富春江西街 元通 博览中心东门 江山大街 友谊桥 平良大街 吴侯街 龙王大街 天保街 保双街 保双街东 鱼嘴",
+        "奥体中心东门 富春江西街 元通 博览中心东门 江山大街 友谊街 平良大街 吴侯街 龙王大街 天保街 保双街 保双街东 鱼嘴",
         service="tram",
         start=(296, 385),
         color="#6ee3cd",
@@ -643,24 +710,25 @@ def zhengzhou():
 
 def suzhou():
     b = Board("suzhou").urban("suzhou", (149, 48, 969, 676))
-    b.points["龙康路"] = (102, 219)
+    b.points.update({"龙康路": (98, 225), "航船浜": (103, 200), "树山": (149, 143), "通安": (155, 115)})
     b.regional(
         "苏T1",
         "苏州有轨电车 1 号线",
-        "狮子山 新区公园 何山路 白马涧生态园 马涧路 阳山南 高新区管委会 龙山路 嘉陵江路 龙康路 秀岸 绣品街北 石帆 西洋山",
+        "狮子山 新区公园 何山路 白马涧生态园 马涧路 苏州乐园 高新区管委会 稼先路 龙山路 嘉陵江路 龙康路 南京大学南 秀岸 绣品街北 石帆 西洋山",
         (18, 152),
         "tram",
         "#70dec5",
     )
+    # Both scheduled through routes share the trunk, not just the last fork.
+    common = "航船浜 漓江路 恩顾山 白龙桥 树山 通安 华通花园南 建通桥 虎疁路 兴贤桥北 鸿福路"
     b.regional(
-        "苏T2",
-        "苏州有轨电车 2 号线",
-        "龙康路 漓江路 恩顾山 白龙桥 树山 通安 华通花园南 建通桥 虎疁 兴贤桥北 鸿福路 文昌路",
-        (349, 108),
-        "tram",
-        "#eb8ecd",
+        "苏T2A", "苏州有轨电车 2 号线 · 文昌路交路", "龙康路 " + common + " 文昌路",
+        service="tram", color="#eb8ecd",
     )
-    b.regional("苏T支", "苏州有轨电车 2 号线 · 支线", "鸿福路 苏州新区火车站", service="tram", color="#eb8ecd")
+    b.regional(
+        "苏T2B", "苏州有轨电车 2 号线 · 南大交路", "南京大学东 龙塘港路 " + common + " 苏州新区火车站",
+        start=(54, 190), service="tram", color="#eb8ecd",
+    )
     return b
 
 
@@ -686,7 +754,8 @@ def qingdao():
 
 def ningbo():
     b = Board("ningbo").urban("ningbo", (89, 47, 952, 689))
-    b.regional("甬余", "宁波至余姚城际", "宁波火车站 余姚站", end=(24, 69), service="intercity")
+    b.points["余姚站"] = (92, 84)
+    b.regional("甬余", "宁波至余姚城际 · 牟山", "宁波火车站 余姚站 牟山站", end=(24, 69), service="intercity")
     return b
 
 
@@ -713,7 +782,9 @@ def nanchang():
 if __name__ == "__main__":
     args = argparse.ArgumentParser()
     args.add_argument("--download", action="store_true")
-    if args.parse_args().download:
+    args.add_argument("--check", action="store_true", help="Report route changes without replacing the board")
+    options = args.parse_args()
+    if options.download:
         CACHE.mkdir(parents=True, exist_ok=True)
         for city, code in CITIES.items():
             with urlopen(
@@ -746,6 +817,23 @@ if __name__ == "__main__":
         nanchang,
     ]
     results = {make.__name__ + "-full": make().export() for make in maps}
-    (ROOT / "src/maps/networks.json").write_text(
-        json.dumps(results, ensure_ascii=False, separators=(",", ":")) + "\n"
-    )
+    target = ROOT / "src/maps/networks.json"
+    if options.check:
+        # A missing stop at a transfer may leave the city-wide set unchanged.
+        # Compare the ordered calls of each service, including loop closure.
+        current = json.loads(target.read_text())
+        changed = False
+        for city in sorted(current.keys() | results.keys()):
+            before = {l["id"]: l for l in current.get(city, {}).get("lines", [])}
+            after = {l["id"]: l for l in results.get(city, {}).get("lines", [])}
+            for code in sorted(before.keys() | after.keys()):
+                old, new = before.get(code, {}), after.get(code, {})
+                a, b = old.get("stops", []), new.get("stops", [])
+                if a == b and old.get("loop") == new.get("loop"):
+                    continue
+                changed = True
+                print(city, code, "added:", [n for n in b if n not in a], "removed:", [n for n in a if n not in b])
+                if set(a) == set(b):
+                    print("  order or loop changed:", b, "loop:", new.get("loop", False))
+        raise SystemExit(int(changed))
+    target.write_text(json.dumps(results, ensure_ascii=False, separators=(",", ":")) + "\n")
