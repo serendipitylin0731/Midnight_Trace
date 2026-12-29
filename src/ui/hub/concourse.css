@@ -677,164 +677,6 @@
 .launch-game:hover > .dash {
   transform: translateX(5px);
 }
-
-/* The gallery chooser owns its draft until the player confirms. */
-.terminal .dialog.wide:has(.standby) {
-  width: min(1020px, 93vw);
-  background: #0a172afc;
-}
-.standby {
-  display: grid;
-  grid-template-columns: 39% 1fr;
-  height: min(68dvh, 595px);
-  min-height: 0;
-}
-.standby-number {
-  font-size: 0.95em;
-  color: #d4e2eb;
-}
-.standby-art {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  gap: 0.5em;
-  padding: 8%;
-  background:
-    radial-gradient(ellipse at 33% 35%, var(--ink), transparent 86%),
-    linear-gradient(33deg, #0b1e37, color-mix(in srgb, var(--shine) 69%, #233953));
-}
-.standby-art:before,
-.standby-art:after {
-  position: absolute;
-  content: '';
-  inset: 0;
-  z-index: -1;
-}
-.standby-art:before {
-  background: repeating-linear-gradient(119deg, transparent 0 5%, #fff1 5% 9%, transparent 9% 10%);
-  mask-image: linear-gradient(135deg, black, transparent 80%);
-}
-.standby-art:after {
-  background: linear-gradient(0deg, #040e22ff, transparent 53%);
-}
-.standby-art .costume-art {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-}
-.standby-art .costume-art {
-  --size-art: cover;
-  --position-art: 50% 7%;
-}
-.standby-art b {
-  display: flex;
-  align-items: center;
-  gap: 0.46em;
-  font: 900 italic 2.23em/1 var(--display);
-}
-.standby-art .insignia {
-  width: 0.91em;
-}
-.standby-art small {
-  color: var(--signal);
-  font-size: 1.08em;
-  font-weight: 800;
-  letter-spacing: 0.15em;
-}
-.standby-roster {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 1.45em;
-  gap: 1.1em;
-}
-.standby-roster .switch-track {
-  display: flex;
-  height: 3em;
-  align-items: stretch;
-  flex: none;
-  gap: 0.5em;
-}
-.standby .switch-track button {
-  background: #132942;
-  flex: 1;
-  font-size: 1.03em;
-  border: 1px solid #304a68;
-}
-.standby .switch-track button[aria-pressed='true'] {
-  color: #101b2a;
-  background: #ffdb4a;
-  font-weight: 800;
-}
-.standby-grid {
-  min-height: 0;
-  overflow: auto;
-  flex: 1;
-  display: grid;
-  align-content: start;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.6em;
-  padding: 0.25em;
-}
-.standby-grid button {
-  flex-direction: column;
-  gap: 0;
-  position: relative;
-  display: flex;
-  background: #152b47;
-  border: 1px solid #30516a;
-  min-width: 0;
-  overflow: hidden;
-}
-.standby-grid button[aria-pressed='true'] {
-  outline: 2px solid #ffd646;
-  color: #ffe590;
-}
-.standby-grid .face {
-  width: 100%;
-  aspect-ratio: 1;
-  height: auto;
-  border-radius: 0;
-}
-.standby-grid b {
-  width: 100%;
-  line-height: 2;
-  font-size: 0.88em;
-}
-.standby-grid svg {
-  position: absolute;
-  right: 0;
-  top: 0;
-  background: #ffe569;
-  color: #051526;
-  box-sizing: content-box;
-  padding: 0.22em;
-}
-.standby-actions {
-  display: flex;
-  justify-content: end;
-  align-items: stretch;
-  gap: 0.65em;
-}
-.standby-actions button {
-  height: 3.1em;
-  padding: 0 1.5em;
-  min-width: 22%;
-  border-radius: 3px;
-  font-weight: 700;
-}
-.standby-actions .metal-btn {
-  background: #152e47;
-  color: #e0f2ff;
-  border: 1px solid #597799;
-}
-.standby-actions .signal-btn {
-  margin-left: auto;
-  min-width: 35%;
-}
 @media (max-width: 1090px), (max-height: 640px) {
   .terminal.page-hall {
     --edge-x: 3vw;
@@ -858,12 +700,6 @@
   }
   .hall-id .hub-identify {
     font-size: 0.97em;
-  }
-
-  .hub-page .standby-roster {
-    font-size: 13px;
-    padding: 1.2em;
-    gap: 0.84em;
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
@@ -992,25 +828,6 @@
   .launch-game .run-emblem {
     font-size: 1.82em;
   }
-  .terminal .dialog:has(.standby) {
-    max-height: 94dvh;
-  }
-  .standby {
-    height: calc(92dvh - 51px);
-    grid-template-columns: 34% 1fr;
-  }
-  .standby-art .costume-art {
-    --position-art: center 18%;
-  }
-  .hub-page .standby-roster {
-    font-size: 12px;
-    gap: 0.56em;
-    padding: 0.92em;
-  }
-  .standby .standby-actions button,
-  .standby-roster .switch-track {
-    height: 2.8em;
-  }
 }
 @media (max-aspect-ratio: 13/10) and (min-aspect-ratio: 9/10) {
   .terminal.page-hall {
@@ -1054,9 +871,6 @@
   }
   .pocket-balance {
     padding-right: 0.46em;
-  }
-  .hub-page .standby-roster {
-    font-size: 11px;
   }
   .station-preview {
     justify-content: center;
@@ -1236,30 +1050,6 @@
   .launch-game b {
     font-size: 2.17em;
   }
-  .standby {
-    grid-template-columns: 1fr;
-    grid-template-rows: 26dvh 1fr;
-    height: 74dvh;
-  }
-  .standby-art {
-    padding: 4%;
-  }
-  .standby-art .costume-art {
-    --size-art: contain;
-    --position-art: 75% 0;
-  }
-  .standby-art .costume-art {
-    height: 42dvh;
-  }
-  .standby-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .standby .standby-actions button {
-    padding: 0 0.55em;
-  }
-  .standby-number {
-    display: none;
-  }
 }
 @media (max-aspect-ratio: 9/10) and (max-height: 705px) {
   .terminal.page-hall {
@@ -1297,11 +1087,6 @@
   }
   .launch-game b {
     font-size: 1.96em;
-  }
-  .hub-page .standby-roster {
-    padding: 0.7em;
-    font-size: 12px;
-    gap: 0.55em;
   }
 }
 @media (prefers-reduced-motion: reduce) {

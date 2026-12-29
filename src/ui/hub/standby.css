@@ -1,0 +1,351 @@
+/* Retain the live station's exact framing. Only this right-hand shade and
+   control strip replace the lobby gates while a look is being previewed. */
+.page-hall .standby-back {
+  position: absolute;
+  left: var(--edge-x);
+  top: var(--edge-y);
+  gap: 0.5em;
+  padding: 0 1.24em 0 0.92em;
+  height: max(36px, 2.88em);
+  border-radius: 3px;
+  background: linear-gradient(116deg, white, #c7dbef);
+  box-shadow:
+    inset 0 -3px #42658650,
+    0 3px 12px #030d2345;
+  color: #0a1b31;
+}
+.page-hall .standby-back:hover {
+  background: var(--rail-gold);
+}
+.standby-back svg {
+  width: 1.32em;
+  height: 1.32em;
+  stroke-width: 2.6;
+}
+.standby-drawer {
+  --gap-y: clamp(9px, 2dvh, 30px);
+  --tile-gap: clamp(6px, 0.66vw, 16px);
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: clamp(42vw, var(--dock-width) + 5vw, 49vw);
+  padding: var(--edge-y) var(--edge-x) var(--edge-y) 1.4vw;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+  gap: var(--gap-y);
+  color: #edf7ff;
+}
+.standby-drawer::before {
+  position: absolute;
+  inset: 0 0 0 -39%;
+  z-index: -1;
+  pointer-events: none;
+  content: '';
+  background:
+    radial-gradient(ellipse at 107% 5%, #31678354, transparent 56%),
+    linear-gradient(99deg, transparent 4%, #041327a6 19%, #061425f5 36%, #091729fb 90%),
+    repeating-linear-gradient(118deg, transparent 0 12px, #c3f7ff07 12px 13px);
+  mask-image: linear-gradient(90deg, transparent 11%, black 32%);
+}
+.standby-heading,
+.standby-caption,
+.standby-filters,
+.standby-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.standby-heading h1 {
+  font: 400 2.17em/1.15 var(--title);
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 0.46em;
+}
+.standby-heading h1::before {
+  content: '';
+  width: 0.15em;
+  height: 0.8em;
+  margin-left: 0.1em;
+  transform: skewX(-14deg);
+  background: #ffdc58;
+  box-shadow: 0.24em 0 #63ebdc;
+}
+.standby-heading span,
+.standby-caption h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.standby-heading span {
+  color: #b0c9e2;
+  font-size: 0.96em;
+}
+.standby-heading span b {
+  margin-left: 0.16em;
+  font: 600 1.38em/1 var(--mono);
+  color: #7efbe3;
+}
+.standby-drawer svg:not(.insignia) {
+  width: 1.25em;
+  height: 1.25em;
+}
+.standby-filters {
+  gap: 5px;
+  background: #031020b3;
+  padding: 4px;
+  border: 1px solid #87b6d53d;
+  border-radius: 3px;
+}
+.standby-filters button {
+  flex: 1;
+  height: max(32px, 2.36em);
+  color: #b3c6db;
+  font-weight: 700;
+  border-radius: 2px;
+}
+.standby-filters button[aria-pressed='true'] {
+  background: linear-gradient(115deg, #e8f4fc, #b9d9ec);
+  color: #122339;
+  box-shadow: inset 0 -2px #7baac1;
+}
+.standby-filters button[aria-pressed='true'] .insignia {
+  color: inherit;
+  --mark-cut: #d3e9ff;
+}
+.standby-grid {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  gap: var(--tile-gap);
+  scrollbar-width: thin;
+  scrollbar-color: #82a5ce6e transparent;
+  padding: 3px;
+  margin: -3px;
+}
+/* A new account starts with two operators. Expand the cards into the open
+   space without shrinking the full-roster grid below a touch target. */
+.standby-grid[data-small='true'] {
+  container-type: size;
+  display: flex;
+  align-items: flex-start;
+}
+.standby-grid[data-small='true'] button {
+  max-width: min(47%, 100cqh - 2.25em);
+  min-width: 0;
+  flex: 1;
+}
+.standby-grid[data-small='true'] b {
+  font-size: 1.02em;
+}
+.standby-grid button {
+  position: relative;
+  display: block;
+  border: 1px solid #9ec7ed45;
+  background: #162941;
+  overflow: hidden;
+  border-radius: 3px 8px 3px 3px;
+}
+.standby-grid .face {
+  display: block;
+  width: 100%;
+  border-radius: 0;
+}
+.standby-grid b {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  width: 100%;
+  height: 2em;
+  font-size: 0.9em;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.standby-grid b .insignia {
+  width: 1.16em;
+}
+.standby-grid .standby-pinned {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.16em 0.72em 0.16em 0.38em;
+  font-size: max(0.72em, 10px);
+  font-weight: 700;
+  background: #63ffe8;
+  color: #071e32;
+  clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%);
+}
+.standby-grid button[aria-pressed='true'] {
+  border-color: #ffe082;
+  box-shadow: 0 0 0 1px #ffda48;
+  background: var(--rail-gold);
+  color: #162438;
+}
+.standby-grid button[aria-pressed='true'] .insignia {
+  color: inherit;
+  --mark-cut: #ffda48;
+}
+.standby-grid button:hover,
+.standby-variants button:hover {
+  border-color: #becfee;
+}
+.standby-wardrobe {
+  border-top: 1px solid #c3e8ff38;
+  padding-top: 0.5em;
+  background: linear-gradient(178deg, #5ceaff08, transparent 76%);
+}
+.standby-caption {
+  min-height: max(32px, 2.4em);
+  margin-bottom: 0.5em;
+}
+.standby-caption h2 {
+  font-size: 1.06em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.standby-caption h2 svg {
+  color: #72efdb;
+}
+.standby-caption button {
+  gap: 0.16em;
+  color: #93e9ff;
+  font-size: 0.94em;
+  height: max(32px, 2.4em);
+}
+.standby-variants {
+  display: flex;
+  gap: var(--tile-gap);
+}
+.standby-variants button {
+  min-width: 0;
+  position: relative;
+  background: #152944;
+  border: 1px solid #3e5474;
+  border-radius: 3px;
+  height: max(44px, 3.75em);
+  padding-right: 0.65em;
+  overflow: hidden;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 0.52em;
+}
+.standby-variants .face {
+  height: 100%;
+  width: auto;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 83% 100%, 0 100%);
+}
+.standby-variants b {
+  font-size: 0.95em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.standby-variants button[aria-pressed='true'] {
+  border-color: #65fbe3;
+  background: linear-gradient(111deg, #286169, #103044);
+  color: #affff0;
+}
+.standby-variants button svg {
+  margin-left: auto;
+}
+.standby-wardrobe p {
+  margin-top: 0.8em;
+  color: #91aac4;
+  font-size: 0.9em;
+  letter-spacing: 0.02em;
+}
+.standby-actions {
+  gap: var(--tile-gap);
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+}
+.standby-actions button {
+  height: max(38px, 3.3em);
+  font-weight: 750;
+  border-radius: 3px;
+  gap: 0.58em;
+}
+.standby-actions .metal-btn {
+  border: 1px solid #57718a;
+  color: #f3f8ff;
+  background: linear-gradient(125deg, #223c57, #122641);
+}
+.standby-actions .signal-btn {
+  background: linear-gradient(110deg, #fff5ac, #ffdd55 36%, #f1b643);
+  color: #1d2337;
+  font: 400 1.4em/1 var(--title);
+  letter-spacing: 0.06em;
+  height: max(38px, 2.36em);
+  box-shadow: inset 0 -3px #ac5a0d7d;
+}
+.standby-actions .signal-btn:disabled {
+  background: #263b53;
+  color: #c0cfde;
+  box-shadow: inset 0 -3px #03162f60;
+  opacity: 1;
+}
+@media (max-height: 580px), (max-width: 1000px) {
+  .standby-drawer {
+    --gap-y: clamp(5px, 1.55dvh, 10px);
+    --tile-gap: 6px;
+    width: 45.5vw;
+    padding-left: 1.4vw;
+  }
+  .standby-heading h1 {
+    font-size: 1.86em;
+  }
+  .standby-wardrobe {
+    padding-top: 2px;
+  }
+  .standby-caption {
+    margin-bottom: 3px;
+  }
+  .standby-variants button {
+    gap: 0.2em;
+    padding-right: 0.35em;
+  }
+  .standby-variants:has(button:nth-child(3)) .face {
+    height: 75%;
+    margin-left: 0.22em;
+  }
+  .standby-variants:has(button:nth-child(3)) button svg {
+    position: absolute;
+    top: 0;
+    right: 1px;
+    width: 10px;
+    height: 10px;
+  }
+  .standby-wardrobe p {
+    margin-top: 6px;
+    font-size: 0.94em;
+  }
+}
+@media (min-aspect-ratio: 2/1) {
+  .standby-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (max-aspect-ratio: 1.43) {
+  .standby-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .standby-drawer {
+    animation: enter-exhibit 0.3s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  @keyframes enter-exhibit {
+    from {
+      opacity: 0;
+      transform: translateX(2.5vw);
+    }
+  }
+}
