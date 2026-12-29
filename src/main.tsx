@@ -44,19 +44,8 @@ import { Destinations } from './ui/Destinations'
 import { MapLegend } from './ui/MapLegend'
 import { Setup, MapDrawer } from './ui/Setup'
 import { Dialog, Face, UnitName, LogList, teamName } from './ui/shared'
-import {
-  type Session,
-  type Preparation,
-  newSeed,
-  save,
-  read,
-  restore,
-  personalLogs,
-  packSession,
-  boardVisible,
-  markBoard,
-} from './ui/session'
-import { hasStarted, park, readRecent, saveRecent, type Recent } from './ui/recent'
+import { type Session, type Preparation, newSeed, save, read, lobbySession, personalLogs } from './ui/session'
+import { hasStarted, rememberResult, type Recent } from './ui/recent'
 import { sound } from './ui/sfx'
 import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
@@ -74,8 +63,8 @@ function App() {
   )
 }
 function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
-  const [session, setSession] = useState(restore)
-  const [home, setHome] = useState(() => Boolean(session.waiting) || !boardVisible())
+  const [session, setSession] = useState(lobbySession)
+  const [home, setHome] = useState(true)
   const [nextCity, chooseCity] = useState(() => {
     const saved = read('lobby-map', '')
     return boards.some((b) => b.id === saved) ? saved : session.board
@@ -90,9 +79,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   const [landing, land] = useState<'hall' | 'tasks' | 'story'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
   const [receipt, setReceipt] = useState<ScanReport | null>(null)
-  const [recent, setRecent] = useState(readRecent)
-  const [recentSaved, setRecentSaved] = useState(true)
-  const [currentSaved, setCurrentSaved] = useState(true)
+  const [recent, setRecent] = useState<Recent[]>([])
   const { s, humans, viewer, pass } = session
   const [modal, show] = useState(home ? '' : s.phase === 'end' ? 'end' : s.pending ? 'event' : '')
   const { profile, saved: profileSaved, apply } = career
@@ -150,32 +137,17 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   const close = () => show('')
   const returnHome = () => leaveBoard('hall')
   function leaveBoard(destination: 'hall' | 'tasks' | 'story') {
-    if (rolling) return
+    if (rolling || (!s.winner && !watch)) return
     close()
     clearTimeout(timer.current)
     playClip(null)
     setReceipt(null)
     tell(null)
     spot(false)
-    const suspended = { ...clock.capture(session, performance.now()), pass: humans.length > 1 && !s.winner }
-    setSession(suspended)
-    setCurrentSaved(save('current', packSession(suspended)))
-    chooseCity(session.board)
-    markBoard(false)
+    if (!session.stage) chooseCity(session.board)
     land(destination)
     setHome(true)
     apply({ type: 'refresh' })
-  }
-  function returnToGame() {
-    if (session.waiting) return
-    markBoard(true)
-    setHome(false)
-    show(s.winner ? 'end' : s.pending ? 'event' : '')
-  }
-  function storeRecent(entries: Recent[]) {
-    if (entries === recent) return
-    setRecent(entries)
-    setRecentSaved(saveRecent(entries))
   }
   function beginStage(t: Stage, role: string, skill: string) {
     if (!unlocked(profile.story, t) || !canDeploy(t, role, profile.heroes.units)) return
@@ -191,15 +163,12 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     close()
     setRolling(false)
   }
-  function start(next: Session, taking?: Recent) {
-    markBoard(true)
+  function start(next: Session) {
     setHome(false)
-    chooseCity(next.board)
+    if (!next.stage) chooseCity(next.board)
     setBrief(null)
     setReceipt(null)
-    storeRecent(park(recent, clock.capture(session, performance.now()), taking))
-    // Board objects live in the catalogue for the entire page lifetime.
-    // A suspended match needs its state, not the searches of every AI turn.
+    setRecent(rememberResult(recent, session))
     clearRouteCache(s.map)
     if (s.map !== next.s.map) {
       network(s.map).distances.clear()
@@ -298,14 +267,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     if (!human || pass || blocked) return
     transition(move(s, m), m)
   }
-  useEffect(() => {
-    if (session.waiting || home) return
-    const persist = () => save('current', packSession(clock.capture(session, performance.now())))
-    setCurrentSaved(persist())
-    if (!timing) return
-    window.addEventListener('pagehide', persist)
-    return () => window.removeEventListener('pagehide', persist)
-  }, [session, clock, timing, home])
+
   useEffect(() => {
     if (modal !== 'finishing') return
     const delay = window.setTimeout(() => show('end'), (clip?.duration ?? 0) + 320)
@@ -435,9 +397,6 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         <button className="primary" onClick={() => setSession({ ...session, pass: false })}>
           进入我的回合 <ArrowRight size={17} />
         </button>
-        <button className="link-btn" onClick={returnHome}>
-          返回大厅
-        </button>
       </div>
     )
   return (
@@ -452,15 +411,13 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           suspended={overlay || away || !!modal}
           enabled={enabled}
           profile={profile}
-          saved={profileSaved && recentSaved && currentSaved}
+          saved={profileSaved}
           apply={apply}
           board={nextCity}
           chooseCity={chooseCity}
-          active={session.waiting ? undefined : { city: s.map.title, round: s.round, ended: !!s.winner }}
           replays={[session, ...recent.map((e) => e.match)].filter(
             (g) => g.s.winner && g.history?.steps.length,
           )}
-          resume={returnToGame}
         />
       ) : (
         <MatchTable
@@ -492,14 +449,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
           confirm={confirm}
           throwDie={throwDie}
           rolling={rolling}
-          show={(target) => {
-            if (target === 'maps') {
-              if (!rolling) {
-                leaveBoard('hall')
-                show('maps')
-              }
-            } else show(target)
-          }}
+          show={show}
           card={(id) => activate(useCard(s, id))}
           cast={() => activate(castSkill(s))}
           paused={paused}

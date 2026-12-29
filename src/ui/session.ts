@@ -21,7 +21,6 @@ export function newSeed() {
 export interface Session {
   surrendered?: 'runner' | 'hunter'
   stage?: string
-  waiting?: boolean
   // A replay with the same public seed is a separate match for progression.
   runId?: string
   board: string
@@ -109,30 +108,9 @@ export function resumeSession(value: unknown): Session | null {
     return null
   }
 }
-export function restore(): Session {
-  return (
-    resumeSession(read('current', null)) ?? {
-      ...fresh(boards[0].board, boards[0].board.settings),
-      waiting: true,
-    }
-  )
-}
-// A fresh browser tab opens the concourse. Refreshing an active board keeps
-// that board in focus, without changing where another tab should open.
-export const viewKey = 'metro:tab:board'
-export function boardVisible() {
-  try {
-    return sessionStorage.getItem(viewKey) === '1'
-  } catch {
-    return false
-  }
-}
-export function markBoard(visible: boolean) {
-  try {
-    sessionStorage.setItem(viewKey, visible ? '1' : '0')
-  } catch {
-    /* Storage is optional. */
-  }
+// Only progression and preferences persist. The game always opens in the hall.
+export function lobbySession(): Session {
+  return fresh(boards[0].board, boards[0].board.settings)
 }
 export function settingsFor(map: BoardMap) {
   // Old knob values and secret lineups must never override a city's rule.

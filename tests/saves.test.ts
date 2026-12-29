@@ -1,7 +1,7 @@
 import { highlight } from '../src/ui/alerts'
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
-import { fresh, restore, save, settingsFor, type Session } from '../src/ui/session'
+import { fresh, resumeSession, lobbySession, save, settingsFor, type Session } from '../src/ui/session'
 import { cityRules, validSave, validSettings } from '../src/ui/saves'
 import { checkedPassport, emptyPassport } from '../src/ui/passport'
 import { boards, cityBoard } from '../src/maps/catalog'
@@ -39,7 +39,7 @@ test('probed turns, choice screens and completed games survive reload', () => {
   g.s.pending = stories[0]
   assert.ok(validSave(persisted(g), m))
 })
-test('broken saves fall back independently and local multiplayer always resumes behind a curtain', () => {
+test('the lobby never restores saved games and malformed test fixtures fail validation', () => {
   const previous = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   const storage = new Map<string, string>()
   Object.defineProperty(globalThis, 'localStorage', {
@@ -51,7 +51,8 @@ test('broken saves fall back independently and local multiplayer always resumes 
     const game = fresh(m, m.settings, ['runner1', 'hunter2'], 72)
     game.pass = false
     save('current', persisted(game))
-    const active = restore()
+    const active = resumeSession(persisted(game))!
+    assert.equal(lobbySession().board, boards[0].id)
     assert.equal(active.pass, true)
     assert.equal(active.seed, 72)
     assert.equal(active.s.map, m)
@@ -63,7 +64,8 @@ test('broken saves fall back independently and local multiplayer always resumes 
       { ...game, humans: undefined },
     ]) {
       save('current', data)
-      assert.equal(restore().board, boards[0].id)
+      assert.equal(resumeSession(data), null)
+      assert.equal(lobbySession().board, boards[0].id)
     }
     for (const data of [
       { ...m.settings, runners: 90 },

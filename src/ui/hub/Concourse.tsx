@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import {
   ArrowUpRight,
-  Award,
   Backpack,
   SlidersHorizontal,
   Check,
@@ -11,7 +10,6 @@ import {
   Eye,
   Gift,
   MapPinned,
-  Play,
   RefreshCw,
   Settings,
   Shirt,
@@ -39,8 +37,6 @@ import { profiles } from './profiles'
 export type Controls = {
   board: string
   chooseCity: (id: string) => void
-  active?: { city: string; round: number; ended: boolean }
-  resume: () => void
 }
 
 function CityArt({ board }: { board: string }) {
@@ -103,21 +99,11 @@ export function Scene({ profile, front, board }: { profile: Profile; front: bool
   )
 }
 
-function Departure({ board, chooseCity, active, resume, show }: Controls & Pick<HubState, 'show'>) {
+function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
   const map = cityBoard(board)
   const settings = settingsFor(map)
   return (
     <div className="embark">
-      {active && (
-        <button className="continue-trip" onClick={resume}>
-          {active.ended ? <Award size={18} /> : <Play size={15} fill="currentColor" />}
-          <b>{active.ended ? '查看结算' : '继续对局'}</b>
-          <span>
-            {active.city} · 第 {active.round} 轮
-          </span>
-          <ChevronRight size={16} />
-        </button>
-      )}
       <div className="embark-city">
         <button
           className="station-preview"

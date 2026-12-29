@@ -4,7 +4,6 @@ import {
   FlagTriangleRight,
   Volume2,
   VolumeX,
-  Plus,
   ChevronRight,
   Map as MapIcon,
   House,
@@ -61,23 +60,22 @@ export function MatchTable({
   return (
     <>
       <header>
-        <button
-          type="button"
-          className="brand home-brand"
-          disabled={rolling}
-          onClick={returnHome}
-          aria-label="返回大厅"
-          title="返回大厅"
-        >
-          <img src={asset('mark.svg')} alt="" />
-          <span className="back-symbol">
-            <House size={17} />
-            大厅
+        {!humans.length || s.winner ? (
+          <button className="brand home-brand" onClick={returnHome} aria-label="返回大厅">
+            <img src={asset('mark.svg')} alt="" />
+            <span className="back-symbol">
+              <House size={17} />
+              大厅
+            </span>
+            <div>
+              零时暗线<small>‹ 返回大厅</small>
+            </div>
+          </button>
+        ) : (
+          <span className="match-insignia">
+            <img src={asset('mark.svg')} alt="零时暗线" />
           </span>
-          <div>
-            零时暗线<small>‹ 返回大厅</small>
-          </div>
-        </button>
+        )}
         <span className="divider" />
         {stage ? (
           <button
@@ -92,7 +90,7 @@ export function MatchTable({
             <ChevronDown size={14} />
           </button>
         ) : (
-          <button className="city" onClick={() => show('maps')} disabled={rolling} title="切换地图">
+          <button className="city" onClick={() => show('atlas')} disabled={rolling} title="查看地图图例">
             <MapIcon size={17} />
             {s.map.title}
             <span>· {modes[s.map.mode ?? 'full'].name}</span>
@@ -148,10 +146,6 @@ export function MatchTable({
               <FlagTriangleRight size={18} />
             </button>
           )}
-          <button className="new-btn" disabled={rolling} onClick={() => show('setup')}>
-            <Plus size={17} />
-            新对局
-          </button>
         </nav>
       </header>
       <div className="workspace">
