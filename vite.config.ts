@@ -1,8 +1,9 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { previewGallery } from './scripts/gallery'
 import { publicAssets } from './scripts/publicAssets'
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), publicAssets()],
+  plugins: [react(), publicAssets(), previewGallery()],
   build: {
     copyPublicDir: false,
     cssCodeSplit: false,
