@@ -196,15 +196,19 @@ async function dimensions() {
     await fits(page, '.banner-rail button b,.banner-info,.pass-wallet,[data-recruit],.banner-bio:visible')
   }
   await tab(page, 7)
-  assert.ok(await q('.inventory-grid [data-stock]').count())
+  assert.equal(await q('.inventory-grid [data-stock]').count(), 1)
   assert.equal(await q('[data-stock^=item-],[data-stock^=ticket-]').count(), 0)
   await q('[data-stock=manuals]').click()
   for (const size of sizes) {
     await viewport(size)
-    await fits(page, '.bag-empty,.switch-track button,.inventory-detail button')
+    await fits(page, '.open-recipes,.switch-track button,.inventory-detail button')
   }
   await tab(page, 0)
   await q('.launch-game').click()
+  await q('.network-pane .drop-toggle').click()
+  assert.equal(await q('.map-drops [data-drop]').count(), 10)
+  await page.keyboard.press('Escape')
+  assert.equal(await q('.map-drops').count(), 0)
   for (const size of sizes) {
     await viewport(size)
     await fits(page, '.launch-return,.launch-page footer button,.segments button')
@@ -522,7 +526,7 @@ async function finish() {
   assert.equal((await read(page)).heroes.coins, 20)
   await click('.purchase')
   await click('.confirm-swap .signal-btn')
-  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 代币'))
+  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 轨晶'))
   assert.match(await q('[data-reward=item]').innerText(), /骰子/)
   assert.ok((await q('.reward-mark .display-die').boundingBox())?.width > 18)
   await click('.reward-actions button')
@@ -659,6 +663,51 @@ async function migrationAndPrivacy() {
   await memory.close()
   console.log('Passed old profile, hidden hotseat handover and unavailable storage checks')
 }
+async function calendarClaims() {
+  for (const phone of [false, true]) {
+    const page = await freshPage(
+      phone ? 844 : 1366,
+      phone ? 390 : 768,
+      (p) => p.clock.install({ time: new Date(2026, 11, 30, 23, 59, 35) }),
+      phone,
+    )
+    const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
+    const click = (s) => (phone ? q(s).tap() : q(s).click())
+    const today = '.days [aria-current="date"]'
+    const close = '.reward-actions button'
+    await click('[data-page=calendar]')
+    await click('[data-date="31"]')
+    assert.equal((await read(page)).heroes.coins, 0)
+    await click(today)
+    await q(close).waitFor()
+    assert.equal(await q('.dialog-head h2').innerText(), '签到成功')
+    assert.equal(await q('[data-reward=material] b').innerText(), '+1')
+    await click(close)
+    await click(today)
+    assert.equal(await q(close).count(), 0)
+    assert.ok(await q('[data-attend]').isDisabled())
+    assert.equal((await read(page)).heroes.coins, 1)
+    await click('[data-date="29"]')
+    await page.clock.fastForward(26_000)
+    await q(today + '[data-date="31"][aria-pressed=true]').waitFor()
+    assert.match(await q('[data-attend]').innerText(), /领取今日补给/)
+    await click('[data-attend]')
+    await click(close)
+    const signed = await read(page)
+    assert.equal(signed.heroes.coins, 2)
+    assert.equal(signed.signIns.length, 2)
+    await page.reload()
+    await click('[data-page=calendar]')
+    assert.equal(await q('.day-stamp').count(), 2)
+    assert.ok(await q('[data-attend]').isDisabled())
+    assert.deepEqual((await read(page)).heroes, signed.heroes)
+    await page.close()
+  }
+  console.log(
+    'Verified date-cell claims, midnight refresh, duplicate prevention and reload on desktop and touch',
+  )
+}
+
 async function rolloverReceipt() {
   const previous = newProfile(Date.now() - 8 * 86400000)
   previous.day.claimed.push('day-check')
@@ -769,6 +818,7 @@ try {
   } else {
     await desktopViewport()
     await dimensions()
+    await calendarClaims()
     await rolloverReceipt()
     await skaterInHall()
     await wardrobe()

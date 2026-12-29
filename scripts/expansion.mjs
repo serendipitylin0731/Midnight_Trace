@@ -83,7 +83,7 @@ async function cityLife() {
       const sample = document.createElement('canvas')
       sample.width = 160
       sample.height = 90
-      sample.getContext('2d').drawImage(el, 0, 0, el.width * 0.37, el.height, 0, 0, 160, 90)
+      sample.getContext('2d').drawImage(el, el.width * 0.63, 0, el.width * 0.37, el.height, 0, 0, 160, 90)
       return sample.toDataURL()
     })
   const platform = await track()
@@ -145,7 +145,19 @@ async function shopAndCollection(phone) {
   }
   await click('[data-page=shop]')
   await shelf('star', 6)
+  const rack = await q('.skin-rack button').evaluateAll((all) =>
+    all.map((el) => {
+      const r = el.getBoundingClientRect()
+      return [r.top, r.width, r.height, r.right, innerWidth]
+    }),
+  )
+  assert.equal(new Set(rack.map((r) => r[0])).size, 1)
+  assert.ok(rack.every(([, w, h, right, width]) => h > w && right <= width))
   await click('[data-offer=sunrise]')
+  await click('.fit-toggle')
+  assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'swift')
+  await click('.fit-toggle')
+  assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'sunrise')
   await click('.purchase')
   await click('.confirm-swap .signal-btn')
   assert.match(await q('.reward-source').innerText(), /16 行程币/)
@@ -153,7 +165,7 @@ async function shopAndCollection(phone) {
   assert.equal((await read()).heroes.tickets, 0)
   assert.equal((await read()).heroes.coins, 54)
   assert.equal(await q('.bill-checkout .purchase').count(), 0)
-  await shelf('materials', 12)
+  await shelf('materials', 22)
   await click('[data-offer=manuals]')
   await click('.order-pack')
   const add = '[aria-label=增加一份]'
@@ -161,11 +173,16 @@ async function shopAndCollection(phone) {
   await click(add)
   assert.ok(await q(add).isDisabled())
   await click('.order-review .signal-btn')
-  assert.match(await q('.reward-source').innerText(), /6 代币/)
+  assert.match(await q('.reward-source').innerText(), /6 轨晶/)
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
   await shelf('scene', 2)
+  await click('[data-offer=petal]')
+  await q('[data-preview=petal] .station-setting[data-built]').waitFor()
+  await click('.sky-comparison button:first-child')
+  await q('[data-preview=concourse] .station-setting[data-built]').waitFor()
+  assert.equal((await read()).items.equipped.scene, 'concourse')
   await shelf('frame', 8)
   await shelf('die', 8)
   await click('[data-offer=lagoon]')
@@ -250,6 +267,11 @@ async function maps() {
       await q('[data-track] circle').count(),
       m.lines.reduce((s, l) => s + l.stops.length, 0),
     )
+    await click('.city-network .drop-toggle')
+    assert.equal(await q('.map-drops [data-drop]').count(), 10)
+    await click('[data-drop-tier="3"]')
+    assert.equal(await q('.map-drops [data-drop$="-3"]').count(), 10)
+    await click('.city-network .drop-toggle')
     await click('.line-legend [data-line]')
     assert.equal(await q('.line-legend [aria-pressed=true]').count(), 1)
     assert.ok((await q('.line-journey').innerText()).includes(m.lines[0].stops[0]))
@@ -645,7 +667,7 @@ async function dossier() {
   await click('.bond-partners button:first-child')
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
   await click('.dossier-tabs button:last-child')
-  assert.match(await q('.growth-plan').innerText(), /代币/)
+  assert.match(await q('.growth-plan').innerText(), /轨晶/)
   assert.match(await q('.chip-calendar').innerText(), /2 枚进阶芯片/)
   await click('.grade-goals button:nth-child(2)')
   assert.match(await q('.chip-calendar').innerText(), /今天/)
@@ -750,7 +772,7 @@ async function recruitment() {
     const p = newProfile(Date.now())
     p.heroes.coins = 40
     p.heroes.tickets = 64
-    p.heroes.stock = { 'speed-1': 8 }
+    p.heroes.stock = { 'speed-1': 4, 'metal-1': 2, 'power-1': 2 }
     p.heroes.units.swift.copies = 1
     p.heroes.chips = 1
     p.heroes.manuals = 20
@@ -809,7 +831,9 @@ async function recruitment() {
     await click('.inventory-detail .link-btn')
     await click('.craft-actions .signal-btn')
     await click('.reward-actions button')
-    assert.equal((await read()).heroes.stock['speed-2'], 1)
+    assert.deepEqual((await read()).heroes.stock, { 'speed-2': 1 })
+    await click('.recipe-page [data-back]')
+    assert.equal(await q('[data-stock=speed-1]').count(), 0)
     await click('[data-page=draw]')
     await click('[aria-label=招募记录]')
     assert.equal(await q('.dispatch-log').count(), 11)

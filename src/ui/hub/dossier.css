@@ -1043,3 +1043,19 @@
     gap: 1.26em;
   }
 }
+.growth-plan .material-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16em;
+  color: #aae7ff;
+  font: inherit;
+  white-space: nowrap;
+  padding: 0.27em 0;
+}
+.growth-plan .material-source:hover {
+  color: white;
+  text-decoration: underline;
+}
+.growth-plan .material-source svg {
+  color: #81cddd;
+}

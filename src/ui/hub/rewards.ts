@@ -4,7 +4,7 @@ import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
 import { currencies } from './store'
 import { byId, kinds, storeCurrency } from './collection'
-import { materials, materialById, recipe } from './materials'
+import { materials, materialById, recipeFor, stockEntries } from './materials'
 import { bonus, lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
 
@@ -88,15 +88,15 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
     }
     case 'craft': {
       if (next.heroes === before.heroes) return
-      const base = materialById[action.id].source!
+      const parts = stockEntries(recipeFor(action.id))
       title = '合成完成'
-      source = '消耗 ' + materialById[base].name + ' ×' + action.quantity * recipe
+      source = '消耗 ' + parts.map(([id, n]) => materialById[id].name + ' ×' + action.quantity * n).join('、')
       break
     }
     case 'order': {
       if (next.heroes.coins >= before.heroes.coins) return
       title = '购买成功'
-      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 代币　·　剩余 ' + next.heroes.coins
+      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 轨晶　·　剩余 ' + next.heroes.coins
       break
     }
     case 'swap': {

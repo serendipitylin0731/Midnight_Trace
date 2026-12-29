@@ -22,6 +22,7 @@ import { boards, cityBoard, modes } from '../maps/catalog'
 import atlas from '../maps/atlas.json'
 import { markers, markerFor, mapTags, nation, detail, zones, zoneFor, type Zone } from '../maps/markers'
 import { settingsFor } from './session'
+import { DropTable, DropToggle } from './DropTable'
 import { NetworkChart } from './NetworkChart'
 import { asset } from './assets'
 import { pad } from './shared'
@@ -280,6 +281,7 @@ function MapBrief({
   confirm: (id: string) => void
 }) {
   const s = settingsFor(map)
+  const [drops, showDrops] = useState(false)
   const visited = record.boards.includes(map.id)
   const won = ['runner', 'hunter'].filter((side) => record.wins.includes(map.id + ':' + side))
   return (
@@ -314,30 +316,39 @@ function MapBrief({
         </div>
         <p>{modes[map.mode!].desc}</p>
       </header>
-      <NetworkChart key={map.id} map={map} miniature />
-      <div className="map-meta">
-        <span>
-          <Route /> {map.lines.length} 条线路
-        </span>
-        <span>
-          <Waypoints /> {Object.keys(map.stations).length} 座车站
-        </span>
-        <span>
-          <UsersRound /> 夜渡 {s.runners} · 巡轨 {s.hunters}
-        </span>
-        <span>
-          <Timer /> {s.rounds} 轮
-        </span>
-        <span>
-          <DoorOpen /> 随机 {s.gates} 个出口
-        </span>
-        <span title="夜渡盟 / 巡轨署骰子上限">
-          <Dices /> 骰面 {s.runnerDie} / {s.hunterDie} 点
-        </span>
+      {drops ? (
+        <DropTable map={map} />
+      ) : (
+        <>
+          <NetworkChart key={map.id} map={map} miniature />
+          <div className="map-meta">
+            <span>
+              <Route /> {map.lines.length} 条线路
+            </span>
+            <span>
+              <Waypoints /> {Object.keys(map.stations).length} 座车站
+            </span>
+            <span>
+              <UsersRound /> 夜渡 {s.runners} · 巡轨 {s.hunters}
+            </span>
+            <span>
+              <Timer /> {s.rounds} 轮
+            </span>
+            <span>
+              <DoorOpen /> 随机 {s.gates} 个出口
+            </span>
+            <span title="夜渡盟 / 巡轨署骰子上限">
+              <Dices /> 骰面 {s.runnerDie} / {s.hunterDie} 点
+            </span>
+          </div>
+        </>
+      )}
+      <div className="board-confirm-row">
+        <DropToggle open={drops} toggle={() => showDrops(!drops)} />
+        <button className="signal-btn map-confirm" onClick={() => confirm(map.id)}>
+          确认地图 <ChevronRight strokeWidth={3} />
+        </button>
       </div>
-      <button className="signal-btn map-confirm" onClick={() => confirm(map.id)}>
-        确认地图 <ChevronRight strokeWidth={3} />
-      </button>
     </article>
   )
 }
@@ -372,7 +383,11 @@ export function MapDrawer({
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopImmediatePropagation()
-        if (root.dataset.zoom === 'true') zoom(false)
+        const drops = root.querySelector<HTMLButtonElement>('.drop-toggle[aria-pressed=true]')
+        if (drops) {
+          drops.click()
+          drops.focus({ preventScroll: true })
+        } else if (root.dataset.zoom === 'true') zoom(false)
         else dismiss.current()
         return
       }

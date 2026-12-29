@@ -11,13 +11,13 @@ const now = new Date(2026, 11, 27, 23, 59).getTime()
 const later = now + 60_000
 const start = () => {
   const p = newProfile(now)
-  p.heroes.coins = 90
+  p.heroes.coins = 120
   p.heroes.tickets = 16
   return p
 }
 const order: Order = { type: 'order', id: 'manuals', day: start().day.key, quantity: 1, previous: 0 }
 
-test('旧档保留两种余额、已有外观与护照纪念票，行程币不能抵扣代币', () => {
+test('旧档保留两种余额、已有外观与护照纪念票，行程币不能抵扣轨晶', () => {
   const p = start()
   p.record.tickets = ['shanghai-runner']
   p.items.owned.push('tracker')
@@ -38,12 +38,12 @@ test('旧档保留两种余额、已有外观与护照纪念票，行程币不�
 
 test('逐项购买每日补给，单独限购、据实扣款和显示入账，读档和导入都保留限购量', () => {
   let p = start()
-  assert.equal(offers.length, 12)
+  assert.equal(offers.length, 22)
   for (const o of offers) {
     const op = { ...order, id: o.id, quantity: o.limit }
     const next = updateProfile(p, op, now)
     const receipt = awardFor(p, next, op)
-    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 代币'))
+    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 轨晶'))
     assert.equal(receipt!.items.length, 1)
     assert.equal(receipt!.items[0].amount, o.amount * o.limit)
     assert.equal(stockOf(next.heroes, o.id) - stockOf(p.heroes, o.id), o.amount * o.limit)

@@ -15,7 +15,7 @@ function submit(p: Profile, action: Action, date = now) {
   const items = Object.fromEntries((receipt?.items ?? []).map((i) => [i.kind, i.amount]))
   return { next, receipt, items }
 }
-test('签到列出代币、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
+test('签到列出轨晶、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
   const p = newProfile(now)
   const claim = { type: 'attend', day: p.day.key } as const
   const { next, receipt, items } = submit(p, claim)
@@ -116,10 +116,12 @@ test('直购与合成收据包含具体物品和花费，余额不足与重复�
   assert.match(receipt?.source ?? '', /16 行程币/)
   assert.equal(receipt?.items[0].id, 'violet')
   assert.equal(submit(next, op).receipt, undefined)
-  next.heroes.stock = { 'intel-2': 8 }
+  next.heroes.stock = { 'intel-2': 4, 'optic-2': 2, 'logic-1': 4 }
   const make = { type: 'craft', id: 'intel-3', quantity: 2 } as const
   const receipt2 = submit(next, make)
   assert.deepEqual(receipt2.items, { material: 2 })
+  assert.deepEqual(receipt2.next.heroes.stock, { 'intel-3': 2 })
+  assert.match(receipt2.receipt!.source, /短波天线 ×4、偏光镜组 ×2、硅晶片 ×4/)
   assert.equal(receipt2.receipt?.items[0].id, 'intel-3')
   assert.equal(submit(receipt2.next, make).receipt, undefined)
 })

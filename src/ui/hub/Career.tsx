@@ -157,7 +157,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
       </div>
       <span className="log-gain">
         {m.xp ? m.xp + ' XP' : m.challenge ? '主线' : '—'}
-        <small>代币 +{m.coins}</small>
+        <small>轨晶 +{m.coins}</small>
       </span>
       <ChevronRight size={15} />
     </button>

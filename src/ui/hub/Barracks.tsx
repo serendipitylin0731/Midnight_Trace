@@ -59,10 +59,11 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
           重复招募同一名特员时获得。单抽消耗 {fares[1]} 枚，十连消耗 {fares[10]} 枚行程币，至多 {guarantee}{' '}
           抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
-        <h3>材料与代币</h3>
+        <h3>材料与轨晶</h3>
         <p>
-          主线首通发放培养补给，重访只掉落代币。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得
-          2 枚、1 枚芯片。背包里可以将 4 件同类材料合成 1 件高阶材料。
+          主线首通发放培养补给，重访只掉落轨晶。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得 2
+          枚、1
+          枚芯片。不同地图的材料掉落率不同，可在实战选图时查看。每次升级需要三种材料，在培养计划里点击材料名可查看来源或合成配方。
         </p>
       </div>
       <div className="dialog-foot">
@@ -96,7 +97,7 @@ function Costs({ h, id }: { h: Heroes; id: string }) {
       </span>
       <span className={h.coins >= price.coins ? 'enough' : ''}>
         <Coin />
-        代币 <b>{h.coins}</b>/{price.coins}
+        轨晶 <b>{h.coins}</b>/{price.coins}
       </span>
       {stockEntries(price.stock).map(([k, n]) => (
         <span key={k} className={(h.stock[k] ?? 0) >= n ? 'enough' : ''}>
@@ -257,7 +258,7 @@ function RecordCard({
         {page === '组织搭档' ? (
           <TeamLinks id={id} profile={hub.profile} visit={visit} />
         ) : page === '培养计划' ? (
-          <Development id={id} profile={hub.profile} help={help} />
+          <Development id={id} profile={hub.profile} help={help} inspect={(key) => hub.go('bag', key)} />
         ) : (
           <>
             <div className="skill-heading">
@@ -368,8 +369,8 @@ function RecordCard({
                   : h.manuals < price.manuals
                     ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
                     : h.coins < price.coins
-                      ? '还差 ' + (price.coins - h.coins) + ' 代币'
-                      : '专精材料不足'}
+                      ? '还差 ' + (price.coins - h.coins) + ' 轨晶'
+                      : '升级材料不足'}
           </button>
         )}
         {level === maxLevel && (

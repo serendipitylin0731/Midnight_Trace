@@ -20,6 +20,7 @@ import { teamName, teamColor } from './shared'
 import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
 import { boards, entry, cityBoard, modes, scaleOf } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
+import { DropTable, DropToggle } from './DropTable'
 import { NetworkChart } from './NetworkChart'
 import { trackPath } from './layout'
 import { asset } from './assets'
@@ -65,6 +66,7 @@ export function Setup({
   request?: Contract
   tickets: string[]
 }) {
+  const [drops, showDrops] = useState(false)
   const back = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     back.current?.focus({ preventScroll: true })
@@ -72,7 +74,13 @@ export function Setup({
       if (e.key !== 'Escape' || e.repeat) return
       e.preventDefault()
       e.stopPropagation()
-      back.current?.click()
+      const toggle = back.current
+        ?.closest('.launch-page')
+        ?.querySelector<HTMLButtonElement>('.drop-toggle[aria-pressed=true]')
+      if (toggle) {
+        toggle.click()
+        toggle.focus({ preventScroll: true })
+      } else back.current?.click()
     }
     window.addEventListener('keydown', escape, true)
     return () => window.removeEventListener('keydown', escape, true)
@@ -153,7 +161,7 @@ export function Setup({
               {scaleOf(map)} · {modes[mode].name}
             </span>
           </h2>
-          <NetworkChart map={map} miniature />
+          {drops ? <DropTable map={map} /> : <NetworkChart map={map} miniature />}
           <div className="launch-figures">
             <span>
               <Waypoints />
@@ -167,8 +175,9 @@ export function Setup({
               <Radio />
               {settings.rounds} 轮
             </span>
+            <DropToggle open={drops} toggle={() => showDrops(!drops)} />
           </div>
-          <p>{modes[mode].desc}</p>
+          {!drops && <p>{modes[mode].desc}</p>}
         </section>
         <section className="setup crew-config">
           <div className="row setup-heading">

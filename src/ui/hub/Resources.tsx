@@ -1,12 +1,26 @@
 import { asset } from '../assets'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
-import { BookOpenText, Cpu, Layers3, Zap, Route, Radio, Boxes, ShieldPlus } from 'lucide-react'
+import {
+  BookOpenText,
+  Cpu,
+  Layers3,
+  Zap,
+  Route,
+  Radio,
+  Boxes,
+  ShieldPlus,
+  Anvil,
+  BatteryCharging,
+  Aperture,
+  CircuitBoard,
+  Layers,
+} from 'lucide-react'
 import type { Supplies } from './heroes'
 export function Coin() {
   return (
     <img
       className="journey-coin token-icon"
-      title="代币"
+      title="轨晶"
       draggable={false}
       src={asset('token.svg')}
       alt=""
@@ -15,7 +29,18 @@ export function Coin() {
     />
   )
 }
-const glyphs = { speed: Zap, routes: Route, intel: Radio, supply: Boxes, support: ShieldPlus }
+const glyphs = {
+  speed: Zap,
+  routes: Route,
+  intel: Radio,
+  supply: Boxes,
+  support: ShieldPlus,
+  metal: Anvil,
+  power: BatteryCharging,
+  optic: Aperture,
+  logic: CircuitBoard,
+  fiber: Layers,
+}
 export function MaterialIcon({ id }: { id: Material }) {
   const m = materialById[id]
   const Icon = glyphs[m.type]
@@ -61,9 +86,9 @@ export function Loot({
         </span>
       )}
       {!!value.coins && (
-        <span title="代币">
+        <span title="轨晶">
           <Coin />
-          {labels && '代币 '}×{value.coins}
+          {labels && '轨晶 '}×{value.coins}
         </span>
       )}
       {!!value.manuals && (

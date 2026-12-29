@@ -167,19 +167,22 @@ test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币�
     const { cost, missing } = trainingPlan(h, id, 5)
     assert.equal(cost.copies, remaining(id, 1))
     assert.equal(missing.manuals, cost.manuals - h.manuals)
-    assert.equal(Object.keys(cost.stock).length, 4)
+    assert.ok(Object.keys(cost.stock).length >= 10)
     for (let l = 1; l < 5; l++) {
       const action = { type: 'upgrade', id, level: l } as const
       const price = priceAt(id, l)
       assert.ok(price.copies && price.coins && price.manuals && price.chips)
-      const [[key, n]] = stockEntries(price.stock)
+      const [[key]] = stockEntries(price.stock)
+      assert.equal(stockEntries(price.stock).length, 3)
       assert.equal(key, roles[id].style + '-' + l)
       assert.ok(!readyUpgrade(h, id))
       assert.equal(handleHero(h, action, at), h)
       for (let j = 0; j < price.copies; j++) h = grantHero(h, id).next
       h = supply(h, price)
-      const short = { ...h, stock: { ...h.stock, [key]: n - 1 } }
-      assert.equal(handleHero(short, action, at), short)
+      for (const [item, n] of stockEntries(price.stock)) {
+        const short = { ...h, stock: { ...h.stock, [item]: n - 1 } }
+        assert.equal(handleHero(short, action, at), short)
+      }
       const broke = { ...h, coins: h.coins - 1 }
       assert.equal(handleHero(broke, action, at), broke)
       assert.equal(readyUpgrade(h, id), true)
@@ -204,16 +207,16 @@ test('全部 50 人逐级收取同名卡、指定专精、芯片、手册及币�
     assert.equal(readyUpgrade(h, id), false)
   }
 })
-test('材料四合一，拒绝跨专精、跨阶、负数、非整数和超量操作', () => {
-  assert.equal(materials.length, 20)
-  const h = supply(newHeroes(), { stock: { 'speed-1': 8, 'intel-2': 5 } })
+test('合成检查三种原料和阶位，拒绝负数、非整数和超量操作', () => {
+  assert.equal(materials.length, 40)
+  const h = supply(newHeroes(), { stock: { 'speed-1': 4, 'metal-1': 2, 'power-1': 2, 'intel-2': 5 } })
   for (const count of [-1, 0, 3, 1.2, NaN, Infinity]) assert.equal(craft(h, 'speed-2', count), h)
   assert.equal(craft(h, 'intel-1', 1), h)
   assert.equal(craft(h, 'speed-3', 1), h)
   const next = craft(h, 'speed-2', 2)
   assert.deepEqual(next.stock, { 'speed-2': 2, 'intel-2': 5 })
-  assert.deepEqual(craft(next, 'intel-3', 1).stock, { 'speed-2': 2, 'intel-2': 1, 'intel-3': 1 })
-  assert.deepEqual(h.stock, { 'speed-1': 8, 'intel-2': 5 })
+  assert.equal(craft(next, 'intel-3', 1), next)
+  assert.deepEqual(h.stock, { 'speed-1': 4, 'metal-1': 2, 'power-1': 2, 'intel-2': 5 })
 })
 test('旧账号保留已得特员及皮肤，旧代币换算一次，修复越级装备和非法材料', () => {
   const p = newProfile(at)

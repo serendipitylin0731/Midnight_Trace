@@ -79,7 +79,7 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
                 <div key={q.id}>
                   <b>{q.name}</b>
                   <span>
-                    {value.tickets > 0 && '行程币 ×' + value.tickets + '　'}代币 ×{q.coins}　手册 ×
+                    {value.tickets > 0 && '行程币 ×' + value.tickets + '　'}轨晶 ×{q.coins}　手册 ×
                     {value.manuals}　经验 +{q.xp}
                   </span>
                 </div>

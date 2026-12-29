@@ -27,6 +27,7 @@ import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
 import { fillOrder, type Purchases, type Order } from './store'
 import { scaleOf } from '../../maps/catalog'
+import { mapDrops, materialRolls } from './drops'
 import { craft, components, loot, type Material } from './materials'
 import {
   type Inventory,
@@ -346,17 +347,15 @@ function add(t: Totals, people: Player[], e: Entry, counts: Actions): Totals {
   return next
 }
 export function matchReward(match: Session, result: Entry['result'], freeGames: number, h?: Heroes) {
-  const size = { 小型: 1, 中型: 2, 大型: 3 }[scaleOf(match.s.map)]
+  const size = materialRolls[scaleOf(match.s.map)]
   const outcome = { loss: 0, draw: 1, mixed: 1, win: 2 }[result]
   const actors = [...new Set(match.s.players.filter((v) => match.humans.includes(v.id)).map((v) => v.role))]
   let reward = loot({
     coins: size + outcome + Number(size === 3 && outcome === 2),
     manuals: 1 + size + outcome,
     chips: todayChips(freeGames).next,
+    stock: mapDrops(match.s.map, match.runId ?? String(match.seed), size + outcome),
   })
-  // Split components between the controlled seats. Playing both sides cannot multiply the payout.
-  for (let i = 0; i < size + outcome; i++)
-    reward = supply(reward, { stock: components(actors[i % actors.length], size > 1 && i === 1 ? 2 : 1, 1) })
   const expert = h && actors.sort((a, b) => (h.units[b]?.level ?? 0) - (h.units[a]?.level ?? 0))[0]
   if (expert && (h?.units[expert]?.level ?? 0) > 1)
     reward = supply(reward, { stock: components(expert, 1, h!.units[expert]!.level - 1) })

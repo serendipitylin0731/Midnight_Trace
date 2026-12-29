@@ -191,9 +191,15 @@ export function Lobby({
           ) : tab === 'calendar' ? (
             <Attendance key={profile.day.key} {...hub} board={controls.board} />
           ) : tab === 'shop' ? (
-            <Shop hub={hub} start={at} back={entrance.current === 'bag' ? 'bag' : 'hall'} />
+            <Shop
+              board={controls.board}
+              paused={suspended || hidden}
+              hub={hub}
+              start={at}
+              back={entrance.current === 'bag' ? 'bag' : 'hall'}
+            />
           ) : tab === 'bag' ? (
-            <Backpack {...hub} />
+            <Backpack {...hub} start={at} />
           ) : tab === 'skins' ? (
             <Skins {...hub} start={at} />
           ) : tab === 'tasks' ? (

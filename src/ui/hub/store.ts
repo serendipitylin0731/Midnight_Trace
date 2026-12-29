@@ -1,7 +1,7 @@
 import { materialById, materials, type Material, type Supplies } from './materials'
 
 // Keep the existing account keys. Commission tickets in the passport are unrelated.
-export const currencies = { tickets: '行程币', coins: '代币' } as const
+export const currencies = { tickets: '行程币', coins: '轨晶' } as const
 export type Currency = keyof typeof currencies
 export type SupplyId = 'manuals' | 'chips' | Material
 export type Purchases = Partial<Record<SupplyId, number>>

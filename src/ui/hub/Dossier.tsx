@@ -5,7 +5,7 @@ import { pairing, linkDetail } from '../../game/links'
 import { roleIds, roles, organizations, teams } from '../../game/roles'
 import { Face } from '../shared'
 import { todayChips, trainingPlan } from './heroes'
-import { materialById, stockEntries } from './materials'
+import { materialById, stockEntries, type Material } from './materials'
 import { MaterialIcon, Coin } from './Resources'
 import type { Profile } from './progress'
 
@@ -57,7 +57,12 @@ export function TeamLinks({ profile, id, visit }: Props & { visit: (i: string) =
   )
 }
 
-export function Development({ profile, id, help }: Props & { help: () => void }) {
+export function Development({
+  profile,
+  id,
+  help,
+  inspect,
+}: Props & { help: () => void; inspect: (id: Material) => void }) {
   const h = profile.heroes,
     unit = h.units[id]
   const [aim, choose] = useState(5)
@@ -67,14 +72,14 @@ export function Development({ profile, id, help }: Props & { help: () => void })
   const { cost } = trainingPlan(h, id, goal)
   const choices = skillChoices(id),
     levels = unlockLevels(id)
-  const resources: [string, ReactNode, number, number][] = [
+  const resources: [string, ReactNode, number, number, Material?][] = [
     [roles[id].name + '同名卡', <Layers3 size={16} />, unit?.copies ?? 0, cost.copies],
-    ['代币', <Coin />, h.coins, cost.coins],
+    ['轨晶', <Coin />, h.coins, cost.coins],
     ['训练手册', <BookOpenText size={16} />, h.manuals, cost.manuals],
     ['进阶芯片', <Cpu size={16} />, h.chips, cost.chips],
   ]
   for (const [key, n] of stockEntries(cost.stock)) {
-    resources.push([materialById[key].name, <MaterialIcon id={key} />, h.stock[key] ?? 0, n])
+    resources.push([materialById[key].name, <MaterialIcon id={key} />, h.stock[key] ?? 0, n, key])
   }
   const today = todayChips(profile.day.stats.openGames)
   return (
@@ -107,11 +112,21 @@ export function Development({ profile, id, help }: Props & { help: () => void })
             {unit ? '从 Lv.' + level : '首次招募后从 Lv.1'} 到 Lv.{goal} 的累计消耗
           </p>
           <div className="growth-plan">
-            {resources.map(([name, icon, n, required]) => (
+            {resources.map(([name, icon, n, required, material]) => (
               <div key={name}>
                 <strong>
                   {icon}
-                  {name}
+                  {material ? (
+                    <button
+                      className="material-source"
+                      data-part={material}
+                      onClick={() => inspect(material)}
+                    >
+                      {name} <ChevronRight size={13} />
+                    </button>
+                  ) : (
+                    name
+                  )}
                 </strong>
                 <div>
                   <b>

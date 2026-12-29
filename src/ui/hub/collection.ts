@@ -4,7 +4,7 @@ import { appearance, type Worn } from '../appearance'
 
 export const kinds = {
   star: '特员皮肤',
-  scene: '站台背景',
+  scene: '大厅天幕',
   die: '骰子',
   frame: '头像框',
   avatar: '头像',
@@ -107,7 +107,7 @@ illustration(
   'tide',
   'SSR',
   '深海环线',
-  '水下站台与所选城市的天际线交叠。列车驶入蓝色穹顶，气泡轻轻上浮。',
+  '天空映出深海穹顶，气泡从站台缓缓浮起。',
   '#49e4ff',
 )
 illustration(
@@ -115,7 +115,7 @@ illustration(
   'petal',
   'SSR',
   '樱花始发站',
-  '给所选城市的站台披上樱花。早班车从花雨里驶来。',
+  '樱色天空映在城市上方，花瓣飘过站台。',
   '#ffb3d9',
 )
 
