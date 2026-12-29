@@ -1,7 +1,7 @@
 import { roles, type Rank } from '../../game/roles'
 import { maxLevel, knownSkills, type Roster, type Member } from '../../game/availability'
 import { randomUnit } from './collection'
-import { beginner, bannerById, bonusRate, fares, guarantee, highGuarantee, roll } from './banners'
+import { beginner, bannerById, bonusRate, drawCost, guarantee, highGuarantee, roll } from './banners'
 import {
   components,
   keys,
@@ -140,13 +140,19 @@ export function handleHero(
   if (action.type === 'recruit') {
     const { count, banner, expectedTotal } = action,
       b = bannerById(banner)
-    if (!b || expectedTotal !== h.total || (count !== 1 && count !== 10) || fares[count] > h.tickets) return h
+    if (
+      !b ||
+      expectedTotal !== h.total ||
+      (count !== 1 && count !== 10) ||
+      drawCost(banner, count) > h.tickets
+    )
+      return h
     const first = b === beginner
     if (first && (count !== 10 || h.firstTrainUsed)) return h
     const next = {
       ...h,
       firstTrainUsed: first || h.firstTrainUsed,
-      tickets: h.tickets - fares[count],
+      tickets: h.tickets - drawCost(banner, count),
       units: { ...h.units },
       journal: h.journal.slice(),
     }

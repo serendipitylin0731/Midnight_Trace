@@ -30,7 +30,7 @@ function contents({ profile, go, show }: HubState) {
       amount: h.tickets,
       tag: '全部',
       icon: <PassIcon />,
-      detail: '单抽 3 张，十连 28 张。主线首通、每日全勤及部分周常和生涯任务可获得。',
+      detail: '单抽 3 张，十连 28 张，新手专列首个十连 14 张。主线首通、每日全勤及部分周常和生涯任务可获得。',
       jump: ['前往招募', () => go('draw')],
     },
     {

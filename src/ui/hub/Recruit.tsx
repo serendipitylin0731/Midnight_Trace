@@ -24,7 +24,7 @@ import {
   inBanner,
   bannerById,
   baseRates,
-  fares,
+  drawCost,
   featuredIds,
   guarantee,
   highGuarantee,
@@ -55,7 +55,7 @@ function Chances({
     <Dialog title="招募详情" close={close}>
       <div className="scroll-inner pull-notes">
         <h3>
-          {b.title} · {intro ? '新手限定' : '概率提升'}
+          {b.title} · {intro ? '新手半价' : '概率提升'}
         </h3>
         {intro ? (
           <p>
@@ -89,7 +89,7 @@ function Chances({
           <>
             <h3>独立保底</h3>
             <p>
-              消耗 28 张招募券，每份进度限购一次。十连至少获得一名指定
+              新手十连半价，消耗 {drawCost(b.id, 10)} 张招募券，限一次。十连至少获得一名指定
               SR，可能重复。不会消耗、增加或重置常规招募的任何保底次数。
             </p>
           </>
@@ -248,17 +248,18 @@ function Recruited({
           )}
           <div className="arrival-footer">
             <p>
-              消耗 {fares[drops.length as 1 | 10]} 张　·　剩余 {h.tickets} 张　·　
+              消耗 {drawCost(drops[0].banner, drops.length as 1 | 10)} 张　·　剩余 {h.tickets} 张　·　
               {drops[0].banner === beginner.id ? '新手池已完成' : guarantee - h.pity + ' 抽内获 SR'}
             </p>
             <button className="metal-btn" onClick={close}>
               完成
             </button>
-            {drops[0].banner !== beginner.id && h.tickets >= fares[drops.length as 1 | 10] && (
-              <button className="metal-btn" onClick={again}>
-                再招募 {drops.length} 次
-              </button>
-            )}
+            {drops[0].banner !== beginner.id &&
+              h.tickets >= drawCost(drops[0].banner, drops.length as 1 | 10) && (
+                <button className="metal-btn" onClick={again}>
+                  再招募 {drops.length} 次
+                </button>
+              )}
             <button className="signal-btn" onClick={() => hub.go('heroes', primary)}>
               {readyUpgrade(h, primary) ? '前往升级' : '特员档案'}
               <ArrowRight size={16} />
@@ -334,7 +335,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
               style={{ '--accent': b.color } as CSSProperties}
             >
               <Face id={b.sr} variant="" />
-              <small>{b === beginner ? '新手限定' : 'VOL. ' + pad(banners.indexOf(b) + 1)}</small>
+              <small>{b === beginner ? '新手半价' : 'VOL. ' + pad(banners.indexOf(b) + 1)}</small>
               <b>{b.title}</b>
               <span>{b === beginner ? '十连必得 SR' : 'SR　' + roles[b.sr].name}</span>
             </button>
@@ -418,22 +419,22 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
                 key={count}
                 data-recruit={count}
                 className={count === 1 ? 'draw-one' : 'draw-ten'}
-                disabled={h.tickets < fares[count] || (intro && h.firstTrainUsed)}
+                disabled={h.tickets < drawCost(banner.id, count) || (intro && h.firstTrainUsed)}
                 onClick={() => recruit(count)}
               >
                 <span>
                   <PassIcon />
-                  {fares[count]}
+                  {drawCost(banner.id, count)}
                 </span>
-                <strong>招募 {count} 次</strong>
+                <strong>{intro ? '半价十连' : '招募 ' + count + ' 次'}</strong>
               </button>
             ))}
           </div>
         </article>
       </div>
-      {h.tickets < fares[10] && (
+      {h.tickets < drawCost(banner.id, 10) && (
         <button className="banner-source" onClick={() => hub.go('tasks')}>
-          还差 {fares[10] - h.tickets} 张十连 · 前往任务
+          还差 {drawCost(banner.id, 10) - h.tickets} 张十连 · 前往任务
           <ChevronRight size={14} />
         </button>
       )}

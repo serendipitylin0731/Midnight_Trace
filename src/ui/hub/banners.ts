@@ -62,6 +62,8 @@ export const inBanner = (b: Banner) =>
 export const guarantee = 50
 export const highGuarantee = 10
 export const fares = { 1: 3, 10: 28 } as const
+export const drawCost = (id: string | undefined, count: 1 | 10) =>
+  id === beginner.id && count === 10 ? fares[10] / 2 : fares[count]
 export const baseRates = { SR: 2, S: 9, A: 30, B: 59 } as const
 export const upRates = { SR: 60, S: 70 }
 export const bonusRate = 4

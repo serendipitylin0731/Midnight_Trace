@@ -241,10 +241,11 @@ import { beginner, inBanner, inaugural, featuredIds } from '../src/ui/hub/banner
 test('初见专列仅能十连一次，保底独立且会随进度保留', () => {
   const account = { ...newHeroes(), tickets: 100, pity: 49, dry: 9 }
   assert.equal(draw(account, beginner.id, 1), account)
-  const poor = { ...account, tickets: 27 }
+  const poor = { ...account, tickets: 13 }
+  assert.equal(draw({ ...account, tickets: 14 }, beginner.id, 10).tickets, 0)
   assert.equal(draw(poor, beginner.id, 10), poor)
   const next = draw(account, beginner.id, 10)
-  assert.equal(next.tickets, 72)
+  assert.equal(next.tickets, 86)
   assert.equal(next.total, 10)
   assert.equal(next.firstTrainUsed, true)
   assert.equal(next.pity, 49)
