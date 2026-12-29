@@ -114,11 +114,14 @@ export function clearLayout(map: BoardMap) {
 // Buildings, sprites, hit targets and the minimap use the same projection.
 export function boardFrame(map: BoardMap, w: number, h: number) {
   const narrow = w < 680
-  if (!map.compact) return { x: 0, y: narrow ? 26 : 0, w, h: narrow ? h - 50 : h }
-  const top = Math.min(h * 0.136, narrow ? 50 : 66)
-  const bottom = Math.min(h * 0.131, narrow ? 49 : 66)
-  const right = Math.min(w * 0.075, narrow ? 26 : 46)
-  return { x: 0, y: top, w: w - right, h: h - top - bottom }
+  const top = map.compact ? Math.min(h * 0.136, narrow ? 50 : 66) : narrow ? 26 : 0
+  const bottom = map.compact ? Math.min(h * 0.131, narrow ? 49 : 66) : narrow ? 24 : 0
+  const right = map.compact ? Math.min(w * 0.075, narrow ? 26 : 46) : 0
+  // The station grid is 1000 × 740 with a shallow isometric pitch. Allow
+  // streets to extend into wide margins instead of flattening the rail network.
+  const height = Math.max(1, h - top - bottom)
+  const width = Math.min(w - right, height * 1.82)
+  return { x: (w - right - width) / 2, y: top, w: width, h: height }
 }
 function geometry(map: BoardMap, w: number, h: number) {
   const positions: Record<string, Point> = {}

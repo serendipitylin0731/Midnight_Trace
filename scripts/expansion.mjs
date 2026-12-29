@@ -1274,9 +1274,11 @@ async function landscape(short, long, full) {
         panel = box('.panel'),
         bar = box('.quick-panel')
       return (
-        map.width >= innerWidth * 0.6 &&
-        map.height >= innerHeight * 0.8 &&
-        Math.abs(map.right - panel.left) < 1 &&
+        Math.abs(map.width - innerWidth) <= 1 &&
+        map.height >= innerHeight * 0.67 &&
+        Math.abs(map.bottom - panel.top) < 1 &&
+        Math.abs(panel.width - map.width) <= 1 &&
+        Math.abs(panel.bottom - innerHeight) <= 1 &&
         bar.bottom <= innerHeight + 1 &&
         document.documentElement.scrollHeight <= innerHeight + 1
       )

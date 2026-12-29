@@ -271,7 +271,7 @@ function Lesson({
         <>
           <div className="game measure-pane" aria-hidden inert>
             <div />
-            <div className="workspace">
+            <div className="workspace rail-deck">
               <div ref={placeholder} className="board" />
             </div>
           </div>

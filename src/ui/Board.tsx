@@ -356,18 +356,9 @@ export function Board({
         setView(frameLesson(w, h))
         return
       }
-      let [x, y] = map.stations[focus.station]
-      let z = full
-        ? Math.min(4.9, Math.max(2.18, 2260 / w))
-        : map.compact && w < 760
-          ? Math.min(3.4, Math.max(1, 900 / w))
-          : 1
-      if (full && map.name === '上海' && w >= 740 && h >= 558 && s.round === 1 && focus.id === 'runner1') {
-        x = 581
-        y = 390
-        z = 1.86
-      }
+      const [x, y] = map.stations[focus.station]
       const area = boardFrame(map, w, h)
+      const z = full ? bound(2320 / area.w, 1.84, 4.9) : map.compact ? bound(960 / area.w, 1, 3.4) : 1
       setView(
         clamp(
           { x: (w / 2 - area.x - (x * area.w) / 1000) * z, y: (h / 2 - area.y - (y * area.h) / 740) * z, z },
@@ -424,20 +415,18 @@ export function Board({
     setMenu(false)
     setSearch(false)
     if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
-    if (human && !frameKey)
+  }, [measured, s.turn, s.phase, s.usedCard])
+  // Keep the user's zoom and pan when rolling or choosing an action. Only
+  // follow at turn handoff, and only if the operator has left the visible area.
+  useEffect(() => {
+    if (measured && human && !frameKey)
       fly((v) => {
-        const needsDetail = full ? v.z < 1.6 || v.z * w < 2050 : map.compact && v.z * w < 1350
-        if (needsDetail && s.phase === 'move') {
-          const pt = pos[focus.station],
-            z = Math.min(maxZoom, full ? Math.max(2.55, 2100 / w) : 1420 / w)
-          return clamp({ x: (w / 2 - pt.x) * z, y: (h / 2 - pt.y) * z, z }, w, h)
-        }
         const p = pos[focus.station]
         if (Math.abs((p.x - w / 2) * v.z + v.x) < w * 0.4 && Math.abs((p.y - h / 2) * v.z + v.y) < h * 0.37)
           return v
         return clamp({ x: (w / 2 - p.x) * v.z, y: (h / 2 - p.y) * v.z, z: v.z }, w, h)
       })
-  }, [measured, s.turn, s.phase, s.usedCard])
+  }, [measured, s.turn])
   useEffect(() => {
     if (chosen) setInspect(chosen.to)
     else if (inspect && moves.some((m) => m.to === inspect)) setInspect('')

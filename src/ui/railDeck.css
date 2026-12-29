@@ -678,79 +678,42 @@
     display: none;
   }
 }
-/* A narrow desktop window used to push the entire action rail below the board. */
-@media (max-width: 860px) and (orientation: landscape) {
-  html:not(.phone-play) .game:has(> .turn-deck) {
-    --aside: clamp(260px, 32vw, 275px);
+/* Play and the tutorial's pre-measurement pane reserve exactly the same rows.
+   Transient controls can float over the map, never resize its projection. */
+.game:has(> .workspace.rail-deck) {
+  height: 100dvh;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: var(--top) minmax(0, 1fr);
+  overflow: hidden;
+}
+.game > .workspace.rail-deck {
+  --deck-height: clamp(100px, 13.5dvh, 138px);
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--deck-height);
+}
+.workspace.rail-deck > .board {
+  grid-area: 1 / 1;
+  min-height: 0;
+  height: auto;
+}
+.workspace.rail-deck > .panel {
+  grid-area: 2 / 1;
+  min-width: 0;
+  min-height: 0;
+  height: var(--deck-height);
+  border-left: none;
+}
+@media (max-width: 1024px), (max-height: 580px) {
+  .game > .workspace.rail-deck {
+    --deck-height: clamp(76px, 18dvh, 94px);
+  }
+  html:not(.phone-play) .game:has(> .workspace.rail-deck) {
     --top: 48px;
     --gap: 10px;
     --pad: 12px;
-    display: grid;
-    grid-template-rows: var(--top) minmax(0, 1fr);
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .workspace.rail-deck {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--aside);
-    min-height: 0;
-  }
-  .rail-deck .board {
-    height: auto;
-    min-height: 0;
-  }
-  .rail-deck .panel {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-  }
-  .rail-deck .panel-inner {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    flex: 1;
-    overflow: auto;
-    padding: 0 var(--pad);
-  }
-  .rail-deck .panel-inner .action {
-    align-self: stretch;
-    padding: 8px 0;
-    flex: none;
-  }
-  .rail-deck .panel-inner :is(.inventory, .log, .vision-bar) {
-    margin: 0;
-    flex: none;
-  }
-  .rail-deck .inventory {
-    padding: 12px 0;
-  }
-  .rail-deck .panel-inner .log {
-    max-height: 180px;
-  }
-}
-@media (max-height: 620px) {
-  html:not(.phone-play) .rail-deck .identity {
-    min-height: 86px;
-    height: 86px;
-    flex: none;
-  }
-  html:not(.phone-play) .rail-deck .hero-img {
-    width: 135px;
-    right: 0;
-  }
-  html:not(.phone-play) .rail-deck .role-title {
-    margin: 3px 0 5px;
-    gap: 6px;
-  }
-  html:not(.phone-play) .rail-deck .role-title h1 {
-    font-size: 23px;
-  }
-  html:not(.phone-play) .rail-deck .skill-row {
-    height: 32px;
-  }
-  html:not(.phone-play) .rail-deck .action .mission {
-    margin-bottom: 6px;
   }
 }
