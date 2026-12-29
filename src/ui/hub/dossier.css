@@ -346,35 +346,121 @@
   color: #e8f2ff;
   padding: 0.65em 1em;
 }
+.bond-summary,
+.bond-summary > *,
+.bond-options small,
+.bond-route,
+.bond-action,
+.bond-action strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.bond-summary {
+  color: #c0d2ea;
+  gap: 1em;
+  margin: 0.25em 0 1em;
+  flex-wrap: wrap;
+}
+.bond-summary b {
+  color: var(--group);
+  font-size: 1.08em;
+}
+.bond-summary span:last-child {
+  margin-left: auto;
+  color: #c9deff;
+}
+.bond-summary strong {
+  color: white;
+  font-variant-numeric: tabular-nums;
+}
 .bond-options {
   display: grid;
-  gap: 0.54em;
-  margin-bottom: 1.25em;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.46em;
 }
 .bond-options button {
   display: grid;
-  grid-template-columns: 6em 5.25em minmax(0, 1fr) 1.3em;
-  gap: 0.8em;
-  text-align: left;
-  padding: 0.85em 1em;
-  font-size: 0.94em;
+  place-items: center;
+  gap: 0.45em;
+  min-width: 0;
+  padding: 1em 0.12em 0.85em;
+  font-size: 1em;
   color: #aec6e4;
-  background: #9dcaff0c;
-  border: 1px solid #88c2fb28;
-  line-height: 1.55;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--bond) 12%, #13283e), #091b2f);
+  border: 1px solid #81b7e436;
+  border-top: 0.19em solid var(--bond);
+  border-radius: 1px;
+  line-height: 1.25;
 }
-.bond-options button span:first-child,
+.bond-options button span {
+  font-size: 0.94em;
+  color: var(--bond);
+}
 .bond-options b {
   font-weight: 760;
   color: white;
+  font-size: 1.07em;
+}
+.bond-options small {
+  font-size: 0.86em;
+}
+.bond-options small svg {
+  width: 1em;
+  height: 1em;
+}
+.bond-options [data-active='true'] small,
+.bond-action strong {
+  color: #82ffe0;
 }
 .bond-options button[aria-pressed='true'],
-.bond-partners button:hover {
-  background: #8fc1ff19;
-  border-color: #fadd6d;
+.bond-options button:hover {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--bond) 24%, #0d2136), #12253d);
+  border-color: var(--bond);
+  box-shadow: inset 0 -0.17em var(--bond);
 }
-.bond-options button[aria-pressed='true'] svg {
-  color: #ffdd6b;
+.bond-detail {
+  margin-top: 0.7em;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--bond) 10%, #0d2036), #06172b);
+  border-left: 0.2em solid var(--bond);
+  padding: 1.15em 1.25em;
+}
+.bond-route {
+  color: #ccdef5;
+}
+.bond-route b {
+  color: var(--bond, white);
+  font-size: 1.27em;
+  margin-right: 0.65em;
+}
+.hero-info .bond-detail p {
+  margin: 0.52em 0 0.81em;
+  font-size: 1em;
+  color: #e4f1ff;
+}
+.bond-action {
+  border-top: 1px dashed #94bbdf4a;
+  justify-content: space-between;
+  color: #cce2fb;
+  padding-top: 0.72em;
+  min-height: 3.6em;
+}
+.bond-action button:is(.metal-btn, .signal-btn) {
+  min-width: 9em;
+  height: 2.85em;
+}
+.hero-info .bond-rule {
+  margin-block: 0.85em 1.65em;
+}
+.bond-confirm .face {
+  width: 3.4em;
+  height: 3.4em;
+}
+.bond-confirm > b {
+  color: #ffe477;
+}
+.bond-confirm .bond-route {
+  gap: 0.7em;
 }
 .bond-partners {
   display: flex;
@@ -389,6 +475,9 @@
   gap: 0.15em 0.6em;
   background: #08162782;
   border: 1px solid #a1c9ef38;
+}
+.bond-partners button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 1px #ffe477;
 }
 .bond-partners .face {
   grid-row: 1/3;
@@ -537,8 +626,43 @@
   .open-record .skill-track button {
     padding: 0.56em 0;
   }
+}
+@media (max-width: 740px), (max-height: 545px) {
+  .bond-summary {
+    gap: 0.4em 0.72em;
+    margin: 0 0 0.5em;
+  }
+  .bond-summary b,
+  .bond-options b {
+    font-size: 1em;
+  }
+  .bond-options {
+    gap: 0.28em;
+  }
   .bond-options button {
-    padding: 0.57em 0.8em;
+    gap: 0.19em;
+    padding-block: 0.48em;
+  }
+  .bond-detail {
+    margin-top: 0.5em;
+    padding: 0.48em 0.74em;
+  }
+  .bond-route b {
+    font-size: 1.08em;
+  }
+  .hero-info .bond-detail p {
+    margin-block: 0.28em;
+    line-height: 1.37;
+  }
+  .bond-action {
+    min-height: 32px;
+    padding-top: 0.4em;
+  }
+  .bond-action button:is(.metal-btn, .signal-btn) {
+    height: 32px;
+  }
+  .hero-info .bond-rule {
+    margin-block: 0.48em 0.76em;
   }
 }
 @media (max-width: 990px) and (orientation: portrait) {
@@ -597,17 +721,6 @@
   .open-record .skill-track button,
   .grade-goals button {
     font-size: 0.9em;
-  }
-  .bond-options button {
-    grid-template-columns: 6em minmax(0, 1fr) 1.4em;
-    padding: 0.6em;
-  }
-  .bond-options button span:nth-child(3) {
-    grid-column: 1/3;
-  }
-  .bond-options svg {
-    grid-column: 3;
-    grid-row: 1/3;
   }
   .bond-partners {
     gap: 0.55em;

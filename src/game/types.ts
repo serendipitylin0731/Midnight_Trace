@@ -213,6 +213,8 @@ export interface Player {
   filter?: 'heat' | 'audit'
   ready: number
   partner: string
+  /** Resolved once at deployment. Older games with no flag have no active bond. */
+  bondUnlocked?: boolean
   previous: PreviousMove | null
   savedPass: number
   // Action points paid while waiting. Expire as soon as this unit leaves

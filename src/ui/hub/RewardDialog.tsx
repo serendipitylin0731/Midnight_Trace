@@ -6,7 +6,7 @@ import { Preview } from './Kit'
 import { byId } from './collection'
 import { taskSupplies } from './progress'
 import type { Award, RewardItem } from './rewards'
-import { Coin, MaterialIcon, TicketIcon } from './Resources'
+import { Coin, MaterialIcon, TicketIcon, VoucherIcon } from './Resources'
 import type { Material } from './materials'
 import { SupplyArt } from './SupplyArt'
 import { currencies } from './store'
@@ -14,9 +14,10 @@ import './rewards.css'
 
 function Emblem({ item }: { item: RewardItem }) {
   if (item.kind === 'tickets') return <TicketIcon />
+  if (item.kind === 'vouchers') return <VoucherIcon />
   if (item.kind === 'coins') return <Coin />
   if (item.kind === 'material') return <MaterialIcon id={item.id as Material} />
-  if (item.kind === 'hero') return <Face id={item.id!} />
+  if (item.kind === 'hero' || item.kind === 'bond') return <Face id={item.id!} />
   if (item.kind === 'item') return <Preview art={byId[item.id!]} />
   return <SupplyArt kind={item.kind} />
 }
@@ -52,7 +53,7 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
                 <Emblem item={item} />
               </span>
               <strong>{item.name}</strong>
-              <b>+{item.amount}</b>
+              <b>{item.kind === 'bond' ? '永久激活' : '+' + item.amount}</b>
               <small>{item.detail ?? (item.kind === 'xp' ? '累计 ' : '持有 ') + item.total}</small>
             </li>
           ))}

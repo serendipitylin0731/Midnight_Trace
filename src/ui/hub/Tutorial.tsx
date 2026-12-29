@@ -119,7 +119,7 @@ function Lesson({
   repeat: () => void
   next: () => void
 }) {
-  const [s, set] = useState(() => trainingBoard(part))
+  const [s, set] = useState(() => trainingBoard(part, units))
   const [deploying, prepare] = useState(part === 0)
   const [index, update] = useState(0)
   const [chosen, choose] = useState<Move | null>(null)

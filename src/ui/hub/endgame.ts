@@ -324,7 +324,14 @@ function seat(t: Stage, s: GameState) {
   if (t.side === 'hunter') log(s, 'system', '上一轮目击 · ' + a.clue, 'hunter')
 }
 export function startStage(t: Stage, id: string, roster: Roster, seed: number, skill?: string): Session {
-  const match = fresh(cityBoard(t.city), deployment(t, id, roster, skill), [t.side + '1'], seed)
+  const match = fresh(
+    cityBoard(t.city),
+    deployment(t, id, roster, skill),
+    [t.side + '1'],
+    seed,
+    undefined,
+    roster,
+  )
   seat(t, match.s)
   match.stage = t.id
   const origins = match.s.players.map((p) => p.station)

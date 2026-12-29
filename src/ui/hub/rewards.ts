@@ -1,5 +1,6 @@
 import { calendar } from './calendar'
-import { roles } from '../../game/roles'
+import { organizations, roles } from '../../game/roles'
+import { linkDetail, pairingByOrg } from '../../game/links'
 import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
 import { currencies, currencyUnit } from './store'
@@ -8,7 +9,8 @@ import { materials, materialById, recipeFor, stockEntries } from './materials'
 import { lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
 
-export type RewardKind = 'tickets' | 'coins' | 'material' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item'
+export type RewardKind =
+  'tickets' | 'coins' | 'material' | 'manuals' | 'chips' | 'xp' | 'hero' | 'item' | 'vouchers' | 'bond'
 export interface RewardItem {
   kind: RewardKind
   name: string
@@ -95,6 +97,38 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       for (const badge of match.badges ?? []) details.push('护照荣誉 · ' + badge)
       break
     }
+    case 'activateBond': {
+      const { id, org } = action
+      const bond = pairingByOrg(id, org)
+      const unit = next.heroes.units[id]
+      if (!bond || !unit?.bonds?.includes(org) || before.heroes.units[id]?.bonds?.includes(org)) return
+      title = '搭档特性已激活'
+      source = `消耗 ${roles[id].name}同名卡 ×1　·　剩余 ${unit.copies}`
+      items.push({
+        kind: 'bond',
+        id,
+        name: bond.name,
+        amount: 1,
+        detail: roles[id].name + ' × ' + organizations[org].name,
+      })
+      details.push('下一席属于' + organizations[org].name + '时生效。' + linkDetail(bond))
+      break
+    }
+    case 'convertCopies': {
+      const { id, quantity } = action
+      if (next.heroes.vouchers <= before.heroes.vouchers) return
+      title = '兑换券已到账'
+      source = `消耗 ${roles[id].name}同名卡 ×${quantity}　·　剩余 ${next.heroes.units[id]!.copies}`
+      break
+    }
+    case 'redeemHero': {
+      const spent = before.heroes.vouchers - next.heroes.vouchers
+      if (spent <= 0) return
+      hero = action.id
+      title = '特员已入队'
+      source = `消耗特员兑换券 ×${spent}　·　剩余 ${next.heroes.vouchers}`
+      break
+    }
     case 'dispatchSupply': {
       const { id, previous } = action
       if (before.heroes.units[id]?.copies !== previous || next.heroes.units[id]?.copies !== previous - 1)
@@ -154,6 +188,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
     if (total > from) items.push({ kind, name, amount: total - from, total })
   }
   grant('tickets', currencies.tickets, before.heroes.tickets, next.heroes.tickets)
+  grant('vouchers', '特员兑换券', before.heroes.vouchers, next.heroes.vouchers)
   grant('coins', currencies.coins, before.heroes.coins, next.heroes.coins)
   grant('manuals', '训练手册', before.heroes.manuals, next.heroes.manuals)
   grant('chips', '进阶芯片', before.heroes.chips, next.heroes.chips)

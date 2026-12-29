@@ -84,6 +84,7 @@ export function validSave(match: Session, map: BoardMap) {
       cast.has(p.role) ||
       !skillChoices(p.role).includes(p.ability) ||
       roles[p.partner]?.side !== side ||
+      (p.bondUnlocked !== undefined && typeof p.bondUnlocked !== 'boolean') ||
       !stations(p.visits) ||
       p.visits.length > (p.side === 'runner' ? (s.settings.contacts ?? 1) : 0) ||
       p.visits.some((n) => !s.meetings.includes(n)) ||

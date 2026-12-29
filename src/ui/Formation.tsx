@@ -1,6 +1,6 @@
-import { allowedLineup, type Roster } from '../game/availability'
+import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { useState } from 'react'
-import { Bookmark } from 'lucide-react'
+import { Bookmark, LockKeyhole } from 'lucide-react'
 import { TeamBook } from './TeamBook'
 import { stageFormation } from './teams'
 import { ArrowLeftRight, ArrowRight, ChevronLeft, Link2, RotateCcw, Shuffle } from 'lucide-react'
@@ -35,7 +35,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
       other = roles[q.role]
     const link = pairing(p.role, q.role)!
     const ability = abilities[equipped(p.role, s.abilities?.[p.id])]
-    return { role, other, p, q, link, ability }
+    return { role, other, p, q, link, ability, unlocked: hasBond(roster, p.role, q.role) }
   })
   const rounds = Array.from({ length: Math.min(8, s.rounds) }, (_, i) => i + 1)
   function chooseSeat(i: number) {
@@ -100,7 +100,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
         </button>
       </div>
       <div className="scroll-inner formation">
-        <p>每人和下一席联动，末席接回首席。点两行即可交换特员和主动技能，玩家与 AI 的席位不变。</p>
+        <p>每席与下一席搭档，末席接回首席。点两行可交换特员和主动技能，玩家与 AI 的席位不变。</p>
         <div className="formation-schedule" aria-label="各轮预计触发联动人数">
           <b>
             选轮次
@@ -108,7 +108,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
             看联动
           </b>
           {rounds.map((r) => {
-            const n = pairs.filter((x) => linkActive(x.link, r)).length
+            const n = pairs.filter((x) => x.unlocked && linkActive(x.link, r)).length
             return (
               <button
                 key={r}
@@ -125,7 +125,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
           })}
         </div>
         <div className="pair-list">
-          {pairs.map(({ p, q, role, other, ability, link }, i) => {
+          {pairs.map(({ p, q, role, other, ability, link, unlocked }, i) => {
             const org = organizations[role.org],
               target = organizations[other.org]
             return (
@@ -136,7 +136,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
                   'pair-seat' +
                   (pick === i ? ' selected' : '') +
                   (pick !== null ? ' choosing' : '') +
-                  (preview && !linkActive(link, preview) ? ' dim-pair' : '')
+                  (preview && (!unlocked || !linkActive(link, preview)) ? ' dim-pair' : '')
                 }
                 onClick={() => chooseSeat(i)}
               >
@@ -148,12 +148,12 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
                     <small style={{ color: org.color }}>{org.name}</small>
                   </span>
                 </span>
-                <span className="pair-link">
+                <span className="pair-link" data-unlocked={unlocked}>
                   <span>
-                    <Link2 size={14} />
+                    {unlocked ? <Link2 size={14} /> : <LockKeyhole size={14} />}
                     <b>{link.name}</b>
                     <small>
-                      第 {link.first} 轮起 · 每 {link.every} 轮
+                      {unlocked ? '已激活' : '未激活'} · 第 {link.first} 轮起 · 每 {link.every} 轮
                     </small>
                   </span>
                   <span>{link.desc}</span>
@@ -174,7 +174,7 @@ export function Formation({ humans, roster, settings, initial, close, apply }: P
         </div>
         <p className="formation-confirm" role="status">
           {pick === null
-            ? message || '每人获得自己这一行的联动效果，搭档离场后联动保留。'
+            ? message || '只触发本席已激活的特性，搭档离场后仍有效。可在「特员档案 → 组织搭档」用同名卡激活。'
             : '已选 ' + pairs[pick].role.name + '。点另一行换位，再点此行取消。'}
         </p>
       </div>

@@ -1,10 +1,12 @@
 .copy-actions {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
-  gap: 0.65em;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4em;
 }
 .inventory-detail .copy-actions button {
   padding-inline: 0.3em;
+  min-width: 0;
+  font-size: clamp(11px, 1.1vw, 17px);
   white-space: nowrap;
   min-height: 34px;
 }

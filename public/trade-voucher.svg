@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>特员兑换券</title>
+  <defs>
+    <linearGradient id="foil" x2=".46" y2="1">
+      <stop stop-color="#fff9d3"/><stop offset=".32" stop-color="#ffdb87"/>
+      <stop offset=".33" stop-color="#ffb348"/><stop offset=".77" stop-color="#ff8b39"/>
+      <stop offset="1" stop-color="#f45b29"/>
+    </linearGradient>
+    <linearGradient id="rail" x2=".8" y2="1">
+      <stop stop-color="#2e477a"/><stop offset=".44" stop-color="#171e3b"/><stop offset="1" stop-color="#372140"/>
+    </linearGradient>
+    <path id="pass" d="M16 29H111L119 37V54a9 9 0 0 0 0 18v17l-8 8H16l-8-8V72a9 9 0 0 0 0-18V37Z"/>
+  </defs>
+  <g transform="rotate(-23 64 64)" stroke-linejoin="round">
+    <use href="#pass" y="5" stroke="#100f24" stroke-width="6" fill="#853722"/>
+    <use href="#pass" stroke="#292439" stroke-width="5" fill="url(#foil)"/>
+    <use href="#pass" stroke="#ffefa9" stroke-width="2" fill="none"/>
+    <path d="M22 36h60v54H22l-6-6v-8a16 16 0 0 0 0-26v-8Z" fill="url(#rail)"/>
+    <path d="M31 82l19-40h9L40 82Zm29-35h14L57 82H43Z" fill="#9cacfa" opacity=".2"/>
+    <path d="M88 31v64" stroke="#6b3324" stroke-width="3" stroke-dasharray="5 5"/>
+    <path d="M95 41h13m-13 5h13m-13 6h8m-8 22h8m-8 5h13m-13 6h13" stroke="#763028" stroke-width="3"/>
+    <g fill="#ffe0a0">
+      <circle cx="43" cy="55" r="10"/>
+      <path d="M25 81q2-13 14-13h7q12 0 15 13Z"/>
+    </g>
+    <path d="M58 53h12l-5-5m9 16H62l5 5" fill="none" stroke="#ff9d40" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

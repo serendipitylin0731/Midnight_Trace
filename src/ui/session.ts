@@ -1,6 +1,7 @@
 import { validStage } from './hub/campaign'
 import { allowedTeam, resizeTeams } from '../teamSizes'
 import type { Positions } from '../game/setup'
+import type { Roster } from '../game/availability'
 import { usableFootage, type Footage } from './review'
 import { validSave } from './saves'
 import type { BoardMap, GameState, Settings } from '../game/types'
@@ -38,8 +39,9 @@ export function fresh(
   humans = ['runner1'],
   seed = newSeed(),
   positions?: Positions,
+  roster?: Roster,
 ): Session {
-  const s = createGame(map, settings, seed, positions)
+  const s = createGame(map, settings, seed, positions, roster)
   return {
     runId: newSeed().toString(36) + '-' + newSeed().toString(36),
     board: entry(map).id,

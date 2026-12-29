@@ -190,6 +190,10 @@
 .traits b {
   color: #ffda6a;
 }
+.link-preview b[data-unlocked='false'],
+.traits b[data-unlocked='false'] {
+  color: #a4b7ce;
+}
 .traits p {
   margin: 6px 0 15px;
 }

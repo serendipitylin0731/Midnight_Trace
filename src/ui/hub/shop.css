@@ -202,9 +202,13 @@
   min-height: 0;
   flex-direction: column;
 }
+.store-nav {
+  flex: none;
+}
 .store-tabs {
   display: grid;
-  grid-template-columns: 1.1fr 1.1fr 0.92fr 0.9fr 0.99fr;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   background: #081426ce;
   border-bottom: 1px solid #779abc70;
 }
@@ -218,6 +222,45 @@
   background: linear-gradient(115deg, #fff 40%, #bbd4ed);
   color: #0b1a2d;
   box-shadow: inset 0 -4px var(--station);
+}
+.appearance-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding-top: 0.75em;
+}
+.appearance-tabs::before {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #93b5dc87);
+}
+.appearance-tabs button {
+  background: #112841ed;
+  border: 1px solid #90bce94d;
+  color: #d0e2f5;
+  min-width: 10.4em;
+  min-height: max(32px, 2.48em);
+  font-weight: 750;
+  gap: 0.55em;
+  white-space: nowrap;
+}
+.appearance-tabs button:is(:hover, :focus-visible) {
+  border-color: var(--station);
+}
+.appearance-tabs button[aria-pressed='true'] {
+  background: linear-gradient(115deg, #ffea9f, var(--station));
+  color: #09192f;
+  border-color: #fff0ba;
+}
+.appearance-tabs svg {
+  width: 1.24em;
+  height: 1.24em;
+}
+.appearance-tabs small {
+  color: inherit;
+  font: 700 0.93em var(--mono);
+  opacity: 0.78;
 }
 .stock-header {
   padding: 1.12em 0;
@@ -344,6 +387,25 @@
     font-size: 1.21em;
     height: 2.25em;
   }
+  /* Leave the full height available for the city preview and purchase controls. */
+  .store-nav {
+    display: flex;
+    gap: 0.7em;
+  }
+  .store-tabs {
+    flex: 1;
+  }
+  .appearance-tabs {
+    padding-top: 0;
+    gap: 0.3em;
+  }
+  .appearance-tabs::before {
+    display: none;
+  }
+  .appearance-tabs button {
+    min-width: 8em;
+    gap: 0.4em;
+  }
   .stock-header {
     padding: 0.65em 0;
   }
@@ -408,10 +470,6 @@
 }
 
 /* Six permanent skins share a single uninterrupted fitting rail. */
-.store-tabs {
-  flex: none;
-  grid-template-columns: repeat(4, 1fr);
-}
 .skin-collection,
 .skin-fit,
 .sky-shop {
@@ -784,6 +842,12 @@
   }
 }
 @media (max-width: 725px) {
+  .appearance-tabs button {
+    min-width: 6.4em;
+  }
+  .appearance-tabs small {
+    display: none;
+  }
   .skin-rack button[data-owned='true'] .rack-price svg:last-child {
     display: none;
   }

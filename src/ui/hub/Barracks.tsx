@@ -56,8 +56,14 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </p>
         <h3>同名卡</h3>
         <p>
-          重复获得同一名特员时收进背包。每张同名卡可在「特员调货」任选一份培养补给。单抽消耗 {fares[1]} 张
-          {currencies.tickets}，十连消耗 {fares[10]} 张，至多 {guarantee} 抽获得
+          重复获得特员时得到一张同名卡。在「组织搭档」中，每张卡可为这名特员永久激活一个组织的特性。只有下一席队友来自该组织时才会触发。队友的特性需单独激活。
+        </p>
+        <p>
+          同名卡也能在背包「特员调货」中换取培养补给，或在商城「特员交易」中换成特员兑换券。每日零点更新兑换名单，只能兑换当期尚未拥有的特员。
+        </p>
+        <h3>招募与赠送</h3>
+        <p>
+          单抽消耗 {fares[1]} 张{currencies.tickets}，十连消耗 {fares[10]} 张，至多 {guarantee} 抽获得
           SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
         <h3>材料与{currencies.coins}</h3>
@@ -218,7 +224,7 @@ function RecordCard({
       </div>
       <div className="hero-info" key={page}>
         {page === '组织搭档' ? (
-          <TeamLinks id={id} profile={hub.profile} visit={visit} />
+          <TeamLinks id={id} hub={hub} visit={visit} />
         ) : page === '培养计划' ? (
           <Development id={id} profile={hub.profile} help={help} inspect={(key) => hub.go('bag', key)} />
         ) : (
@@ -397,10 +403,11 @@ function RecordCard({
   )
 }
 export function Barracks({ start, ...hub }: HubState & { start?: string }) {
-  const [page, change] = useState<PanelName>('战术技能')
+  const entry = start?.startsWith('bond:') ? start.slice(5) : start
+  const [page, change] = useState<PanelName>(entry !== start ? '组织搭档' : '战术技能')
   const h = hub.profile.heroes
-  const [picked, select] = useState(start && isHero(start) ? start : 'swift')
-  const [opened, open] = useState(!!start)
+  const [picked, select] = useState(entry && isHero(entry) ? entry : 'swift')
+  const [opened, open] = useState(!!entry && isHero(entry))
   const [own, choose] = useState('全部')
   const [side, filter] = useState(roles[picked].side)
   const [org, group] = useState('all')

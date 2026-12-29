@@ -650,7 +650,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
             </div>
             <div className="profile-text">
               {info.id === player.id && <CurrentEffects s={s} p={info} />}
-              <CharacterTraits p={info} map={s.map} />
+              <CharacterTraits p={info} map={s.map} showBond={info.side === player.side || !!s.winner} />
               {watch && (
                 <button
                   className="primary"

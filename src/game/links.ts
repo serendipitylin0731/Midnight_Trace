@@ -68,9 +68,12 @@ for (const side of ['runner', 'hunter'] as Side[]) {
       links.push(link)
     }
 }
+export function pairingByOrg(role: string, org: Organization) {
+  if (!roles[role]) return
+  return pairs.get(roles[role].org + org)
+}
 export function pairing(role: string, partner: string) {
-  if (!roles[role] || !roles[partner]) return
-  return pairs.get(roles[role].org + roles[partner].org)
+  if (roles[partner]) return pairingByOrg(role, roles[partner].org)
 }
 export function linkDetail(t: Link) {
   return '第 ' + t.first + ' 轮起，每 ' + t.every + ' 轮' + t.desc + '。'

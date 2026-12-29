@@ -4,6 +4,19 @@ import { useTicketTime } from './localClock'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
 import { SupplyArt } from './SupplyArt'
 import type { Supplies } from './heroes'
+export function VoucherIcon() {
+  return (
+    <img
+      className="resource-icon trade-voucher"
+      title="特员兑换券"
+      draggable={false}
+      src={asset('trade-voucher.svg')}
+      alt=""
+      width={22}
+      height={22}
+    />
+  )
+}
 export function Coin() {
   return (
     <img

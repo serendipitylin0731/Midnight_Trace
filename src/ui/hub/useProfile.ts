@@ -40,6 +40,9 @@ export function useProfile() {
         action.type === 'claim' ||
         action.type === 'swap' ||
         action.type === 'order' ||
+        action.type === 'activateBond' ||
+        action.type === 'convertCopies' ||
+        action.type === 'redeemHero' ||
         action.type === 'dispatchSupply' ||
         action.type === 'craft')
     )

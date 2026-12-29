@@ -1,5 +1,5 @@
 import { reachLabel } from '../game/sight'
-import { knownSkills, permittedSkill, pool, ownedFirst, type Roster } from '../game/availability'
+import { hasBond, knownSkills, permittedSkill, pool, ownedFirst, type Roster } from '../game/availability'
 import { Showcase } from './Showcase'
 import { CurrentEffects } from './TurnDetails'
 import { packages } from '../game/supplies'
@@ -43,9 +43,11 @@ export function Stock({ role }: { role: string }) {
 export function CharacterTraits({
   p,
   map,
+  showBond = true,
 }: {
   map: BoardMap
-  p: Pick<Player, 'role' | 'ability' | 'partner'>
+  p: Pick<Player, 'role' | 'ability' | 'partner' | 'bondUnlocked'>
+  showBond?: boolean
 }) {
   const hero = roles[p.role],
     org = organizations[hero.org],
@@ -68,14 +70,15 @@ export function CharacterTraits({
         {ability.name} · 主动 · 冷却 {ability.cooldown} 轮
       </b>
       <p>{ability.desc}</p>
-      {bond && (
+      {showBond && bond && (
         <>
-          <b>
-            <Link2 size={15} />
-            {bond.name} · {linkNames(bond)}
+          <b data-unlocked={!!p.bondUnlocked}>
+            {p.bondUnlocked ? <Link2 size={15} /> : <LockKeyhole size={15} />}
+            {bond.name} · {p.bondUnlocked ? '已激活' : '未激活'}
           </b>
           <p>
-            与{roles[p.partner].name}联动。{linkDetail(bond)}
+            搭档 {roles[p.partner].name} · {linkNames(bond)}。
+            {p.bondUnlocked ? linkDetail(bond) : '本局不触发联动。'}
           </p>
         </>
       )}
@@ -133,6 +136,7 @@ export function Loadout({
   const after = list.map((p) => (p.id === seat.id ? role : p.id === other?.id ? seat.role : p.role))
   const partner = after[(index + 1) % list.length]
   const bond = pairing(role, partner)!
+  const unlocked = hasBond(units, role, partner)
   const last = after[(index + list.length - 1) % list.length]
   const back = pairing(last, role)!
   function choose(id: string) {
@@ -267,16 +271,19 @@ export function Loadout({
             })}
           </div>
           <div className="link-preview">
-            <b>
-              <Link2 size={16} />
-              {bond.name}
+            <b data-unlocked={unlocked}>
+              {unlocked ? <Link2 size={16} /> : <LockKeyhole size={16} />}
+              {bond.name} · {unlocked ? '已激活' : '未激活'}
               <small>
                 {hero.name} × {roles[partner].name}
               </small>
             </b>
-            <p>{linkDetail(bond)}</p>
+            <p>
+              {!unlocked && '激活后，'}
+              {linkDetail(bond)}
+            </p>
             <span>
-              上家 {roles[last].name} 获得「{back.name}」
+              上家 {roles[last].name} · {back.name} · {hasBond(units, last, role) ? '已激活' : '未激活'}
             </span>
           </div>
           <Stock role={role} />

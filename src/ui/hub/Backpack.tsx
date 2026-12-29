@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, ChevronRight, Layers3, FlaskConical, ShoppingBag } from 'lucide-react'
 import { roles } from '../../game/roles'
 import { Face } from '../shared'
-import { heroIds, priceAt } from './heroes'
+import { heroIds, priceAt, voucherYield } from './heroes'
 import { HubTitle, type HubState } from './Kit'
 import {
   materials,
@@ -15,7 +15,7 @@ import {
 } from './materials'
 import { Recipes, DropGuide } from './Recipes'
 import { maxLevel } from '../../game/availability'
-import { MaterialIcon, TicketIcon } from './Resources'
+import { MaterialIcon, TicketIcon, VoucherIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
 import { currencies, offers } from './store'
 import { DispatchSupply } from './DispatchSupply'
@@ -42,6 +42,15 @@ function contents({ profile, go }: HubState) {
       tag: '特殊道具',
       icon: <TicketIcon />,
       detail: '末班车离站后，票面依然走时。可用于招募特员或兑换商城皮肤。首通主线和完成指定任务可获得。',
+    },
+    {
+      key: 'vouchers',
+      name: '特员兑换券',
+      amount: h.vouchers,
+      tag: '特殊道具',
+      icon: <VoucherIcon />,
+      detail: '由同名卡换得。在商城兑换当期尚未拥有的特员。名单每日零点更新，券可留到下期使用。',
+      jump: ['特员交易', () => go('shop', 'trade')],
     },
     {
       key: 'manuals',
@@ -90,7 +99,7 @@ function contents({ profile, go }: HubState) {
       name: roles[id].name + '同名卡',
       amount: u.copies,
       icon: <Face id={id} />,
-      detail: '每张可自选一份材料或训练补给。升级不消耗同名卡。',
+      detail: `每张可激活一个组织的搭档特性、换取 ${voucherYield[roles[id].rank]} 张特员兑换券，或调取一份培养补给。`,
     })
   }
   return stuff.filter((t) => t.amount > 0)
@@ -188,8 +197,11 @@ export function Backpack(hub: HubState & { start?: string }) {
               <p>{selected.detail}</p>
               {operator && (
                 <div className="copy-actions">
-                  <button className="metal-btn" onClick={() => hub.go('heroes', operator)}>
-                    查看特员
+                  <button className="metal-btn" onClick={() => hub.go('heroes', 'bond:' + operator)}>
+                    组织搭档
+                  </button>
+                  <button className="metal-btn" onClick={() => hub.go('shop', 'trade@' + operator)}>
+                    特员交易
                   </button>
                   <button
                     className="signal-btn open-dispatch"

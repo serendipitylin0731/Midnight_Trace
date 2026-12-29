@@ -105,6 +105,14 @@
   --tone: #58eaca;
   --low: #086157;
 }
+.rewards li[data-reward='vouchers'] {
+  --tone: #ffb46a;
+  --low: #a94216;
+}
+.rewards li[data-reward='bond'] {
+  --tone: #78efd3;
+  --low: #086157;
+}
 .rewards li[data-reward='coins'] {
   --tone: #ffda5c;
   --low: #884607;

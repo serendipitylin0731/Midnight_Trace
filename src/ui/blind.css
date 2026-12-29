@@ -210,6 +210,9 @@
   font-weight: 500;
   gap: 3px;
 }
+.blind-member b[data-unlocked='false'] {
+  color: #a4b7ce;
+}
 .blind-member .blind-skill {
   gap: 4px;
   color: #d6e4ee;

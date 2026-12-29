@@ -11,7 +11,8 @@ import { sound } from '../sfx'
 import { HubTitle, Preview, tint, type HubState } from './Kit'
 import { byId, collection, storePrice, wearing, type Collectible } from './collection'
 import { Purchase } from './Closet'
-import { Coin, TicketIcon } from './Resources'
+import { Coin, TicketIcon, VoucherIcon } from './Resources'
+import { Trade } from './Trade'
 import { SupplyArt } from './SupplyArt'
 import { branches, materialById, tierNames } from './materials'
 import { currencies, currencyUnit, offers, stockOf, type SupplyOffer } from './store'
@@ -21,6 +22,8 @@ import {
   Check,
   ChevronRight,
   Clock3,
+  CloudSun,
+  Dices,
   Minus,
   Plus,
   Orbit,
@@ -30,11 +33,16 @@ import {
 
 const sections = [
   ['star', '特员皮肤'],
+  ['trade', '特员交易'],
   ['materials', '每日补给'],
-  ['scene', '大厅天幕'],
-  ['die', '骰子'],
+  ['appearance', '外观'],
+] as const
+const appearances = [
+  ['scene', '大厅天幕', CloudSun],
+  ['die', '骰子', Dices],
 ] as const
 type Section = (typeof sections)[number][0]
+type AppearanceKind = (typeof appearances)[number][0]
 const stock = collection.filter((t) => storePrice(t) > 0)
 function detail(o: SupplyOffer) {
   if (o.id === 'manuals')
@@ -349,60 +357,101 @@ export function Shop({
     go,
     profile: { items, heroes, day },
   } = hub
-  const [section, change] = useState<Section>(sections.find(([k]) => k === start)?.[0] ?? 'star')
+  const [initialSection, operator] = start?.split('@') ?? []
+  const initialKind = appearances.find(([key]) => key === initialSection)?.[0]
+  const [section, change] = useState<Section>(
+    initialKind ? 'appearance' : (sections.find(([k]) => k === initialSection)?.[0] ?? 'star'),
+  )
+  const [kind, setKind] = useState<AppearanceKind>(initialKind ?? 'scene')
+  const [target, prioritize] = useState(initialSection === 'trade' ? operator : undefined)
   const [index, select] = useState(0)
-  const list = stock.filter((t) => t.kind === section)
+  const shelf = section === 'appearance' ? kind : section
+  const list = stock.filter((t) => t.kind === shelf)
   const t = list[index]
   const offer = section === 'materials' ? offers[index] : undefined
   const selected = offer ? detail(offer) : null
   const portrait = byId[items.equipped.avatar].role!
   const included = t && items.owned.includes(t.id)
-  const symbols = selected?.symbol ?? sections.find(([key]) => key === section)![1]
   const remaining = offer ? offer.limit - (day.purchases?.[offer.id] ?? 0) : 0
   return (
     <section className="hub-screen store-page">
       <HubTitle title="商城" caption="MARKET" go={go} back={back}>
         <div className="store-cash">
-          <span>
-            <TicketIcon />
-            {currencies.tickets} <b>{heroes.tickets}</b>
-          </span>
-          <span>
-            <Coin />
-            {currencies.coins} <b>{heroes.coins}</b>
-          </span>
+          {section === 'trade' ? (
+            <span>
+              <VoucherIcon />
+              特员兑换券 <b data-vouchers>{heroes.vouchers}</b>
+            </span>
+          ) : (
+            <>
+              <span>
+                <TicketIcon />
+                {currencies.tickets} <b>{heroes.tickets}</b>
+              </span>
+              <span>
+                <Coin />
+                {currencies.coins} <b>{heroes.coins}</b>
+              </span>
+            </>
+          )}
         </div>
       </HubTitle>
-      <div className="store-tabs">
-        {sections.map(([key, name]) => (
-          <button
-            key={key}
-            aria-pressed={section === key}
-            data-section={key}
-            onClick={() => {
-              change(key)
-              select(0)
-            }}
-          >
-            {name}
-          </button>
-        ))}
+      <div className="store-nav">
+        <div className="store-tabs" role="group" aria-label="商城分类">
+          {sections.map(([key, name]) => (
+            <button
+              key={key}
+              aria-pressed={section === key}
+              data-section={key}
+              onClick={() => {
+                if (key === section) return
+                prioritize(undefined)
+                change(key)
+                setKind('scene')
+                select(0)
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        {section === 'appearance' && (
+          <div className="appearance-tabs" role="group" aria-label="外观分类">
+            {appearances.map(([key, label, Icon]) => (
+              <button
+                key={key}
+                data-section={key}
+                aria-pressed={kind === key}
+                onClick={() => {
+                  if (kind === key) return
+                  setKind(key)
+                  select(0)
+                }}
+              >
+                <Icon aria-hidden />
+                {label}
+                <small>{stock.filter((item) => item.kind === key).length}</small>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {section === 'star' ? (
         <SkinRack hub={hub} />
-      ) : section === 'scene' ? (
+      ) : section === 'trade' ? (
+        <Trade hub={hub} target={target} />
+      ) : shelf === 'scene' ? (
         <SkyPreview hub={hub} board={board} paused={paused} />
       ) : (
         <div className="store-floor">
           <article
             className="store-bill"
-            data-section={section}
             style={selected ? ({ '--accent': selected.accent } as CSSProperties) : tint(t)}
           >
             <div className="bill-art" key={offer?.id ?? t.id}>
               {offer ? <SupplyArt kind={offer.id} /> : <Preview art={t} portrait={portrait} />}
             </div>
-            <div className="bill-mark">{symbols}</div>
+            <div className="bill-mark">{selected?.symbol ?? '骰子'}</div>
             <div className="bill-caption">
               <h2>{offer ? offer.name + ' × ' + offer.amount : t.name.split(' · ').at(-1)}</h2>
               <p>{selected?.text ?? t.text}</p>
@@ -440,7 +489,7 @@ export function Shop({
               )}
               <b>{offer ? offers.length : list.length} 款</b>
             </div>
-            <div className="market-grid" key={section} data-shelf={section}>
+            <div className="market-grid" key={shelf} data-shelf={shelf}>
               {offer
                 ? offers.map((o, i) => {
                     const left = o.limit - (day.purchases?.[o.id] ?? 0)

@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => ({
                 if (/\/game\/(cards|links|mastery|roles|stories)\.ts$/.test(id)) return 'catalog'
                 if (/\/ui\/hub\/(collection|profiles|transmissions|missions|materials)\.ts$/.test(id))
                   return 'catalog'
+                if (/\/ui\/hub\/(heroes|calendar|store)\.ts$/.test(id)) return 'roster'
                 if (id.includes('/src/game/')) return 'rules'
               },
             },

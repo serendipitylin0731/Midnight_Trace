@@ -1,6 +1,10 @@
 import { credits, disciplines, loot, type Material } from './materials'
 
 const ms = 86400000
+export function localDay(now: number) {
+  const d = new Date(now)
+  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / ms)
+}
 // Align the last background check of the day with local midnight. Calendar days
 // may be shorter or longer than 24 hours when the clock changes.
 export function nextCheckDelay(now: number) {

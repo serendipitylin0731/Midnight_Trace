@@ -1,13 +1,14 @@
 import { cityBoard } from '../../maps/catalog'
 import { createGame, legalMoves } from '../../game/engine'
 import { deployment } from '../../game/setup'
+import type { Roster } from '../../game/availability'
 import type { GameState } from '../../game/types'
 
 export const openingSeed = 72103
 
 // Each lesson fixes a small position, never a player's saved match. Station
 // names, fares, dice, turn effects and victory all use the installed board.
-export function trainingBoard(part: number) {
+export function trainingBoard(part: number, roster?: Roster) {
   const map = cityBoard('上海')
   const stealth = part === 1 || part === 2
   const settings = {
@@ -28,7 +29,7 @@ export function trainingBoard(part: number) {
           hunters: deployment(map, settings, openingSeed).hunters,
         }
       : undefined
-  const game = createGame(map, settings, openingSeed, seats)
+  const game = createGame(map, settings, openingSeed, seats, roster)
   game.round = [1, 2, 2, 8][part]
   game.meetings = [stealth ? '中山公园' : '豫园']
   if (part > 0) {
@@ -175,7 +176,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'confirm',
       title: '确认装配',
-      detail: '特员的组织会影响相邻席位的联动。确认后回到本队阵容。',
+      detail: '在特员档案用同名卡激活搭档特性，下一席来自对应组织时生效。确认后回到本队阵容。',
       target: '.dialog-foot .primary',
       ui: true,
     },

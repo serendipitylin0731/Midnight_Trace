@@ -1,4 +1,4 @@
-import { roleIds, roles } from './roles'
+import { roleIds, roles, type Organization } from './roles'
 import { equipped, skillChoices, unlockLevels } from './abilities'
 import type { Settings, Side } from './types'
 
@@ -8,8 +8,20 @@ export interface Member {
   level: number
   copies: number
   ability: string
+  bonds?: Organization[]
 }
 export type Roster = Partial<Record<string, Member>>
+// Unlocks belong to the acting specialist. The next seat supplies only its
+// organization, even if that seat is controlled by the computer.
+export function hasBond(roster: Roster | undefined, role: string, partner: string) {
+  const next = roles[partner]
+  return (
+    role !== partner &&
+    roles[role]?.side === next?.side &&
+    !!next &&
+    roster?.[role]?.bonds?.includes(next.org) === true
+  )
+}
 export const maxLevel = 5
 export const pool = (side: Side, roster?: Roster) => roleIds(side).filter((id) => !roster || !!roster[id])
 // Ownership is fixed across the dossier and draft. Stable ties preserve

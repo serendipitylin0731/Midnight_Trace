@@ -6,7 +6,6 @@ import { devices, visibleDevices } from '../src/game/devices'
 import { cards } from '../src/game/cards'
 import { canUseCard, legalMoves, visibleChances, visiblePlayers } from '../src/game/engine'
 import { roles, organizations, roleIds } from '../src/game/roles'
-import { linkDetail, pairing } from '../src/game/links'
 import { meetingRule, objectives, needsMeeting, needsStamp, willEscape } from '../src/game/operations'
 import { destinations, plan } from '../src/game/planner'
 import { network, distance, bearingNames, bearing } from '../src/game/rail'
@@ -81,7 +80,7 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
       '。队友已选' +
       (team.join('/') || '暂无') +
       '。独立选择本席角色及技能。每人有被动和1个可选主动。扫描消耗整次行动与全队情报，只有匿名数量，隐身免扫，假人算信号。',
-    '主动按每人的列表从编号0开始。组织技见下表。',
+    '主动按每人的列表从编号0开始。组织技见下表。本局没有激活搭档特性。',
     '组织技 ' + orgs.map((o) => organizations[o].name + '=' + ability(o)).join('|'),
     ...available.map(
       (id, i) =>
@@ -97,8 +96,7 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
           .map((k, i) => i + ' ' + (k === roles[id].org ? '组织' : ability(k)))
           .join(' / ') +
         ' ' +
-        reachLabel(id, map) +
-        (allies.length ? ' 上家联动' + linkDetail(pairing(allies.at(-1)!, id)!) : ''),
+        reachLabel(id, map),
     ),
     '只输出 {"role":角色编号,"skill":主动编号}，两个值都是整数。',
   ].join('\n')

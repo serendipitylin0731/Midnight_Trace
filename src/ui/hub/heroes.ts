@@ -1,6 +1,7 @@
-import { roles } from '../../game/roles'
+import { roles, teams, type Organization, type Rank } from '../../game/roles'
 import { maxLevel, knownSkills, type Roster, type Member } from '../../game/availability'
 import { randomUnit } from './collection'
+import { localDay } from './calendar'
 import { beginner, bannerById, bonusRate, drawCost, guarantee, highGuarantee, roll } from './banners'
 import {
   upgradeStock,
@@ -20,6 +21,26 @@ export { supply, type Supplies } from './materials'
 
 export const starterHeroes = ['swift', 'hound']
 export const lessonHeroes = ['guide', 'scout', 'dispatch', 'guard']
+// Trading never advances recruitment pity or issues duplicate cards.
+export const voucherYield: Record<Rank, number> = { B: 2, A: 6, S: 24, SR: 100 }
+export const voucherPrice: Record<Rank, number> = { B: 10, A: 40, S: 160, SR: 640 }
+
+// Four from each faction per shift. The same eight are listed all day,
+// with owned specialists removed and no rerolls after a redemption.
+const shifts: readonly (readonly string[])[] = [
+  ['lucky', 'skater', 'guide', 'medic', 'ace', 'vanguard', 'matrix', 'flame'],
+  ['radar', 'falcon', 'guard', 'ram', 'compass', 'scout', 'kite', 'mint'],
+  ['moon', 'amber', 'ferry', 'lamp', 'fox', 'helm', 'outpost', 'lynx'],
+  ['bastion', 'infra', 'heart', 'engineer', 'dealer', 'bandage', 'ink', 'comet'],
+  ['crane', 'clock', 'bridge', 'tide', 'doctor', 'sonar', 'dispatch', 'sleeper'],
+  ['nova', 'judge', 'lens', 'copper', 'rime', 'lark', 'swallow', 'pilot'],
+]
+export function tradeRoster(day: number) {
+  return shifts[((day % shifts.length) + shifts.length) % shifts.length]
+}
+export function daysToTrade(id: string, day: number) {
+  for (let n = 0; n < shifts.length; n++) if (tradeRoster(day + n).includes(id)) return n
+}
 export type Price = Supplies
 export function priceAt(id: string, level: number): Price {
   if (!Number.isInteger(level) || level < 1 || level >= maxLevel) throw new RangeError('无此晋升阶段')
@@ -45,6 +66,7 @@ export interface RecruitDrop {
   costume?: string
 }
 export interface Heroes extends Supplies {
+  vouchers: number
   units: Roster
   pity: number
   dry: number
@@ -94,6 +116,7 @@ export function newHeroes(legacy: string[] = []): Heroes {
   for (const id of [...starterHeroes, ...legacy]) if (isHero(id)) units[id] = baseUnit(id)
   return {
     ...loot({ tickets: 3, manuals: 3 }),
+    vouchers: 0,
     units,
     pity: 0,
     dry: 0,
@@ -120,6 +143,9 @@ export function grantHero(h: Heroes, id: string) {
 export type HeroAction =
   | { type: 'recruit'; banner: string; count: 1 | 10; expectedTotal: number }
   | { type: 'dispatchSupply'; id: string; key: string; previous: number }
+  | { type: 'activateBond'; id: string; org: Organization; previous: number }
+  | { type: 'convertCopies'; id: string; quantity: number; previous: number; balance: number }
+  | { type: 'redeemHero'; id: string; day: number; balance: number }
   | { type: 'upgrade'; id: string; level: number }
   | { type: 'equip'; id: string; skill: string }
 export function handleHero(
@@ -171,13 +197,42 @@ export function handleHero(
   const { id } = action
   if (!isHero(id)) return h
   const unit = h.units[id]
+  const { side, rank } = roles[id]
+  // Match the balances shown in the confirmation, including a second tab
+  // spending a card on a different action before this one is confirmed.
+  if (
+    (action.type === 'convertCopies' || action.type === 'redeemHero') &&
+    (action.balance !== h.vouchers || !Number.isSafeInteger(h.vouchers) || h.vouchers < 0)
+  )
+    return h
   switch (action.type) {
     case 'equip':
       if (!unit || !knownSkills(id, h.units).includes(action.skill) || action.skill === unit.ability) return h
       return { ...h, units: { ...h.units, [id]: { ...unit, ability: action.skill } } }
+    case 'redeemHero': {
+      const price = voucherPrice[rank]
+      if (unit || h.vouchers < price || action.day !== localDay(at) || !tradeRoster(action.day).includes(id))
+        return h
+      return grantHero({ ...h, vouchers: h.vouchers - price }, id).next
+    }
+    case 'activateBond':
+    case 'convertCopies':
     case 'dispatchSupply': {
       if (!unit || unit.copies !== action.previous || !Number.isSafeInteger(unit.copies) || unit.copies < 1)
         return h
+      if (action.type === 'activateBond') {
+        const { org } = action
+        if (!teams[side].includes(org) || unit.bonds?.includes(org)) return h
+        const promoted = { ...unit, copies: unit.copies - 1, bonds: [...(unit.bonds ?? []), org] }
+        return { ...h, units: { ...h.units, [id]: promoted } }
+      }
+      if (action.type === 'convertCopies') {
+        const { quantity } = action
+        if (!Number.isSafeInteger(quantity) || quantity <= 0 || quantity > unit.copies) return h
+        const vouchers = h.vouchers + voucherYield[rank] * quantity
+        if (!Number.isSafeInteger(vouchers)) return h
+        return { ...h, vouchers, units: { ...h.units, [id]: { ...unit, copies: unit.copies - quantity } } }
+      }
       const offer = dispatchOffers(id).find((item) => item.key === action.key)
       if (!offer) return h
       const next = supply(h, offer.goods)
@@ -202,14 +257,17 @@ export function checkedHeroes(raw: Heroes | undefined): Heroes {
   if (!raw) return h
   const valid = (n: number, limit = Number.MAX_SAFE_INTEGER) =>
     Number.isSafeInteger(n) && n >= 0 && n <= limit
-  for (const key of [...keys, 'total'] as const) if (valid(raw[key])) h[key] = raw[key]
+  for (const key of [...keys, 'total', 'vouchers'] as const) if (valid(raw[key])) h[key] = raw[key]
   h.stock = checkedStock(raw.stock)
   for (const [id, entry] of Object.entries(raw.units ?? {})) {
     if (!isHero(id) || !entry || !valid(entry.level, maxLevel) || entry.level < 1) continue
     const level = entry.level
     const copies = valid(entry.copies) ? entry.copies : 0
     const ability = knownSkills(id, { [id]: entry }).includes(entry.ability) ? entry.ability : id
-    h.units[id] = { level, copies, ability }
+    const bonds = Array.isArray(entry.bonds)
+      ? [...new Set(entry.bonds.filter((org) => teams[roles[id].side].includes(org)))]
+      : []
+    h.units[id] = { level, copies, ability, ...(bonds.length ? { bonds } : {}) }
   }
   if (valid(raw.pity, guarantee - 1)) h.pity = raw.pity
   if (valid(raw.dry, highGuarantee - 1)) h.dry = raw.dry

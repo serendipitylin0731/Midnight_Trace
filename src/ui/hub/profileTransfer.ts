@@ -54,7 +54,11 @@ export function parseBackup(text: string) {
       data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)
     const { skins, showcase, ...oldItems } = expected.items
     const comparable = oldWardrobe ? { ...expected, items: oldItems } : expected
-    if (canonical(comparable) !== canonical(data.profile)) return null
+    // Pre-trade exports do not have a voucher balance. Only that missing
+    // balance gets the initial value; keep validating the rest of the file.
+    const original = data.profile
+    if (!prior && original.heroes && !Object.hasOwn(original.heroes, 'vouchers')) original.heroes.vouchers = 0
+    if (canonical(comparable) !== canonical(original)) return null
     return { at: Number(data.at), profile }
   } catch {
     return null

@@ -16,7 +16,7 @@ import { stages, tutorialParts, availableCrew, dailyRepeatLimit, lessonDrop } fr
 import { materialById } from '../src/ui/hub/materials.ts'
 import { startStage } from '../src/ui/hub/endgame.ts'
 import { skillChoices } from '../src/game/abilities.ts'
-import { lessonHeroes, baseUnit } from '../src/ui/hub/heroes.ts'
+import { lessonHeroes, baseUnit, tradeRoster, voucherPrice } from '../src/ui/hub/heroes.ts'
 import { heroIds, starterHeroes } from '../src/ui/hub/heroes.ts'
 
 const offline = url.startsWith('file:')
@@ -62,7 +62,8 @@ async function open({ phone = false, viewport = defaults, init, scene, motion = 
     if (selector.startsWith('[data-page=') && selector !== '[data-page=hall]') {
       await q('.terminal').waitFor()
       if (!(await q('.page-hall').count())) {
-        if (await q('[data-back][aria-label=返回列表]').isVisible()) await tap('[data-back][aria-label=返回列表]')
+        if (await q('[data-back][aria-label=返回列表]').isVisible())
+          await tap('[data-back][aria-label=返回列表]')
         await tap('[data-page=hall]')
       }
     }
@@ -164,7 +165,14 @@ async function shopAndCollection(phone) {
     init: [[key, p]],
   })
   const shelf = async (id, count) => {
-    await click('.store-tabs [data-section=' + id + ']')
+    if (id === 'scene' || id === 'die') {
+      assert.equal(await q('.store-tabs button').count(), 4)
+      if (!(await q('.appearance-tabs').count())) {
+        await click('.store-tabs [data-section=appearance]')
+        assert.equal(await q('.appearance-tabs [aria-pressed=true]').getAttribute('data-section'), 'scene')
+      }
+      await click('.appearance-tabs [data-section=' + id + ']')
+    } else await click('.store-tabs [data-section=' + id + ']')
     assert.equal(await q('.market-grid [data-offer]').count(), count)
   }
   const artwork = new Map()
@@ -375,6 +383,85 @@ async function shopAndCollection(phone) {
     'Verified purchases, restock persistence, collection and live lobby preview on ' +
       (phone ? 'touch' : 'desktop'),
   )
+}
+async function dailyTrade(phone) {
+  const p = newProfile(Date.now())
+  const [owned, ...today] = tradeRoster(p.day.key)
+  p.heroes.units[owned] = baseUnit(owned)
+  p.heroes.units.swift.copies = 4
+  p.heroes.vouchers = 8
+  const { page, q, click, read } = await open({
+    phone,
+    viewport: phone ? { width: 568, height: 320 } : defaults,
+    init: [[key, p]],
+  })
+  await click('[data-page=bag]')
+  await click('[data-stock=copy-swift]')
+  await click('.copy-actions button:first-child')
+  await click('[data-activate-bond=chart]')
+  await click('[data-confirm-bond=chart]')
+  await q('[data-reward=bond]').waitFor()
+  await click('.reward-actions button')
+  assert.equal(await q('[data-bond=chart]').getAttribute('data-active'), 'true')
+  assert.equal(await q('[data-activate-bond=chart]').count(), 0)
+  await click('[data-page=bag]')
+  await click('[data-stock=copy-swift]')
+  await click('.copy-actions button:nth-child(2)')
+  await q('[data-convert=swift][data-priority]').waitFor()
+  const ids = () => q('[data-redeem]').evaluateAll((buttons) => buttons.map((b) => b.dataset.redeem).sort())
+  assert.deepEqual(await ids(), today.slice().sort())
+  assert.ok(
+    await q('[data-redeem]').evaluateAll((buttons) =>
+      buttons.every((b) => {
+        const cost = b.querySelector('.trade-cost').getBoundingClientRect()
+        return b.clientHeight > 90 && cost.bottom <= b.getBoundingClientRect().bottom + 1
+      }),
+    ),
+  )
+  const id = today.find((n) => roles[n].rank === 'B')
+  await click('[data-redeem=' + id + ']')
+  assert.ok(await q('[data-trade-confirm=redeemHero]').isDisabled())
+  await click('.trade-actions .metal-btn')
+  await click('[data-convert=swift]')
+  await click('[aria-label=增加一张]')
+  await click('[data-trade-confirm=convertCopies]')
+  assert.equal(await q('[data-reward=vouchers] b').innerText(), '+4')
+  await click('.reward-actions button')
+  assert.equal(await q('[data-vouchers]').innerText(), '12')
+  await click('[data-redeem=' + id + ']')
+  await click('[data-trade-confirm=redeemHero]')
+  assert.equal(await q('[data-reward=hero] strong').innerText(), roles[id].name)
+  await click('.reward-actions button')
+  const h = (await read()).heroes
+  assert.equal(h.vouchers, 12 - voucherPrice.B)
+  assert.deepEqual(h.units[id], baseUnit(id))
+  assert.deepEqual(h.units.swift.bonds, ['chart'])
+  assert.equal(h.units.swift.copies, 1)
+  assert.deepEqual(await ids(), today.filter((n) => n !== id).sort())
+  await page.reload()
+  await q('.page-hall').waitFor()
+  assert.deepEqual((await read()).heroes, h)
+  if (!phone) {
+    await click('[data-page=shop]')
+    await click('[data-section=trade]')
+    await click('[data-redeem]')
+    const next = new Date()
+    next.setHours(24, 0, 1)
+    await page.clock.setFixedTime(next)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await q('[data-trade-confirm=redeemHero]:disabled').waitFor()
+    assert.match(await q('.trade-tally').innerText(), /名单已更新/)
+    await click('.trade-actions .metal-btn')
+    assert.deepEqual(
+      await ids(),
+      tradeRoster(p.day.key + 1)
+        .slice()
+        .sort(),
+    )
+    assert.equal((await read()).heroes.vouchers, h.vouchers)
+  }
+  await page.close()
+  console.log('Verified bond activation, voucher trading and daily offers on', phone ? 'touch' : 'desktop')
 }
 async function maps() {
   const { page, q, click } = await open()
@@ -1867,6 +1954,8 @@ try {
     await cityLife()
     await shopAndCollection(false)
     await shopAndCollection(true)
+    await dailyTrade(false)
+    await dailyTrade(true)
     await maps()
     await rosterOrder(false)
     await rosterOrder(true)

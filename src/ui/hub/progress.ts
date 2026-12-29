@@ -20,7 +20,7 @@ import {
   type Story,
   type StoryReport,
 } from './campaign'
-import { attendanceDays, attendanceGifts, attendanceXP, calendar } from './calendar'
+import { attendanceDays, attendanceGifts, attendanceXP, calendar, localDay } from './calendar'
 import { score } from '../../game/score'
 import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
@@ -145,8 +145,7 @@ export function validName(name: string) {
 }
 // Calendar ordinals instead of elapsed 24-hour windows. Weeks start Monday.
 export function periodKeys(now: number) {
-  const d = new Date(now)
-  const day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000)
+  const day = localDay(now)
   return { day, week: day - ((((day + 3) % 7) + 7) % 7) }
 }
 export function period(key: number): Period {
@@ -491,10 +490,15 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       return settle(p, action.match, now)
     case 'equip':
     case 'upgrade':
+    case 'activateBond':
+    case 'convertCopies':
+    case 'redeemHero':
     case 'dispatchSupply':
     case 'recruit': {
+      if (action.type === 'redeemHero' && action.day !== p.day.key) return p
       const heroes = handleHero(p.heroes, action, now, random, p.items.owned)
       if (heroes === p.heroes) return p
+      if (action.type === 'redeemHero') return { ...p, heroes, items: unlockPortraits(p.items, [action.id]) }
       if (action.type !== 'recruit') return { ...p, heroes }
       const pulls = heroes.journal.slice(0, action.count)
       const items = addItems(

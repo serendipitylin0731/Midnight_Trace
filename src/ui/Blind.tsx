@@ -18,7 +18,7 @@ import {
 import { abilities, equipped } from '../game/abilities'
 import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
-import { allowedLineup, type Roster } from '../game/availability'
+import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
 import { deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
@@ -53,7 +53,7 @@ function privateDraft(t: Preparation, roster: Roster) {
 }
 export function spectate(t: Preparation, roster: Roster) {
   const { settings, positions } = privateDraft(t, roster)
-  return fresh(t.map, settings, [], t.seed, positions)
+  return fresh(t.map, settings, [], t.seed, positions, roster)
 }
 export function Blind({
   scenario,
@@ -122,7 +122,7 @@ export function Blind({
   function confirm() {
     if (final) {
       start({
-        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, positions),
+        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, positions, roster),
         stage: ticket.stage,
       })
       return
@@ -316,14 +316,16 @@ export function Blind({
           <p>
             {deploying
               ? '选中席位，再点地图上的彩色圆点或搜索站名。每站限一人。'
-              : '点击席位配置已拥有的特员与技能。相邻席位可触发联动。'}
+              : '点击席位配置特员和技能。搭档联动需在特员档案中激活。'}
           </p>
           <div className="blind-list">
             {team.map((p, i) => {
               const role = roles[p.role],
                 org = organizations[role.org],
                 ability = abilities[equipped(p.role, settings.abilities?.[p.id])]
-              const pair = pairing(p.role, team[(i + 1) % team.length].role)!
+              const partner = team[(i + 1) % team.length].role
+              const pair = pairing(p.role, partner)!
+              const unlocked = hasBond(roster, p.role, partner)
               return (
                 <button
                   key={p.id}
@@ -349,8 +351,13 @@ export function Blind({
                       <>
                         <span>
                           <em style={{ color: org.color }}>{org.name}</em>
-                          <b title={linkDetail(pair)}>
-                            <Link2 size={12} /> {pair.name}
+                          <b
+                            data-unlocked={unlocked}
+                            title={(unlocked ? '已激活' : '未激活') + ' · ' + linkDetail(pair)}
+                          >
+                            {unlocked ? <Link2 size={12} /> : <LockKeyhole size={12} />}
+                            {pair.name}
+                            {unlocked ? '' : ' · 未激活'}
                           </b>
                         </span>
                         <span className="blind-skill">

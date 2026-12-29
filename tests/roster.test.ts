@@ -61,6 +61,8 @@ test('相邻席位锁定联动，首尾配对，离场后不改组，无效和�
     map,
     { ...map.settings, runnerRoles: ['swift', 'swift', 'guide'], hunterRoles: ['guide'] },
     1332,
+    undefined,
+    { swift: { ability: 'swift', level: 1, copies: 0, bonds: ['luck'] } },
   )
   assert.equal(new Set(s.players.map((p) => p.role)).size, s.players.length)
   assert.equal(s.players[0].partner, s.players[1].role)

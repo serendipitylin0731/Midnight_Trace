@@ -15,6 +15,7 @@ import { receive } from './effects'
 import { cards } from './cards'
 import { abilities, equipped, canCast, unavailable, unmet } from './abilities'
 import { pairing, linkActive } from './links'
+import { hasBond, type Roster } from './availability'
 import { passive, diceTrait, dieSize } from './passives'
 import { applyEffect, arrival, log } from './effects'
 import { random, shuffled } from './random'
@@ -70,6 +71,7 @@ export function visiblePlayers(s: GameState, side: Side): Player[] {
     else if (detected(s, p))
       out.push({
         ...p,
+        bondUnlocked: undefined,
         hand: [],
         ready: 0,
         visits: [],
@@ -153,6 +155,7 @@ export function createGame(
   settings: Settings = map.settings,
   seed = Date.now(),
   selections?: Positions,
+  roster?: Roster,
 ): GameState {
   const { runners, hunters, rounds, runnerDie, hunterDie, refresh, radius, chances, gates } = settings
   if (
@@ -221,7 +224,11 @@ export function createGame(
   }
   for (const side of ['runner', 'hunter'] as const) {
     const seats = players.filter((p) => p.side === side)
-    if (seats.length > 1) for (const [i, p] of seats.entries()) p.partner = seats[(i + 1) % seats.length].role
+    if (seats.length < 2) continue
+    for (const [i, p] of seats.entries()) {
+      p.partner = seats[(i + 1) % seats.length].role
+      p.bondUnlocked = hasBond(roster, p.role, p.partner)
+    }
   }
   const s: GameState = {
     map,
@@ -271,7 +278,7 @@ export function roll(state: GameState): GameState {
   s.phase = 'move'
   const trait = passive(s, p)
   const die = diceTrait(s, p)
-  const bond = pairing(p.role, p.partner)
+  const bond = p.bondUnlocked === true && pairing(p.role, p.partner)
   s.mods = { pass: p.savedPass, radar: p.signal }
   p.signal = 0
   p.savedPass = 0

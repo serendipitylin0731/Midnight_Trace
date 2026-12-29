@@ -124,6 +124,9 @@
   font-size: 14px;
   gap: 3px 6px;
 }
+.pair-link[data-unlocked='false'] > span:first-child {
+  color: #a4b7ce;
+}
 .pair-link > span:last-child {
   color: #bacde2;
   font-size: 12px;
