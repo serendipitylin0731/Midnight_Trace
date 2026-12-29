@@ -2,11 +2,8 @@ import { storageKey } from '../src/ui/session.ts'
 // Navigate all city boards in one renderer process. Ask V8
 // to collect garbage before each sample, so retained contexts can be counted.
 import { boards } from '../src/maps/catalog.ts'
-import { launchBrowser } from './browser.mjs'
+import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { strict as assert } from 'node:assert'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const browser = await launchBrowser()
 const page = await browser.newPage({
   offline: url.startsWith('file:'),
@@ -77,13 +74,16 @@ async function check(n) {
   console.log(records.at(-1))
 }
 const cycles = Number(process.env.STRESS_CYCLES ?? 1)
-try {
-  await page.goto(url)
+async function deploy() {
   await page.locator('.launch-game').click()
   await page.locator('.launch-page footer button').click()
   await page.locator('.blind-lock .primary').click()
   await page.getByText('一键部署').click()
   await page.locator('.blind-lock .primary').click()
+}
+try {
+  await page.goto(url)
+  await deploy()
   await painted()
   await check(0)
   const rounds = Number(process.env.STRESS_MAPS ?? boards.length)
@@ -93,16 +93,22 @@ try {
       async ({ i, current, recent }) => {
         const press = (selector, j = 0) => document.querySelectorAll(selector)[j].click()
         const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
-        press('.home-brand')
+        press('.resign-btn')
+        await settle()
+        press('.dialog-foot .primary')
+        await settle()
+        press('.dialog-head .link-btn')
         await settle()
         press('.map-setting')
         await settle()
-        press('.map-list button', (i + 1) % document.querySelectorAll('.map-list button').length)
+        press('.map-label[data-map]', (i + 1) % document.querySelectorAll('.map-label[data-map]').length)
         await settle()
         press('.map-confirm')
         await settle()
+        const board = document.querySelector('.city-art').dataset.city
         press('.launch-game')
         await settle()
+        const seats = document.querySelectorAll('.public-seats button').length
         press('.launch-page footer button')
         await settle()
         press('.blind-lock .primary')
@@ -111,25 +117,19 @@ try {
         await settle()
         press('.blind-lock .primary')
         await settle()
-        const v = JSON.parse(localStorage.getItem(current))
-        const slots = JSON.parse(localStorage.getItem(recent) ?? '[]')
-        if (
-          slots.length ||
-          v.s.turn !== 0 ||
-          v.s.phase !== 'roll' ||
-          v.s.map ||
-          !v.humans.includes('runner1')
-        )
-          throw Error('Unexpected save size')
+        if (localStorage.getItem(current) || localStorage.getItem(recent))
+          throw Error('Active match data was stored on disk')
+        if (!document.querySelector('.action .primary.big:enabled'))
+          throw Error('Expected the human player to be ready')
         if (
           !document.querySelector('.map') ||
           !document.querySelector('canvas.figures') ||
           document.querySelector('.pin image')
         )
-          throw Error('Missing map or model for ' + v.board)
-        if (document.querySelectorAll('.pin-hit').length !== v.s.players.length)
-          throw Error('Incomplete roster for ' + v.board)
-        return v.board
+          throw Error('Missing map or model for ' + board)
+        if (document.querySelectorAll('.pin-hit').length !== seats)
+          throw Error('Incomplete roster for ' + board)
+        return board
       },
       { i, current: storageKey('current'), recent: storageKey('recent') },
     )
@@ -150,6 +150,7 @@ try {
     Object.defineProperty(window, 'OffscreenCanvas', { value: undefined, configurable: true }),
   )
   await page.reload()
+  await deploy()
   await painted('main')
   const expected = await page.locator('.pin-hit').count()
   // Even with graphics acceleration completely disabled, every visible
@@ -161,6 +162,7 @@ try {
     }
   })
   await page.reload()
+  await deploy()
   await page.locator('.pin image').first().waitFor({ state: 'attached' })
   assert.equal(await page.locator('.pin image').count(), expected)
   assert.equal(await page.locator('.pawn-stage').count(), 0)

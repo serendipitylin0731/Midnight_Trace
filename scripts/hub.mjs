@@ -1,18 +1,17 @@
 // End-to-end UI checks using a disposable browser profile. No play loop,
 // network services, simulation requests, screenshots or saved traces.
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import { launchBrowser } from './browser.mjs'
+import { fixedScene, snapshot, fixtureRequest } from './scene.mjs'
+import { roles } from '../src/game/roles.ts'
+import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
-import { fresh, packSession, storageKey, viewKey } from '../src/ui/session.ts'
+import { fresh, packSession, storageKey } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { emptyPassport } from '../src/ui/passport.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { baseUnit } from '../src/ui/hub/heroes.ts'
 import { byId, storePrice } from '../src/ui/hub/collection.ts'
 
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const offline = url.startsWith('file:')
 const browser = await launchBrowser()
 const errors = []
@@ -22,14 +21,14 @@ const sizes = [
   [1440, 900],
   [1280, 720],
   [1024, 768],
-  [912, 780],
-  [820, 1180],
-  [768, 810],
-  [600, 620],
-  [390, 844],
-  [320, 568],
-  [844, 390],
-  [568, 320],
+  [912, 720],
+  [900, 750],
+  [960, 540],
+  [800, 450],
+  [1024, 576],
+  [1536, 864],
+  [1920, 1080],
+  [1920, 820],
 ]
 async function freshPage(width = 1366, height = 768, init, phone = false) {
   const page = await browser.newPage({
@@ -48,7 +47,7 @@ async function freshPage(width = 1366, height = 768, init, phone = false) {
   })
   if (offline)
     page.on('request', (r) => {
-      if (/^https?:/.test(r.url())) errors.push('外部请求 ' + r.url().slice(0, 72))
+      if (!fixtureRequest(r) && /^https?:/.test(r.url())) errors.push('外部请求 ' + r.url().slice(0, 72))
     })
   if (init) await init(page)
   await page.goto(url)
@@ -58,12 +57,17 @@ const read = (page, k = key) => page.evaluate((key) => JSON.parse(localStorage.g
 const tab = async (page, index) => {
   const name = ['hall', 'tasks', 'career', 'draw', 'closet', 'story', 'heroes', 'bag'][index]
   const q = (s) => page.locator(s)
+  if (await q('.page-closet [data-back][data-page=career]').count())
+    await q('.page-closet [data-back]').click()
   if (!(await q('.page-hall').count())) {
     if (!(await q('[data-page=hall]').isVisible()) && (await q('.reader-return').isVisible()))
       await q('.reader-return').click()
     await q('[data-page=hall]').click()
   }
-  if (name !== 'hall') await q('.page-hall [data-page="' + name + '"]').click()
+  if (name === 'closet') {
+    await q('.page-hall [data-page=career]').click()
+    await q('.collection-key').click()
+  } else if (name !== 'hall') await q('.page-hall [data-page="' + name + '"]').click()
   await q('.page-' + name).waitFor()
 }
 const closeDialog = (page) => page.locator('.dialog-head .icon-btn').last().click()
@@ -102,7 +106,7 @@ async function dimensions() {
     )
   }
   await q('.page-hall').waitFor()
-  // Include a resumable match, the layout with the most simultaneous controls.
+  // Stale v4.0 checkpoints never expose a resume control.
   const map = cityBoard('shanghai')
   const fixture = fresh(map, map.settings, ['runner1'], 814)
   await page.evaluate(
@@ -110,43 +114,42 @@ async function dimensions() {
     [current, packSession(fixture)],
   )
   await page.reload()
-  await q('.continue-trip').waitFor()
+  await q('.page-hall').waitFor()
+  assert.equal(await q('.continue-trip,.station-kit,.hall-promo').count(), 0)
   await tab(page, 6)
-  const portraits = await q('.file-card .face').evaluateAll(async (nodes) => {
-    const urls = new Set(
-      nodes.map((n) => getComputedStyle(n).backgroundImage.match(/url\(["']?([^"')]+)/)?.[1]),
-    )
-    await Promise.all(
-      [...urls].map(async (url) => {
-        if (!url) throw Error('Missing portrait URL')
-        const image = new Image()
-        image.src = url
-        await image.decode()
-        if (image.naturalWidth < 300 || image.naturalHeight < image.naturalWidth)
-          throw Error('Invalid portrait image')
-      }),
-    )
-    return [nodes.length, urls.size]
-  })
-  assert.deepEqual(portraits, [50, 50])
+  const portraits = []
+  for (const side of ['runner', 'hunter']) {
+    await q('[data-faction=' + side + ']').click()
+    const images = await q('.file-card .face').evaluateAll(async (nodes) => {
+      const urls = new Set(
+        nodes.map((n) => getComputedStyle(n).backgroundImage.match(/url\(["']?([^"')]+)/)?.[1]),
+      )
+      await Promise.all(
+        [...urls].map(async (url) => {
+          if (!url) throw Error('Missing portrait URL')
+          const image = new Image()
+          image.src = url
+          await image.decode()
+          if (image.naturalWidth < 300 || image.naturalHeight < image.naturalWidth)
+            throw Error('Invalid portrait image')
+        }),
+      )
+      return [...urls]
+    })
+    assert.equal(images.length, 25)
+    portraits.push(...images)
+  }
+  assert.equal(new Set(portraits).size, 50)
   await tab(page, 0)
   for (const size of sizes) {
     await viewport(size)
     await fits(
       page,
-      '.pocket-tools button,.station-gates button,.hall-id,.hall-quick button,.actor-label button,.station-kit button,.continue-trip,.embark-city button,.launch-game,.standby-touch',
+      '.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
       true,
     )
     const issues = await page.evaluate(() => {
-      const s = [
-        '.hall-id',
-        '.hall-quick',
-        '.station-gates',
-        '.embark',
-        '.actor-tag',
-        '.pocket-tools',
-        '.station-kit',
-      ]
+      const s = ['.hall-profile', '.station-gates', '.embark', '.actor-tag', '.pocket-tools']
       const boxes = s.map((sel) => document.querySelector(sel).getBoundingClientRect())
       const hits = []
       for (const [i, a] of boxes.entries())
@@ -170,7 +173,7 @@ async function dimensions() {
   await tab(page, 2)
   for (const size of sizes) {
     await viewport(size)
-    await fits(page, '.profile-links button,.edit-name,.book-link')
+    await fits(page, '.profile-links button,.edit-name,.book-link,.collection-key')
   }
   await tab(page, 4)
   assert.equal(await q('.switch-track button').count(), 4)
@@ -184,7 +187,7 @@ async function dimensions() {
     await fits(page, '.switch-track button,.closet-filter button,.wear-actions button')
   }
   await tab(page, 3)
-  assert.equal(await q('.banner-rail button').count(), 3)
+  assert.equal(await q('.banner-rail [data-banner]').count(), 4)
   for (const size of sizes) {
     await viewport(size)
     // Cropped portraits are positioned outside the rail tabs and clipped.
@@ -233,13 +236,13 @@ async function lifecycle(width, height, motion = false) {
   assert.equal(await q('.hub-tabs').count(), 0)
   assert.deepEqual(
     (await q('.page-hall [data-page]').evaluateAll((nodes) => nodes.map((n) => n.dataset.page))).sort(),
-    ['bag', 'career', 'closet', 'draw', 'heroes', 'story', 'tasks'],
+    ['bag', 'calendar', 'career', 'draw', 'heroes', 'story', 'tasks'],
   )
   assert.equal(await read(page, current), null)
   const start = await profile()
   assert.equal(start.heroes.tickets, 3)
   assert.equal(start.heroes.coins, 0)
-  assert.match(await q('.promo-note').textContent(), /4%/)
+  assert.match(await q('.gate-recruit').textContent(), /新手十连半价/)
   assert.equal(Object.keys(start.heroes.units).length, 2)
   assert.equal(start.record.played, 0)
   await click('[aria-label="隐藏大厅界面"]')
@@ -258,9 +261,18 @@ async function lifecycle(width, height, motion = false) {
   assert.equal(await q('[role=dialog]').count(), 0)
   await click('.launch-return')
   await click('.checkin')
+  const days = await q('[data-date]').count()
+  assert.equal(days, new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate())
+  await q('[data-date]')
+    .nth(new Date().getDate() === 1 ? 1 : 0)
+    .click()
+  assert.match(await q('[data-attend]').innerText(), /返回今天/)
+  await click('[data-attend]')
+  assert.equal((await profile()).heroes.coins, 0)
+  await click('[data-attend]')
   assert.equal((await profile()).heroes.coins, 1)
   await q('.reward-actions').waitFor()
-  assert.equal(await q('[data-reward]').count(), 3)
+  assert.ok((await q('[data-reward]').count()) >= 3)
   assert.equal(await q('[data-reward=tickets]').count(), 0)
   assert.equal(await q('[data-reward=coins] b').innerText(), '+1')
   assert.equal(await q('[data-reward=manuals] b').innerText(), '+2')
@@ -268,16 +280,18 @@ async function lifecycle(width, height, motion = false) {
   await fits(page, '.reward-actions button')
   await page.keyboard.press('Escape')
   await q('.reward-body').waitFor({ state: 'detached' })
-  await click('.checkin')
+  assert.ok(await q('[data-attend]').isDisabled())
+  assert.equal(await q('.day-stamp').count(), 1)
+  await tab(page, 1)
   await q('.quest-page').waitFor()
   assert.ok(await q('.take-all').isDisabled())
-  assert.equal(await q('.quest').count(), 5)
+  assert.equal(await q('.quest').count(), 4)
   await q('.task-sections button').nth(1).click()
   assert.equal(await q('.quest').count(), 6)
   await q('.task-sections button').nth(2).click()
   assert.equal(await q('.quest').count(), 18)
   await page.getByRole('button', { name: '包围成功 前往' }).click()
-  assert.match(await q('.public-seats [aria-pressed=true]').innerText(), /追踪者 1/)
+  assert.match(await q('.public-seats [aria-pressed=true]').innerText(), /巡轨署 1/)
   await click('.launch-return')
   await q('.task-sections button').last().click()
   assert.equal(await q('.job-list button').count(), 21)
@@ -297,6 +311,7 @@ async function lifecycle(width, height, motion = false) {
   await outside.nth(2).click()
   assert.equal(await q('.tally-grid>div').count(), 16)
   await tab(page, 3)
+  await click('[data-banner=lantern]')
   await click('.banner-info[aria-label="概率与保底"]')
   assert.match(await q('.pull-notes').innerText(), /50/)
   await closeDialog(page)
@@ -340,16 +355,16 @@ async function skaterInHall() {
       { key, profile, current, game },
     ),
   )
-  await page.locator('.continue-trip').waitFor()
+  await page.locator('.page-hall').waitFor()
   const cutout = page.locator('.hub-cutout[data-look=skater]')
   await cutout.locator('img').evaluate((img) => img.decode())
   // Also exercise the breakpoints where the name moves under the side menu.
-  const layouts = [...sizes, [320, 740], [540, 540], [568, 620], [768, 568], [932, 430], [834, 1194]]
+  const layouts = sizes
   for (const clean of [false, true]) {
     if (clean) await page.getByLabel('隐藏大厅界面').click()
     for (const [width, height] of layouts) {
       await page.setViewportSize({ width, height })
-      await fits(page, clean ? '.reveal-hud' : '.actor-label button,.continue-trip,.station-kit button', true)
+      await fits(page, clean ? '.reveal-hud' : '.actor-label button,.field-tools button', true)
       const issues = await cutout.evaluate((art) => {
         const box = art.getBoundingClientRect()
         const bad = []
@@ -357,7 +372,7 @@ async function skaterInHall() {
           bad.push('crop')
         if (getComputedStyle(art).maskImage !== 'none') bad.push('gradient')
         // Lower legs, both shoes, deck and trucks fill the lowest third of this image.
-        const controls = '.actor-tag,.station-kit,.timetable,.reveal-hud'
+        const controls = '.actor-tag,.timetable,.reveal-hud'
         for (const el of document.querySelectorAll(controls)) {
           const b = el.getBoundingClientRect()
           if (
@@ -393,6 +408,7 @@ async function wardrobe() {
   const click = (s) => q(s).first().click()
   const outfits = async (who, skins) => {
     await tab(page, 6)
+    await click('[data-faction=' + roles[who].side + ']')
     await click('.file-card[data-hero=' + who + ']')
     await click('.look-access')
     const ids = await q('[data-outfit]').evaluateAll((ns) => ns.map((n) => n.dataset.outfit))
@@ -433,15 +449,11 @@ async function wardrobe() {
   await q('.hub-cutout[data-look=skin-lucky]').waitFor()
   await q('.hall-id [data-look=skin-ace]').waitFor()
   assert.equal(await read(page, current), null)
-  const map = cityBoard('shanghai')
-  const fixture = fresh(map, map.settings, ['runner1'], 814)
-  assert.equal(fixture.s.players[0].role, 'swift')
-  await page.evaluate(
-    ([key, data]) => localStorage.setItem(key, JSON.stringify(data)),
-    [current, packSession(fixture)],
-  )
-  await page.reload()
-  await click('.continue-trip')
+  await click('.launch-game')
+  await click('.launch-page footer button')
+  await click('.blind-lock .primary')
+  await click('.blind-tools button:last-child')
+  await click('.blind-lock .primary')
   await q('.primary.big').waitFor()
   await q('.pawn-stage[data-renderer]:not([data-pending]) canvas.figures[data-look=sunrise]')
     .first()
@@ -454,28 +466,61 @@ async function wardrobe() {
     'Verified independent wardrobe, lobby choices, 3D try-on, reload and original outfit restoration',
   )
 }
+async function desktopViewport() {
+  const page = await freshPage()
+  const q = (s) => page.locator(s)
+  await q('.fullscreen-action').click()
+  await q('.fullscreen-action[aria-label=退出全屏]').waitFor()
+  assert.equal(await page.evaluate(() => document.fullscreenElement === document.documentElement), true)
+  await q('.fullscreen-action').click()
+  await q('.fullscreen-action[aria-label=进入全屏]').waitFor()
+  await q('.map-setting').click()
+  await q('[data-map=guangzhou-night]').click()
+  for (const [width, height] of [
+    [390, 844],
+    [799, 450],
+    [1080, 449],
+    [900, 751],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await q('.viewport-cover').waitFor()
+    assert.ok(await q('#root').evaluate((e) => e.inert))
+    await page.keyboard.press('Escape')
+  }
+  await page.setViewportSize({ width: 800, height: 450 })
+  await q('.viewport-cover').waitFor({ state: 'detached' })
+  assert.ok(!(await q('#root').evaluate((e) => e.inert)))
+  assert.match(await q('.city-network h2').innerText(), /羊城夜行/)
+  await q('.atlas-back').click()
+  await q('.atlas-bar button').click()
+  await page.close()
+  console.log(
+    'Verified fullscreen, minimum desktop dimensions and non-destructive resizing in the map drawer',
+  )
+}
 async function finish() {
   const board = cityBoard('上海')
   const fixture = fresh(board, board.settings, ['hunter' + board.settings.hunters], 218)
   fixture.s.turn = fixture.s.players.length - 1
+  // Place the camera target far enough from the edges that clamping is unnecessary.
+  fixture.s.players[fixture.s.turn].station = '人民广场'
+  fixture.history.origins[fixture.s.turn] = '人民广场'
   fixture.s.round = fixture.s.settings.rounds
   fixture.elapsedMs = 90000
   const p = newProfile(Date.now())
   p.heroes.coins = 20
   const cost = storePrice(byId.lagoon)
-  const page = await freshPage(390, 844, async (page) => {
-    await page.addInitScript(
-      ({ current, key, match, p }) => {
-        if (localStorage.getItem(current)) return
-        localStorage.setItem(current, JSON.stringify(match))
-        localStorage.setItem(key, JSON.stringify(p))
+  const page = await freshPage(1280, 720, (page) =>
+    page.addInitScript(
+      ([key, p]) => {
+        if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(p))
       },
-      { current, key, match: packSession(fixture), p },
-    )
-  })
+      [key, p],
+    ),
+  )
   const q = (s) => page.locator(s)
   const click = (selector) => q(selector).first().click()
-  await q('.continue-trip').waitFor()
+  await q('.page-hall').waitFor()
   await tab(page, 4)
   await q('.switch-track button').nth(1).click()
   await click('[data-id="lagoon"]')
@@ -492,7 +537,7 @@ async function finish() {
   await click('.wear-actions .signal-btn')
   assert.equal((await read(page)).items.equipped.die, 'lagoon')
   await tab(page, 0)
-  await click('.continue-trip')
+  await fixedScene(page, packSession(fixture), [key, await read(page)])
   async function seePlayer() {
     await q('.primary.big').waitFor()
     await q('.pawn-stage[data-renderer]:not([data-pending])').waitFor()
@@ -508,20 +553,22 @@ async function finish() {
     )
   }
   await seePlayer()
-  await page.reload()
+  await page.setViewportSize({ width: 790, height: 560 })
+  await q('.viewport-cover').waitFor()
+  assert.ok(await q('#root').evaluate((e) => e.inert))
+  await page.keyboard.press('Space')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await q('.viewport-cover').waitFor({ state: 'detached' })
+  assert.equal((await snapshot(page)).runId, fixture.runId)
+  assert.equal((await snapshot(page)).s.phase, fixture.s.phase)
   await seePlayer()
-  await click('.home-brand')
-  await q('.continue-trip').waitFor()
-  const elapsed = (await read(page, current)).elapsedMs
-  await page.waitForTimeout(200)
-  assert.equal((await read(page, current)).elapsedMs, elapsed)
+  assert.equal(await q('.home-brand,.new-btn,.continue-trip').count(), 0)
+  assert.equal(await read(page, current), null)
   assert.equal((await read(page)).stats.games, 0)
-  await click('.continue-trip')
-  await seePlayer()
   // A single fixed end-of-round wait triggers the real result transition.
   await click('.primary.big')
   await q('.rolled-face[data-skin=lagoon]').waitFor()
-  assert.equal(Number(await q('.rolled-face').innerText()), (await read(page, current)).s.die)
+  assert.equal(Number(await q('.rolled-face').innerText()), (await snapshot(page)).s.die)
   await click('.action-options button:last-child')
   await click('.primary.go')
   assert.match(await q('.reward-body').innerText(), /第一班车/)
@@ -537,8 +584,7 @@ async function finish() {
   assert.equal(recorded.matches[0].coins, 6)
   assert.equal(recorded.xp, 140)
   assert.ok(recorded.matches[0].badges.includes('第一班车'))
-  await page.reload()
-  await q('.match-gains').waitFor()
+  assert.equal(await read(page, current), null)
   assert.deepEqual(await read(page), recorded)
   await click('.match-gains')
   await q('.quest-page .take-all:enabled').waitFor()
@@ -554,8 +600,7 @@ async function finish() {
   await q('.title-choice').filter({ hasText: '第一班车' }).click()
   await tab(page, 0)
   assert.match(await q('.hub-identify').innerText(), /第一班车/)
-  await click('.continue-trip')
-  await q('.match-gains').waitFor()
+  assert.equal(await q('.continue-trip').count(), 0)
   assert.equal((await read(page)).heroes.coins, 20 - cost + 6)
   await page.close()
   console.log('Passed real settlement, camera, replay, earned title, die appearance, exchange and reload')
@@ -572,7 +617,7 @@ async function migrationAndPrivacy() {
     boards: ['shanghai-night'],
     tickets: ['shanghai-runner'],
   }
-  const page = await freshPage(390, 844, async (p) =>
+  const page = await freshPage(1024, 768, async (p) =>
     p.addInitScript(
       ({ current, older, legacy, passport }) => {
         if (localStorage.getItem(current)) return
@@ -583,26 +628,20 @@ async function migrationAndPrivacy() {
     ),
   )
   const q = (s) => page.locator(s)
-  await q('.continue-trip').waitFor()
+  await q('.page-hall').waitFor()
   const data = await read(page)
   assert.equal(data.xp, 450)
   assert.equal(data.record.miles, 77)
   assert.equal(data.stats.games, 0)
   assert.equal(data.record.boards[0], m.id)
-  await q('.continue-trip').click()
-  await q('.handover').waitFor()
-  assert.equal(await q('.board').count(), 0)
-  await q('.handover .primary').click()
-  await q('.home-brand').click()
-  assert.equal(await page.evaluate((k) => sessionStorage.getItem(k), viewKey), '0')
+  assert.equal(await q('.continue-trip,.board,.handover').count(), 0)
   await page.reload()
-  await q('.continue-trip').click()
-  await q('.handover').waitFor()
-  assert.equal(await q('.board').count(), 0)
+  await q('.page-hall').waitFor()
+  assert.equal(await q('.continue-trip,.board,.handover').count(), 0)
   assert.equal((await read(page)).record.played, 4)
   assert.deepEqual(await read(page, storageKey('passport')), passport)
   await page.close()
-  const memory = await freshPage(390, 844, async (p) =>
+  const memory = await freshPage(1024, 768, async (p) =>
     p.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', {
         configurable: true,
@@ -614,9 +653,11 @@ async function migrationAndPrivacy() {
   )
   await memory.locator('.hub-save-alert').waitFor()
   await memory.locator('.checkin').click()
+  await memory.locator('[data-attend]').click()
   assert.match(await memory.locator('.reward-actions').innerText(), /仅本次打开/)
   await memory.locator('.reward-actions button').click()
   await tab(memory, 3)
+  await memory.locator('[data-banner=lantern]').click()
   await memory.locator('.draw-one').click()
   await memory.locator('.arrival-card').waitFor()
   await memory.locator('.arrival-footer .metal-btn').first().click()
@@ -651,14 +692,13 @@ async function rolloverReceipt() {
   await q('.reward-tasks summary').tap()
   assert.deepEqual(await q('.reward-tasks b').allTextContents(), ['准点发车', '旗开得胜'])
   await receipt.tap()
-  await q('[data-page=tasks]').tap()
-  await q('.quest.complete button').first().tap()
+  await q('[data-page=calendar]').tap()
+  await q('[data-attend]').tap()
   await receipt.waitFor()
   assert.equal(await q('.dialog-head h2').innerText(), '签到成功')
   assert.equal(await q('[data-reward=xp] b').innerText(), '+20')
   await q('.dialog-head .icon-btn').tap()
-  await q('.quest.claimed button').waitFor()
-  assert.ok(await q('.take-all').isDisabled())
+  assert.ok(await q('[data-attend]').isDisabled())
   assert.equal((await read(page)).xp, 160)
   await page.reload()
   await q('.terminal').waitFor()
@@ -667,7 +707,9 @@ async function rolloverReceipt() {
   assert.ok(await q('.take-all').isDisabled())
   assert.equal((await read(page)).xp, 160)
   await page.close()
-  console.log('Verified itemized rollover and a single task claim on touch, with no repeat after reload')
+  console.log(
+    'Verified itemized rollover and an independent calendar claim on touch, with no repeat after reload',
+  )
 }
 
 // Sample the real animation timeline through a full ten-recruit reveal.
@@ -732,12 +774,13 @@ try {
   if (process.argv.includes('--perf')) {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
+    await desktopViewport()
     await dimensions()
     await rolloverReceipt()
     await skaterInHall()
     await wardrobe()
     await lifecycle(1366, 768, true)
-    await lifecycle(320, 600)
+    await lifecycle(960, 540)
     await finish()
     await migrationAndPrivacy()
   }

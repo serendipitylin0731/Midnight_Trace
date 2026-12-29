@@ -1,6 +1,9 @@
 import { chromium } from 'playwright'
 import { existsSync, readdirSync } from 'node:fs'
 import { resolve, dirname, relative } from 'node:path'
+// Exercise the same browser preview that players open. A file: URL is still
+// accepted for testing a standalone build when one has been requested.
+export const previewUrl = process.env.SMOKE_URL || 'http://127.0.0.1:4173/'
 const fullChrome = chromium.executablePath()
 function cachedChrome() {
   if (existsSync(fullChrome)) return fullChrome

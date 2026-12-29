@@ -1,14 +1,12 @@
 // Measure rendering on stationary reference scenes, without advancing turns.
 // Nothing from this benchmark is written to the player's browser profile.
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fixedScene, snapshot } from './scene.mjs'
 import { launchBrowser } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
-import { fresh, storageKey, viewKey } from '../src/ui/session.ts'
+import { fresh, storageKey, packSession } from '../src/ui/session.ts'
 import { incidents } from '../src/game/operations.ts'
 
-const url = process.env.SMOKE_URL || pathToFileURL(resolve('零时暗线.html')).href
 const browser = await launchBrowser()
 const map = cityBoard('shanghai')
 const key = storageKey('current')
@@ -70,22 +68,14 @@ const rows = []
 try {
   for (const id of [null, 'first', 'festival', 'fog', 'gates', 'net']) {
     const game = opening(id)
-    const save = JSON.stringify({ ...game, s: { ...game.s, map: undefined } })
     const page = await browser.newPage({
       viewport: { width: 1440, height: 900 },
-      offline: url.startsWith('file:'),
+      offline: true,
       reducedMotion: 'no-preference',
     })
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
-    await page.addInitScript(
-      ([key, value, view]) => {
-        localStorage.setItem(key, value)
-        sessionStorage.setItem(view, '1')
-      },
-      [key, save, viewKey],
-    )
-    await page.goto(url)
+    await fixedScene(page, packSession(game))
     await page
       .locator('.pawn-stage[data-renderer]:not([data-pending]) canvas.figures')
       .first()
@@ -97,8 +87,8 @@ try {
         .querySelector('.board .map')
         .addEventListener('pointerdown', (e) => (window.pointer = e.pointerId))
     })
-    const before = await page.evaluate((key) => localStorage.getItem(key), key)
-    assert.equal(JSON.parse(before).seed, game.seed)
+    const before = await snapshot(page)
+    assert.equal(before.seed, game.seed)
     await page.mouse.move(543, 390)
     const row = { scene: id ? incidents[id][0] : '首轮', seed: game.seed }
     for (const kind of ['idle', 'drag', 'zoom']) {
@@ -107,7 +97,8 @@ try {
       row[kind + ' P90 ms'] = result.p90
       row[kind + ' >60 ms'] = result.long
     }
-    assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), before)
+    assert.deepEqual(await snapshot(page), before)
+    assert.equal(await page.evaluate((key) => localStorage.getItem(key), key), null)
     assert.deepEqual(errors, [])
     await page.close()
     rows.push(row)
