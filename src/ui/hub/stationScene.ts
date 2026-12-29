@@ -1,4 +1,5 @@
 import { lamp, path } from './nightTrain'
+import type { Waterfront } from './landmarks'
 import { drawHarbor, rng } from './harbor'
 import {
   stationRail,
@@ -35,6 +36,7 @@ function strip(c: Brush, tint: Tint, a: number, b: number, x: number, y: number,
   path(c, tint, X(x, a), Y(y, a), X(u, a), Y(v, a), X(u, b), Y(v, b), X(x, b), Y(y, b))
 }
 export interface StationArt {
+  waterfront: Waterfront
   city: string
   theme: string
   title: string
@@ -263,11 +265,11 @@ function tracks(c: Brush, art: StationArt) {
 
 // Both the quay railing and the train point to the same track horizon.
 // Posts stay on the outer lip even when the entire viewport is resized.
-function parapet(c: Brush, day: boolean) {
+export function drawParapet(c: Brush, day: boolean) {
   const bar = (col: Tint, top: number, low: number) =>
     strip(c, col, 0.24, mouth, quayWidth, top, quayWidth, low)
   const frame = day ? '#275779' : '#0c1835'
-  bar(palette(c, 0, 139, 0, 251, '#7fc5ff26', '#1036696b', '#85c9ff3b'), -3, deck)
+  bar(palette(c, 0, 139, 0, 251, '#7fc5ff12', '#10366932', '#85c9ff2b'), -3, deck)
   bar(frame, deck - 2.4, deck + 0.36)
   bar('#83ace6', deck - 2.55, deck - 2.15)
   bar('#c1887e', deck - 1.7, deck - 1.32)
@@ -444,11 +446,10 @@ export function railWindow(c: Brush) {
 export function drawStation(c: Brush, art: StationArt) {
   c.save()
   faceRiver(c)
-  drawHarbor(c, art.city, art.route, art.theme)
+  drawHarbor(c, art.city, art.route, art.theme, art.waterfront)
   c.restore()
   structure(c, art)
   wayfinding(c, art)
   tracks(c, art)
   terrace(c, art)
-  parapet(c, art.route.day)
 }

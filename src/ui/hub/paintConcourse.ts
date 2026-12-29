@@ -1,100 +1,61 @@
-import { drawStation, skylineWindow, railWindow, deckWindow, stationMatrix } from './stationScene'
-import { routeFor, landmarkX, pearlX, shoreY, type CityRoute } from './cityRoutes'
+import { ferry } from './ferries'
+import {
+  drawStation,
+  drawParapet,
+  skylineWindow,
+  railWindow,
+  deckWindow,
+  stationMatrix,
+} from './stationScene'
+import { facades, drawWaterfront, loadWaterfront, stationPoint, type Waterfront } from './landmarks'
+import { routeFor, type CityRoute } from './cityRoutes'
 import { drawTrain, makeCab, lamp, path, windowLight } from './nightTrain'
 type Brush = CanvasRenderingContext2D
 const radians = Math.PI * 2
-function ferry(c: Brush, t: number, [a, b, y, d]: NonNullable<CityRoute['river']>, day = false) {
-  const water = day ? '#ffffdf' : '#ffd594'
-  c.save()
-  c.beginPath()
-  c.rect(a, y - 8, b - a, d + 8)
-  c.clip()
-  const p = ((t + 4.2) % 31) / 31
-  const x = a - 35 + (b - a + 70) * p
-  for (let i = 0; i < 52; i++) {
-    const k = i * 492.273
-    const delta = Math.cos(t * 2.4 + k)
-    const xx = a + (k % 1) * (b - a) + Math.sin(t * 0.78 + i) * 2
-    c.globalAlpha = 0.14 + 0.13 * delta
-    c.fillStyle = i % 5 < 3 ? '#89eaff' : water
-    c.fillRect(xx, y + ((k * 42) % 1) * d, 3 + delta * 2, 0.34 + (i % 3) * 0.11)
-  }
-  c.globalAlpha = Math.min(1, Math.max(0, (x - a) / 16), Math.max(0, (b - x) / 16))
-  c.translate(x, y + 1 + 0.2 * Math.sin(t * 3))
-  const m = Math.min(0.6, d * 0.046)
-  c.scale(m, m)
-  path(c, '#a5edff90', -14, 0, -32, 3, -8, 1, 12, 0)
-  path(c, '#23314c', -15, -2, 16, -2, 11, 0.2, -12, 0.2)
-  path(c, '#c4e5ff', -14, -4, 9, -4, 12, -2, -14, -2)
-  path(c, '#29335c', -12, -6, 6, -6, 10, -4, -12, -4)
-  c.fillStyle = '#ffd675'
-  c.fillRect(-11, -6, 18, 0.35)
-  c.fillRect(-3, -8, 0.45, 2)
-  for (let k = 0; k < 9; k++) {
-    c.fillStyle = day ? '#354568' : '#ffbe64'
-    c.fillRect(k * 2.4 - 12, -3.8, 1.84, 1.35)
-    c.fillStyle = '#fff9d5'
-    c.fillRect(k * 2 - 11, -5.5, 1.4, 1.16)
-    c.fillStyle = day ? '#fffbe98a' : '#ffb581a0'
-    c.fillRect(-12 + Math.sin(t * 3 + k * 26) * 4, 1 + k * 0.73, (10 - k) * 2, 0.45)
-  }
-  lamp(c, 10, -3, 6, '#fff6b9', 0.82)
-  lamp(c, -3, -8, 2.3, '#ff6970', 0.95)
-  lamp(c, -12, -2, 3.3, '#ff9255')
-  for (let j = 0; j < 12; j++) {
-    const n = (t * 10 + j * 2.42) % 27
-    c.fillStyle = '#deffffb0'
-    c.fillRect(-12 - n, 0.48 + n * 0.083 + Math.sin(j * 50) * 0.74, 2.2, 0.19)
-  }
-  c.restore()
-}
 function flight(c: Brush, t: number, route: CityRoute) {
   const [x1, y1, x2, y2] = route.sky
-  const u = (t / 22 + 0.26) % 1
+  const u = (t / 31 + 0.2) % 1
+  const dx = x2 - x1,
+    dy = y2 - y1
   c.save()
-  c.globalAlpha = Math.min(1, 12 * u, 10 * (1 - u)) * 0.8
-  c.translate(x1 + (x2 - x1) * u, y1 + (y2 - y1) * u)
-  c.scale(0.58, 0.58)
-  c.rotate(Math.atan2(y2 - y1, x2 - x1))
-  const tail = c.createLinearGradient(-67, 0, 0, 0)
-  tail.addColorStop(0, '#ffdeb900')
-  tail.addColorStop(0.65, '#ffebc358')
-  tail.addColorStop(1, '#ffffffe3')
-  for (const i of [-1, 1]) path(c, tail, -3, i * 0.7, -66, i * 2, -3, i * 0.41)
+  c.globalAlpha = Math.min(1, 12 * u, 10 * (1 - u)) * (route.day ? 0.68 : 0.78)
+  const x = x1 + dx * u,
+    y = y1 + dy * u
+  c.translate(x, y)
+  // A side view keeps the tailfin upright on both east and westbound flights.
+  c.scale(Math.sign(dx), 1)
+  c.rotate(Math.atan2(dy, Math.abs(dx)))
+  const tail = c.createLinearGradient(-32, 0, -1, 0)
+  tail.addColorStop(0, '#ffd9ad00')
+  tail.addColorStop(0.62, '#ffdeb621')
+  tail.addColorStop(1, '#fff4dc89')
+  path(c, tail, -1, 0.18, -32, 0.69, -32, -0.1, -1, 0)
   path(
     c,
-    '#fffff4',
-    -4,
-    0,
-    -5,
-    -1.4,
-    -2,
-    -0.6,
-    0,
-    -0.6,
-    -1,
-    -4,
-    0,
-    -4,
-    2,
-    -0.6,
-    4,
-    0,
-    2,
-    0.65,
-    0,
-    4,
-    -1,
-    4,
-    0,
-    0.6,
-    -2,
-    0.6,
-    -5,
-    1.4,
+    '#c7d9f1',
+    -1.9,
+    -0.08,
+    -2.26,
+    -0.87,
+    -1.88,
+    -0.87,
+    -1.1,
+    -0.19,
+    1.52,
+    -0.19,
+    2.14,
+    0.05,
+    1.58,
+    0.24,
+    -1.33,
+    0.21,
   )
-  lamp(c, -1, -3.7, 2, '#ff524d', Math.max(0, Math.sin(t * 4)) ** 10)
+  path(c, '#fff2d8', -1.43, -0.6, -0.59, -0.53, 0.6, -0.04, 0.1, 0.05, -1.6, -0.09)
+  path(c, route.day ? '#38557f' : '#8498cd', 0.64, 0, -0.83, 0.77, -1.27, 0.77, -0.2, 0)
+  lamp(c, 1.7, 0, 0.88, '#ffe4bd', 0.83)
+  lamp(c, -1.9, -0.74, 0.98, '#ff4945', Math.max(0, Math.cos(t * 5)) ** 9)
   c.restore()
+  return { x, y }
 }
 function fireworks(c: Brush, t: number) {
   for (let i = 0; i < 3; i++) {
@@ -139,33 +100,51 @@ function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
     lamp(c, x, y, 5.7, dir ? '#ffdda1' : '#ff614d', alpha * 0.6, 0.07)
   }
 }
-function skyline(c: Brush, city: string, route: CityRoute, t: number) {
+function skyline(c: Brush, city: string, route: CityRoute, t: number, waterfront: Waterfront) {
   c.save()
   skylineWindow(c)
-  flight(c, t, route)
-  if (route.bridge) bridge(c, t, [0, 138, 176, 138])
-  if (route.river) ferry(c, t, route.river, route.day)
+  const plane = flight(c, t, route)
   if (city === 'changsha') fireworks(c, t)
-  for (const [i, [x, y]] of route.beacons.entries()) {
-    const blink = Math.max(0, Math.cos(t * 3.1 + i * 2)) ** 6
-    lamp(c, x, y, 4.5, '#ff5936', 0.23 + 0.72 * blink)
+  // Remove distant traffic inside the actual building silhouettes. The river,
+  // bridge lamps and tower lights are on the near side of this mask.
+  c.save()
+  if (city !== 'changsha') {
+    c.beginPath()
+    c.rect(plane.x - 34, plane.y - 11, 68, 22)
+    c.clip()
   }
-  if (city === 'tianjin') {
-    for (let k = 0; k < 35; k++) {
-      const theta = t * 0.055 + (k * radians) / 35
-      lamp(
-        c,
-        landmarkX + 3 + 41 * Math.cos(theta),
-        shoreY - 56 + 41 * Math.sin(theta),
-        1.7,
-        k % 3 ? '#ff5e5f' : '#ffdc81',
-        0.95,
-      )
+  c.globalCompositeOperation = 'destination-out'
+  drawWaterfront(c, city, route, waterfront, true)
+  c.restore()
+  const f = waterfront.shore && facades[city]
+  if (f && f.road) bridge(c, t, [...stationPoint(f, f.road[0]), ...stationPoint(f, f.road[1])])
+  if (route.river) ferry(c, t, route.river, city, route.day, waterfront.boat)
+  if (f) {
+    f.beacons?.forEach((point, i) => {
+      const blink = Math.max(0, Math.cos(t * 3.1 + i * 2)) ** 6
+      lamp(c, ...stationPoint(f, point), 4.5, '#ff5936', 0.23 + 0.72 * blink)
+    })
+    if (f.wheel) {
+      const [x, y] = stationPoint(f, f.wheel.hub)
+      const radius = f.wheel.radius * f.scale
+      for (let k = 0; k < 35; k++) {
+        const theta = t * 0.055 + (k * radians) / 35
+        lamp(
+          c,
+          x + radius * Math.cos(theta),
+          y + radius * Math.sin(theta),
+          1.7,
+          k % 3 ? '#ff5e5f' : '#ffdc81',
+          0.95,
+        )
+      }
     }
-  }
-  if (city === 'shanghai') {
-    const phase = (t * 0.22) % 1
-    lamp(c, pearlX, shoreY - 19 - 76 * phase, 6, '#ff97ab', 0.64 * Math.sin(phase * Math.PI), 0.46)
+    if (f.lift) {
+      const phase = (t * 0.22) % 1
+      const [x, y] = stationPoint(f, f.lift[0])
+      const [, top] = stationPoint(f, f.lift[1])
+      lamp(c, x, y + (top - y) * phase, 5, '#ff97ab', 0.64 * Math.sin(phase * Math.PI), 0.46)
+    }
   }
   c.restore()
   // Small concentric ripples on wet platform tiles. Never cover the sky or glass.
@@ -195,22 +174,33 @@ function project(element: HTMLCanvasElement, ctx: Brush, w: number, h: number) {
   element.height = h
   ctx.setTransform(...stationMatrix(w, h))
 }
+export const prepareStation = (board: string, theme = 'concourse') =>
+  loadWaterfront(board.split('-')[0], routeFor(board), theme)
+
 export function buildStation(
   element: HTMLCanvasElement,
+  glass: HTMLCanvasElement,
   board: string,
   title: string,
   index: number,
+  waterfront: Waterfront,
   theme = 'concourse',
 ) {
   const ctx = element.getContext('2d', { alpha: false })
-  if (!ctx) return
+  const front = glass.getContext('2d')
+  if (!ctx || !front) return
   const route = routeFor(board)
   const build = () => {
     const { w, h } = canvasScale(element)
     if (!w || !h) return
     if (element.width === w && element.height === h && element.dataset.built === board) return
     project(element, ctx, w, h)
-    drawStation(ctx, { city: board.split('-')[0], theme, route, title, index })
+    drawStation(ctx, { city: board.split('-')[0], theme, route, title, index, waterfront })
+    // The solid posts and tinted glass belong in front of every moving layer.
+    // Render them once at exactly the same pixel dimensions as the station.
+    project(glass, front, w, h)
+    drawParapet(front, route.day)
+    if (waterfront.shore) element.dataset.shore = board
     element.dataset.built = board
   }
   build()
@@ -219,7 +209,13 @@ export function buildStation(
   return () => observer.disconnect()
 }
 
-export function animateCity(element: HTMLCanvasElement, board: string, time: { current: number }, index = 1) {
+export function animateCity(
+  element: HTMLCanvasElement,
+  board: string,
+  time: { current: number },
+  index: number,
+  waterfront: Waterfront,
+) {
   const ctx = element.getContext('2d')
   if (!ctx) return
   const city = board.split('-')[0]
@@ -236,7 +232,7 @@ export function animateCity(element: HTMLCanvasElement, board: string, time: { c
   }
   const paint = (t: number) => {
     ctx.clearRect(0, 0, 480, 270)
-    skyline(ctx, city, route, t)
+    skyline(ctx, city, route, t, waterfront)
     ctx.save()
     railWindow(ctx)
     drawTrain(ctx, route, t, cab)

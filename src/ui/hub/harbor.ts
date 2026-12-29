@@ -1,5 +1,5 @@
-import { centerX, landmarkX, pearlX, shoreY, type Light, type CityRoute } from './cityRoutes'
-import { drawLandmark } from './landmarks'
+import { centerX, shoreY, type Light, type CityRoute } from './cityRoutes'
+import { drawWaterfront, drawClouds, type Waterfront } from './landmarks'
 import { lamp, path } from './nightTrain'
 
 type Brush = CanvasRenderingContext2D
@@ -33,7 +33,7 @@ function line(
 }
 // Zenith, upper sky, lower sky, horizon, cloud shadow and sunlit edges.
 const colors: Record<Light, number[]> = {
-  dusk: [0x0b1847, 0x244cc9, 0xb663bc, 0xff9465, 0x172b73, 0xff8f79],
+  dusk: [0x112581, 0x407eee, 0x997ad6, 0xff9657, 0x172b73, 0xff8587],
   blue: [0x040e32, 0x17428e, 0x438ace, 0xaed9f0, 0x2c3969, 0xb39ae9],
   jade: [0x044257, 0x0b99ab, 0x6ce8d8, 0xffebb2, 0x30617b, 0xf5ffff],
   rose: [0x242469, 0x7c5fb2, 0xef7790, 0xffcd88, 0x513576, 0xffb177],
@@ -173,145 +173,7 @@ function themeSky(c: Brush, theme: string, random: Random) {
   }
 }
 
-// All facades meet the opposite shore. Recessed walls, window bays and
-// different roof profiles give each band of the skyline its own depth.
-function tower(
-  c: Brush,
-  r: Random,
-  x: number,
-  bottom: number,
-  w: number,
-  h: number,
-  day: boolean,
-  accent: string,
-) {
-  const y = bottom - h
-  const lit = day ? '#b2d5df' : '#466398'
-  const wall = day ? '#336788' : '#182449'
-  const dark = day ? '#1c4a6d' : '#080f2a'
-  const split = w * (0.32 + r() * 0.36)
-  const g = gradient(c, x, y, x + w, y, wall, lit, wall)
-  c.fillStyle = g
-  c.fillRect(x, y, w, h)
-  c.fillStyle = gradient(c, x + split, y, x + w, y, wall, dark)
-  c.fillRect(x + split, y, w - split, h)
-  const strip = r() > 0.6
-  const step = Math.max(1.45, Math.min(3, w / 6))
-  for (let j = 0; j < h - 1; j += step) {
-    c.fillStyle = '#040b244f'
-    c.fillRect(x, y + j, w, 0.5)
-    const size = strip ? w * 0.4 : 1.12
-    for (let u = 0.54; u < w - 0.94; u += size + 0.62) {
-      const v = r()
-      if (v < 0.64) continue
-      c.fillStyle = v > 0.92 ? '#ffe3a8' : v > 0.81 ? '#90e9ff9e' : '#d5dbfb77'
-      c.fillRect(x + u, y + j + 0.5, Math.min(w - u - 0.38, size), step * 0.41)
-    }
-  }
-  line(c, '#fed4caac', 0.4, x, y, x, bottom)
-  line(c, '#b9eaffb3', 0.26, x + split, y, x + split, bottom)
-  if (h > 33) {
-    const details = Math.floor(r() * 5)
-    if (details === 0) path(c, wall, x, y, x + w * 0.77, y - w * 0.52, x + w, y)
-    if (details === 1) {
-      line(c, wall, 0.62, x + split, y, x + split, y - 8)
-      lamp(c, x + split, y - 8, 1.7, '#ff554d', 1)
-    }
-    if (details === 2 || details === 3) {
-      c.fillStyle = dark
-      c.fillRect(x + 1, y - 2, w - 2, 2)
-      line(c, accent, 0.78, x + 1, y - 2, x + w - 1, y - 2)
-      lamp(c, x + split, y - 2, w * 0.62, accent, 0.55, 0.3)
-    }
-    if (details > 2) line(c, accent, 0.49, x + w - 0.84, y, x + w - 0.84, bottom)
-  }
-}
-function pearl(c: Brush) {
-  c.save()
-  c.translate(pearlX, shoreY)
-  for (const k of [-1, 1]) {
-    line(c, '#452a59', 3.1, k * 4, -40, k * 13, 0)
-    line(c, '#ffa183', 0.8, k * 4 - 1, -40, k * 13 - 1, 0)
-  }
-  const spire = gradient(c, -3, 0, 3, 0, '#ffc0ad', '#bf3e63', '#651b4b', '#301839')
-  c.fillStyle = spire
-  c.fillRect(-3.8, -90, 7.6, 89)
-  for (const x of [-3, 0, 3]) {
-    line(c, '#ff7465', 0.48, x, -90, x, -8)
-    line(c, '#feecc7', 0.22, x - 0.5, -74, x - 0.5, -42)
-  }
-  c.fillRect(-1.2, -115, 2.4, 36)
-  line(c, '#302352', 0.78, 0, -111, 0, -127)
-  for (let i = 0; i < 8; i++)
-    line(c, i % 2 ? '#ff939a' : '#fffad1', 0.42, -1, -101 - i * 2.44, 1, -101 - i * 2.44)
-  for (const [y, r] of [
-    [-35, 12],
-    [-80, 8.5],
-    [-103, 3.2],
-    [-17, 2.5],
-    [-54, 2.15],
-    [-63, 1.88],
-  ]) {
-    const g = c.createRadialGradient(-r * 0.47, y - r * 0.42, 0, 0, y, r)
-    g.addColorStop(0, '#ffddcc')
-    g.addColorStop(0.32, '#f05278')
-    g.addColorStop(0.83, '#952256')
-    g.addColorStop(1, '#300e3e')
-    c.fillStyle = g
-    c.beginPath()
-    c.arc(0, y, r, 0, Math.PI * 2)
-    c.fill()
-    for (let j = -r * 0.8; j < r * 0.9; j += 1.5) {
-      const w = Math.sqrt(r * r - j * j)
-      for (let i = -w + 0.6; i < w; i += 1.53) {
-        c.fillStyle = (i - j) % 4 > 1 ? '#ffdfda' : '#f69bc4a3'
-        c.fillRect(i, y + j, 0.51, 0.43)
-      }
-    }
-    for (const d of [-0.27, 0.29]) {
-      c.fillStyle = '#281842'
-      c.fillRect(-r, y + r * d, r * 2, r * 0.18)
-      for (let i = -r + 0.3; i < r; i += 1.33) {
-        c.fillStyle = '#faeae3'
-        c.fillRect(i, y + r * d + 0.16, 0.73, r * 0.1)
-      }
-      line(c, '#ff8084', 0.42, -r, y + r * d, r, y + r * d)
-    }
-    lamp(c, -r * 0.54, y - r * 0.5, r * 1.55, '#ff7498', 0.44)
-  }
-  lamp(c, 0, -127, 2, '#ff6251')
-  c.restore()
-  // The twisting glass tower and the trapezoidal opening of the financial centre.
-  c.save()
-  c.translate(196, shoreY)
-  const surface = new Path2D('M-12 0Q-4 -56 -6 -103Q-4 -108 5 -106Q14 -65 12 0Z')
-  c.fillStyle = gradient(c, -12, 0, 12, 0, '#1a295c', '#468ee3', '#2652ac', '#172458', '#5071bb')
-  c.fill(surface)
-  c.clip(surface)
-  for (let j = 0; j < 104; j += 1.4) {
-    const w = 7 + j * 0.04
-    const x = 3 + 2 * Math.sin(j * 0.044)
-    line(c, '#071b4187', 0.64, -w, j - 105, 13, j - 105)
-    line(c, j % 7 < 3 ? '#86f1ff' : '#80beff', 0.4, x, j - 105, x + w / 2, j - 105)
-    line(c, '#ffdcad', 0.41, -w, j - 105, 1 - w, j - 105)
-  }
-  c.fillStyle = '#bff9ff'
-  c.fillRect(-7, -102, 16, 4)
-  c.restore()
-  lamp(c, 196, 49, 10, '#69e6ff', 0.8, 0.42)
-  c.save()
-  c.translate(222, shoreY)
-  const prism = new Path2D('M-10 0L-7 -84L7 -82L10 0ZM-5 -81L-2 -69H3L5 -79Z')
-  c.fillStyle = gradient(c, -10, 0, 9, 0, '#1c2a69', '#429de8', '#192962')
-  c.fill(prism, 'evenodd')
-  c.strokeStyle = '#81ecff'
-  c.lineWidth = 0.61
-  c.stroke(prism)
-  for (let i = -67; i < -5; i += 1.9) line(c, i % 5 > -2 ? '#ffe2ab' : '#162456', 0.5, -6, i, 6, i)
-  c.restore()
-}
-
-export function drawHarbor(c: Brush, city: string, route: CityRoute, theme: string) {
+export function drawHarbor(c: Brush, city: string, route: CityRoute, theme: string, art: Waterfront) {
   const { seed, day, light } = route
   const r = rng(seed * 219 + 38)
   atmosphere(c, theme === 'tide' ? 'marine' : theme === 'petal' ? 'rose' : light, seed)
@@ -331,6 +193,7 @@ export function drawHarbor(c: Brush, city: string, route: CityRoute, theme: stri
     c.fill()
     lamp(c, 134, 38, 42, '#d5f1ff', 0.6)
   }
+  drawClouds(c, art.clouds, route)
   themeSky(c, theme, r)
   if (['xuzhou', 'hangzhou', 'wuxi', 'chongqing', 'changsha', 'nanning', 'xian'].includes(city)) {
     for (let j = 0; j < 3; j++) {
@@ -346,64 +209,9 @@ export function drawHarbor(c: Brush, city: string, route: CityRoute, theme: stri
       c.fill()
     }
   }
-  const neon = ['#9edcff', '#ffc775', route.band, '#c487ff']
-  for (let layer = 0; layer < 3; layer++) {
-    for (let x = -2; x < 480;) {
-      const w = (4 + r() * 9) * (0.7 + layer * 0.32)
-      const space = Math.abs(x - landmarkX)
-      const max = (city === 'shanghai' ? 50 : 38) * (0.71 + 0.63 * r()) * (space < 53 ? 0.47 : 1)
-      const h = Math.max(4, (max * r() + 11) * (layer === 2 ? 0.66 : 1))
-      if (layer === 0) {
-        c.fillStyle = day ? '#6998ab' : '#55588a'
-        c.fillRect(x, shoreY - h, w, h)
-      } else tower(c, r, x, shoreY, w, h, day, neon[Math.floor(r() * 4)])
-      x += w - 0.3
-    }
-    c.fillStyle = gradient(c, 0, 64, 0, shoreY, '#ffffff00', day ? '#d9edff57' : '#e9a4d954')
-    c.fillRect(0, 64, 480, shoreY - 64)
-  }
-  if (city === 'shanghai') {
-    // Tiered spire and windows of the third riverside office tower.
-    for (let n = 0; n < 7; n++) {
-      const a = 10 - n
-      tower(c, r, 177 - a, shoreY - n * 8, 2 * a, 9, false, '#ffbb73')
-      line(c, '#ffe0a4', 0.64, 177 - a, shoreY - n * 8 - 9, 177 + a, shoreY - n * 8 - 9)
-    }
-    line(c, '#ffdfb4', 1.3, 177, 95, 177, 85)
-    lamp(c, 177, 85, 6, '#ffac63', 0.8)
-    pearl(c)
-  } else {
-    c.save()
-    c.translate(landmarkX, shoreY)
-    drawLandmark(c, city, day)
-    c.restore()
-  }
-  for (let x = -1; x < 480;) {
-    const dist = Math.abs(x - landmarkX)
-    const w = 7 + r() * 12,
-      h = dist < 56 ? 2 + r() * 4 : 7 + r() ** 2 * 39
-    tower(c, r, x, shoreY, w, h, day, neon[Math.floor(r() * 4)])
-    x += w - 1
-  }
-  if (route.bridge) {
-    for (const x of [25, 126]) {
-      path(c, '#1f244b', x - 2, shoreY, x - 0.5, 105, x + 0.4, 105, x + 2, shoreY)
-      for (let i = -46; i <= 46; i += 3.5) line(c, '#ffac74aa', 0.27, x, 106 + Math.abs(i) * 0.05, x + i, 139)
-      lamp(c, x, 105, 2.6, '#ff5c61')
-    }
-    c.fillStyle = '#292138'
-    c.fillRect(0, 139, 176, 3)
-    c.fillStyle = '#ffc596'
-    c.fillRect(0, 139, 176, 0.54)
-  }
-  c.fillStyle = day ? '#285774' : '#101032'
-  c.fillRect(0, shoreY - 2, 480, 3)
-  for (let i = 0; i < 165; i++) {
-    const x = r() * 480
-    c.fillStyle = i % 4 ? '#ffcd86' : '#94dfff'
-    c.fillRect(x, shoreY - 2, r() * 4, 0.61)
-    if (i % 3 === 0) lamp(c, x, shoreY - 2, 4.7, '#ffac5e', 0.89, 0.63)
-  }
+  drawWaterfront(c, city, route, art)
+  c.fillStyle = day ? '#315875' : '#101032'
+  c.fillRect(0, shoreY - 0.65, 480, 1)
   // Rippling reflection below the far bank. Work directly from this camera's
   // skyline so changes to buildings, lighting or the sky also affect the river.
   const w = c.canvas.width,

@@ -86,6 +86,23 @@ async function cityLife() {
       return sample.toDataURL()
     })
   const platform = await track()
+  const glass = q('.station-glass')
+  const barrier = await glass.evaluate((el) => {
+    const traffic = el.previousElementSibling
+    const c = el.getContext('2d')
+    const alpha = (x) =>
+      c.getImageData(Math.round((x * el.width) / 480), Math.round((179 * el.height) / 270), 1, 1).data[3]
+    return {
+      inFront: traffic.classList.contains('station-motion'),
+      sameSize: traffic.width === el.width && traffic.height === el.height,
+      post: alpha(17),
+      pane: alpha(80),
+    }
+  })
+  assert.ok(
+    barrier.inFront && barrier.sameSize && barrier.post === 255 && barrier.pane > 0 && barrier.pane < 120,
+    'The ferry passes behind opaque posts and tinted glass',
+  )
   assert.equal(await q('.concourse .terminal-art').count(), 0)
   await click('[aria-label=隐藏大厅界面]')
   await click('[aria-label=仅看城市]')
@@ -281,6 +298,7 @@ async function maps() {
     await click('.map-confirm')
     await q('.station-setting[data-built="' + m.id + '"]').waitFor()
     assert.equal(await q('.concourse .terminal-art').count(), 0)
+    assert.equal(await q('.station-setting').getAttribute('data-shore'), m.id)
     const artwork = await q('.station-setting').evaluate((scene) => {
       const chip = document.createElement('canvas')
       chip.width = 96

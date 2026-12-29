@@ -2,7 +2,8 @@
   background: linear-gradient(105deg, #071426 0, #173a56 60%, #291f45);
 }
 .station-setting,
-.station-motion {
+.station-motion,
+.station-glass {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -547,7 +548,7 @@
   .terminal.page-hall {
     --dock-width: 43vw;
   }
-  .page-hall :is(.station-setting, .station-motion) {
+  .page-hall :is(.station-setting, .station-motion, .station-glass) {
     object-fit: fill;
     width: 114%;
     left: -7%;

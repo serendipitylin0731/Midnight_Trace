@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import { vesselFor, crossing, ferryPosition } from '../src/ui/hub/ferries'
+import { facades, stationPoint } from '../src/ui/hub/landmarks'
 import { boards } from '../src/maps/catalog'
 import {
   routeFor,
@@ -10,24 +13,27 @@ import {
   deckHeight,
   shoreY,
   landmarkX,
-  pearlX,
   centerX,
 } from '../src/ui/hub/cityRoutes'
 import { edgeY, quayY, lip, stationMatrix } from '../src/ui/hub/stationScene'
 
-test('each map has its own generated waterfront, lighting and traffic', () => {
+test('each map has its own illustrated waterfront, lighting and traffic', () => {
   const keys = boards.map(({ id }) => id.split('-')[0])
   assert.deepEqual(Object.keys(routes).sort(), keys.sort())
+  assert.deepEqual(Object.keys(facades).sort(), keys.sort())
   assert.equal(new Set(boards.map(({ id }) => routeFor(id).seed)).size, boards.length)
   const inside = (x: number, y: number) => x >= 0 && x <= 480 && y >= 0 && y <= 270
   for (const { id } of boards) {
     const route = routeFor(id)
     const [x1, y1, x2, y2] = route.sky
     assert.ok(inside(x1, y1) && inside(x2, y2) && x1 !== x2, id)
-    assert.ok(
-      route.beacons.every(([x, y]) => inside(x, y)),
-      id,
-    )
+    const city = id.split('-')[0]
+    const f = facades[city]
+    assert.ok(existsSync('public/shore-' + city + '.webp'), id)
+    for (const point of [...(f.beacons ?? []), ...(f.road ?? []), ...(f.lift ?? [])]) {
+      const [x, y] = stationPoint(f, point)
+      assert.ok(inside(x, y) && x < centerX && y < shoreY, id)
+    }
     assert.match(route.band, /^#[0-9a-f]{6}$/i)
     if (route.river) {
       const [left, right, y, depth] = route.river
@@ -58,8 +64,34 @@ test('the waterfront stays west of the station and every train uses the same cam
       assert.equal(x(rail[0]), centerX / 480)
       assert.equal((oy + sy * rail[1]) / h, stationRail[1] / 270)
       assert.ok(x(rail[0]) > 0.6 && x(0) === 1, id)
-      const tower = id.startsWith('shanghai') ? pearlX : landmarkX
+      const tower = facades[id.split('-')[0]].center ?? landmarkX
       assert.ok(tower / 480 < x(rail[0] + quayWidth / portalDepth) && tower / 480 > 0.42)
     }
   }
+})
+
+test('all three vessel types embark off screen and pass fully behind the quay before looping', () => {
+  const fleet = new Set<string>()
+  for (const { id } of boards) {
+    const { river, day } = routeFor(id)
+    assert.ok(river)
+    const ship = vesselFor(id.split('-')[0], day)
+    fleet.add(ship)
+    assert.ok(existsSync('public/ferry-' + ship + '.webp'), id)
+    let previous = ferryPosition(0, river)
+    let resets = 0
+    for (let frame = 1; frame <= crossing * 60; frame++) {
+      const p = ferryPosition(frame / 60, river)
+      assert.ok(p.y - 25 > shoreY, id)
+      if (p.x < previous.x) {
+        resets++
+        assert.ok(p.x + 33 < 0, id)
+        assert.ok(previous.y - 25 > quayY(480 - (previous.x - 33)), id)
+        assert.ok(previous.y > quayY(480 - (previous.x - 96)), id)
+      } else assert.ok(p.x - previous.x < 0.13, id)
+      previous = p
+    }
+    assert.equal(resets, 1, id)
+  }
+  assert.equal(fleet.size, 3)
 })

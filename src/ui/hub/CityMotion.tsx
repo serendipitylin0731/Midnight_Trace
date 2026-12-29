@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { Waterfront } from './landmarks'
 import { read, save } from '../session'
 
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -25,20 +26,24 @@ export function switchCityMotion(next: boolean) {
 type Props = { board: string; paused: boolean; title: string; index: number; theme?: string }
 export function CityMotion({ board, paused, title, index, theme }: Props) {
   const base = useRef<HTMLCanvasElement>(null)
+  const glass = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
   const enabled = useCityMotion()
   const time = useRef(2.7)
-  const [renderer, ready] = useState<typeof import('./paintConcourse')>()
+  const [renderer, ready] = useState<{ scene: typeof import('./paintConcourse'); waterfront: Waterfront }>()
   useEffect(() => {
     const element = base.current
-    if (!element) return
+    const front = glass.current
+    if (!element || !front) return
     let cancelled = false
     let stop: (() => void) | undefined
     import('./paintConcourse')
-      .then((scene) => {
+      .then(async (scene) => {
         if (cancelled) return
-        stop = scene.buildStation(element, board, title, index, theme)
-        if (stop) ready(scene)
+        const waterfront = await scene.prepareStation(board, theme)
+        if (cancelled) return
+        stop = scene.buildStation(element, front, board, title, index, waterfront, theme)
+        if (stop) ready({ scene, waterfront })
         else element.hidden = true
       })
       .catch(() => {
@@ -51,12 +56,13 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
   }, [board, index, title, theme])
   useEffect(() => {
     if (!renderer || !enabled || paused || !ref.current) return
-    return renderer.animateCity(ref.current, board, time, index)
+    return renderer.scene.animateCity(ref.current, board, time, index, renderer.waterfront)
   }, [board, index, enabled, renderer, paused])
   return (
     <>
       <canvas ref={base} aria-hidden className="station-setting" data-city={board} />
       {enabled && renderer && <canvas ref={ref} aria-hidden className="station-motion" data-harbor={board} />}
+      <canvas ref={glass} aria-hidden className="station-glass" />
     </>
   )
 }
