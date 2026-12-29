@@ -1,4 +1,4 @@
-import { drawStation, skylineWindow, railWindow } from './stationScene'
+import { drawStation, skylineWindow, railWindow, stationMatrix } from './stationScene'
 import { routeFor, type CityRoute } from './cityRoutes'
 import { drawTrain, makeCab, lamp, path } from './nightTrain'
 type Brush = CanvasRenderingContext2D
@@ -206,7 +206,7 @@ function canvasScale(element: HTMLCanvasElement) {
 function project(element: HTMLCanvasElement, ctx: Brush, w: number, h: number) {
   element.width = w
   element.height = h
-  ctx.setTransform(w / 480, 0, 0, h / 270, 0, 0)
+  ctx.setTransform(...stationMatrix(w, h))
 }
 export function buildStation(
   element: HTMLCanvasElement,
@@ -233,12 +233,12 @@ export function buildStation(
   return () => observer.disconnect()
 }
 
-export function animateCity(element: HTMLCanvasElement, board: string, time: { current: number }) {
+export function animateCity(element: HTMLCanvasElement, board: string, time: { current: number }, index = 1) {
   const ctx = element.getContext('2d')
   if (!ctx) return
   const city = board.split('-')[0]
   const route = routeFor(board)
-  const cab = makeCab(route.band)
+  const cab = makeCab(route.band, index)
   let raf = 0,
     last = 0
   const draw = (now: number) => {

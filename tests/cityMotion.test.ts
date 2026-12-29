@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { boards } from '../src/maps/catalog'
 import { routeFor, routes } from '../src/ui/hub/cityRoutes'
-import { sceneryStart } from '../src/ui/hub/stationScene'
+import { sceneryStart, stationMatrix, skylineMatrix } from '../src/ui/hub/stationScene'
 import { cityScene } from '../src/ui/hub/cities'
 
 test('each lobby painting has its own light and traffic paths', () => {
@@ -33,6 +33,30 @@ test('station textures and wet-floor reflections exclude painted trains at sourc
       const left = sceneryStart(width, theme)
       assert.ok(left > Math.ceil((width * end) / 480))
       assert.ok(left < width / 2)
+    }
+  }
+})
+
+test('station projection keeps the rails on the right and each skyline visible on the left', () => {
+  const [sx, , , sy, ox, oy] = skylineMatrix
+  for (const width of [480, 960, 1920]) {
+    const height = (width * 9) / 16
+    const [rx, , , ry, px, py] = stationMatrix(width, height)
+    for (const { id } of boards) {
+      const { rail, beacons } = routeFor(id)
+      const x = (value: number) => (px + rx * value) / width
+      const y = (value: number) => (py + ry * value) / height
+      assert.ok(x(rail[0]) > 0.6 && x(0) === 1, id)
+      // At least one focal point should be framed between the player ID
+      // and the floor, in the unobstructed third of the city window.
+      assert.ok(
+        beacons.some(([a, b]) => {
+          const u = x(ox + sx * a),
+            v = y(oy + sy * b)
+          return u > 0 && u < 0.38 && v > 0.13 && v < 0.58
+        }),
+        id,
+      )
     }
   }
 })

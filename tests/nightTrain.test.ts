@@ -23,7 +23,7 @@ test('one connected train brakes, opens its doors at rest and clears the near ed
       if (doors === 1) fullyOpen++
     }
     if (phase === 'clear') {
-      // Last piece of the right-hand wall has passed the left edge.
+      // The rearmost visible side has passed the right edge of the screen.
       assert.ok(rear <= 84 / stationRail[0])
       clearedAt = Math.min(t, clearedAt)
     } else assert.ok(t < clearedAt)

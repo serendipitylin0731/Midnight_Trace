@@ -1199,7 +1199,7 @@
   left: 50%;
 }
 .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skater'] {
-  --skater-width: min(55.33dvh, 36vw);
+  --skater-width: min(55.33dvh, 33vw);
   width: var(--skater-width);
   left: min(44%, 99% - var(--edge-x) - var(--dock-width) - var(--skater-width) / 2);
   bottom: max(12dvh, var(--edge-y) + 2.9em + 4px, 48dvh - var(--skater-width) * 0.75);

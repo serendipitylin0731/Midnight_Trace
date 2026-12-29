@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { PreviewLook } from './Standby'
 import { CityMotion } from './CityMotion'
 import {
@@ -63,7 +64,11 @@ export function Scene({
   const scene = byId[profile.items.equipped.scene]
   const look = useLook(preview?.id ?? profile.items.showcase, preview?.variant ?? profile.items.lobbyLook)
   return (
-    <div className={'concourse ' + scene.id + (front ? '' : ' quiet')} aria-hidden="true">
+    <div
+      className={'concourse ' + scene.id + (front ? '' : ' quiet')}
+      style={{ '--eye-offset': (look.focus - 50) / 135 } as CSSProperties}
+      aria-hidden="true"
+    >
       <CityArt board={board} />
       {scene.id !== 'concourse' && front && (
         <img
@@ -137,12 +142,12 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
           <SlidersHorizontal />
         </button>
       </div>
-      <button className="launch-game" onClick={() => show('setup')}>
+      <button className="launch-game" aria-label="实战 · 新对局" onClick={() => show('setup')}>
         <i className="departure-rails" />
         <span className="run-emblem">
           <TrainFront strokeWidth={2.5} />
         </span>
-        <b>新对局</b>
+        <b>实战</b>
         <ChevronsRight className="dash" strokeWidth={3.6} />
       </button>
     </div>
@@ -153,7 +158,7 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   const { profile, show } = hub
   const balances: [string, number, React.ReactNode][] = [
     ['行程币', profile.heroes.tickets, <PassIcon />],
-    ['代币', profile.heroes.coins, <Coin />],
+    ['轨晶', profile.heroes.coins, <Coin />],
   ]
   return (
     <div className="pocket-tools">
@@ -161,7 +166,7 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
         <button
           key={name}
           className="pocket-balance"
-          onClick={() => hub.go('shop', name === '代币' ? 'materials' : 'star')}
+          onClick={() => hub.go('shop', name === '轨晶' ? 'materials' : 'star')}
           title={name + ' × ' + count + ' · 查看商城'}
           aria-label={name + ' ' + count}
         >

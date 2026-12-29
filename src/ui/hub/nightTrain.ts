@@ -59,7 +59,7 @@ export function sampleTrain(t: number, vanishingX = stationRail[0]) {
 
 // Front cap in a 138 × 188 cross section. Its right edge meets the coach
 // at x=138 and carries the same coloured stripe at y=125…139.
-export function makeCab(band: string) {
+export function makeCab(band: string, index = 1) {
   const bitmap = document.createElement('canvas')
   bitmap.width = bodyWidth * 4
   bitmap.height = 188 * 4
@@ -120,7 +120,12 @@ export function makeCab(band: string) {
   c.textAlign = 'center'
   c.fillStyle = '#ffe188'
   c.font = 'bold 7.8px monospace'
-  c.fillText('01 EXPRESS', 67.5, 23.9)
+  // World X points to the left on this platform. Keep LED lettering upright.
+  c.save()
+  c.translate(67.5, 23.9)
+  c.scale(-1, 1)
+  c.fillText(String(index).padStart(2, '0') + ' EXPRESS', 0, 0)
+  c.restore()
   for (let n = 0; n < 2; n++) {
     c.save()
     if (n) {

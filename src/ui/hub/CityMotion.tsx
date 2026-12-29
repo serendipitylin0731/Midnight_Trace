@@ -53,8 +53,8 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
   }, [board, index, title, theme])
   useEffect(() => {
     if (!renderer || !enabled || paused || !ref.current) return
-    return renderer.animateCity(ref.current, board, time)
-  }, [board, enabled, renderer, paused])
+    return renderer.animateCity(ref.current, board, time, index)
+  }, [board, index, enabled, renderer, paused])
   return (
     <>
       <canvas ref={base} aria-hidden className="station-setting" />

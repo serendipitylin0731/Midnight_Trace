@@ -52,9 +52,20 @@ function panorama(c: Brush, img: HTMLImageElement, theme = false) {
   const sx = sceneryStart(img.naturalWidth, theme)
   c.drawImage(img, sx, 0, img.naturalWidth - sx, img.naturalHeight, left, 0, 480 - left, 270)
 }
+// The skyline sits beyond the glass. This framing places the towers beneath
+// the canopy, clear of the profile and the foreground operator. Traffic and
+// building lights use exactly this camera too.
+const skyScale = 0.87
+const roofY = 30
+const mullion = 480 - skyScale * (480 - panoramaLeft)
+// The platform's X axis is measured west from the track-side wall.
+// Static rails and vehicles, scenery and its lights share this projection.
+export const stationMatrix = (w: number, h: number) => [-w / 480, 0, 0, h / 270, w, 0] as const
+export const skylineMatrix = [skyScale, 0, 0, skyScale, 480 * (1 - skyScale), roofY] as const
 function horizon(c: Brush, art: StationArt) {
   c.fillStyle = '#081628'
   c.fillRect(0, 0, 480, 270)
+  c.transform(...skylineMatrix)
   panorama(c, art.city)
   if (art.theme) {
     // Fade the independent theme sky into the local horizon. Destination-in
@@ -62,7 +73,7 @@ function horizon(c: Brush, art: StationArt) {
     const sky = document.createElement('canvas')
     const w = 480 - panoramaLeft,
       h = 123
-    sky.width = Math.ceil(w * c.getTransform().a)
+    sky.width = Math.ceil(w * Math.abs(c.getTransform().a))
     sky.height = Math.ceil(h * c.getTransform().d)
     const layer = sky.getContext('2d')
     if (!layer) return
@@ -185,6 +196,32 @@ function structure(c: Brush, art: StationArt) {
     lamp(c, X(side + 8, z), Y(roof + 29, z), 14 / z, '#ffac6f', 0.8)
   }
   for (const x of [-173, -148, -123]) strip(c, '#09122b', 1, mouth, x, -144, x + 1.5, -144)
+  // Deep return of the canopy and glazed panels behind the platform.
+  const lintel = palette(c, 0, 0, 0, roofY + 2, '#051025', '#223651', '#08162c', '#081834')
+  c.fillStyle = lintel
+  c.fillRect(174, 0, 307, roofY + 2.5)
+  for (let i = 0; i < 42; i++) {
+    const x = 185 + i * 7.6
+    line(c, '#040f2385', 1, x - 12, 0, x, roofY)
+    line(c, '#7ac7ff33', 0.45, x - 11, 0, x + 1, roofY)
+  }
+  line(c, '#050b21', 9, 183, roofY - 2, 480, roofY - 2)
+  line(c, '#43719c', 0.8, 183, roofY - 5, 480, roofY - 5)
+  line(c, '#30567c', 2.2, 183, roofY, 480, roofY)
+  for (const x of [256, 346, 436]) {
+    line(c, '#acdcff', 0.8, x - 38, roofY, x + 37, roofY)
+    lamp(c, x, roofY, 74, cold, 0.22, 0.14)
+  }
+  const glass = palette(c, 188, 20, mullion, 140, '#162843', day ? '#6999b5' : '#24385d', '#0b1930')
+  c.fillStyle = glass
+  c.fillRect(183, 0, mullion - 181, 162)
+  for (let x = 188; x < mullion; x += 9) {
+    line(c, '#020715', 0.5, x + 1, 0, x + 1, 160)
+    line(c, '#6487aa', 0.6, x, 0, x, 160)
+    for (let y = 9; y < 160; y += 14) line(c, '#7693ae4c', 0.5, x + 1, y, x + 8, y + 1)
+  }
+  line(c, '#030d25', 3.5, mullion, 0, mullion, 161)
+  line(c, '#a6ddff', 0.8, mullion + 1.8, 0, mullion + 1.8, 161)
   // Stanchion closes the seam with the open side of the platform.
   const post = palette(c, 169, 0, 193, 0, '#293655', '#0d1934', '#192442', '#486582', '#0b1730')
   path(c, post, 159, 0, 196, 0, 194, 8, 188, 18, 188, 151, 171, 151, 171, 30)
@@ -207,11 +244,12 @@ function structure(c: Brush, art: StationArt) {
 }
 function wayfinding(c: Brush, art: StationArt) {
   c.save()
-  c.translate(15, 54)
-  c.transform(1, 0.026, 0, 1, 0, 0)
+  // The sign hangs on the beam above the portal and faces the viewer.
+  c.translate(185, 87)
+  c.transform(-0.75, -0.025, 0, 0.75, 0, 0)
   for (const x of [8, 56]) {
-    line(c, '#051127', 1.8, x, -54, x, 0)
-    line(c, '#8fb4d8', 0.43, x - 0.38, -54, x - 0.38, 0)
+    line(c, '#051127', 1.8, x, -120, x, 0)
+    line(c, '#8fb4d8', 0.43, x - 0.38, -120, x - 0.38, 0)
   }
   path(c, '#02091a', 0, 0, 65, 0, 67, 2, 67, 18, 2, 18, 0, 16)
   c.fillStyle = palette(c, 0, 0, 60, 17, '#243e5b', '#071228', '#132942')
@@ -276,12 +314,13 @@ function tracks(c: Brush, art: StationArt) {
 
 export function skylineWindow(c: Brush, route: CityRoute) {
   c.beginPath()
-  c.moveTo(188, 0)
-  c.lineTo(480, 0)
+  c.moveTo(mullion + 2, roofY + 3)
+  c.lineTo(480, roofY + 3)
   c.lineTo(480, route.quay)
-  c.lineTo(188, 149)
+  c.lineTo(mullion + 2, 149)
   c.closePath()
   c.clip()
+  c.transform(...skylineMatrix)
 }
 function terrace(c: Brush, art: StationArt) {
   const limit = art.route.quay,
@@ -412,7 +451,9 @@ export function railWindow(c: Brush) {
   c.clip()
 }
 export function drawStation(c: Brush, art: StationArt) {
+  c.save()
   horizon(c, art)
+  c.restore()
   structure(c, art)
   wayfinding(c, art)
   tracks(c, art)

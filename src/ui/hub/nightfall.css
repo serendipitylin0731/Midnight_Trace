@@ -7,6 +7,7 @@
 .page-hall .concourse:has(.station-setting[hidden]) .city-art {
   visibility: visible;
   clip-path: inset(0 0 0 42%);
+  transform: scaleX(-1);
 }
 .station-setting,
 .station-motion {
@@ -15,8 +16,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* The route sign is 20% down the image. Pin it below the player ID on wide phones. */
-  object-position: 39% 20%;
+  /* The skyline and train need to remain in frame on wide phones. */
+  object-position: 57% 34%;
   pointer-events: none;
 }
 .station-setting:not([data-built]) {
@@ -30,7 +31,7 @@
 /* The station and the on-duty operator share a vanishing point. */
 .page-hall .hub-vignette {
   background:
-    linear-gradient(90deg, #03162c54, transparent 30% 61%, #04183261),
+    linear-gradient(90deg, #03162c19, transparent 20% 78%, #04183238),
     linear-gradient(180deg, #01082670, transparent 24% 71%, #020b2078);
 }
 .page-hall .hub-fade {
@@ -63,12 +64,13 @@
 }
 @media (min-aspect-ratio: 1.45) {
   .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) {
-    left: 36%;
-    width: min(64dvh, 48vw);
-    height: min(96dvh, 72vw);
+    --portrait: min(64dvh, 44vw);
+    left: calc(41.7% - var(--eye-offset) * var(--portrait));
+    width: var(--portrait);
+    height: calc(var(--portrait) * 1.5);
   }
   .page-hall .standby-touch {
-    left: 21%;
+    left: 31%;
   }
 }
 .page-hall .hall-profile .hall-id {
@@ -163,22 +165,6 @@
   transition: transform 0.35s;
 }
 /* Destination signs. All lights mark current progress or available actions. */
-@media (min-height: 591px) and (min-width: 951px) {
-  .terminal.page-hall {
-    --dock-width: min(39vw, 65dvh, 925px);
-  }
-  .page-hall .timetable {
-    top: 20dvh;
-    bottom: 7.2dvh;
-  }
-  .page-hall .station-gates {
-    grid-template-rows: min(21.5dvh, 12.7em) min(13dvh, 8.7em) min(7.9dvh, 5.2em);
-    gap: clamp(0.55em, 1.48dvh, 1.1em) 0.76em;
-  }
-  .page-hall .embark {
-    height: min(9.7dvh, 6.8em);
-  }
-}
 .page-hall .station-gates button > strong {
   font: 400 clamp(1.35em, 3.65dvh, 1.97em)/1.12 var(--title);
   letter-spacing: 0.036em;
@@ -338,49 +324,8 @@
   .page-hall .actor-label b {
     font-size: 1.15em;
   }
-  .page-hall .station-gates .hall-story {
-    gap: 0.31em;
-    padding-left: 1.15em;
-  }
-  .page-hall .station-gates .hall-story strong {
-    font-size: clamp(1.76em, 5.43dvh, 2.42em);
-  }
-  .page-hall .hall-story .journey-legend {
-    font-size: 0.8em;
-  }
-  .page-hall .station-gates button > strong {
-    font-size: 1.41em;
-  }
-  .page-hall .station-gates .field-tools button {
-    font-size: 1.29em;
-  }
-  .page-hall .station-gates .gate-dossier > small,
-  .page-hall .station-gates .gate-recruit > small {
-    font-size: 0.84em;
-  }
-  .page-hall .launch-game b {
-    font-size: 1.68em;
-  }
-  .page-hall .station-preview b {
-    font-size: 1.22em;
-  }
-  .page-hall .station-preview small {
-    font-size: 0.83em;
-  }
   .page-hall .pocket-balance {
     min-width: 4.36em;
-  }
-  .page-hall .hall-story .chapter-track {
-    right: 0.86em;
-    top: 0.6em;
-  }
-}
-@media (max-aspect-ratio: 1.46) {
-  .page-hall .station-gates button > strong {
-    font-size: 1.53em;
-  }
-  .page-hall .launch-game b {
-    font-size: 1.73em;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -440,5 +385,238 @@
   }
   .page-hall .hall-id .hub-identify {
     min-width: 7.6em;
+  }
+}
+
+/* Leave a full opening between the overhead signs and the boarding pass.
+   While the train stops, its cab sits in the open centre of the right bay. */
+@media (aspect-ratio > 9/10) {
+  .terminal.page-hall {
+    --dock-width: min(41.6vw, 87dvh, 1080px);
+    --clearance: clamp(6px, 1.4dvh, 20px);
+  }
+  .page-hall .timetable {
+    top: max(12.2dvh, calc(var(--edge-y) + 3.15em));
+    bottom: var(--edge-y);
+    gap: var(--clearance);
+  }
+  .page-hall .station-gates {
+    flex: 1;
+    grid-template-columns: 1.35fr 1fr 1fr;
+    grid-template-rows: max(51px, min(12.2dvh, 7.7em)) 1fr max(36px, min(7.8dvh, 5em));
+    gap: 0 0.61em;
+  }
+  .page-hall .station-gates .hall-story {
+    grid-column: auto;
+    padding-left: 1.04em;
+    gap: 0.3em;
+    background: #072448;
+  }
+  .page-hall .station-gates .hall-story .story-paint {
+    object-position: 67% 48%;
+  }
+  .page-hall .station-gates .hall-story:before {
+    background:
+      linear-gradient(109deg, #0b223a 4%, #092039b0 48%, transparent 82%),
+      linear-gradient(0deg, #001223ce, transparent 58%);
+  }
+  .page-hall .station-gates .hall-story > svg {
+    display: none;
+  }
+  .page-hall .station-gates .hall-story strong {
+    font-size: 1.64em;
+  }
+  .page-hall .hall-story .chapter-track {
+    font-size: 0.74em;
+    right: 0.62em;
+    top: 0.67em;
+    padding: 0.45em 0.7em;
+  }
+  .page-hall .hall-story .journey-legend {
+    font-size: 0.72em;
+    padding: 0.24em 0.5em;
+    line-height: 1.12;
+  }
+  .page-hall .next-stop {
+    font-size: 0.84em;
+    line-height: 1.1;
+  }
+  .page-hall .station-gates :is(.gate-recruit, .gate-dossier) {
+    gap: 0.55em;
+    padding-left: 0.86em;
+  }
+  .page-hall .station-gates button > strong {
+    font-size: 1.42em;
+    letter-spacing: 0.02em;
+  }
+  .page-hall .station-gates .gate-dossier > small,
+  .page-hall .station-gates .gate-recruit > small {
+    font-size: 0.81em;
+    letter-spacing: 0.01em;
+  }
+  .page-hall .gate-files {
+    width: 36%;
+    top: 9%;
+    right: 1.4%;
+  }
+  .page-hall .gate-tickets {
+    width: 40%;
+    right: 0;
+  }
+  .page-hall .station-gates .field-tools {
+    grid-row: 3;
+    justify-self: end;
+    width: 84%;
+  }
+  .page-hall .embark {
+    flex: none;
+    height: clamp(52px, 15.8dvh, 10.7em);
+    grid-template-columns: 1.15fr 1fr;
+    gap: 0;
+    filter: drop-shadow(0 0.5em 0.8em #0108224a);
+  }
+  .page-hall .embark-city {
+    width: calc(100% + 1.4em);
+    padding-right: 1.4em;
+    border-radius: 0;
+    border: 1px solid #91cfed85;
+    background: linear-gradient(106deg, #092140fa, #163353e8);
+    clip-path: polygon(0 1em, 1em 0, 100% 0, 100% 100%, 0 100%);
+  }
+  .page-hall .embark-city .station-preview {
+    padding-left: 1.04em;
+  }
+  .page-hall .station-preview .mini-map {
+    width: 62%;
+    right: -6%;
+    opacity: 0.88;
+    mask-image: linear-gradient(90deg, transparent 0%, #0003 19%, #000 58%);
+  }
+  .page-hall .station-preview b {
+    font-size: 1.73em;
+    gap: 0.3em;
+  }
+  .page-hall .station-preview small {
+    font-size: 1em;
+    margin-top: 0.62em;
+  }
+  .page-hall .embark-city button:not(.station-preview) {
+    width: 2.85em;
+    box-shadow: none;
+  }
+  .page-hall .launch-game {
+    --endcap: 12%;
+    --slant: 1.4em;
+    padding: 0 1em 0 0.35em;
+    gap: 0.74em;
+    clip-path: polygon(var(--slant) 0, 100% 0, 100% calc(100% - 1em), calc(100% - 1em) 100%, 0 100%);
+  }
+  .page-hall .launch-game b {
+    font-size: 3.45em;
+    letter-spacing: 0.04em;
+  }
+  .page-hall .launch-game .run-emblem {
+    font-size: 2.56em;
+  }
+  .page-hall .launch-game > .dash {
+    width: 1.66em;
+    height: 1.66em;
+    right: 4%;
+  }
+  .page-hall .departure-rails {
+    mask-image: linear-gradient(90deg, #000 0, transparent 29%, transparent 70%, #000);
+  }
+}
+@media (min-aspect-ratio: 0.91) and (max-aspect-ratio: 1.45) {
+  .terminal.page-hall {
+    --dock-width: 43vw;
+  }
+  .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) {
+    left: calc(40% - var(--eye-offset) * 46vw);
+    width: 46vw;
+    height: 69vw;
+  }
+  .page-hall .standby-touch {
+    left: 27%;
+  }
+  .page-hall :is(.station-setting, .station-motion) {
+    object-fit: fill;
+    width: 114%;
+    left: -7%;
+  }
+}
+@media (orientation: landscape) and (max-height: 590px) {
+  .page-hall .station-gates {
+    grid-template-rows: max(52px, 13.3dvh) 1fr max(32px, 9.2dvh);
+    gap: 0 0.48em;
+  }
+  .page-hall .station-gates .hall-story {
+    padding-left: 0.86em;
+    gap: 0.24em;
+  }
+  .page-hall .station-gates .hall-story strong {
+    font-size: 1.48em;
+  }
+  .page-hall .station-gates :is(.gate-recruit, .gate-dossier) {
+    padding-left: 0.68em;
+  }
+  .page-hall .station-gates button > strong {
+    font-size: 1.18em;
+  }
+  .page-hall .station-gates .field-tools {
+    width: 89%;
+  }
+  .page-hall .station-preview b {
+    font-size: 1.45em;
+  }
+  .page-hall .station-preview small {
+    font-size: 0.9em;
+  }
+  .page-hall .launch-game b {
+    font-size: 2.78em;
+  }
+  .page-hall .launch-game .run-emblem {
+    font-size: 1.9em;
+  }
+  .page-hall .launch-game > .dash {
+    width: 1.3em;
+    height: 1.3em;
+    right: 4%;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .terminal.page-hall {
+    --dock-width: 45.5vw;
+  }
+  .page-hall .station-gates .hall-story {
+    padding-left: 0.58em;
+  }
+  .page-hall .station-gates .hall-story strong {
+    font-size: 1.34em;
+  }
+  .page-hall .station-gates .hall-story .chapter-track {
+    font-size: 0.52em;
+    right: 0.12em;
+    top: 1.1em;
+    padding-inline: 0.18em;
+  }
+  .page-hall .station-gates :is(.gate-recruit, .gate-dossier) {
+    padding-left: 0.51em;
+  }
+  .page-hall .station-gates button > strong {
+    font-size: 1.09em;
+  }
+  .page-hall .station-gates :is(.gate-recruit, .gate-dossier) > small {
+    font-size: 0.74em;
+  }
+  .page-hall .station-gates .field-tools {
+    width: 95%;
+  }
+  .page-hall .station-preview .mini-map {
+    display: block;
+    opacity: 0.48;
+  }
+  .page-hall .launch-game b {
+    font-size: 2.46em;
   }
 }
