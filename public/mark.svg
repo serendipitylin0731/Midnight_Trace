@@ -1,23 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <title>零时暗线</title>
-  <defs><linearGradient id="silver" x1=".18" x2=".76" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".48" stop-color="#d5fffa"/><stop offset=".49" stop-color="#75ede3"/><stop offset="1" stop-color="#1aadaf"/></linearGradient>
-    <linearGradient id="gold" x1=".05" x2=".7" y1="0" y2=".96"><stop stop-color="#fff7bd"/><stop offset=".5" stop-color="#ffda54"/><stop offset="1" stop-color="#fa922d"/></linearGradient></defs>
-  <circle cx="64" cy="64" r="57" fill="#07182d"/>
-  <circle cx="64" cy="64" r="55" fill="none" stroke="#78e2dc" stroke-width="3" stroke-dasharray="1.6 4.16" stroke-opacity=".73"/>
-  <g fill="none" stroke-linejoin="round">
-    <path d="M25 102A49 49 0 0 1 49 17M80 17A49 49 0 0 1 104 102" stroke="url(#silver)" stroke-width="7"/>
-    <path d="M14 75A51 51 0 0 1 48 15M105 93A49 49 0 0 0 111 48" stroke="#57f6dc" stroke-width="2"/>
-    <path d="M43 96 15 120H37L55 96M85 96l28 24H91L73 96" fill="url(#gold)"/>
-    <path d="M51 106H77M46 115H82" stroke="url(#silver)" stroke-width="5"/>
-    <path d="M64 3 72 23 64 34 56 23Z" fill="url(#gold)"/>
-    <path d="M17 65h9m77 0h9M30 31l6 6m55 0 7-7" stroke="#94fff1" stroke-width="4"/>
-    <path d="M39 92Q30 85 31 70L34 48Q35 33 53 32L64 38 75 32Q92 33 94 48L97 70Q98 85 89 92L79 99H49Z" fill="url(#silver)" stroke="#0a2734" stroke-width="2"/>
-    <path d="M38 65 40 48Q41 44 46 44H82Q87 44 88 48L90 65 64 76Z" fill="#061a2d"/>
-    <path d="M52 48H46L43 62 56 53ZM82 58 77 64 85 61 84 51Z" fill="#54b5c3" opacity=".72"/>
-    <path d="M49 70 62 52H71L65 60H76L55 80 61 67Z" fill="url(#gold)"/>
-    <path d="M36 71 51 77 54 84 40 80ZM92 71 77 77 74 84 88 80Z" fill="#073448"/>
-    <path d="M56 89H72" stroke="#0a2734" stroke-width="4"/>
-    <path d="M0 84H29L35 92H10ZM97 35H128L119 43H103Z" fill="url(#gold)"/>
-    <path d="M3 76H26M102 51H125" stroke="#71ffe2" stroke-width="4"/>
+  <defs>
+    <linearGradient id="ice" x1="0.15" y1="0.3" x2=".62" y2=".74">
+      <stop stop-color="#fff"/><stop offset=".42" stop-color="#e3f9ff"/>
+      <stop offset=".43" stop-color="#89ebf3"/><stop offset="1" stop-color="#1fd6ca"/>
+    </linearGradient>
+    <linearGradient id="sun" x1=".4" y1="0" x2=".61" y2="1">
+      <stop stop-color="#fff7b5"/><stop offset=".16" stop-color="#ffe05c"/>
+      <stop offset=".59" stop-color="#ffbb1a"/><stop offset="1" stop-color="#fb6d20"/>
+    </linearGradient>
+  </defs>
+  <g id="night-line">
+    <path fill="#061227" d="M1 52h13l10-27L49 8h47l7 7 24-9-10 26-9 32h17l-18 20h-6l-6 19-24 17H23l-6-9-16 7 7-33-7-7 6-15Z"/>
+    <path fill="url(#ice)" d="M6 58H19L29 29 51 13H95L65 35H51L40 64 12 81 17 65H5ZM21 115l32-23h15l10-28 29-18-7 21h18l-11 9H97l-8 22-20 17Z"/>
+    <path fill="#18afb9" d="m22 114 31-22h15l8 8-7 15H21Zm10-77 19-24h44L65 35H51Z" opacity=".32"/>
+    <path fill="#eaffff" d="m60 16 21 1-19 3-20 12zm29 80-20 19H40l25-5zM33 46l-7 19-10 8 7-15z"/>
+    <path fill="url(#sun)" d="m123 10-38 51H71L6 113l39-52h14Z"/>
+    <path fill="#fff7aa" d="M123 10 59 61h11z"/>
+    <path fill="#bf5613" d="m6 113 39-52h12z" opacity=".53"/>
+    <path d="m99 37-30 28-8-2-23 18 26-25 9 1Z" fill="#fff2ae"/>
+    <path d="M39 9h17L32 25H17zm46 101 21-15h10l-20 15Z" fill="#4deadd"/>
+    <path d="m39 9 6-4h12l-6 4M5 44h13l-2 6H3Zm104 39h14l-5 5h-14Z" fill="#e6ffff"/>
   </g>
 </svg>

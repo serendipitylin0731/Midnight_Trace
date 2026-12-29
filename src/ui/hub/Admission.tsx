@@ -1,17 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import {
-  ArrowRight,
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  FastForward,
-  Layers3,
-  TrainFront,
-  Zap,
-} from 'lucide-react'
+import { ArrowRight, Check, ChevronLeft, ChevronRight, FastForward, Layers3, Zap } from 'lucide-react'
 import { abilities } from '../../game/abilities'
 import { roles, organizations } from '../../game/roles'
 import { Face, pad, teamName } from '../shared'
+import { beginner } from './banners'
 import { asset } from '../assets'
 import { sound } from '../sfx'
 import { bonus, type RecruitDrop } from './heroes'
@@ -92,10 +84,10 @@ export function Admission({
           <button className="rail-ticket" aria-label="检票并逐张查看" onClick={() => choose(0)}>
             <span>
               <b>
-                <TrainFront />
+                <img width={26} height={26} src={asset('mark.svg')} alt="" />
                 零时暗线
               </b>
-              <span>{teamName[role.side]}专列</span>
+              <span>{drops[0].banner === beginner.id ? '初见专列' : teamName[role.side] + '专列'}</span>
             </span>
             <strong>招募通行证</strong>
             <small>
