@@ -146,8 +146,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.inventory-grid > button.empty-slot {
-  opacity: 0.66;
+.inventory-grid > button.empty-slot:not([aria-pressed='true']):not(:hover) {
+  opacity: 0.7;
+}
+.inventory-grid > button.empty-slot .bag-object {
+  filter: saturate(0.52);
+}
+.inventory-page .bag-empty[aria-pressed='true'] {
+  color: var(--lit);
+  border-color: currentColor;
+  box-shadow: inset 0 -2px var(--lit);
 }
 .bag-object {
   container-type: size;
@@ -169,7 +177,6 @@
 }
 .bag-object > svg,
 .bag-object > .face,
-.bag-object > .id-face,
 .bag-object > img {
   height: 85%;
   width: 85%;
@@ -177,10 +184,11 @@
   border-radius: 7%;
   color: #6adadf;
 }
-@supports (width: 1cqmin) {
-  .bag-object > .display-die {
-    --dice-side: 56cqmin;
-  }
+.inventory-start {
+  display: grid;
+  justify-items: center;
+  gap: 1.3em;
+  color: #6e98b6;
 }
 .inventory-detail {
   min-width: 0;
