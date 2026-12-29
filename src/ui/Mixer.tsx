@@ -1,4 +1,5 @@
-import { AudioLines, Bell, Headphones, Pause, Play, TrainFront, Volume2, VolumeX } from 'lucide-react'
+import type { Computer } from './computer'
+import { AudioLines, Bot, Bell, Headphones, Pause, Play, TrainFront, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { read, save } from './session'
 import { Dialog } from './shared'
@@ -98,12 +99,14 @@ export function useTheme(away: boolean) {
 }
 
 export function Mixer({
+  computer,
   close,
   effects,
   theme,
   toggleEffects,
 }: {
   close: () => void
+  computer: Computer
   effects: boolean
   theme: ReturnType<typeof useTheme>
   toggleEffects: () => void
@@ -120,7 +123,7 @@ export function Mixer({
     error: '当前设备无法播放',
   }[status]
   return (
-    <Dialog title="声音与画面" close={close}>
+    <Dialog title="游戏设置" close={close}>
       <section className="scroll-inner mixer">
         <div className={'record-sleeve' + (playing ? ' spinning' : '')}>
           <div className="record-art" aria-hidden="true">
@@ -185,6 +188,29 @@ export function Mixer({
             aria-label="动态城市"
             aria-checked={motion}
             onClick={() => switchCityMotion(!motion)}
+          >
+            <i />
+          </button>
+        </div>
+        <div className="fx-setting">
+          <Bot size={17} />
+          <div>
+            <b>DeepSeek 决策</b>
+            <small>
+              {computer.remote
+                ? '电脑选站与行动将消耗 API 额度'
+                : computer.available
+                  ? '使用本地策略算法'
+                  : '本地策略算法 · 未连接模型服务'}
+            </small>
+          </div>
+          <button
+            className="fx-toggle"
+            role="switch"
+            aria-label="DeepSeek 决策"
+            aria-checked={computer.remote}
+            disabled={!computer.available}
+            onClick={() => computer.change(!computer.remote)}
           >
             <i />
           </button>

@@ -343,3 +343,19 @@
     padding: 0.62em;
   }
 }
+
+.seat-engine {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #bce9fc;
+  font-size: clamp(12px, 1.05vw, 15px);
+  background: #52c8fd0e;
+  border-left: 2px solid #53cde4;
+  margin-top: 8px;
+  min-height: 32px;
+  padding: 2px 9px;
+}
+.seat-engine .link-btn {
+  margin-left: auto;
+}

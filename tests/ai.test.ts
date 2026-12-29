@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { observe, createAgents } from '../src/game/ai'
+import { chooseStart, deepSeekTurn, IllegalDecision } from '../src/game/deepseek'
+import { opening } from '../src/game/setup'
 import { createGame, roll } from '../src/game/engine'
 import { cityBoard } from '../src/maps/catalog'
 import { tacticsQuestion, decisionQuestion } from '../scripts/seat'
@@ -60,4 +62,58 @@ test('逃方看得见所有追方，但没有探测结果、个人滤镜和团�
   assert.equal(view.players[s.settings.runners].station, p.station)
   assert.equal(view.players[s.settings.runners].filter, undefined)
   assert.doesNotMatch(tacticsQuestion(s).prompt, /个信号|装有热成像/)
+})
+
+test('模型独立选择出生站，后排真人落点已保留，不能以非法编号越界', async () => {
+  const zones = opening(m, m.settings, 92)
+  const teammate = zones.hunters[2]
+  const reserve = ['', teammate, '', '', '']
+  let prompt = ''
+  const deploy = (start: number) =>
+    chooseStart(
+      async (text) => {
+        prompt = text
+        return { start }
+      },
+      m,
+      m.settings,
+      'hunter',
+      0,
+      zones.hunters,
+      reserve,
+      zones,
+    )
+  const station = await deploy(1)
+  assert.ok(prompt.includes('@' + teammate))
+  assert.ok(prompt.includes('\n1 ' + station + ' '))
+  assert.ok(station !== teammate && zones.hunters.includes(station))
+  await assert.rejects(deploy(-1), IllegalDecision)
+})
+
+test('模型扫描后按剩余点数重选路线，重试不会重复扫描或改动原局面', async () => {
+  const s = createGame(m, m.settings, 381)
+  s.turn = s.settings.runners
+  s.round = 3
+  s.phase = 'move'
+  s.points = s.die = 4
+  s.chances = []
+  const prompts: string[] = []
+  const run = deepSeekTurn(s, async (prompt) => {
+    prompts.push(prompt)
+    if (prompts.length === 1) return { scan: 0 }
+    if (prompts.length === 2) return { move: -1 }
+    return { move: 0 }
+  })
+  await assert.rejects(
+    run(() => true),
+    IllegalDecision,
+  )
+  const done = await run(() => true)
+  assert.ok(done && done.step && done.step.cost <= 2)
+  assert.equal(prompts.length, 3)
+  assert.equal(prompts[1], prompts[2])
+  assert.match(prompts[1], /本次剩2点/)
+  assert.equal(done.next.intel.reports.length, 1)
+  assert.equal(s.intel.reports.length, 0)
+  assert.equal(s.points, 4)
 })

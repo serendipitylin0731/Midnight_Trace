@@ -1,3 +1,4 @@
+import type { Computer } from './computer'
 import type { Collectible } from './hub/collection'
 import { dieStyle } from './Feedback'
 import { reachLabel } from '../game/sight'
@@ -41,6 +42,9 @@ import { cardBlock, canUseCard } from '../game/engine'
 import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
+  computer?: Computer
+  trouble?: string
+  retry?: () => void
   dieSkin: Collectible
   s: GameState
   player: Player
@@ -65,6 +69,9 @@ interface Props {
 }
 
 export function Panel({
+  computer,
+  trouble,
+  retry,
   dieSkin,
   s,
   player: p,
@@ -408,6 +415,15 @@ export function Panel({
                 <kbd>空格</kbd>
               </button>
             )
+          ) : trouble ? (
+            <div className="ai-turn failed">
+              <button className="secondary" onClick={() => computer?.change(false)}>
+                改用本地
+              </button>
+              <button className="primary" onClick={retry}>
+                重试
+              </button>
+            </div>
           ) : (
             <div className="ai-turn">
               <span className="pulse-dot" /> <UnitName player={active} /> {paused ? '已暂停' : '正在行动…'}
@@ -424,7 +440,15 @@ export function Panel({
               </button>
             </div>
           )}
-          {!s.pending && !end && !isMove && <div className="action-tip">{tip}</div>}
+          {!s.pending && !end && !isMove && (
+            <div className="action-tip" role="status">
+              {trouble
+                ? 'DeepSeek · ' + trouble
+                : !human && computer
+                  ? (computer.remote ? 'DeepSeek · ' : '本地算法 · ') + (paused ? '已暂停' : '规划行动')
+                  : tip}
+            </div>
+          )}
         </section>
       </div>
       {bill && isMove && (

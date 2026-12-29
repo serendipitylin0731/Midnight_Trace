@@ -669,3 +669,11 @@
   display: block;
   padding: 0;
 }
+
+.command-line .action .ai-turn.failed button {
+  flex: 1;
+  font-size: inherit;
+}
+.command-line .ai-turn.failed + .action-tip {
+  color: #ffbd80;
+}

@@ -1,7 +1,7 @@
 import { meetingRule } from '../game/operations'
 import { RouteIcon, routeColors } from './RouteIcon'
 import { Illustration } from './Illustrations'
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, useRef, type CSSProperties } from 'react'
 import {
   ArrowRight,
   ArrowLeft,
@@ -22,7 +22,9 @@ import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
 import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
-import { deployment, fillTeamStarts, opening, type Positions } from '../game/setup'
+import { fillTeamStarts, opening, type Opening, type Positions } from '../game/setup'
+import { chooseStart } from '../game/deepseek'
+import { requestDecision, failureText, type Computer } from './computer'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
 import type { Side, Settings } from '../game/types'
@@ -49,22 +51,105 @@ function privateDraft(t: Preparation, roster: Roster) {
     if (!t.humans.some((id) => id.startsWith(side))) settings = draftLineup(settings, newSeed(), other(side))
   return settings
 }
-export function spectate(t: Preparation, roster: Roster) {
-  const settings = privateDraft(t, roster)
-  const positions = deployment(t.map, settings, t.seed, undefined, newSeed())
-  return fresh(t.map, settings, [], t.seed, positions, roster)
-}
-export function Blind({
-  ticket,
-  units,
-  start,
-  cancel,
-}: {
+type Props = {
   ticket: Preparation
   units: Roster
+  computer: Computer
   start: (g: Session) => void
   cancel: () => void
+}
+
+function Deployment({
+  ticket,
+  units,
+  computer,
+  start,
+  cancel,
+  settings,
+  positions,
+  zones,
+  checkpoints,
+}: Props & {
+  positions: Positions
+  settings: Settings
+  zones: Opening
+  checkpoints: string[]
 }) {
+  const { map, seed, humans } = ticket
+  // Keep completed choices private. A retry or a change of controller
+  // should only ask for the remaining seats.
+  const [starts] = useState(() => ({
+    runners: positions.runners.slice(),
+    hunters: positions.hunters.slice(),
+  }))
+  const [completed, mark] = useState(0)
+  const [error, report] = useState('')
+  const [attempt, retry] = useState(0)
+  const total = settings.runners + settings.hunters - humans.length
+  const launch = useRef(start)
+  launch.current = start
+  useEffect(() => {
+    if (computer.available === null) return
+    const controller = new AbortController()
+    const ask = requestDecision(controller.signal)
+    const goals = { meetings: zones.meetings, exits: zones.exits, checkpoints }
+    async function plan(side: Side) {
+      const key = field(side)
+      const locked = starts[key]
+      if (!computer.remote) {
+        const lineup = side === 'runner' ? settings.runnerRoles : settings.hunterRoles
+        starts[key] = fillTeamStarts(map, side, zones[key], locked, seed, goals, lineup)
+        return
+      }
+      for (let seat = 0; seat < locked.length; seat++) {
+        if (locked[seat]) continue
+        const station = await chooseStart(ask, map, settings, side, seat, zones[key], locked, goals)
+        if (controller.signal.aborted) return
+        locked[seat] = station
+        mark((count) => count + 1)
+      }
+    }
+    report('')
+    Promise.all(sides.map(plan))
+      .then(() => {
+        if (controller.signal.aborted) return
+        launch.current({ ...fresh(map, settings, humans, seed, starts, units), stage: ticket.stage })
+      })
+      .catch((error) => {
+        if (controller.signal.aborted) return
+        controller.abort()
+        report(failureText(error))
+      })
+    return () => controller.abort()
+  }, [computer.remote, computer.available, attempt])
+  return (
+    <section className="handover private-curtain" style={{ '--accent': '#72dfda' } as CSSProperties}>
+      <Bot size={36} />
+      <small>{map.title} · 双方独立部署</small>
+      <h2 aria-live="polite">
+        {error ? 'DeepSeek · ' + error : '正在规划起点　' + completed + ' / ' + total}
+      </h2>
+      {error ? (
+        <div className="row">
+          <button className="secondary" onClick={() => computer.change(false)}>
+            改用本地算法
+          </button>
+          <button className="primary" onClick={() => retry((n) => n + 1)}>
+            重试
+          </button>
+        </div>
+      ) : (
+        <p>{computer.remote ? 'DeepSeek' : '电脑'} 正在根据联络站、出口和队友位置选择起点。</p>
+      )}
+      <button className="link-btn" onClick={cancel}>
+        取消部署
+      </button>
+    </section>
+  )
+}
+
+export function Blind(props: Props) {
+  const { ticket, units, cancel } = props
   const { map, humans, seed } = ticket
   const stage = stageById(ticket.stage)
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
@@ -84,6 +169,17 @@ export function Blind({
   const [restarting, restart] = useState(false)
   const preview = useMemo(() => createGame(map, ticket.settings, seed), [ticket])
   const zones = useMemo(() => opening(map, ticket.settings, seed), [ticket])
+  if (step === teams.length * 2)
+    return (
+      <Deployment
+        {...props}
+        units={roster}
+        settings={allowedLineup(settings, roster, humans)}
+        zones={zones}
+        positions={positions}
+        checkpoints={preview.ops.checkpoints}
+      />
+    )
   const side = teams[step % teams.length],
     runner = side === 'runner'
   const deploying = step >= teams.length
@@ -107,18 +203,6 @@ export function Blind({
   }
   function confirm() {
     if (deploying && !done) return
-    if (final) {
-      // Neither side's planner receives the other side's locked choices or random stream.
-      const starts = {
-        runners: fillTeamStarts(map, 'runner', zones.runners, positions.runners, newSeed()),
-        hunters: fillTeamStarts(map, 'hunter', zones.hunters, positions.hunters, newSeed()),
-      }
-      start({
-        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, starts, roster),
-        stage: ticket.stage,
-      })
-      return
-    }
     advance(step + 1)
     activate(undefined)
     select('')

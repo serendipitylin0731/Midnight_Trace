@@ -1,3 +1,4 @@
+import type { Computer } from './computer'
 import { teamOptions, runnerCounts, hunterCounts, matchup, resizeTeams } from '../teamSizes'
 import './setup.css'
 import './launch.css'
@@ -48,6 +49,7 @@ export function MiniMap({ map }: { map: BoardMap }) {
 }
 
 export function Setup({
+  computer,
   owned,
   session,
   initialCity,
@@ -57,6 +59,7 @@ export function Setup({
   request,
   tickets,
 }: {
+  computer: Computer
   owned: Roster
   session: Session
   initialCity?: string
@@ -209,6 +212,23 @@ export function Setup({
               ))}
             </div>
           </div>
+          {list.length > valid.length && (
+            <div className="seat-engine">
+              <Bot size={17} />
+              <span>
+                {computer.remote
+                  ? 'DeepSeek · 使用 API 额度'
+                  : computer.available === null
+                    ? '正在检查连接'
+                    : '本地算法 · 离线决策'}
+              </span>
+              {computer.available && (
+                <button className="link-btn" onClick={() => computer.change(!computer.remote)}>
+                  {computer.remote ? '切换本地' : '切换 DeepSeek'}
+                </button>
+              )}
+            </div>
+          )}
           <div className="team-counts">
             <div className="count-tools">
               <div role="group" aria-label="夜渡盟人数">

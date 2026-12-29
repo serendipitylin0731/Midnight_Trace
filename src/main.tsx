@@ -17,7 +17,8 @@ import { byId } from './ui/hub/collection'
 import { unclaimed } from './ui/hub/progress'
 import { contracts } from './ui/contracts'
 import { Scan, Receipt, CounterIntel } from './ui/Scan'
-import { Blind, spectate } from './ui/Blind'
+import { Blind } from './ui/Blind'
+import { useComputer, remoteJob, failureText } from './ui/computer'
 import { Lobby } from './ui/Lobby'
 import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
@@ -122,7 +123,9 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     human = !s.winner && humans.includes(active.id)
   const clock = useMemo(() => new MatchClock(session.elapsedMs), [revision])
   const blocked = !!(home || brief || receipt)
+  const [trouble, setTrouble] = useState('')
   const timing =
+    !trouble &&
     !blocked &&
     (hasStarted(session) || rolling || !human) &&
     !s.winner &&
@@ -136,6 +139,13 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     return () => clock.set(false, performance.now())
   }, [clock, timing])
   const moves = useMemo(() => (human ? legalMoves(s) : []), [human, s])
+  const computer = useComputer()
+  const live = computer.remote && !blocked && !human && !s.winner
+  const job = useMemo(() => (live ? remoteJob(s) : null), [live, s])
+  useEffect(() => {
+    setTrouble('')
+    return job?.cancel
+  }, [job])
   const agents = useMemo(() => createAgents(s), [session.seed, s.map, s.settings])
   const entries = personalLogs(s, viewer)
   const info = s.players.find((p) => modal === 'player:' + p.id)
@@ -162,10 +172,6 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     start(startStage(t, role, profile.heroes.units, newSeed(), skill))
   }
   function prepare(t: Preparation) {
-    if (!t.humans.length) {
-      start(spectate(t, profile.heroes.units))
-      return
-    }
     setBrief({ ...t, humans: fitHumans(t.settings, t.humans, profile.heroes.units) })
     close()
     setRolling(false)
@@ -310,18 +316,61 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     return () => clearTimeout(id)
   }, [notice])
   useEffect(() => {
-    if (blocked || human || s.winner || paused || modal || pass || overlay || away) return
-    const bot = agents[active.id]
+    if (
+      blocked ||
+      human ||
+      s.winner ||
+      paused ||
+      modal ||
+      pass ||
+      overlay ||
+      away ||
+      trouble ||
+      computer.available === null
+    )
+      return
+    let current = true
+    const playing = () => current && !document.hidden && !document.querySelector('.veil')
     timer.current = window.setTimeout(
-      () => {
-        if (document.hidden || document.querySelector('.veil')) return
-        const action = takeTurn(s, bot)
-        transition(action.next, action.step)
+      async () => {
+        if (!playing()) return
+        if (!job) {
+          const action = takeTurn(s, agents[active.id])
+          transition(action.next, action.step)
+          return
+        }
+        let action
+        try {
+          action = await job.run(playing)
+        } catch (error) {
+          if (current) setTrouble(failureText(error))
+          return
+        }
+        if (action && playing()) transition(action.next, action.step)
       },
       turnDelay(watch, speed),
     )
-    return () => clearTimeout(timer.current)
-  }, [s, blocked, pass, modal, human, paused, agents, enabled, watch, speed, away, overlay])
+    return () => {
+      current = false
+      clearTimeout(timer.current)
+    }
+  }, [
+    s,
+    blocked,
+    pass,
+    modal,
+    human,
+    paused,
+    agents,
+    enabled,
+    watch,
+    speed,
+    away,
+    overlay,
+    trouble,
+    job,
+    computer.available,
+  ])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (away || blocked || pass || e.repeat) return
@@ -354,6 +403,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const setupPage =
     modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:') ? (
       <Setup
+        computer={computer}
         owned={profile.heroes.units}
         session={session}
         initialCity={home ? nextCity : undefined}
@@ -384,6 +434,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   if (brief)
     return (
       <Blind
+        computer={computer}
         ticket={brief}
         units={profile.heroes.units}
         start={start}
@@ -435,6 +486,9 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         />
       ) : (
         <MatchTable
+          computer={computer}
+          trouble={trouble}
+          retry={() => setTrouble('')}
           dieSkin={byId[profile.items.equipped.die]}
           revision={revision}
           humans={humans}
@@ -601,6 +655,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       )}
       {modal === 'sound' && (
         <Mixer
+          computer={computer}
           close={close}
           effects={enabled}
           theme={theme}
@@ -646,7 +701,14 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         />
       )}
       {info && (
-        <Dialog title={info.name + ' · ' + (humans.includes(info.id) ? '本地玩家' : '独立 AI')} close={close}>
+        <Dialog
+          title={
+            info.name +
+            ' · ' +
+            (humans.includes(info.id) ? '本地玩家' : computer.remote ? 'DeepSeek' : '本地算法')
+          }
+          close={close}
+        >
           <div className="scroll-inner profile-scroll">
             <div className="profile">
               <Face id={info.role} />
