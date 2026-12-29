@@ -134,7 +134,11 @@ export function Departures({
           <p className="rail-tip">本站预付 {p.prepaid} 点。起步换线的走法已抵扣，直接离站会清空预付。</p>
         )}
         {rows.map(({ m, i, tags }) => (
-          <button key={i} onClick={() => choose(m)}>
+          <button
+            key={i}
+            style={{ borderInlineStartColor: s.map.lines.find((l) => l.id === m.legs[0]?.line)?.color }}
+            onClick={() => choose(m)}
+          >
             <div className="journey-icon">
               {m.path.length ? <Footprints size={16} /> : <Timer size={16} />}
             </div>

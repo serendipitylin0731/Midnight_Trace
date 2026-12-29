@@ -1,3 +1,6 @@
+import { cityScene } from './hub/cities'
+import { asset } from './assets'
+import { FactionMark } from './Look'
 import { displayDuration, localAverage } from './matchTime'
 import type { Entry } from './hub/progress'
 import { House } from 'lucide-react'
@@ -42,6 +45,16 @@ export function ResultPass({ s, seed }: { s: Session['s']; seed?: number }) {
   const winner = s.winner!
   return (
     <div className={'final-pass ' + winner}>
+      <div
+        aria-hidden
+        className="pass-print"
+        style={{ backgroundImage: 'url("' + asset(cityScene(s.map.id).file) + '")' }}
+      />
+      {winner !== 'draw' && (
+        <div className="pass-seal" aria-hidden>
+          <FactionMark side={winner} />
+        </div>
+      )}
       <div className="arrival-count" style={{ '--percent': r.percent + '%' } as React.CSSProperties}>
         <div>
           <strong>

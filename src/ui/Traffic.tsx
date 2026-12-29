@@ -39,6 +39,16 @@ export const Traffic = memo(function Traffic({
               begin={-(i * 0.173 + 0.2) * seconds + 's'}
               repeatCount="indefinite"
             />
+            {!l.loop && (
+              <animate
+                attributeName="opacity"
+                values="0;1;1;0"
+                keyTimes="0;0.025;0.975;1"
+                dur={seconds + 's'}
+                begin={-(i * 0.173 + 0.2) * seconds + 's'}
+                repeatCount="indefinite"
+              />
+            )}
             <g transform={'scale(' + k + ')'}>
               <path d="M-34 -1.4H-6V1.4H-34Z" fill={'url(#rail-afterglow)'} opacity=".8" />
               <rect
@@ -51,12 +61,18 @@ export const Traffic = memo(function Traffic({
                 stroke="#051124"
                 strokeWidth="1"
               />
-              <rect x="-12" y="-2.4" width="23" height="4.8" rx="2.4" fill="#e9f4ff" />
-              <path d="M-9 -1V1M-4 -1V1M1 -1V1" stroke="#294a61" strokeWidth="3" />
-              <rect x="4" y="-1.65" width="4" height="3.3" rx="1.4" fill={l.color} />
-              <path d="M10 0L26 -5V5Z" fill="#FFF1BE" opacity=".18" />
+              <rect x="-12" y="-2.65" width="23" height="5.3" rx="2.4" fill="#dde9ff" />
+              <path d="M-11 1.4H10Q9.7 2.7 8 2.8H-10Z" fill={l.color} />
+              <path
+                d="M-9 -1.8V.9M-6 -1.8V.9M-1.9 -1.8V.9M1.3 -1.8V.9M4.4 -1.8V.9"
+                stroke="#25405f"
+                strokeWidth="2.2"
+              />
+              <path d="M-4 -2.8v5.6M7 -1.8v2.8" stroke="#050c1d" strokeWidth="1.25" />
+              <path d="M10 0L28 -5V5Z" fill="#ffebae" opacity=".24" />
+              <circle cx="11" r="4.5" fill="#fff2c9" opacity=".22" />
               <circle cx="11" r="1.8" fill="#fff9d9" />
-              <circle cx="-12" r="1.2" fill="#fe7863" />
+              <circle cx="-12" r="1.2" fill="#ff5a5e" />
             </g>
           </g>
         )

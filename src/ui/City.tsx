@@ -64,23 +64,58 @@ export const City = memo(function City({
           <path d="M50 0H0V50" stroke="#526884" opacity=".09" fill="none" />
           <path d="M0 4V0H4" stroke="#7c9fbd" opacity=".16" fill="none" />
         </pattern>
-        <radialGradient id="depth">
-          <stop stopColor="#152332" />
-          <stop offset="1" stopColor="#0a121d" />
+        <radialGradient id="depth" cx=".5" cy=".4" r=".73">
+          <stop stopColor="#19354e" />
+          <stop offset=".58" stopColor="#10243f" />
+          <stop offset="1" stopColor="#050d20" />
         </radialGradient>
+        <linearGradient id="blue-ridge" x1=".03" y1=".6" x2=".93" y2=".22">
+          <stop stopColor="#102840" />
+          <stop offset=".34" stopColor="#589bba" />
+          <stop offset=".38" stopColor="#85d3d9" />
+          <stop offset=".62" stopColor="#174675" />
+          <stop offset="1" stopColor="#337a9a" />
+        </linearGradient>
+        <linearGradient id="quay-glass" x2="1" y2="0">
+          <stop stopColor="#0e2542" />
+          <stop offset=".5" stopColor="#1a6986" />
+          <stop offset="1" stopColor="#0c2644" />
+        </linearGradient>
+        <pattern
+          id="ripples"
+          width="41"
+          height="29"
+          patternUnits="userSpaceOnUse"
+          patternTransform="skewX(-8)"
+        >
+          <path
+            d="M2 1h7m-6 2h8m-11 2h9m-3 2h7m-9 2h5m2 2h4m4 6h5m-3 2h9m-6 2h10m-11 2h12m-15 2h9m-7 2h4"
+            stroke="#86fdff"
+            strokeWidth="1"
+            strokeOpacity=".34"
+          />
+          <path
+            d="M22 3h4m-6 2h7m-4 2h4M2 19h5m-4 2h6m-7 2h3"
+            stroke="#ffdc96"
+            strokeWidth="1"
+            strokeOpacity=".46"
+          />
+        </pattern>
         <radialGradient id="city-halo">
           <stop stopColor={light} stopOpacity=".65" />
           <stop offset="1" stopColor={light} stopOpacity="0" />
         </radialGradient>
         <radialGradient id="pearl" cx=".3" cy=".23">
-          <stop stopColor="#ffdbbf" />
-          <stop offset=".46" stopColor="#ab6575" />
-          <stop offset="1" stopColor="#5a3956" />
+          <stop stopColor="#fff0b9" />
+          <stop offset=".52" stopColor="#da6c79" />
+          <stop offset="1" stopColor="#76385e" />
         </radialGradient>
         <linearGradient id="bluewater" x2=".33" y2="1">
-          <stop stopColor="#0c1d36" />
-          <stop offset=".64" stopColor="#14334b" />
-          <stop offset="1" stopColor="#0c2238" />
+          <stop stopColor="#081731" />
+          <stop offset=".31" stopColor="#104165" />
+          <stop offset=".49" stopColor="#1a516e" />
+          <stop offset=".64" stopColor="#142f56" />
+          <stop offset="1" stopColor="#0b203c" />
         </linearGradient>
         <pattern
           id="waves-fill"
@@ -106,7 +141,7 @@ export const City = memo(function City({
         opacity=".28"
         d="M-30 426L251 381Q273 376 292 350L460 83L537 -40M-10 710L247 593Q314 566 361 562L646 542Q736 541 803 505L1030 384M121 791L191 502L195 182Q192 135 247 120L591 92Q682 84 773 141L995 297M619 -30L565 129L534 393L723 755M-10 132L330 269Q381 288 431 268L1000 67"
       />
-      <g opacity=".73">
+      <g opacity={miniature ? '.67' : '.92'}>
         <Skyline map={map} district={district} sparse={miniature} />
       </g>
       {district.highlights.map(([x, y], i) => (
@@ -126,11 +161,11 @@ export const City = memo(function City({
       )}
       <g fill="none" strokeLinejoin="round" strokeLinecap="round">
         <path d={water} stroke="#070f1b" strokeWidth={span + 6} />
-        <path d={water} stroke="#2f5471" strokeWidth={span + 4} />
+        <path d={water} stroke="url(#blue-ridge)" strokeWidth={span + 4} />
         <path d={water} stroke="#182b41" strokeWidth={span + 2.8} />
         <path
           d={water}
-          stroke="#d5a067"
+          stroke="#ffcd80"
           strokeWidth={span + 1.25}
           strokeDasharray="1 4 3 7"
           opacity=".67"
@@ -138,6 +173,8 @@ export const City = memo(function City({
         />
         <path d={water} stroke="url(#bluewater)" strokeWidth={span} />
         <path d={water} stroke="url(#waves-fill)" strokeWidth={span} />
+        {!miniature && <path d={water} stroke="url(#ripples)" strokeWidth={span * 0.84} opacity=".64" />}
+        <path d={water} stroke="url(#quay-glass)" strokeWidth={span * 0.31} opacity=".28" />
         <path d={water} stroke="#7fb2c6" strokeWidth="1.1" opacity=".32" strokeDasharray=".8 1 3 215" />
       </g>
       {traffic && (
@@ -169,8 +206,18 @@ export const City = memo(function City({
         </g>
       )}
       <CityBridges district={district} />
+      {!miniature && (
+        <ellipse
+          cx={district.landmark[1]}
+          cy={district.landmark[2]}
+          rx="100"
+          ry="45"
+          fill="url(#city-halo)"
+          opacity=".4"
+        />
+      )}
       <Landmarks district={district} miniature={miniature} />
-      <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" />
+      <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" opacity=".75" />
       {weather && <Atmosphere district={district} mode={map.mode} event={event} frozen={frozen} />}
     </g>
   )

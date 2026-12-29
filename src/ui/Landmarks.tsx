@@ -4,7 +4,7 @@ import type { District, Silhouette } from './districts'
 // Heights run up from street level. Each horizontal section is a polygon
 // seen from above, and adjacent sections are joined by shaded panels.
 type Section = [height: number, radius: number, twist?: number, offset?: number]
-const color = ['#102136', '#17324b', '#254768', '#2b506c', '#3f6781', '#58849a']
+const color = ['#101d36', '#143354', '#205478', '#2c6084', '#44799a', '#72abb9']
 const pt = (n: number) => Math.round(n * 100) / 100
 function Tower({ rings, sides = 8, lights = true }: { rings: Section[]; sides?: number; lights?: boolean }) {
   const levels = rings.map(([y, r, twist = 0, offset = 0]) =>
@@ -31,7 +31,7 @@ function Tower({ rings, sides = 8, lights = true }: { rings: Section[]; sides?: 
               d={'M' + a + 'L' + b + ' ' + c + ' ' + d + 'Z'}
               fill={color[Math.max(0, Math.min(5, Math.round(2.1 + slope * 3.3)))]}
               stroke={lights ? 'currentColor' : '#416283'}
-              strokeOpacity={0.32}
+              strokeOpacity={0.46}
               strokeWidth=".42"
             />
           )
@@ -51,7 +51,7 @@ function Tower({ rings, sides = 8, lights = true }: { rings: Section[]; sides?: 
 function Lamp({ x = 0, y = 0, r = 1 }: { x?: number; y?: number; r?: number }) {
   return (
     <g transform={'translate(' + x + ' ' + y + ')'}>
-      <circle r={r * 6} fill="url(#city-halo)" opacity=".62" />
+      <circle r={r * 8} fill="url(#city-halo)" opacity=".76" />
       <circle r={r * 1.45} fill="currentColor" />
       <circle r={r * 0.73} fill="#f1fafc" />
     </g>
@@ -114,9 +114,17 @@ function Shape({ kind }: { kind: Silhouette }) {
     case 'pearl':
       return (
         <>
-          <g stroke="#6996ad" fill="none">
-            <path d="M-15 0L-3 -26V-65M15 0L3 -26V-65M0 0V-96" strokeWidth="2.3" />
-            <path d="M0 -68V-101" strokeWidth="1.45" />
+          <g fill="none">
+            <path d="M-15 0L-3 -26V-65M15 0L3 -26V-65M0 0V-96" stroke="#172b45" strokeWidth="3.5" />
+            <path d="M-15 0L-3 -26V-65M15 0L3 -26V-65M0 0V-96" stroke="#76a3be" strokeWidth="2" />
+            <path d="M0 -68V-101" stroke="#f39897" strokeWidth="1.45" />
+            <path
+              d="M-3.5 -24V-62M3.5 -24V-62M0 -68V-100"
+              stroke="#ffddbf"
+              strokeWidth=".9"
+              strokeDasharray=".9 1.1"
+            />
+            <path d="M-6 -41H6M-6 -38H6M-5 -51H5" stroke="#86cfdd" strokeWidth=".9" />
           </g>
           {[
             [24, 12],
@@ -125,7 +133,16 @@ function Shape({ kind }: { kind: Silhouette }) {
           ].map(([y, r]) => (
             <g key={y} transform={'translate(0 ' + -y + ')'}>
               <circle r={r} fill="url(#pearl)" stroke="#905368" strokeWidth=".78" />
-              <ellipse rx={r * 1.08} ry={r * 0.26} fill="none" stroke="#fabaa1" strokeWidth=".95" />
+              <ellipse rx={r * 1.08} ry={r * 0.26} fill="none" stroke="#fdae9d" strokeWidth="1.25" />
+              <ellipse
+                rx={r * 0.95}
+                ry={r * 0.22}
+                cy={r * 0.21}
+                fill="none"
+                stroke="#ffeda9"
+                strokeDasharray=".9 .84"
+                strokeWidth=".75"
+              />
               <ellipse rx={r * 0.81} ry={r * 0.2} cy={-r * 0.61} fill="#fec6b6" opacity=".48" />
             </g>
           ))}
@@ -441,11 +458,17 @@ export function Landmarks({ district, miniature = false }: { district: District;
       data-landmark={kind}
       transform={'translate(' + x + ' ' + y + ') scale(' + height / 100 + ')'}
       color={district.light}
-      opacity={miniature ? 1 : 0.77}
+      opacity={miniature ? 1 : 0.86}
     >
       {miniature && <ellipse rx="105" ry="92" cy="-32" fill="url(#city-halo)" opacity=".58" />}
-      <ellipse rx="56" ry="18" fill="#040c18" fillOpacity=".67" />
-      <ellipse rx="50" ry="15" stroke="#83cff2" strokeWidth=".8" fill="#26394f" opacity=".58" />
+      <ellipse rx="57" cy="3" ry="18" fill="#040c18" fillOpacity=".8" />
+      <ellipse rx="52" ry="16" stroke="#83cff2" strokeWidth=".8" fill="#1f3852" opacity=".85" />
+      {!miniature && (
+        <>
+          <ellipse rx="46" ry="14" fill="none" stroke="#ffd598" strokeDasharray=".75 2.2" strokeWidth=".88" />
+          <ellipse rx="33" ry="11" fill="#091d33" stroke="currentColor" strokeWidth=".9" opacity=".6" />
+        </>
+      )}
       {kind === 'pearl' && (
         <>
           <g transform="translate(52 36) scale(1.1)">
@@ -490,7 +513,14 @@ export function CityBridges({ district }: { district: District }) {
               <path d="M-30 0H30" strokeWidth="5" stroke="#31485c" />
               <path d="M-30 0H30" strokeWidth=".6" stroke="#ffc98a" strokeDasharray="3 4" />
               <path d="M-21 0L-10 -7Q0 -1 10 -7L21 0" stroke="#52778e" strokeWidth="1.2" fill="none" />
-              <path d="M-10 2V-8M10 2V-8" strokeWidth="1.68" stroke="#51738c" />
+              <path
+                d="M-10 -7l6 6m-6-6 -6 6m26 -6 -6 6m6 -6 6 6"
+                fill="none"
+                strokeWidth=".45"
+                stroke="#8db3c3"
+              />
+              <path d="M-10 2V-8M10 2V-8" strokeWidth="1.68" stroke="#709bb8" />
+              <path d="M-29 2h58" strokeWidth=".8" stroke="#ffe4a0" strokeDasharray=".7 2.3" />
               <Lamp x={-10} y={-8} r={0.65} />
               <Lamp x={10} y={-8} r={0.65} />
             </g>

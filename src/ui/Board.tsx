@@ -139,6 +139,34 @@ function Token({
     </g>
   )
 }
+// The station panel opens away from the active operator so a route can be
+// verified against the board. Constrain the panel itself when there are many
+// transfer alternatives, leaving the header and camera in place.
+function stationCard(place: Point, origin: Point, w: number, h: number) {
+  const gap = w < 600 ? 19 : 32,
+    half = 110,
+    margin = 6
+  const left = bound(place.x, half + margin, w - half - margin)
+  const offset = place.x < origin.x ? -(half + gap) : half + gap
+  const room = w - 2 * half - margin * 2
+  if (room > 0 && Math.abs(place.x + offset - w / 2) <= room / 2) {
+    const height = Math.min(270, h - margin * 2)
+    return {
+      left: place.x + offset,
+      top: bound(place.y - height * 0.24, margin, h - height - margin),
+      maxHeight: height,
+      transform: 'translateX(-50%)',
+    }
+  }
+  const above = place.y > h / 2
+  const edge = above ? place.y - gap : place.y + gap
+  return {
+    left,
+    top: edge,
+    maxHeight: Math.min(270, (above ? edge : h - edge) - margin),
+    transform: above ? 'translate(-50%, -100%)' : 'translateX(-50%)',
+  }
+}
 interface BoardProps {
   /** Keep a highlighted journey in frame, even when the viewport rotates. */
   framing?: string[]
@@ -286,7 +314,6 @@ export function Board({
   if (chosen?.via && chosen.to === hit) options.unshift(chosen)
   const route = chosen ?? options[0]
   const modifier = s.settings.transfer + Number(s.ops.now?.id === 'gates')
-  const tt = place && place.y > h * 0.55
   function zoom(by: number) {
     fly((old) => scaled(old, by, 0, 0, w, h, maxZoom))
   }
@@ -557,6 +584,8 @@ export function Board({
       p.side !== side && !p.captured && !p.escaped && s.sightings[p.id] && !units.some((v) => v.id === p.id),
   )
   const lit = new Set(moves.map((m) => m.to))
+  const closeUp = !compact && k * z > 0.78
+  const routePath = route?.path.length ? trackPath([focus.station, ...route.path].map((n) => pos[n])) : null
   const world =
     'translate(' + ((w / 2) * (1 - z) + view.x) + ' ' + ((h / 2) * (1 - z) + view.y) + ') scale(' + z + ')'
   const pin = units.find((u) => u.id === active.id)
@@ -608,26 +637,59 @@ export function Board({
                 event={s.ops.now?.id}
                 frozen={suspended || canMove}
               />
+              <defs>
+                <linearGradient id="objective-metal" x2="0" y2="1">
+                  <stop stopColor="#fff8a4" />
+                  <stop offset=".62" stopColor="#ffd650" />
+                  <stop offset="1" stopColor="#ffaf25" />
+                </linearGradient>
+                <linearGradient id="relay-metal" x2=".6" y2="1">
+                  <stop stopColor="#b4faff" />
+                  <stop offset="1" stopColor="#41caff" />
+                </linearGradient>
+                <radialGradient id="landing-ring">
+                  <stop stopColor="#ffda49" stopOpacity=".82" />
+                  <stop offset=".76" stopColor="#ffcc2b" stopOpacity=".28" />
+                  <stop offset="1" stopColor="#ffbf31" stopOpacity="0" />
+                </radialGradient>
+                <radialGradient id="pawn-lens">
+                  <stop stopColor="white" stopOpacity=".12" />
+                  <stop offset=".78" stopColor="white" stopOpacity="0" />
+                  <stop offset="1" stopColor="white" stopOpacity=".36" />
+                </radialGradient>
+              </defs>
+              {canMove && (
+                <rect
+                  x={-w}
+                  y={-h}
+                  width={3 * w}
+                  height={3 * h}
+                  fill="#040c20"
+                  opacity=".39"
+                  pointerEvents="none"
+                />
+              )}
               {paths.map((l) => (
                 <g
                   key={l.id}
                   fill="none"
-                  opacity={line && l.id !== line ? 0.16 : canMove && !line ? 0.57 : 1}
+                  opacity={line && l.id !== line ? 0.15 : canMove && !line ? 0.42 : 1}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 >
                   <path
                     d={l.d}
                     transform={'translate(0 ' + 5 * trackK + ')'}
-                    stroke="#050e18"
-                    strokeWidth={9.5 * trackK}
+                    stroke="#010711"
+                    opacity=".8"
+                    strokeWidth={10.2 * trackK}
                   />
                   <path
                     d={l.d}
                     transform={'translate(0 ' + 3 * trackK + ')'}
                     stroke={l.color}
-                    opacity=".43"
-                    strokeWidth={7.4 * trackK}
+                    opacity=".56"
+                    strokeWidth={7.7 * trackK}
                   />
                   {s.ops.now?.line === l.id && (
                     <path
@@ -637,14 +699,22 @@ export function Board({
                       strokeWidth={12 * trackK}
                     />
                   )}
-                  <path d={l.d} stroke="#09121f" strokeWidth={8.5 * trackK} />
-                  <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 7.5 : 5.5) * trackK} />
+                  {closeUp && (!canMove || line === l.id) && (
+                    <path
+                      d={l.d}
+                      stroke={l.color}
+                      strokeWidth={(line === l.id ? 18 : 13) * trackK}
+                      opacity={line === l.id ? 0.33 : 0.13}
+                    />
+                  )}
+                  <path d={l.d} stroke="#04101f" strokeWidth={8 * trackK} />
+                  <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 8.1 : 5.7) * trackK} />
                   <path
                     d={l.d}
                     transform={'translate(0 ' + -1.45 * trackK + ')'}
                     stroke="#fff"
-                    opacity=".36"
-                    strokeWidth={1.1 * trackK}
+                    opacity=".50"
+                    strokeWidth={1.06 * trackK}
                   />
                 </g>
               ))}
@@ -730,14 +800,13 @@ export function Board({
                       opacity=".92"
                     />
                   ))}
-              {route && route.path.length > 0 && (
-                <path
-                  d={trackPath([focus.station, ...route.path].map((n) => pos[n]))}
-                  stroke="#ffdb50"
-                  className="travel"
-                  strokeWidth={5.2 * k}
-                  fill="none"
-                />
+              {routePath && (
+                <g fill="none" strokeLinejoin="round" pointerEvents="none">
+                  <path d={routePath} stroke="#ffd34b" strokeWidth={15 * k} opacity=".33" />
+                  <path d={routePath} stroke="#fff39e" strokeWidth={8.4 * k} />
+                  <path d={routePath} stroke="#b8640a" strokeWidth={5 * k} />
+                  <path d={routePath} stroke="#ffdd47" className="travel" strokeWidth={5.2 * k} />
+                </g>
               )}
               {clip && (
                 <g
@@ -821,6 +890,7 @@ export function Board({
                   <g
                     key={n}
                     data-stop={n}
+                    data-reach={reach || undefined}
                     data-sight={inSight ? (contact ? 'signal' : 'clear') : undefined}
                     className="station"
                     role="button"
@@ -831,6 +901,14 @@ export function Board({
                       (inSight ? (contact ? ' 近距有信号' : ' 近距无信号') : '')
                     }
                     tabIndex={reach ? 0 : -1}
+                    onFocus={(e) => {
+                      // Keyboard navigation uses the camera instead of native
+                      // scroll so that layers and the minimap remain aligned.
+                      if (!reach || !e.currentTarget.matches(':focus-visible')) return
+                      const { x, y } = screen[n]
+                      if (x < 25 || x > w - 25 || y < 60 || y > h - 50)
+                        fly(clamp({ x: (w / 2 - pt.x) * z, y: (h / 2 - pt.y) * z, z }, w, h))
+                    }}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault()
@@ -845,6 +923,15 @@ export function Board({
                     opacity={opacity}
                   >
                     <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
+                      {reach && (
+                        <circle
+                          r={22}
+                          className="reach"
+                          fill="url(#landing-ring)"
+                          opacity=".97"
+                          pointerEvents="none"
+                        />
+                      )}
                       {inSight && (
                         <circle
                           className="sight-ring"
@@ -885,10 +972,15 @@ export function Board({
                           strokeDasharray="4 3"
                         />
                       )}
-                      {selected && <circle r="17" fill="none" stroke="#ffdc5b" strokeWidth="2" />}
-                      {reach && (
-                        <circle r="15" fill="#ffda44" opacity=".2" stroke="#ffe878" className="reach" />
+                      {selected && (
+                        <path
+                          d="M-18 -10v-7h7 M11 -17h7v7 M18 10v7h-7 M-11 17h-7v-7"
+                          fill="none"
+                          stroke="#ffea80"
+                          strokeWidth="2.7"
+                        />
                       )}
+                      {reach && <circle r="15" fill="#ffda44" opacity=".22" stroke="#ffe878" />}
                       {!chance && !exit && !stamp && !meeting && (
                         <g>
                           <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
@@ -913,11 +1005,21 @@ export function Board({
                           )}
                           <rect
                             x="-12.5"
+                            y="-9"
+                            width="25"
+                            height="25"
+                            rx="5"
+                            fill="#984611"
+                            stroke="#29130c"
+                            strokeWidth="2"
+                          />
+                          <rect
+                            x="-12.5"
                             y="-12.5"
                             width="25"
                             height="25"
                             rx="6"
-                            fill="#ffd44d"
+                            fill="url(#objective-metal)"
                             stroke="#211d12"
                             strokeWidth="2"
                           />
@@ -928,9 +1030,10 @@ export function Board({
                           className="meeting-mark"
                           opacity={side === 'runner' && !meetings.has(n) ? 0.56 : 1}
                         >
+                          <path d="M0 -10L14 3 0 18 -14 3Z" fill="#066488" stroke="#051722" strokeWidth="2" />
                           <path
                             d="M0 -15L14 0 0 15 -14 0Z"
-                            fill="#62dcff"
+                            fill="url(#relay-metal)"
                             stroke="#062435"
                             strokeWidth="2.3"
                           />
@@ -962,9 +1065,16 @@ export function Board({
                             height="19"
                             rx="4.5"
                             transform="rotate(45)"
-                            stroke={site?.color ?? '#d9b2ff'}
-                            strokeWidth="1.5"
+                            stroke="#0b1327"
+                            strokeWidth="1.8"
                             fill={site?.color ?? '#8c4bdd'}
+                          />
+                          <path
+                            d="M-9 -2L-1 -10Q0 -11 2 -9L8 -3"
+                            fill="none"
+                            stroke="white"
+                            strokeOpacity=".62"
+                            strokeWidth="1.4"
                           />
                           <text fontWeight="900" fontSize="16" fill="#0c1627" textAnchor="middle" y="5.4">
                             {site?.symbol ?? '?'}
@@ -977,7 +1087,7 @@ export function Board({
                             ry={large ? 6.8 : 4.15}
                             stroke="#0c1726"
                             strokeWidth={large ? 1.8 : 1.55}
-                            fill={large ? '#f5f8ff' : '#d7e4f1'}
+                            fill={reach ? '#ffdf55' : large ? '#fbffff' : '#e6f5ff'}
                           />
                           {large && <ellipse rx="3.9" ry="2.85" fill="#182334" />}
                         </>
@@ -1030,14 +1140,17 @@ export function Board({
                         selectedLine?.stops.includes(n)) && (
                         <text
                           className="stop-label"
+                          data-important={
+                            !!(player || exit || meeting || stamp || selected || selectedLine) || undefined
+                          }
                           x={label.x + label.w / 2}
                           y={label.y + label.h * 0.5}
                           dy=".34em"
                           fill={style}
                           textAnchor="middle"
                           fontSize={label.font}
-                          fontWeight={label.bold ? 650 : 500}
-                          strokeWidth={3.4 * k}
+                          fontWeight={reach || selected || label.bold ? 750 : 550}
+                          strokeWidth={(reach || selected ? 5 : 3.8) * k}
                         >
                           {pretty}
                         </text>
@@ -1104,15 +1217,53 @@ export function Board({
                     }
                     pointerEvents="none"
                   >
-                    <ellipse
-                      cy="5"
-                      rx="32"
-                      ry="16"
-                      fill="#030912"
-                      fillOpacity=".8"
-                      stroke={teamColor[u.side]}
-                      strokeWidth="1.7"
-                    />
+                    <g color={teamColor[u.side]}>
+                      <ellipse cy="7" rx="36" ry="17" fill="#010713" opacity=".72" />
+                      <ellipse
+                        cy="5"
+                        rx="32"
+                        ry="16"
+                        fill="#031320"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                      />
+                      <ellipse
+                        cy="2"
+                        rx="31"
+                        ry="15"
+                        fill="#0a192c"
+                        stroke="currentColor"
+                        strokeWidth="2.1"
+                      />
+                      <ellipse cy="2" rx="29" ry="14" fill="currentColor" fillOpacity=".23" />
+                      <ellipse cy="2" rx="29" ry="14" fill="url(#pawn-lens)" />
+                      <ellipse
+                        cy="2"
+                        rx="23"
+                        ry="10.8"
+                        fill="#02091a"
+                        fillOpacity=".44"
+                        stroke="currentColor"
+                        strokeWidth="1"
+                        strokeDasharray="10 3 1 3"
+                      />
+                      <path
+                        d="M-18 14Q0 21 18 14"
+                        stroke="#fff"
+                        strokeOpacity=".8"
+                        strokeWidth="1.7"
+                        fill="none"
+                      />
+                      {u.id === focus.id && (
+                        <path
+                          d="M-35 -4l6 5-6 5 M35 -4l-6 5 6 5"
+                          stroke="white"
+                          strokeWidth="3"
+                          fill="none"
+                          strokeLinejoin="round"
+                        />
+                      )}
+                    </g>
                     <ellipse
                       cy="1"
                       rx="34"
@@ -1120,6 +1271,7 @@ export function Board({
                       fill="none"
                       stroke={teamColor[u.side]}
                       strokeWidth="1.5"
+                      strokeOpacity={u.id === focus.id ? 1 : 0.28}
                       className={u.id === focus.id ? 'wave' : ''}
                     />
                   </g>
@@ -1184,14 +1336,7 @@ export function Board({
         </div>
       </div>
       {place && inspect && place.x > -6 && place.x < w + 6 && place.y > -6 && place.y < h + 6 && (
-        <div
-          className="station-pop"
-          style={{
-            left: bound(place.x, 110, w - 110),
-            top: bound(place.y + (tt ? -(target ? 100 : 21) : 21), tt ? 159 : 4, tt ? h - 5 : h - 159),
-            transform: 'translate(-50%,' + (tt ? '-100%' : '0') + ')',
-          }}
-        >
+        <div className="station-pop" style={stationCard(place, screen[focus.station], w, h)}>
           <div className="row">
             <strong>{hit}</strong>
             <Lines state={s} name={hit} />

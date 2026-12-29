@@ -3,6 +3,7 @@ import { dieStyle } from './Feedback'
 import { watchedBy, reachFor, reachLabel, localSignals } from '../game/sight'
 import { price, scanBlock } from '../game/intel'
 import { TurnDetails } from './TurnDetails'
+import { FactionMark } from './Look'
 import { Departures, noteForMove } from './Departures'
 import { meetingGoal, needsStamp, needsMeeting } from '../game/operations'
 import { SkillBar } from './Loadout'
@@ -115,7 +116,9 @@ export function Panel({
   return (
     <aside className={'panel ' + p.side}>
       <section className="identity">
-        <div className="hero-pattern" />
+        <div className="hero-pattern" aria-hidden>
+          <FactionMark side={p.side} />
+        </div>
         <Face id={p.role} className="hero-img" />
         <div className="hero-content">
           <span className="turn-caption">
@@ -124,7 +127,10 @@ export function Panel({
           </span>
           <div className="role-title">
             <h1>{role.name}</h1>
-            <span>{teamName[p.side]}</span>
+            <span>
+              <FactionMark side={p.side} />
+              {teamName[p.side]}
+            </span>
           </div>
           <div className="location">
             <MapPin size={16} />
@@ -156,9 +162,14 @@ export function Panel({
             <div className="probe-control">
               <button className="probe" onClick={scan}>
                 <Radar size={18} />
-                {reason ? '扫描记录' : '区域扫描'}
+                <b>{reason ? '扫描记录' : '区域扫描'}</b>
                 <small>
-                  {reason || s.intel.energy + '/10 情报 · ' + price(s, 'focus') + ' 点起 · 放弃移动'}
+                  {reason || (
+                    <>
+                      <span>{s.intel.energy}/10 情报</span>
+                      <span>{price(s, 'focus')} 点起 · 放弃移动</span>
+                    </>
+                  )}
                 </small>
               </button>
             </div>
@@ -345,6 +356,9 @@ export function Panel({
                   onClick={() => setDetail(id)}
                 >
                   <ItemArt id={id} />
+                  <i aria-hidden className="hand-index">
+                    0{i + 1}
+                  </i>
                   <strong>{cards[id].name}</strong>
                 </button>
               ) : (

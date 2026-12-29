@@ -156,6 +156,16 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
         <span className="signal-meter">
           <Radio size={16} />
           全队 {intel.energy}/10
+          <span className="reserve-cells" aria-hidden>
+            {Array.from({ length: 10 }, (_, i) => (
+              <i
+                key={i}
+                data-energy={
+                  i >= intel.energy ? 'empty' : !old && !block && i >= intel.energy - cost ? 'cost' : 'keep'
+                }
+              />
+            ))}
+          </span>
         </span>
       }
     >

@@ -1,0 +1,756 @@
+/* The station board, controller and review ticket use one set of ink and metal tones.
+   Keep all changes scoped so deployment and the story selector stay independent. */
+.game > .turn-deck,
+.workspace.rail-deck {
+  --deck-ink: #081322;
+  --deck-trim: #344b63;
+  --deck-paper: #ecf6ff;
+  --deck-gold: #ffcf55;
+  --deck-key: linear-gradient(112deg, #20374e, #0d1c30 75%);
+}
+.game > header.turn-deck {
+  background:
+    linear-gradient(115deg, #19324777, transparent 18%, transparent 80%, #1c304455),
+    linear-gradient(#101f33, #091322);
+  border-bottom: 1px solid var(--deck-trim);
+  box-shadow: 0 4px 20px #01091355;
+}
+.turn-deck .city {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: 0.055em;
+}
+.turn-deck .city span {
+  font: 600 0.94em var(--sans, sans-serif);
+  letter-spacing: 0;
+}
+.turn-deck .city > svg:first-child {
+  color: var(--deck-gold);
+}
+.turn-deck .round {
+  position: relative;
+}
+.turn-deck .round-track {
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 2px;
+  background: #64799050;
+}
+.turn-deck .round-track i {
+  display: block;
+  height: 100%;
+  background: var(--deck-gold);
+  transition: width 0.4s ease-out;
+}
+.turn-deck .round strong {
+  color: var(--deck-gold);
+  font-style: italic;
+}
+.turn-deck .round span {
+  color: #a6b8c9;
+}
+.turn-deck .order .portrait {
+  border-radius: 7px 2px;
+  border: 1px solid color-mix(in srgb, var(--team) 70%, #15263a);
+  box-shadow: inset 0 -2px var(--team);
+  transition:
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.turn-deck .order .portrait .face {
+  border-radius: 5px 1px;
+  width: calc(100% - 4px);
+}
+.turn-deck .row[data-acted='true'] .portrait:not(.out, .safe) {
+  opacity: 0.62;
+}
+.turn-deck .order .portrait.current {
+  background: var(--team);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--team) 35%, transparent);
+}
+.turn-deck .pilot-tag {
+  position: absolute;
+  inset: -2px auto auto -2px;
+  width: 30%;
+  height: 30%;
+  background: var(--deck-gold);
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.turn-deck .order .portrait.current::after {
+  width: 12px;
+  height: 6px;
+  bottom: -6px;
+  background: var(--team);
+  transform: none;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.game .turn-deck nav .icon-btn {
+  background: var(--deck-key);
+  color: #d4e6f6;
+  border-color: #41556a;
+  border-radius: 6px 2px;
+}
+.game .turn-deck nav .resign-btn:hover {
+  color: #ff8b94;
+  border-color: currentColor;
+}
+
+/* The camera canvas extends outside the playfield during a pan. The vignette
+   sits on the fixed frame, leaving station input and individual sprites alone. */
+.rail-deck .board {
+  background: var(--deck-ink);
+  container-type: inline-size;
+}
+.rail-deck .board,
+.rail-deck .camera-layer {
+  overflow: clip;
+}
+.rail-deck .board::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 40px 4px #0109195e;
+}
+.rail-deck .board .hud {
+  background: linear-gradient(135deg, #142a41f7, #081729f7);
+  border: 1px solid #46617b;
+  color: #e4eef8;
+  box-shadow:
+    inset 0 1px #8bb8e019,
+    0 4px 12px #0208176b;
+  border-radius: 7px 2px;
+}
+.rail-deck .board .hud.highlight,
+.rail-deck .board .hud:focus-visible {
+  border-color: var(--deck-gold);
+  color: var(--deck-gold);
+}
+.rail-deck .board .tool-stack button {
+  color: #dcecff;
+  background: transparent;
+}
+.rail-deck .board .tool-stack button + button {
+  border-color: #405670;
+}
+.rail-deck .board .layer-panel {
+  border-top: 2px solid var(--deck-gold);
+}
+.rail-deck .board .layer-panel button.on {
+  background: #23405a;
+  color: #ffdf80;
+}
+.rail-deck .mini-overview.hud {
+  padding: 4px;
+  border-color: #517186;
+}
+.rail-deck .mini-overview button {
+  color: #c6dcec;
+  white-space: nowrap;
+}
+.rail-deck .station-pop {
+  border: 1px solid #5f809a;
+  border-top: 2px solid var(--deck-gold);
+  border-radius: 9px 2px;
+  background: linear-gradient(140deg, #142a41fc, #081729fc);
+  box-shadow: 0 8px 24px #01071496;
+}
+.rail-deck .station .stop-label {
+  stroke: #061325;
+}
+.rail-deck
+  .picking
+  .station:not([data-reach], [data-sight='signal']):not(:hover, :focus-visible)
+  .stop-label:not([data-important]) {
+  opacity: 0.72;
+}
+.rail-deck .picking .station[data-reach] .stop-label {
+  fill: #ffe894;
+}
+.rail-deck .station:hover .stop-label {
+  fill: #fff;
+}
+.rail-deck .board .pawn-name {
+  border-radius: 6px 1px;
+  letter-spacing: 0.035em;
+  box-shadow: 0 2px 6px #021021a6;
+}
+.rail-deck .legend.hud {
+  background: #0a192ada;
+  border-color: #385169;
+}
+.rail-deck .board .legend > span {
+  white-space: nowrap;
+}
+
+/* The sloping strip on the call sign repeats the shape on the turn portraits. */
+.workspace.rail-deck .panel {
+  background:
+    radial-gradient(ellipse at 18% 25%, #152b4273, transparent 58%), linear-gradient(155deg, #0d1b2e, #09121f);
+  border-left: 1px solid #40576e;
+  box-shadow: -8px 0 25px #010a1852;
+  color: var(--deck-paper);
+  --rail: #314256;
+}
+.rail-deck .panel.runner {
+  --team: #59efd2;
+}
+.rail-deck .panel.hunter {
+  --team: #ff6b79;
+}
+.rail-deck .panel .identity {
+  background:
+    linear-gradient(115deg, #0e2034 0%, #102237b5 49%, transparent 49.5%, transparent 52%, #09172a47 52.5%),
+    radial-gradient(circle at 72% 40%, color-mix(in srgb, var(--team) 64%, #0a172b), #0b182b 80%);
+}
+.rail-deck .panel .identity::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: linear-gradient(
+    transparent 6%,
+    var(--team) 6% 16%,
+    transparent 16% 19%,
+    var(--team) 19% 94%,
+    transparent 94%
+  );
+}
+.rail-deck .hero-pattern {
+  pointer-events: none;
+  mask-image: none;
+  background: repeating-linear-gradient(115deg, #eeffff08 0 1px, transparent 1px 9px);
+}
+.rail-deck .hero-pattern .insignia {
+  position: absolute;
+  width: 48%;
+  top: -5%;
+  left: 14%;
+  opacity: 0.115;
+  transform: rotate(-12deg);
+}
+.rail-deck .role-title h1,
+.rail-deck .panel .section-head h3 {
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 5px #041220;
+}
+.rail-deck .role-title > span {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  gap: 0.23em;
+  border-radius: 5px 1px;
+}
+.rail-deck .role-title .insignia {
+  width: 1.25em;
+}
+.rail-deck .skill-row {
+  background: linear-gradient(95deg, color-mix(in srgb, var(--team) 11%, #0b1826), #0b1626);
+  border-top-color: color-mix(in srgb, var(--team) 30%, #18253a);
+}
+.rail-deck .skill-row button {
+  color: #dae8f5;
+}
+.rail-deck .skill-row button:first-child {
+  color: var(--team);
+}
+.rail-deck .panel-inner {
+  scrollbar-width: thin;
+  scrollbar-color: #384d66 #0a1627;
+}
+.rail-deck .action .skill-launch {
+  border-radius: 6px 1px;
+  border-color: #4e5170;
+  background: linear-gradient(115deg, #263049, #131f34 65%);
+}
+.rail-deck .action .skill-launch.ready {
+  background: linear-gradient(115deg, #433467, #221e3e 80%);
+  border-color: #b290f5a6;
+  box-shadow: inset 2px 0 #cdb1ff;
+}
+.rail-deck .action button.probe {
+  border-radius: 6px 1px;
+  border-color: #398478;
+  background: linear-gradient(115deg, #15504f, #0e2c3c 85%);
+}
+.rail-deck .probe b {
+  white-space: nowrap;
+}
+.rail-deck .probe small {
+  text-wrap: balance;
+  line-height: 1.35;
+}
+.rail-deck .probe small span {
+  display: inline-block;
+}
+.rail-deck .probe small span + span {
+  margin-left: 0.75em;
+}
+.rail-deck .station:focus-visible .station-hit {
+  stroke: #fff;
+  stroke-width: 2px;
+  stroke-dasharray: 4 2;
+}
+.rail-deck .station-pop .row {
+  position: sticky;
+  top: -13px;
+  z-index: 1;
+  background: #14293f;
+  padding-block: 5px;
+  margin-block: -5px;
+}
+.rail-deck .station-pop .stop-meta {
+  line-height: 1.5;
+}
+.rail-deck .action .mission {
+  color: #c1d7e7;
+}
+.rail-deck .action .mission b {
+  white-space: nowrap;
+}
+.rail-deck .action .primary:enabled {
+  background: linear-gradient(
+    116deg,
+    #ffe991 9%,
+    #ffda69 9.5%,
+    #ffda69 11%,
+    #ffec96 11.4%,
+    #ffce55 61%,
+    #f8b039
+  );
+  box-shadow:
+    inset 0 1px #fff4c2,
+    inset 0 -3px #b77423;
+  color: #142338;
+}
+.rail-deck .action .primary.big {
+  font-style: normal;
+  font-family: var(--title);
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  text-shadow: 0.45px 0 currentColor;
+}
+.rail-deck .action .primary kbd {
+  font: 600 12px sans-serif;
+  color: #6b4716;
+}
+.rail-deck .action .primary.go {
+  text-wrap: balance;
+  padding-inline: 10px;
+  gap: 6px;
+}
+.rail-deck .action .primary.go > svg {
+  flex: none;
+}
+.rail-deck .action :is(.action-tip, .small-tip) {
+  color: #a9bfd5;
+}
+.rail-deck .action .leg-summary {
+  color: #cfdeed;
+}
+.rail-deck .action-options button {
+  border-radius: 7px 2px;
+}
+.rail-deck .action-options button:first-child:enabled {
+  background: linear-gradient(115deg, #58422a, #352b23);
+  border-color: var(--deck-gold);
+  color: #ffe398;
+}
+.rail-deck .section-head h3 {
+  font-size: 1.15em;
+}
+.rail-deck .panel .section-head > svg {
+  color: var(--deck-gold);
+}
+.rail-deck .inventory .count {
+  background: #233852;
+  color: #d2e4fc;
+  border-radius: 3px;
+}
+.rail-deck .inventory .hand > * {
+  border-radius: 9px 2px;
+}
+.rail-deck .hand .item {
+  background: radial-gradient(ellipse at 52% 30%, color-mix(in srgb, var(--item) 23%, #0b182b), #0d1c30 74%);
+}
+.rail-deck .hand .item::after {
+  left: 0;
+  width: 34%;
+  border-radius: 0;
+}
+.rail-deck .hand .item.ready {
+  box-shadow: inset 0 -2px var(--item);
+}
+.rail-deck .hand-index {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  font:
+    700 10px/1 Arial,
+    sans-serif;
+  color: color-mix(in srgb, var(--item) 72%, #fff);
+  opacity: 0.86;
+}
+.rail-deck .hand .item strong {
+  color: #f0f8ff;
+  text-shadow: 0 2px 3px #030c1b;
+}
+.rail-deck .inventory .empty-item {
+  background: #081322;
+  color: #8fa5bc;
+  border-color: #344c67;
+}
+.rail-deck .panel .log .events {
+  color: #c7d6e6;
+}
+.rail-deck .panel .vision-bar {
+  color: #c6dcee;
+}
+.rail-deck .panel .quick-panel button {
+  border-radius: 6px 2px;
+}
+.rail-deck .quick-panel button[aria-pressed='true'] {
+  color: var(--team);
+  border-top: 2px solid currentColor;
+  background: linear-gradient(color-mix(in srgb, var(--team) 15%, #0a1828), #0a1828);
+}
+
+/* Detail dialogs opened from the panel need to cover the turn order as well.
+   An independent stacking context would trap them below the header. */
+.workspace.rail-deck .panel {
+  z-index: auto;
+}
+.rail-deck .dialog .journey-toolbar {
+  background: #0b182a;
+  padding-block: 9px;
+  border-bottom: 1px solid #2d445c;
+}
+.rail-deck .dialog .departure-list {
+  padding-top: 5px;
+}
+.rail-deck .departure-list .route-start {
+  color: #c5dbeb;
+  padding-block: 8px;
+}
+.rail-deck .departure-list > button {
+  border-inline-start: 3px solid #64788e;
+  border-bottom: 0;
+  border-radius: 3px 8px 3px 3px;
+  padding: 9px 10px;
+  gap: 10px;
+  margin-top: 5px;
+  background: linear-gradient(115deg, #1b3047, #101f34);
+}
+.rail-deck .departure-list > button:hover,
+.rail-deck .departure-list > button:focus-visible {
+  background: linear-gradient(115deg, #27445d, #18324b);
+  box-shadow: inset 0 0 0 1px #65839a;
+}
+.rail-deck .departure-list .journey-icon {
+  border-radius: 7px 1px;
+  background: #0c1b2e;
+  color: #d2eaff;
+}
+.rail-deck .departure-list strong {
+  border-left: 1px dashed #576676;
+  padding: 5px 0 5px 16px;
+  font-size: 14px;
+  color: #ffdb72;
+}
+.rail-deck .dialog .ticket-value {
+  border-radius: 10px 2px;
+  background: linear-gradient(113deg, #213850 48%, #15273d 48.4%);
+  border-color: #395575;
+}
+.rail-deck .ticket-value b {
+  color: #ffda6e;
+  font-style: italic;
+}
+.rail-deck .dialog .item-detail {
+  background:
+    linear-gradient(115deg, #243e5800 68%, #7bccff05 68.4%),
+    radial-gradient(ellipse at 50% 28%, #26445d, transparent 60%);
+}
+.rail-deck .dialog .item-detail > p {
+  color: #d8e9f8;
+}
+@media (max-height: 540px) {
+  .rail-deck .dialog .journey-toolbar {
+    padding: 6px 14px;
+  }
+  .rail-deck .departure-list > button {
+    padding: 6px 10px;
+    margin-top: 3px;
+  }
+  .rail-deck .departure-list .route-start {
+    padding-block: 4px;
+  }
+  .phone-play .rail-deck .panel-inner .action {
+    padding-block: 5px;
+  }
+}
+/* Instrument scale on the scan console reflects the proposed spend. */
+.signal-meter .reserve-cells {
+  display: flex;
+  gap: 2px;
+  transform: skewX(-16deg);
+  margin-left: 5px;
+}
+.reserve-cells i {
+  width: 5px;
+  height: 12px;
+  background: #59efd2;
+}
+.reserve-cells [data-energy='cost'] {
+  background: #ffcf55;
+}
+.reserve-cells [data-energy='empty'] {
+  background: #30485c;
+}
+.dialog .scan-room {
+  background: linear-gradient(115deg, #142d43, #0a1626 65%);
+}
+.dialog .scan-room .scan-plot {
+  border-radius: 9px 2px;
+  border: 1px solid #4b7588;
+  box-shadow: 0 4px 12px #02091a85;
+}
+.dialog .scan-room .scope-footer {
+  background: #0d2032;
+  color: #bed5e9;
+}
+.dialog .scan-room .sweep-kinds button {
+  border-radius: 6px 2px;
+}
+.dialog .scan-room .scan-commit[data-armed='true'] {
+  border-color: #dfb757;
+  background: linear-gradient(115deg, #392d21, #151f2b);
+}
+.dialog .outcome .final-pass {
+  isolation: isolate;
+  border-radius: 12px 2px;
+  border-left: 3px solid var(--team);
+  background: linear-gradient(105deg, var(--shade), #091324 87%);
+}
+.final-pass .pass-print,
+.final-pass .pass-seal {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+}
+.final-pass .pass-print {
+  background-size: cover;
+  background-position: 50% 60%;
+  mask-image: linear-gradient(110deg, transparent 6%, #0006 34%, #000 74%, #0002 100%);
+  opacity: 0.53;
+}
+.final-pass .pass-seal {
+  left: 55%;
+  display: flex;
+  align-items: center;
+  opacity: 0.35;
+  transform: rotate(-12deg);
+}
+.final-pass .pass-seal .insignia {
+  width: 50%;
+}
+.final-pass .outcome-info {
+  text-shadow: 0 2px 6px #000c;
+}
+.final-pass .outcome-info h1 {
+  font-family: var(--title);
+  font-weight: 400;
+}
+.dialog .outcome .report-grid {
+  border-radius: 8px 2px;
+  background: #0b1828;
+}
+.dialog .outcome .report-grid > :is(.hunter, .runner) {
+  border-left: 2px solid var(--team);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--team) 9%, transparent), transparent 70%);
+}
+.dialog .outcome .report-grid > :is(.hunter, .runner):hover {
+  background-color: #19324b;
+}
+
+@media (hover: hover) {
+  .game .turn-deck .order .portrait:enabled:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+  .rail-deck .board :is(button.hud, .tool-stack button):enabled:hover,
+  .rail-deck .panel :is(.skill-launch, .probe, .mission):enabled:hover {
+    border-color: #7aabc8;
+    color: white;
+    filter: brightness(1.24);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scan-room .sweep-preview > path {
+    transform-origin: 0 0;
+    animation: deck-sweep 4s linear infinite;
+  }
+  .rail-deck .board:not(.suspended) .station[data-reach] .reach {
+    animation-duration: 1.8s;
+  }
+  .rail-deck .panel .turn-caption i {
+    animation: deck-light 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes deck-light {
+    to {
+      opacity: 0.65;
+      transform: scale(0.8);
+    }
+  }
+  @keyframes deck-sweep {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+
+@container (max-width:765px) {
+  .rail-deck .board .legend {
+    gap: 8px;
+    padding: 7px 9px;
+    font-size: 11px;
+  }
+  .rail-deck .board .legend > span {
+    gap: 4px;
+  }
+}
+@container (max-width:620px) {
+  .rail-deck .board .legend > span:nth-child(-n + 2),
+  .rail-deck .board .legend > b {
+    display: none;
+  }
+}
+@container (max-width:450px) {
+  .rail-deck .board .legend > span:nth-last-child(-n + 2) {
+    display: none;
+  }
+  .rail-deck .board .legend::after {
+    content: '图例';
+    color: white;
+  }
+}
+@container (max-width:340px) {
+  .rail-deck .board .legend > span {
+    display: none;
+  }
+}
+@media (max-width: 1100px), (max-height: 620px) {
+  .rail-deck .action .probe small {
+    font-size: 11px;
+  }
+  .rail-deck .action .primary.go {
+    font-size: 16px;
+  }
+  .rail-deck .action .probe small span + span {
+    display: block;
+  }
+  .rail-deck .action .probe {
+    gap: 5px;
+  }
+  .rail-deck .action .probe b {
+    font-size: 13px;
+  }
+  .rail-deck .action .probe svg {
+    flex-shrink: 0;
+  }
+  .rail-deck .panel .section-head h3 {
+    font-size: 16px;
+  }
+  .turn-deck .order .portrait.current::after {
+    width: 9px;
+    height: 4px;
+    bottom: -4px;
+  }
+  .turn-deck .round-track {
+    bottom: -3px;
+  }
+}
+@media (max-width: 740px) {
+  .signal-meter .reserve-cells {
+    display: none;
+  }
+}
+/* A narrow desktop window used to push the entire action rail below the board. */
+@media (max-width: 860px) and (orientation: landscape) {
+  html:not(.phone-play) .game:has(> .turn-deck) {
+    --aside: clamp(260px, 32vw, 275px);
+    --top: 48px;
+    --gap: 10px;
+    --pad: 12px;
+    display: grid;
+    grid-template-rows: var(--top) minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .workspace.rail-deck {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+    min-height: 0;
+  }
+  .rail-deck .board {
+    height: auto;
+    min-height: 0;
+  }
+  .rail-deck .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .rail-deck .panel-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+    overflow: auto;
+    padding: 0 var(--pad);
+  }
+  .rail-deck .panel-inner .action {
+    align-self: stretch;
+    padding: 8px 0;
+    flex: none;
+  }
+  .rail-deck .panel-inner :is(.inventory, .log, .vision-bar) {
+    margin: 0;
+    flex: none;
+  }
+  .rail-deck .inventory {
+    padding: 12px 0;
+  }
+  .rail-deck .panel-inner .log {
+    max-height: 180px;
+  }
+}
+@media (max-height: 620px) {
+  html:not(.phone-play) .rail-deck .identity {
+    min-height: 86px;
+    height: 86px;
+    flex: none;
+  }
+  html:not(.phone-play) .rail-deck .hero-img {
+    width: 135px;
+    right: 0;
+  }
+  html:not(.phone-play) .rail-deck .role-title {
+    margin: 3px 0 5px;
+    gap: 6px;
+  }
+  html:not(.phone-play) .rail-deck .role-title h1 {
+    font-size: 23px;
+  }
+  html:not(.phone-play) .rail-deck .skill-row {
+    height: 32px;
+  }
+  html:not(.phone-play) .rail-deck .action .mission {
+    margin-bottom: 6px;
+  }
+}

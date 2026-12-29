@@ -20,6 +20,7 @@ import { Face, pad } from './shared'
 import { Announcement, DieThrow } from './Feedback'
 import type { Clip } from './motion'
 import type { Alert } from './alerts'
+import './railDeck.css'
 
 type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
   humans: string[]
@@ -60,7 +61,7 @@ export function MatchTable({
     active = s.players[s.turn]
   return (
     <>
-      <header>
+      <header className="turn-deck">
         {!humans.length || s.winner ? (
           <button className="brand home-brand" onClick={returnHome} aria-label="返回大厅">
             <img src={asset('mark.svg')} alt="" />
@@ -99,14 +100,17 @@ export function MatchTable({
           </button>
         )}
         <div className="timeline">
-          <button className="round" onClick={() => show('roster')}>
+          <button className="round" onClick={() => show('roster')} title="查看回合顺序与队伍状态">
+            <i className="round-track" aria-hidden>
+              <i style={{ width: Math.min(100, (100 * s.round) / s.settings.rounds) + '%' }} />
+            </i>
             回合 <strong>{pad(s.round)}</strong>
             <span>/ {pad(s.settings.rounds)}</span>
             <ChevronDown size={13} />
           </button>
           <div className={'order' + (s.players.length > 5 ? ' many' : '')}>
             {s.players.map((p, i) => (
-              <div className="row" key={p.id}>
+              <div className="row" key={p.id} data-acted={i < s.turn && !s.winner}>
                 {i > 0 && <ChevronRight size={14} />}
                 <button
                   aria-label={roles[p.role].name + ' 特员信息'}
@@ -122,6 +126,9 @@ export function MatchTable({
                   onClick={() => show('player:' + p.id)}
                 >
                   <Face id={p.role} />
+                  {humans.includes(p.id) && !p.captured && !p.escaped && (
+                    <i className="pilot-tag" aria-hidden />
+                  )}
                 </button>
               </div>
             ))}
@@ -150,7 +157,7 @@ export function MatchTable({
           )}
         </nav>
       </header>
-      <div className="workspace">
+      <div className="workspace rail-deck">
         <Board
           goal={goal}
           setGoal={setGoal}
