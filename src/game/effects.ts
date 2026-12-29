@@ -1,4 +1,4 @@
-import { emitEcho, scanActionCost, turnSweep } from './intel'
+import { emitEcho, scanCost, turnSweep } from './intel'
 import { random } from './random'
 import { cards } from './cards'
 import { diceTrait, dieSize } from './passives'
@@ -139,7 +139,7 @@ export function applyEffect(s: GameState, p: Player, e: Effect) {
   }
   // Rerolls adjust the remaining balance by the die delta above. A boost
   // after scanning must respect the same per-turn cap as one used before.
-  const limit = 12 - (turnSweep(s) ? scanActionCost : 0)
+  const limit = 12 - (turnSweep(s) ? scanCost(s.map) : 0)
   s.points = Math.min(limit, Math.max(1, s.points))
 }
 export function arrival(s: GameState, p: Player, spent: number) {

@@ -1,5 +1,5 @@
 import type { GameState, Modifiers } from '../game/types'
-import { scanActionCost, scanBlock, price, turnSweep } from '../game/intel'
+import { scanCost, scanBlock, price, turnSweep } from '../game/intel'
 import { depositOnHold, travelRules } from '../game/planner'
 import { lineName } from '../game/rail'
 import { cards } from '../game/cards'
@@ -58,9 +58,9 @@ export function actionFacts(s: GameState, id: string) {
         s.intel.energy +
         '/10 · ' +
         (turnSweep(s)
-          ? '已扫描，扣除 ' + scanActionCost + ' 行动点，余点可移动。'
+          ? '已扫描，扣除 ' + scanCost(s.map) + ' 行动点，余点可移动。'
           : scanBlock(s) ||
-            '扫描需要 ' + scanActionCost + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报。'),
+            '扫描需要 ' + scanCost(s.map) + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报。'),
     )
   if (p.shield) status.push('已有护盾，可挡一次负面效果。')
   if (s.lost) status.push('本次已扣除 ' + s.lost + ' 点减速。')

@@ -2,7 +2,7 @@ import type { Computer } from './computer'
 import type { Collectible } from './hub/collection'
 import { dieStyle } from './Feedback'
 import { reachLabel } from '../game/sight'
-import { price, scanActionCost, scanBlock } from '../game/intel'
+import { price, scanCost, scanBlock } from '../game/intel'
 import { sightSummary, TurnDetails } from './TurnDetails'
 import { FactionMark } from './Look'
 import { Departures, noteForMove } from './Departures'
@@ -303,12 +303,12 @@ export function Panel({
               onClick={scan}
               title={
                 reason ||
-                '消耗 ' + scanActionCost + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报，余点可移动'
+                '消耗 ' + scanCost(s.map) + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报，余点可移动'
               }
             >
               <Radar size={20} />
               <b>{reason ? '扫描记录' : '区域扫描'}</b>
-              <small>{reason || scanActionCost + ' 行动点 · 情报 ' + s.intel.energy + '/10'}</small>
+              <small>{reason || scanCost(s.map) + ' 行动点 · 情报 ' + s.intel.energy + '/10'}</small>
             </button>
           </div>
         ) : (

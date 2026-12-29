@@ -1,3 +1,4 @@
+import { scanCost, scanOpens } from '../game/intel'
 import { meetingRule } from '../game/operations'
 import { RouteIcon, routeColors } from './RouteIcon'
 import { Illustration } from './Illustrations'
@@ -360,7 +361,11 @@ export function Blind(props: Props) {
               {meetingRule(preview)}
               {runner
                 ? '每个出口限用一次。你能看见巡轨署全员。'
-                : '经过对手所在站即可抓获。第 2 轮起扫描后有余点还能移动。'}
+                : '经过对手所在站即可抓获。第 ' +
+                  scanOpens(map) +
+                  ' 轮起可花 ' +
+                  scanCost(map) +
+                  ' 行动点和情报扫描，余点仍可移动。'}
               双方锁定后，巡轨署可见夜渡盟全员的出发站，之后不跟踪。
               {map.mode === 'relay' && ' 夜渡盟还需途经验票站。'}
             </span>

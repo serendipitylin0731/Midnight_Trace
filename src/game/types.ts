@@ -45,6 +45,7 @@ export interface DeploymentZone {
   min: number
   max: number
   buffer?: number
+  minGap?: number // station count, independent of express fares
 }
 export interface BoardMap {
   id: string
@@ -60,6 +61,7 @@ export interface BoardMap {
   river?: string
   settings: Settings
   mode?: Mode
+  recon?: { sightBonus: 0 | 1 | 2; scanCost: 1 | 2; early?: boolean }
   // Hand-made test boards can specify their own fixed start positions.
   deployment?: DeploymentZone
   // A complete, short network may have only six independent termini.
@@ -195,6 +197,8 @@ export interface Effect extends Modifiers, Parcel {
   rollChance?: [Effect, Effect]
 }
 export interface PreviousMove {
+  from?: string
+  reversed?: boolean
   stops: number
   changed: boolean
   played: boolean

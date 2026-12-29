@@ -8,15 +8,7 @@ import { roles, organizations, roleIds } from '../src/game/roles'
 import { meetingRule, needsMeeting, willEscape } from '../src/game/operations'
 import { destinations, plan } from '../src/game/planner'
 import { network, distance, bearingNames, bearing } from '../src/game/rail'
-import {
-  coverage,
-  footprint,
-  price,
-  radiusFor,
-  scanActionCost,
-  scanBlock,
-  sweepKinds,
-} from '../src/game/intel'
+import { coverage, footprint, price, radiusFor, scanCost, scanBlock, sweepKinds } from '../src/game/intel'
 import { sites } from '../src/game/stories'
 import { objective, situation } from '../src/game/seatContext'
 export { systemRules, situation } from '../src/game/seatContext'
@@ -62,7 +54,7 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
       o.meetings.join('/') +
       '。队友已选' +
       (team.join('/') || '暂无') +
-      `。独立选择本席角色及技能。每人有被动和1个可选主动。扫描需${scanActionCost}行动点及全队情报，剩余点可移动。只报告信号数，隐身免扫，假人算信号。`,
+      `。独立选择本席角色及技能。每人有被动和1个可选主动。扫描需${scanCost(map)}行动点及全队情报，剩余点可移动。只报告信号数，隐身免扫，假人算信号。`,
     '主动按每人的列表从编号0开始。组织技见下表。本局没有激活搭档特性。',
     '组织技 ' + orgs.map((o) => organizations[o].name + '=' + ability(o)).join('|'),
     ...available.map(
@@ -152,7 +144,7 @@ export function tacticsQuestion(s: GameState, previous?: string) {
   const skill = canCast(s)
   const fallback = runner
     ? '本次选一处作目标，下次可继续，也能改道。'
-    : `你可围堵公开联络站或出口。扫描扣${scanActionCost}行动点和团队情报，剩余点可移动，点数用尽则结束。团队隔轮可再扫，信号含假人，隐身不计。`
+    : `你可围堵公开联络站或出口。扫描扣${scanCost(map)}行动点和团队情报，剩余点可移动，点数用尽则结束。团队隔轮可再扫，信号含假人，隐身不计。`
   context.push(
     '先做战术决策，剩余行动点可用于后续移动。' + fallback + (previous ? ' 上轮本人目标 ' + previous : ''),
   )

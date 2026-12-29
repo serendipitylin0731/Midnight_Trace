@@ -1,3 +1,4 @@
+import { scanCost } from '../../game/intel'
 import { cityBoard } from '../../maps/catalog'
 import { createGame, legalMoves } from '../../game/engine'
 import type { Roster } from '../../game/availability'
@@ -6,6 +7,7 @@ import type { RouteKind } from '../RouteIcon'
 
 // Each exercise isolates one mechanic on the real network. The camera and
 // the accepted ride use the same route; costs and arrival use normal rules.
+const lessonCost = scanCost(cityBoard('上海'))
 export const trips = [
   ['人民广场', '南京东路'],
   ['南京东路', '豫园'],
@@ -31,6 +33,7 @@ export function trainingBoard(part: number, roster?: Roster) {
       contacts: 1,
       runners: 3,
       hunters: 5,
+      hunterDie: 3,
       runnerRoles: [role, 'guide', 'lucky'],
       hunterRoles: ['hound', 'dispatch', 'ace', 'guard', 'radar'],
       abilities: {},
@@ -202,7 +205,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'scope',
       title: '打开「区域扫描」',
-      detail: '这回合有 3 点。扫描用 2 点，还能留 1 点追过去。',
+      detail: `这回合有 3 点。扫描用 ${lessonCost} 点，还能留 ${3 - lessonCost} 点追过去。`,
       target: '.probe-control .probe',
     },
     {
@@ -222,7 +225,7 @@ export const instructions: Instruction[][] = [
     {
       action: 'scan',
       title: '确认扫描',
-      detail: '这次小圈要用 2 点行动点和 3 点团队情报。',
+      detail: `这次小圈要用 ${lessonCost} 点行动点和 3 点团队情报。`,
       target: '.scan-commit[data-armed="true"] .primary',
     },
     {
@@ -231,7 +234,7 @@ export const instructions: Instruction[][] = [
       detail: '报告只告诉你总数。收起报告，去附近找人。',
       target: '.scan-receipt .primary',
     },
-    route(5, '还剩 1 点。南京东路离你一站，去那里试试。'),
+    route(5, `还剩 ${3 - lessonCost} 点。南京东路离你一站，去那里试试。`),
     move('猎犬亲自到站，才能确认信号是不是夜渡盟的人。'),
     done('扫描后，猎犬追上了飞影', '扫描只查范围。只要还有行动点，同一名特员就能继续追。'),
   ],

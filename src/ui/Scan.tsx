@@ -10,7 +10,7 @@ import {
   type Footprint,
   price,
   reportText,
-  scanActionCost,
+  scanCost,
   scanBlock,
   sweepKinds,
   sweeps,
@@ -365,7 +365,7 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
                 ) : (
                   <>
                     <Radar size={16} />
-                    {block || '核对消耗 · ' + scanActionCost + ' 行动点 + ' + cost + ' 情报'}
+                    {block || '核对消耗 · ' + scanCost(s.map) + ' 行动点 + ' + cost + ' 情报'}
                   </>
                 )}
               </button>
@@ -393,10 +393,11 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
                   </span>
                 )}
                 <span>
-                  行动点 {s.points} → {s.points - scanActionCost}　情报 {intel.energy} → {intel.energy - cost}
+                  行动点 {s.points} → {s.points - scanCost(s.map)}　情报 {intel.energy} →{' '}
+                  {intel.energy - cost}
                 </span>
                 <span>
-                  {s.points > scanActionCost
+                  {s.points > scanCost(s.map)
                     ? '扫描后可继续出牌、发动技能和移动。'
                     : '确认后行动点用尽，本回合结束。'}
                 </span>
@@ -454,7 +455,7 @@ export function Receipt({ report, s, close }: { report: ScanReport; s: GameState
             : ''}
         隐身者不会发出信号，假人可以误导扫描。
         <br />
-        消耗 {scanActionCost} 行动点、{report.cost} 情报。
+        消耗 {scanCost(s.map)} 行动点、{report.cost} 情报。
         {continueMove ? '还有 ' + s.points + ' 行动点可用。' : '行动点已用完。'}
       </p>
       <button className="primary" autoFocus onClick={close}>

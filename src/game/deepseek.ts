@@ -2,16 +2,7 @@ import { abilities, canCast, equipped } from './abilities'
 import { observe } from './ai'
 import { cards } from './cards'
 import { canUseCard, castSkill, decide, legalMoves, move, probe, roll, useCard } from './engine'
-import {
-  coverage,
-  footprint,
-  price,
-  scanActionCost,
-  scanBlock,
-  sweepKinds,
-  sweeps,
-  type ScanOrder,
-} from './intel'
+import { coverage, footprint, price, scanCost, scanBlock, sweepKinds, sweeps, type ScanOrder } from './intel'
 import { availableMeetings, bulletin, needsStamp, willEscape } from './operations'
 import { network } from './rail'
 import { roles, roleIds } from './roles'
@@ -78,7 +69,7 @@ export async function chooseStart(
       ? '优先快速联络，保留多条后路，和队友分散突围。'
       : '分区布控，优先截断联络站通向出口的换乘要道，避免与队友重复覆盖。',
     ...ranked.map((r, i) => i + ' ' + r.station + ' ' + r.hint),
-    '选择本席最合适的站。只输出 JSON {"start":0}，用候选站编号替换 0。',
+    '选择本席最合适的站。只输出一个 JSON 对象，唯一字段 start 是候选站行首的整数编号。',
   ].join('\n')
   const answer = reply(await ask(prompt))
   if (Object.keys(answer).length !== 1) throw new IllegalDecision()
@@ -109,13 +100,16 @@ function scans(s: GameState, targets: string[], suggested: ScanOrder | null) {
       if (seen.has(order.center) || !footprint(s, order)) continue
       orders.push(order)
       seen.add(order.center)
-      if (seen.size === 4) break
+      if (seen.size === 2) break
     }
   }
   return orders
 }
 
+type Option = { move: number } | { skill: true } | { cards: number[] } | { scan: number }
+
 function question(s: GameState) {
+  const options: Option[] = []
   const p = s.players[s.turn]
   const { context, foes, targets } = situation(s)
   context[0] = title + context[0]
@@ -123,9 +117,9 @@ function question(s: GameState) {
     context.push(
       s.pending.name,
       ...s.pending.options.map((o, i) => i + ' ' + o.label + ' ' + o.desc),
-      '只输出 JSON {"choice":0}，用所选事件选项编号替换 0。',
+      '只输出一个 JSON 对象，唯一字段 choice 是所选事件行首的整数编号。',
     )
-    return { prompt: context.join('\n'), moves: [], usable: [], orders: [] }
+    return { prompt: context.join('\n'), moves: [], usable: [], orders: [], options }
   }
   const runner = p.side === 'runner'
   const view = observe(s, p.id)
@@ -137,11 +131,8 @@ function question(s: GameState) {
   const stamp = runner && needsStamp(s, p)
   const usable = p.hand.filter((id) => canUseCard(s, id))
   const skill = abilities[p.ability]
-  const orders = scans(
-    view,
-    [...Object.values(view.sightings).map((x) => x.station), ...targets],
-    chase?.scan() ?? null,
-  )
+  const suggested = chase?.scan() ?? null
+  const orders = scans(view, [...Object.values(view.sightings).map((x) => x.station), ...targets], suggested)
   context.push(
     '联络 ' +
       s.meetings.join('/') +
@@ -149,30 +140,46 @@ function question(s: GameState) {
       (s.ops.checkpoints.join('/') || '无需') +
       '。出口 ' +
       s.exits.join('/'),
-    '天赋 ' +
-      roles[p.role].desc +
-      '。' +
-      (canCast(s) ? '可发动 ' + skill.name + ' ' + skill.desc : '本次不能发动技能'),
+    '天赋 ' + roles[p.role].desc,
   )
   if (s.ops.now) context.push('当前事件 ' + bulletin(s, s.ops.now).desc)
   if (s.cast) context.push('本次已发动 ' + skill.name + ' ' + skill.desc)
   if (s.playedCards?.length) context.push('本次已使用 ' + s.playedCards.map((id) => cards[id].name).join('/'))
-  if (usable.length)
-    context.push('道具 ' + usable.map((id, i) => i + '=' + cards[id].name + ' ' + cards[id].desc).join(' / '))
+  // Use a single, unambiguous numbering scheme. Preparation and movement
+  // get separate entries and never share an example reply with a valid move.
+  const offer = (action: Option, label: string) => {
+    context.push(options.length + ' ' + label)
+    options.push(action)
+  }
+  if (canCast(s) || usable.length || orders.length) {
+    context.push(
+      '准备行动。使用后仍能选路、连续用卡。技能不用不会积攒次数，优先利用能增加行动点、换乘或支援的效果。',
+    )
+    if (canCast(s)) offer({ skill: true }, '技能 ' + skill.name + ' ' + skill.desc)
+    usable.forEach((id, i) => offer({ cards: [i] }, '道具 ' + cards[id].name + ' ' + cards[id].desc))
+  }
+  let surveyIndex = -1
   if (orders.length) {
     context.push(
-      '扫描消耗' +
-        scanActionCost +
-        '行动点，全队隔轮可扫一次。当前情报' +
+      '扫描扣' +
+        scanCost(s.map) +
+        '行动点，还能走' +
+        (s.points - scanCost(s.map)) +
+        '点。全队隔轮可扫，现有情报' +
         s.intel.energy +
-        '，隐身免扫，假人也计数。可选扫描编号如下。',
+        '。回报只有信号数，隐身免扫，假人也计数。',
     )
     orders.forEach((order, i) => {
       const count = coverage(s.map, footprint(view, order)!).length
-      context.push(
-        i +
-          ' ' +
-          sweeps[order.kind].name +
+      const priority =
+        suggested &&
+        suggested.kind === order.kind &&
+        suggested.center === order.center &&
+        suggested.line === order.line
+      if (priority) surveyIndex = options.length
+      offer(
+        { scan: i },
+        sweeps[order.kind].name +
           ' ' +
           order.center +
           (order.line ? '/' + order.line : '') +
@@ -180,7 +187,8 @@ function question(s: GameState) {
           count +
           '站 耗' +
           price(view, order.kind) +
-          '情报',
+          '情报' +
+          (priority ? ' 根据公开线索建议侦察' : ''),
       )
     })
   }
@@ -191,17 +199,18 @@ function question(s: GameState) {
     last?.round === s.round && last.count > 0 && last.heat !== false ? new Set(coverage(s.map, last)) : null
   const routes = legalMoves(s).map((m) => ({ m, estimate: evaluate(view, m) }))
   routes.sort((a, b) => b.estimate - a.estimate)
-  const shortlist = routes.slice(0, 32)
+  const shortlist = routes.slice(0, 16)
   const hold = routes.find(({ m }) => !m.path.length && !m.legs.length)
   if (hold && !shortlist.includes(hold)) shortlist.push(hold)
   context.push(
-    '路线编号 终点/线路 本次费用 局势估分(大优先，仅供参考)。' +
+    '直接走会结束行动。终点/线路 费用 局势估分(越大越好，仅比较路线)。' +
       (runner ? '优先撤离，避开追方可达站。' : '优先经过可抓目标，其次拦截信号或预判去路。'),
   )
   for (const [i, { m, estimate }] of shortlist.entries()) {
     const labels = []
-    if (runner) {
-      if (willEscape(s, p, m)) labels.push('可撤离')
+    const finish = runner && willEscape(s, p, m)
+    if (finish) labels.push('可立即撤离，离场后安全')
+    else if (runner) {
       if (m.path.length && meetings.includes(m.to)) labels.push('联络站')
       if (stamp && m.path.some((n) => s.ops.checkpoints.includes(n))) labels.push('途经验票')
       if (risk?.get(m.to)?.close) labels.push('追方可达')
@@ -211,28 +220,34 @@ function question(s: GameState) {
       if (swept && m.path.some((n) => swept.has(n))) labels.push('穿过有信号的扫描区')
       if (targets.includes(m.to)) labels.push('布防')
     }
-    if (m.path.length && view.chances.includes(m.to)) labels.push('机会')
+    if (!finish && m.path.length && view.chances.includes(m.to)) labels.push('机会')
     if (m.deposit) labels.push('预付换乘')
+    if (!finish && m.to !== p.station && m.to === p.previous?.from)
+      labels.push(p.previous?.reversed ? '反复折返' : '回头')
     const route = m.legs.length ? m.to + '/' + m.legs.map((l) => l.line).join('→') : '待命'
-    context.push([i, route, m.cost, Math.round(estimate * 10) / 10, ...labels].join(' '))
+    offer({ move: i }, [route, m.cost, Math.round(estimate * 10) / 10, ...labels].join(' '))
   }
   context.push(
-    '只输出 JSON。用对应编号替换示例数字。直接走选 {"move":0}。' +
-      (canCast(s) || usable.length || orders.length
-        ? '也可先准备，按顺序执行，之后按最新结果重新选路。仅填写要执行的字段，不能同时填 move。' +
-          JSON.stringify({
-            ...(canCast(s) && { skill: true }),
-            ...(usable.length && { cards: [0] }),
-            ...(orders.length && { scan: 0 }),
-          }) +
-          '。同一张道具不能重复使用。'
-        : ''),
+    runner
+      ? '能撤离直接撤离。否则先考虑技能与道具，再推进目标。'
+      : surveyIndex >= 0
+        ? '当前没有可见敌人或近距信号。公开线索显示有侦察价值，优先考虑编号' +
+          surveyIndex +
+          '的扫描，让本席和后续队友按回报调整路线。若有更好的选择，可以保留情报。'
+        : '可抓获或能经过附近信号就优先追击。没有目标则结合线索分头堵路，利用技能和道具赶路，避免原地等待。',
+    '只选一个操作。仅输出一个 JSON 对象，唯一字段 pick 是行首的整数编号，取值 0 至 ' +
+      (options.length - 1) +
+      '。',
   )
-  return { prompt: context.join('\n'), moves: shortlist.map(({ m }) => m), usable, orders }
+  return { prompt: context.join('\n'), moves: shortlist.map(({ m }) => m), usable, orders, options }
 }
 
 function submit(s: GameState, menu: ReturnType<typeof question>, answer: unknown) {
-  const a = reply(answer)
+  let a = reply(answer)
+  if (a.pick !== undefined) {
+    if (Object.keys(a).length !== 1) throw new IllegalDecision()
+    a = menu.options[index(a.pick, menu.options.length)]
+  }
   const keys = Object.keys(a)
   if (s.pending) {
     if (keys.length !== 1) throw new IllegalDecision()
@@ -268,7 +283,13 @@ function submit(s: GameState, menu: ReturnType<typeof question>, answer: unknown
 
 // One live turn is a private transaction. A pause can finish an in-flight
 // request but cannot commit it, start a new request, or roll the dice twice.
-export function deepSeekTurn(initial: GameState, ask: Ask) {
+export function deepSeekTurn(
+  initial: GameState,
+  ask: Ask,
+  // The study referee measures *accepted* decisions. Nothing from this
+  // callback is passed to the model or used in its decision.
+  audit?: (before: GameState, menu: ReturnType<typeof question>, result: ReturnType<typeof submit>) => void,
+) {
   let s = roll(initial)
   let step: Move | undefined
   let pending: Promise<ReturnType<typeof submit>> | undefined
@@ -276,7 +297,11 @@ export function deepSeekTurn(initial: GameState, ask: Ask) {
     while (active()) {
       if (!pending) {
         const menu = question(s)
-        pending = ask(menu.prompt).then((raw) => submit(s, menu, raw))
+        pending = ask(menu.prompt).then((raw) => {
+          const result = submit(s, menu, raw)
+          audit?.(s, menu, result)
+          return result
+        })
       }
       try {
         const action = await pending

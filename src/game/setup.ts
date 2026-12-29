@@ -145,7 +145,12 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
   }
   for (const start of runners) reach(start, area.buffer ?? 4, true)
   const possible = shuffled(rng, spots).filter(
-    (n) => !quick.has(n) && !meetings.includes(n) && gate(n) >= 3 && near(n) >= 4 && core.get(n)! >= area.min,
+    (n) =>
+      !quick.has(n) &&
+      !meetings.includes(n) &&
+      gate(n) >= 3 &&
+      near(n) >= (area.minGap ?? 4) &&
+      core.get(n)! >= area.min,
   )
   const hunters = possible
     .sort((a, b) => Math.max(0, core.get(a)! - area.max) - Math.max(0, core.get(b)! - area.max))

@@ -2,6 +2,7 @@ import { Roster } from './Roster'
 import { Portrait } from './Portrait'
 import { TeamLinks, Development, panels, type PanelName } from './Dossier'
 import { profiles, badgeCode } from './profiles'
+import { cityBoard } from '../../maps/catalog'
 import { reachLabel } from '../../game/sight'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import {
@@ -87,6 +88,7 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
 }
 function RecordCard({
   hub,
+  board,
   id,
   help,
   visit,
@@ -95,6 +97,7 @@ function RecordCard({
   cycle,
 }: {
   hub: HubState
+  board: string
   id: string
   help: () => void
   page: PanelName
@@ -237,8 +240,10 @@ function RecordCard({
             </div>
             <p>{hero.desc}</p>
             <div className="base-sight">
-              <strong>基础{reachLabel(id)}</strong> ·{' '}
-              {hero.side === 'runner' ? '近距侦察敌方陷阱' : '限制扫描与监听中心'}，以地图实值为准。
+              <strong>
+                {cityBoard(board).title} · {reachLabel(id, cityBoard(board))}
+              </strong>{' '}
+              · {hero.side === 'runner' ? '近距侦察敌方陷阱' : '限制扫描与监听中心'}。
             </div>
             <div className="skill-heading">
               <Zap size={16} />
@@ -404,7 +409,7 @@ function RecordCard({
     </article>
   )
 }
-export function Barracks({ start, ...hub }: HubState & { start?: string }) {
+export function Barracks({ start, board, ...hub }: HubState & { start?: string; board: string }) {
   const entry = start?.startsWith('bond:') ? start.slice(5) : start
   const [page, change] = useState<PanelName>(entry !== start ? '组织搭档' : '战术技能')
   const h = hub.profile.heroes
@@ -615,6 +620,7 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
         )}
         {opened && (
           <RecordCard
+            board={board}
             hub={hub}
             key={picked}
             id={picked}

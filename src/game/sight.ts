@@ -67,7 +67,10 @@ export function reachFor(role: string, map?: BoardMap) {
   // Keep a small map from being covered by one observer at its central hub.
   const compact = !!map.compact
   const scale = compact ? 0.65 : network(map).lines.size < 300 ? 0.85 : 1
-  return { sight: compact ? Math.min(2, sight) : sight, cast: Math.round(cast * scale) }
+  return {
+    sight: (compact ? Math.min(2, sight) : sight) + (profile ? (map.recon?.sightBonus ?? 0) : 0),
+    cast: Math.round(cast * scale),
+  }
 }
 export function reachLabel(role: string, map?: BoardMap) {
   const { sight, cast } = reachFor(role, map)

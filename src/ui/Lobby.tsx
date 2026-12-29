@@ -188,7 +188,7 @@ export function Lobby({
           ) : tab === 'story' ? (
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (
-            <Barracks key={at} {...hub} start={at} />
+            <Barracks key={at} {...hub} board={controls.board} start={at} />
           ) : tab === 'calendar' ? (
             <Attendance key={profile.day.key} {...hub} board={controls.board} />
           ) : tab === 'shop' ? (

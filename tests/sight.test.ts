@@ -58,12 +58,14 @@ test('每名特员有视野值，三个规模的地图分别调整投放距离�
     for (const { board } of boards) {
       const size = scaleOf(board)
       const actual = reachFor(id, board)
-      assert.equal(actual.sight, size === '小型' ? Math.min(2, base.sight) : base.sight)
+      const bonus =
+        roles[id].side === 'hunter' ? (board.mode === 'orbit' && board.settings.contacts === 2 ? 1 : 2) : 0
+      assert.equal(actual.sight, (size === '小型' ? Math.min(2, base.sight) : base.sight) + bonus)
       assert.equal(actual.cast, Math.round(base.cast * (size === '大型' ? 1 : size === '中型' ? 0.85 : 0.65)))
     }
   }
-  assert.deepEqual(reachFor('radar', map), { sight: 1, cast: 8 })
-  assert.deepEqual(reachFor('guard', map), { sight: 3, cast: 3 })
+  assert.deepEqual(reachFor('radar', map), { sight: 3, cast: 8 })
+  assert.deepEqual(reachFor('guard', map), { sight: 5, cast: 3 })
   assert.deepEqual(reachFor('scout'), { sight: 3, cast: 0 })
 })
 test('视野只走轨道最少站数，支持中途换线、支线与跨越环线始末站', () => {
@@ -73,7 +75,8 @@ test('视野只走轨道最少站数，支持中途换线、支线与跨越环�
   assert.equal(near.get('人民广场'), 0)
   assert.equal(near.get('南京东路'), 1)
   assert.equal(near.get('豫园'), 2)
-  assert.ok(!near.has('江苏路'))
+  assert.equal(near.get('中山公园'), 4)
+  assert.ok(!near.has('娄山关路'))
   const ring = map.lines.find((l) => l.loop)!
   assert.equal(withinStops(map, ring.stops[0], 1).get(ring.stops.at(-1)!), 1)
   assert.deepEqual(
@@ -123,7 +126,7 @@ test('同一盏信号由不同真人或假人触发，分席视野、战术提�
     p = s.players[s.turn]
   s.players[1].hidden = true
   const t = structuredClone(s)
-  t.players[0].station = '江苏路'
+  t.players[0].station = '娄山关路'
   t.players[0].hand = ['decoy']
   t.intel.echoes = [{ kind: 'decoy', station: '南京东路', through: 4, path: [] }]
   const view = observe(s, p.id)
@@ -189,7 +192,7 @@ test('四种主动探测均限制中心，范围增幅不延长投放，越界�
     const t = probe(s, { ...options, center: edge })
     assert.equal(t.intel.reports[0]?.center, edge)
     assert.equal(t.turn, s.turn)
-    assert.equal(t.points, 2)
+    assert.equal(t.points, 3)
     assert.equal(t.mods.radar, undefined)
     assert.equal(t.intel.next, s.round + 2)
     if (kind === 'line') assert.ok(coverage(map, t.intel.reports[0]).includes(far))

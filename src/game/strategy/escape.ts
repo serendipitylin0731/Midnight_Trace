@@ -112,10 +112,12 @@ export function escapePlan(s: GameState) {
     const detected = state.mods.expose ? 1.65 : 0
     const crowd = team.some((p) => distance(s.map, p.station, m.to) <= 1) ? 0.4 : 0
     const idle = !m.legs.length && !m.deposit ? 0.57 : 0
+    const backtrack = !met && !validated && m.to !== actor.station && m.to === actor.previous?.from
     const hurry = remaining > 0 && remaining <= 2 && debt <= remaining * s.settings.runnerDie + 0.4 ? 1.35 : 0
     return (
       -Math.min(1000, debt) -
       dangerCost -
+      (backtrack && actor.previous?.reversed ? 2.8 : 0) -
       detected -
       crowd -
       idle +

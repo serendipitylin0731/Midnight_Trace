@@ -17,7 +17,7 @@ function scanStage() {
   s.players[1].hidden = true
   s.players[2].station = '花桥'
   Object.assign(s.players[3], { station: '江苏路', role: 'hound', ability: 'hound' })
-  return { ...roll(s), points: 2 }
+  return { ...roll(s), points: 1 }
 }
 test('扫描只返回匿名总数，隐身不计，假人计入。投放范围内可自由落圈', () => {
   const s = scanStage()
@@ -56,6 +56,8 @@ test('扫描只返回匿名总数，隐身不计，假人计入。投放范围�
 })
 test('免费预览没有真实信号。交换隐蔽对手、手牌和假人不改变输入或普通计数', () => {
   const s = scanStage()
+  // Both alternative positions are inside the district but outside passive sight.
+  s.players[s.turn].station = '娄山关路'
   const t = structuredClone(s)
   t.players[0].station = '南京东路'
   t.players[0].hand = ['decoy']
@@ -75,7 +77,7 @@ test('第一轮、重复扫描、共享与个人冷却、余额不足和非法�
     { ...s, round: 1 },
     { ...s, phase: 'roll' as const },
     { ...s, turn: 1 },
-    { ...s, points: 1 },
+    { ...s, points: 0 },
     { ...s, intel: { ...s.intel, energy: 4 } },
   ])
     assert.equal(probe(forbidden, order), forbidden)
@@ -91,9 +93,9 @@ test('第一轮、重复扫描、共享与个人冷却、余额不足和非法�
   assert.ok(scanBlock({ ...next, round: 4, turn: 3 }))
   assert.equal(scanBlock({ ...next, round: 5, turn: 3 }), '')
 })
-test('扫描花 2 行动点，余点可出牌、选路与抓获，重掷不退还扫描费用', () => {
+test('扫描花 1 行动点，余点可出牌、选路与抓获，重掷不退还扫描费用', () => {
   const s = scanStage()
-  s.points = 4
+  s.points = 3
   s.die = 1
   s.chances = []
   const hunter = s.players[s.turn]
@@ -109,10 +111,10 @@ test('扫描花 2 行动点，余点可出牌、选路与抓获，重掷不退�
   assert.equal(move(scanned, previous), scanned)
   const rerolled = useCard(scanned, 'reroll')
   assert.equal(rerolled.usedCard, 'reroll')
-  assert.equal(rerolled.points, s.points + (rerolled.die - s.die) - 2)
+  assert.equal(rerolled.points, s.points + (rerolled.die - s.die) - 1)
   const boosted = useCard(scanned, 'boost')
   assert.equal(boosted.points, 4)
-  assert.equal(useCard(probe({ ...s, points: 12 }, order), 'boost').points, 10)
+  assert.equal(useCard(probe({ ...s, points: 12 }, order), 'boost').points, 11)
   const end = move(boosted, previous)
   assert.ok(end.players[0].captured)
   const actor = end.players[s.turn]
@@ -129,7 +131,10 @@ test('追方可直接移动，路径经过隐藏目标仍会抓获，假人不�
   hunter.line = '2'
   s.players[0].station = '静安寺'
   s.intel.echoes = [{ kind: 'decoy', station: '南京东路', path: [], through: 3 }]
-  const t = move(s, legalMoves(s).find((m) => m.to === '南京东路')!)
+  const t = move(
+    s,
+    legalMoves(s).find((m) => m.to === '南京东路')!,
+  )
   assert.ok(t.players[1].captured)
   assert.equal(t.intel.reports.length, 0)
   assert.equal(t.intel.echoes.length, 1)

@@ -147,6 +147,8 @@ test('初始收藏只包含非皮肤基础外观，每位特员头像随角色�
   for (const id of ['swift', 'hound']) assert.ok(p.items.owned.includes('portrait-' + id))
   assert.equal(updateProfile(p, { type: 'swap', id: 'portrait-ace' }, now), p)
   p = updateProfile(p, { type: 'lesson', part: 0 }, now)
+  assert.ok(!p.items.owned.includes('portrait-guide'))
+  p = updateProfile(p, { type: 'lesson', part: 1 }, now)
   assert.ok(p.items.owned.includes('portrait-guide'))
   assert.deepEqual(roundTrip(p), p)
 })

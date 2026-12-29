@@ -3,7 +3,13 @@ import { centerBlock } from './sight'
 import { onBoard } from './score'
 import type { BoardMap, GameState, Line, Player, Side, Station } from './types'
 
-export const scanActionCost = 2
+export const scanActionCost = 1
+export function scanCost(map: BoardMap) {
+  return map.recon?.scanCost ?? scanActionCost
+}
+export function scanOpens(map: BoardMap) {
+  return map.recon?.early ? 1 : 2
+}
 export const sweeps = {
   focus: { name: '小圈扫描', price: 3, reach: 6 },
   district: { name: '区域扫描', price: 5, reach: 11 },
@@ -46,9 +52,9 @@ export interface Intelligence {
   echoes: Echo[]
   intercepted?: Footprint
 }
-export const newIntel = (): Intelligence => ({
+export const newIntel = (map?: BoardMap): Intelligence => ({
   energy: 6,
-  next: 2,
+  next: map ? scanOpens(map) : 2,
   ready: {},
   noise: 0,
   reports: [],
@@ -58,7 +64,7 @@ export function intelView(s: GameState, side: Side): Intelligence {
   const { energy, next, ready, noise, reports, echoes, intercepted } = s.intel
   return side === 'hunter'
     ? { energy, next, ready, noise, reports, echoes: [] }
-    : { ...newIntel(), echoes, intercepted }
+    : { ...newIntel(s.map), echoes, intercepted }
 }
 export function tickIntel(s: GameState) {
   s.intel.energy = Math.min(10, s.intel.energy + 1)
@@ -182,12 +188,12 @@ export function turnSweep(s: GameState) {
 export function scanBlock(s: GameState, kind: SweepKind = 'focus', center?: string) {
   const p = s.players[s.turn]
   if (p.side !== 'hunter' || !onBoard(p) || s.winner) return '仅巡轨署行动时可用'
-  if (s.round === 1) return '第 2 轮起开放'
+  if (s.round < scanOpens(s.map)) return '第 ' + scanOpens(s.map) + ' 轮起开放'
   if (s.round < s.intel.next) return '全队第 ' + s.intel.next + ' 轮可用'
   const ready = s.intel.ready[p.id] ?? 0
   if (ready > s.round) return '本人第 ' + ready + ' 轮可用'
   if (s.phase !== 'move') return '先掷骰，再选择探测'
-  if (s.points < scanActionCost) return '需要 ' + scanActionCost + ' 行动点'
+  if (s.points < scanCost(s.map)) return '需要 ' + scanCost(s.map) + ' 行动点'
   if (s.intel.energy < price(s, kind)) return '情报点不足'
   return center === undefined ? '' : centerBlock(s.map, p, center)
 }

@@ -1,4 +1,4 @@
-import { coverage, footprint, price, scanActionCost, scanBlock, sweepKinds, type ScanOrder } from '../intel'
+import { coverage, footprint, price, scanCost, scanBlock, sweepKinds, type ScanOrder } from '../intel'
 import { distance, network } from '../rail'
 import { projection, reachFor, withinStops } from '../sight'
 import type { GameState, Move } from '../types'
@@ -10,7 +10,7 @@ function survey(s: GameState, signals: Signals, top: number): ScanOrder | null {
   const p = s.players[s.turn]
   if (scanBlock(s) || signals.identified.size || signals.local.size) return null
   const later = s.players.slice(s.turn + 1).filter((q) => q.side === 'hunter')
-  const remaining = s.points - scanActionCost
+  const remaining = s.points - scanCost(s.map)
   if (!later.length && !remaining) return null
   const { map } = s
   const graph = network(map)
@@ -27,7 +27,7 @@ function survey(s: GameState, signals: Signals, top: number): ScanOrder | null {
   }
   if (total < 0.01) return null
   let best: ScanOrder | null = null
-  let score = 0.048 + scanActionCost * 0.032 + (s.intel.energy < 6 ? 0.06 : 0) + (top > 6 ? 0.12 : 0)
+  let score = 0.048 + scanCost(s.map) * 0.032 + (s.intel.energy < 6 ? 0.06 : 0) + (top > 6 ? 0.12 : 0)
   const consider = (order: ScanOrder) => {
     const area = footprint(s, order)
     if (!area) return
@@ -115,10 +115,15 @@ export function pursuitPlan(s: GameState) {
     const credit = m.legs.length ? 0 : (p.prepaid ?? 0) + (m.deposit ?? 0)
     const travel = intercept.cost(m.to, m.line, credit)
     const idle = !m.legs.length && !m.deposit ? 1.15 : 0
+    // A speculative patrol should break a ping-pong cycle. Known targets
+    // and immediate local signals were handled before this penalty.
+    const reverse = m.to !== p.station && m.to === p.previous?.from
+    const retrace = reverse ? (p.previous?.reversed ? 4 : 1.45) : 0
     const sweep = Math.sqrt(swept) * (late ? 6 : 1.65)
     return (
       -Math.min(100, travel) * (late ? 0.18 : 1) +
       sweep -
+      retrace -
       idle -
       near * 1.52 +
       (late ? 0 : valueAt(m.to) + Math.min(1, block) * 0.55)

@@ -229,7 +229,7 @@ async function reportFixture(page, listen) {
   s.players[2].station = '南京东路'
   s.players[2].hidden = true
   s.intel.echoes.push({ station: '人民广场', through: 2, kind: 'decoy', path: [] })
-  g.s = { ...roll(s), points: 2 }
+  g.s = { ...roll(s), points: 1 }
   await fixedScene(page, packSession(g))
   await click(page, '进入我的回合')
   assert.equal((await snapshot(page)).viewer, 'hunter1')

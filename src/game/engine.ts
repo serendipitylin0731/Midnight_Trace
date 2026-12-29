@@ -22,7 +22,7 @@ import { random, shuffled } from './random'
 import {
   newIntel,
   tickIntel,
-  scanActionCost,
+  scanCost,
   scanBlock,
   turnSweep,
   footprint,
@@ -119,7 +119,7 @@ export function probe(state: GameState, order: ScanOrder): GameState {
   const actor = s.players[s.turn]
   const report = resolveSweep(s, area)
   delete s.mods.radar
-  s.points -= scanActionCost
+  s.points -= scanCost(s.map)
   log(s, 'system', actor.name + ' · ' + reportText(report, s.map), 'hunter', 'hunter')
   if (s.points > 0) return s
   actor.previous = {
@@ -257,7 +257,7 @@ export function createGame(
     lost: 0,
     meetings: board.meetings,
     gap: board.gap,
-    intel: newIntel(),
+    intel: newIntel(map),
     exits: board.exits,
     initialExits: board.exits.slice(),
     chances: [],
@@ -486,7 +486,10 @@ export function move(state: GameState, choice: Move): GameState {
     s.intel.echoes = [...s.intel.echoes, { kind: 'double', station: p.station, through: s.round, path: [] }]
   p.stats.stops += index
   const sweep = turnSweep(s)
+  const from = state.players[s.turn].station
   p.previous = {
+    from,
+    reversed: from !== p.station && p.previous?.from === p.station,
     stops: index,
     changed: p.stats.changes > changes,
     played: !!s.usedCard,

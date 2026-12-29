@@ -66,6 +66,13 @@ export function situation(s: GameState) {
         )
         .join(' '),
   ]
+  if (p.previous?.from && p.previous.from !== p.station)
+    context.push(
+      '上次从' +
+        p.previous.from +
+        '出发。' +
+        (p.previous.reversed ? '已经折返过，除非追击或避险，避免反复往返。' : ''),
+    )
   const foes = visible.filter((v) => v.side !== p.side).map((v) => v.station)
   const local = localSignals(s, p)
   const near = nearStations(map, p)

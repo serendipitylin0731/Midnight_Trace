@@ -79,9 +79,11 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
     nh = note.offsetHeight
   const gap = h < 490 ? 16 : 23,
     pad = 9
-  // The cost and the warning about echoes are wider than the receipt button.
-  // Keep the full two-line message readable on both sides of that button.
-  const text = node.closest('.scan-receipt')?.querySelector('p')?.getBoundingClientRect()
+  // Reserve the full price panel before a scan, then the whole report.
+  // Both include information far wider than the highlighted action.
+  const text = (
+    node.closest('.scan-commit[data-armed="true"]') ?? node.closest('.scan-receipt')?.querySelector('p')
+  )?.getBoundingClientRect()
   const safeLeft = text ? Math.min(left, text.left) : left
   const safeRight = text ? Math.max(right, text.right) : right
   const options = [
@@ -89,7 +91,12 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
     { side: 'right', space: w - safeRight - nw, tx: safeRight + gap, ty: y - nh / 2 },
     // Above the receipt button is the signal count, regardless of the available height.
     { side: 'above', space: text ? -Infinity : top - nh, tx: x - nw / 2, ty: top - nh - gap },
-    { side: 'below', space: h - bottom - nh, tx: x - nw / 2, ty: bottom + gap },
+    {
+      side: 'below',
+      space: h - Math.max(bottom, text?.bottom ?? 0) - nh,
+      tx: x - nw / 2,
+      ty: Math.max(bottom, text?.bottom ?? 0) + gap,
+    },
   ]
   const best = options.find(({ space }) => space >= gap + pad) ?? options.sort((a, b) => b.space - a.space)[0]
   const nx = fit(best.tx, pad, w - nw - pad),

@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { readDecision } from '../scripts/liveAi'
 import assert from 'node:assert/strict'
 import { observe, createAgents } from '../src/game/ai'
 import { chooseStart, deepSeekTurn, IllegalDecision } from '../src/game/deepseek'
@@ -109,11 +110,48 @@ test('模型扫描后按剩余点数重选路线，重试不会重复扫描或�
     IllegalDecision,
   )
   const done = await run(() => true)
-  assert.ok(done && done.step && done.step.cost <= 2)
+  assert.ok(done && done.step && done.step.cost <= 3)
   assert.equal(prompts.length, 3)
   assert.equal(prompts[1], prompts[2])
-  assert.match(prompts[1], /本次剩2点/)
+  assert.match(prompts[1], /本次剩3点/)
   assert.equal(done.next.intel.reports.length, 1)
   assert.equal(s.intel.reports.length, 0)
   assert.equal(s.points, 4)
+})
+
+test('实战统一编号允许先扫后走，未公开位置和道具不会改变发给模型的选项', async () => {
+  const game = createGame(m, m.settings, 381)
+  game.turn = game.settings.runners
+  game.phase = 'move'
+  game.round = 3
+  game.points = game.die = 4
+  game.chances = []
+  game.players[game.turn].station = '人民广场'
+  game.players[0].hidden = true
+  game.players[0].station = '南京东路'
+  const alternative = structuredClone(game)
+  alternative.players[0].station = '花桥'
+  alternative.players[0].hand = ['decoy']
+  const invoke = async (s: typeof game) => {
+    const prompts: string[] = []
+    const run = deepSeekTurn(s, async (prompt) => {
+      prompts.push(prompt)
+      const pattern = prompts.length === 1 ? /^(\d+) 小圈扫描 /m : /^(\d+) 待命 /m
+      const match = prompt.match(pattern)
+      assert.ok(match)
+      return readDecision(JSON.stringify({ pick: Number(match[1]) }))
+    })
+    const result = await run(() => true)
+    assert.equal(prompts.length, 2)
+    assert.match(prompts[1], /本次剩3点/)
+    assert.equal(result?.next.intel.reports.length, 1)
+    return prompts
+  }
+  assert.deepEqual(await invoke(game), await invoke(alternative))
+  assert.equal(readDecision('{"pick":1.3}'), undefined)
+  const invalid = deepSeekTurn(game, async () => ({ pick: 0, move: 0 }))
+  await assert.rejects(
+    invalid(() => true),
+    IllegalDecision,
+  )
 })

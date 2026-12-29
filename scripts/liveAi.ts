@@ -2,9 +2,9 @@ import type { IncomingMessage } from 'node:http'
 import { EnvHttpProxyAgent, fetch } from 'undici'
 import { loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vite'
 
-const model = 'deepseek-flash'
+export const model = 'deepseek-flash'
 const maxBytes = 48 * 1024
-const rules =
+export const liveRules =
   '你是《零时暗线》的一名玩家。只为当前席位选择合法行动，争取本队胜利。按提示返回一个严格 JSON 对象，无解释。夜渡盟要完成联络并停在出口，每个出口限用一次。过半撤离获胜，恰半平局。巡轨署经过对手所在站即可抓获。出发站只记录起点，近距信号可能是假人。先后行动时注意队友的位置和分工。'
 
 function localRequest(req: IncomingMessage) {
@@ -41,12 +41,12 @@ async function readPrompt(req: IncomingMessage) {
 }
 
 // Do not pass through model text, metadata, or provider error messages.
-function action(content: unknown) {
+export function readDecision(content: unknown) {
   if (typeof content !== 'string') return
   const data = JSON.parse(content)
   if (!data || typeof data !== 'object' || Array.isArray(data)) return
   const result: Record<string, number | boolean | number[]> = {}
-  for (const key of ['start', 'move', 'scan', 'choice'])
+  for (const key of ['start', 'move', 'scan', 'choice', 'pick'])
     if (Number.isSafeInteger(data[key])) result[key] = data[key]
   if (typeof data.skill === 'boolean') result.skill = data.skill
   if (Array.isArray(data.cards) && data.cards.every(Number.isSafeInteger)) result.cards = data.cards
@@ -99,7 +99,7 @@ function attach(server: ViteDevServer | PreviewServer) {
           response_format: { type: 'json_object' },
           max_tokens: 120,
           messages: [
-            { role: 'system', content: rules },
+            { role: 'system', content: liveRules },
             { role: 'user', content: prompt },
           ],
         }),
@@ -109,7 +109,7 @@ function attach(server: ViteDevServer | PreviewServer) {
         return send([401, 402, 429, 504].includes(response.status) ? response.status : 502)
       }
       const body = (await response.json()) as { choices?: { message?: { content?: unknown } }[] }
-      const result = action(body.choices?.[0]?.message?.content)
+      const result = readDecision(body.choices?.[0]?.message?.content)
       if (!result) return send(502)
       send(200, result)
     } catch {

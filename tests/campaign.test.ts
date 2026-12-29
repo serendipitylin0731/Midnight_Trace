@@ -49,7 +49,7 @@ test('八个短练习分别用正式行动结算，验票只需经过，联络�
       s = probe(s, { kind: 'focus', center: '南京东路' })
       assert.equal(s.intel.reports[0].count, 1)
       assert.equal(s.intel.energy, 3)
-      assert.equal(s.points, 1)
+      assert.equal(s.points, 2)
     }
     const route = itinerary(s, part)
     assert.ok(route, '0-' + (part + 1))
