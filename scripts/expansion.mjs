@@ -893,19 +893,49 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
           )
         })
       assert.ok(await unobstructed(), 'Leave the entire report visible')
-      if (!phone && (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
+      if (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         const original = page.viewportSize()
-        for (const size of [
-          { width: 768, height: 1024 },
-          { width: 816, height: 496 },
-          { width: 666, height: 355 },
-          original,
-        ]) {
-          await page.setViewportSize(size)
+        const sizes = phone
+          ? [
+              [320, 568],
+              [568, 320],
+              [375, 667],
+              [667, 375],
+              [390, 844],
+              [844, 390],
+              [430, 932],
+              [932, 430],
+              [768, 1024],
+              [1024, 768],
+            ]
+          : [
+              [800, 450],
+              [816, 496],
+              [844, 470],
+              [900, 750],
+              [912, 720],
+              [960, 540],
+              [1024, 576],
+              [1024, 768],
+              [1152, 720],
+              [1280, 720],
+              [1366, 768],
+              [1440, 900],
+              [1536, 864],
+              [1600, 900],
+              [1920, 820],
+              [1920, 1080],
+            ]
+        for (const [width, height] of [...sizes, [original.width, original.height]]) {
+          await page.setViewportSize({ width, height })
           await page.evaluate(
-            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+            () =>
+              new Promise((done) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))),
+              ),
           )
-          assert.ok(await unobstructed(), 'Receipt during resize ' + JSON.stringify(size))
+          assert.equal(await page.locator('.viewport-cover').count(), 0)
+          assert.ok(await unobstructed(), 'Receipt during resize ' + width + '×' + height)
         }
       }
     }
