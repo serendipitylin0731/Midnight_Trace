@@ -4,11 +4,9 @@ import {
   Award,
   Gauge,
   TrainFront,
-  HardDriveDownload,
   GalleryVerticalEnd,
   PencilLine,
   BookOpen,
-  History,
   ChevronRight,
   Medal,
   MapPinned,
@@ -16,9 +14,7 @@ import {
   TicketCheck,
   UsersRound,
 } from 'lucide-react'
-import { storyStars, passed } from './campaign'
-import { CostumeArt, useLook } from '../Look'
-import { trained, ownedCount } from './heroes'
+import { CostumeArt, FactionMark, useLook } from '../Look'
 import { cityBoard } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { asset } from '../assets'
@@ -26,14 +22,114 @@ import { Dialog, Face, teamName } from '../shared'
 import { displayDuration } from '../matchTime'
 import { badges } from '../passport'
 import { contracts } from '../contracts'
-import { levelOf, validName, type Entry } from './progress'
+import { levelOf, validName, type Entry, type Totals } from './progress'
 import type { Session } from '../session'
 import { Titles, Report, grades } from './CareerDetails'
 import './details.css'
+import './careerAnalysis.css'
 import { byId } from './collection'
 import { HubTitle, Identity, When, type HubState } from './Kit'
 
 const sections = ['最近战绩', '特员记录', '行动统计']
+const periods = ['累计', '本周', '今日']
+
+function ActivityCharts({ stats: t }: { stats: Totals }) {
+  // The accounting layer records a mixed game on both sides. Split it out
+  // once here so the three sectors cover exactly one circle.
+  const runner = Math.max(0, t.runner - t.mixed)
+  const hunter = Math.max(0, t.hunter - t.mixed)
+  const attributed = runner + hunter + t.mixed === t.games
+  const sides = [
+    [teamName.runner, runner, 'runner'],
+    [teamName.hunter, hunter, 'hunter'],
+    ['双方同屏', t.mixed, 'mixed'],
+  ] as const
+  const actions = [
+    ['换乘', t.changes],
+    ['技能', t.skills],
+    ['道具', t.cards],
+    ['扫描', t.probes],
+  ] as const
+  const peak = Math.max(1, ...actions.map(([, count]) => count))
+  const pct = (value: number) => (100 * value) / t.games + '%'
+  return (
+    <div className="career-charts">
+      <section className="career-split">
+        <h3>出战阵营</h3>
+        <div className="split-figure">
+          <div className="split-gauge">
+            <i
+              aria-hidden
+              style={
+                attributed
+                  ? {
+                      background: `conic-gradient(var(--flight) ${pct(runner)}, var(--pursuit) 0 ${pct(runner + hunter)}, var(--shared) 0)`,
+                    }
+                  : undefined
+              }
+            />
+            <strong>{t.games}</strong>
+            <span>局</span>
+          </div>
+          {attributed ? (
+            <dl>
+              {sides.map(([name, count, side]) => (
+                <div key={side} className={'split-' + side}>
+                  <dt>{name}</dt>
+                  <dd>{count}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <small>部分对局没有阵营记录</small>
+          )}
+        </div>
+      </section>
+      <section className="career-bars">
+        <h3>行动次数</h3>
+        <dl>
+          {actions.map(([label, count]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <span aria-hidden>
+                  <i style={{ width: (count / peak) * 100 + '%' }} />
+                </span>
+                <b style={{ minWidth: String(peak).length + 'ch' }}>{count}</b>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+      <section className="career-outcomes">
+        <h3>个人战果</h3>
+        <dl>
+          <div className="split-runner">
+            <dt>
+              <FactionMark side="runner" />
+              撤离
+            </dt>
+            <dd>
+              {t.escapes}
+              <small>人次</small>
+            </dd>
+          </div>
+          <div className="split-hunter">
+            <dt>
+              <FactionMark side="hunter" />
+              抓获
+            </dt>
+            <dd>
+              {t.catches}
+              <small>人</small>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+  )
+}
+
 function matchRow(m: Entry, inspect: (m: Entry) => void) {
   return (
     <button onClick={() => inspect(m)} className={'log-strip track-' + m.result} key={m.id}>
@@ -61,7 +157,7 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
       </div>
       <span className="log-gain">
         {m.xp ? m.xp + ' XP' : m.challenge ? '主线' : '—'}
-        <small>行程币 +{m.coins}</small>
+        <small>代币 +{m.coins}</small>
       </span>
       <ChevronRight size={15} />
     </button>
@@ -80,6 +176,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
   const [renaming, rename] = useState(false)
   const [value, input] = useState(p.name)
   const [tab, select] = useState(0)
+  const [period, selectPeriod] = useState(0)
   const lv = levelOf(p.xp),
     stats = p.stats,
     book = p.record
@@ -89,24 +186,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
   )
   const name = value.trim()
   const valid = validName(name)
-  const totals = [
-    ['累计行进', book.miles, '站'],
-    ['换乘次数', stats.changes, '次'],
-    ['主动技能', stats.skills, '次'],
-    ['使用道具', stats.cards, '张'],
-    ['夜渡盟出场', stats.runner, '局'],
-    ['亲自撤离', stats.escapes, '人次'],
-    ['巡轨署出场', stats.hunter, '局'],
-    ['亲自抓获', stats.catches, '人'],
-    ['扫描次数', stats.probes, '次'],
-    ['获得信号', stats.locks, '次'],
-    ['触发机会', stats.finds, '次'],
-    ['双方同屏', stats.mixed, '局'],
-    ['主线通关', passed(p.story), '关'],
-    ['主线星数', storyStars(p.story), '星'],
-    ['拥有特员', ownedCount(p.heroes), '名'],
-    ['特员升级', trained(p.heroes), '次'],
-  ]
+  const viewed = [stats, p.week.stats, p.day.stats][period]
   return (
     <section className="hub-screen career-page">
       <HubTitle title="个人生涯" caption="CAREER" go={go}>
@@ -209,32 +289,50 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
           </section>
         </div>
         <div className="career-data">
-          <div className="switch-track">
-            {sections.map((x, i) => (
-              <button key={x} aria-pressed={tab === i} onClick={() => select(i)}>
-                {x}
-              </button>
-            ))}
-          </div>
-          <p className="career-note">
-            {tab === 0
-              ? '保留最近 24 局。双方都由真人操控的对局单独记录，不计入胜率。'
-              : tab === 1
-                ? '按真人出场次数排名，特员胜负按所在阵营计算。'
-                : '仅统计真人操作，同屏合并统计。'}
-            {book.played > stats.games ? ' 旧护照保留场次和里程，详细数据自本版起统计。' : ''}
-          </p>
-          {tab === 2 ? (
-            <div className="tally-grid">
-              {totals.map(([text, total, unit]) => (
-                <div key={text}>
-                  <small>{text}</small>
-                  <b>
-                    {total} <i>{unit}</i>
-                  </b>
-                </div>
+          <div className="career-tabs">
+            <div className="switch-track">
+              {sections.map((x, i) => (
+                <button key={x} aria-pressed={tab === i} onClick={() => select(i)}>
+                  {x}
+                </button>
               ))}
             </div>
+            {tab === 2 && (
+              <div className="career-period" role="group" aria-label="统计时段">
+                {periods.map((label, i) => (
+                  <button key={label} aria-pressed={period === i} onClick={() => selectPeriod(i)}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          {tab !== 2 && (
+            <p className="career-note">
+              {tab === 0
+                ? '保留最近 24 局。双方都由真人操控的对局单独记录，不计入胜率。'
+                : '按真人出场次数排名，特员胜负按所在阵营计算。'}
+              {book.played > stats.games ? ' 旧护照保留场次和里程，详细数据自本版起统计。' : ''}
+            </p>
+          )}
+          {tab === 2 ? (
+            <section className="career-analysis" aria-live="polite" aria-label={periods[period] + '行动统计'}>
+              {viewed.games ? (
+                <>
+                  <ActivityCharts stats={viewed} />
+                  <p className="career-note">仅统计真人行动。双方同屏的对局单列，战果合并计算。</p>
+                </>
+              ) : (
+                <div className="empty-log">
+                  <Activity size={36} />
+                  <b>{period ? periods[period] : ''}暂无行动记录</b>
+                  <small>完成对局后可查看出战阵营、行动次数与个人战果。</small>
+                  <button className="metal-btn" onClick={() => show('setup')}>
+                    前往对局 <ChevronRight size={16} />
+                  </button>
+                </div>
+              )}
+            </section>
           ) : !stats.games ? (
             <div className="empty-log">
               <svg className="empty-route" viewBox="0 0 480 100" aria-hidden="true">
