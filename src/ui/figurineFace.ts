@@ -121,18 +121,19 @@ const sides = [-1, 1]
 const ink = 0x431627
 
 function nose(p: Part, skin: number, slender: boolean) {
-  const shadow = blend(skin, 0x602323, 0.75)
-  const edge = blend(skin, 0xa84934, 0.36)
+  const shadow = blend(skin, 0x702a26, 0.56)
+  const edge = blend(skin, 0xa84934, 0.25)
+  const width = slender ? 0.71 : 0.83
   for (const d of sides) {
     grid(p, d, 9, 3, (u, v) => {
-      const x = (0.23 + 0.65 * u) * (slender ? 0.84 : 1)
+      const x = (0.23 + 0.65 * u) * width
       const arch = Math.sin(u * Math.PI)
       const y = -4.095 + 0.09 * u + 0.145 * v * arch - 0.035 * arch
       return [x, y, surface(x, y) + 0.039, blend(edge, shadow, arch * (1 - 0.55 * v))]
     })
     if (p.detailed)
       grid(p, d, 8, 1, (u, v) => {
-        const x = (0.79 + 0.28 * u) * (slender ? 0.84 : 1)
+        const x = (0.79 + 0.28 * u) * width
         const y = -4.04 + 0.38 * u * u + 0.047 * v * Math.sin(Math.PI * u)
         return [x, y, surface(x, y) + 0.034, blend(skin, edge, Math.sin(u * Math.PI))]
       })
@@ -173,12 +174,13 @@ function lips(p: Part, role: string, style: Portrait, mood: Expression) {
   const rose = role === 'swallow' ? 0x692341 : sultry ? 0xbf2343 : 0xcb594e
   const laughing = mood === 'laugh' || mood === 'sing'
   const part = laughing || mood === 'grin' || mood === 'shout'
-  const [length, spread, tilt] = smiles[role] ?? [
+  const [width, spread, tilt] = smiles[role] ?? [
     laughing ? 2.67 : mood === 'stern' ? 1.52 : mood === 'grin' ? 2.53 : 2.02,
     mood === 'shout' ? 1.56 : mood === 'sing' ? 2.85 : mood === 'grin' ? 1.04 : 0.12,
     mood === 'smirk' ? 0.38 : mood === 'grin' ? -0.17 : 0,
   ]
-  const start = part ? -5.94 : -6.31
+  const length = width * (part ? 0.91 : 0.86)
+  const start = part ? -5.94 : -6.12
   const lift =
     mood === 'shout'
       ? -0.32
@@ -193,8 +195,8 @@ function lips(p: Part, role: string, style: Portrait, mood: Expression) {
   const bow = (t: number) => Math.exp(-(((Math.abs(t) - 0.24) / 0.18) ** 2))
   const top = (t: number) => start + tilt * t + lift * t * t + (part ? 0.025 : 0.081) * bow(t)
   const bottom = (t: number) => top(t) - arc(t) * spread * (part ? 1 + 0.18 * t * t : 1)
-  const lipstick = blend(style.skin, rose, sultry ? 0.92 : style.lash ? 0.57 : 0.31)
-  const fullness = sultry ? 1.26 : style.lash ? 1 : 0.68
+  const lipstick = blend(style.skin, rose, sultry ? 0.77 : style.lash ? 0.43 : 0.22)
+  const fullness = sultry ? 1.1 : style.lash ? 0.86 : 0.57
   const lip = (d: number, t: number, q: number): [number, number, number] => {
     const x = length * t
     const thickness = fullness * (d < 0 ? 0.36 : 0.21 + 0.072 * bow(t))
@@ -413,6 +415,15 @@ export function figurineFace(p: Part, look: Look, base: number, visor: boolean) 
     gaze,
     resolve,
     jaw,
+    // Fitted masks and helmet straps keep their original jaw clearance.
+    cheeks:
+      cover || visor || ['tide', 'sleeper', 'outpost', 'rime'].includes(role)
+        ? 0
+        : ['ram', 'sonar', 'bridge'].includes(role)
+          ? 0.24
+          : jaw > 0.12
+            ? 0.65
+            : 1,
     raised,
     hoop,
     cover,

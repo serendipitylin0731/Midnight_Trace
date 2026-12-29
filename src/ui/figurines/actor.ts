@@ -7,8 +7,8 @@ import { wardrobe } from '../wardrobe'
 import { swiftJacket } from './jacket'
 import { swiftHood } from './hood'
 import { swiftFace } from './face'
-import { stanceMarks } from './pose'
-import { trousers, shoe, segment, hips } from './trousers'
+import { stanceMarks, sleeveLength } from './pose'
+import { trousers, shoe, segment as trouserLength, hips } from './trousers'
 import { sleeve } from './sleeve'
 import { inkMaterial } from '../miniatureMaterial'
 import { axis, fabric, type V } from './tubes'
@@ -27,8 +27,21 @@ const lightFrame = new Set(
 )
 const strongFrame = new Set('bridge guard ram tide matrix bastion copper sonar'.split(' '))
 
-// Model in centimetres around the hips, with local pivots for shoulders,
-// elbows and knees. Normalize the complete silhouette for the station tile.
+// Compact proportions keep a full-sized grip and outsole. Shorten the
+// fabric along each bone before baking normals, so bends stay circular.
+const segment = 24.5
+const coatLength = 0.76
+function fitSleeve(p: Part, joint: V) {
+  const dir = new THREE.Vector3(...joint).normalize()
+  const v = p.positions
+  for (let i = 0; i < v.length; i += 3) {
+    const delta = (sleeveLength - 1) * (v[i] * dir.x + v[i + 1] * dir.y + v[i + 2] * dir.z)
+    v[i] += delta * dir.x
+    v[i + 1] += delta * dir.y
+    v[i + 2] += delta * dir.z
+  }
+  return new THREE.Vector3(...joint).multiplyScalar(sleeveLength).toArray()
+}
 export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Equipment) {
   const { role, variant } = look
   const courier = role === 'swift' && !variant
@@ -62,8 +75,11 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   ])
   const face = shape.mesh(material),
     torso = jacket.mesh(material)
-  if (courier) face.scale.setScalar(1.035)
-  else face.scale.set(0.435, 0.5, 0.454)
+  // The hooded courier uses a centimetre face sculpt. The other heads
+  // share a larger modelling grid, with the eyes at the same local origin.
+  if (courier) face.scale.set(2.11, 1.79, 1.87)
+  else face.scale.set(0.89, 0.863, 0.82)
+  torso.geometry.scale(1, coatLength, 1)
   rig.add(face, torso)
   function limb(build: (p: Part, child: Part, d: number) => V, d: number) {
     const upper = part(),
@@ -79,20 +95,22 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   // The camera, crystal and handheld consoles are cradled in both hands.
   // Keep the wrists in the torso frame so each grip follows the same object.
   const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper'].includes(variant ?? role)
-  const [rightGrip, leftGrip, width, stride] = stanceMarks(look)
+  const [rightGrip, leftGrip, width, depthStep] = stanceMarks(look)
+  const stride = depthStep * 0.62
   const pairs = [-1, 1].map((d) => {
     const glove = part()
     // Tossed props pivot about their own center, independently of the palm.
     const prop = d > 0 && action.rhythm === 'toss' && id !== 'dealer' ? part() : undefined
-    let grip!: V
+    const grip = new THREE.Vector3()
     const arm = limb((a, b, d) => {
       const joints = sleeve(a, b, glove, prop, d, look, build, skin, facing, gear)
-      grip = joints.grip
-      return joints.elbow
+      grip.set(...joints.grip)
+      fitSleeve(b, joints.grip)
+      return fitSleeve(a, joints.elbow)
     }, d)
     const hand = glove.mesh(material)
-    hand.position.set(...grip)
-    hand.geometry.translate(-hand.position.x, -hand.position.y, -hand.position.z)
+    hand.position.copy(grip).multiplyScalar(sleeveLength)
+    hand.geometry.translate(-grip.x, -grip.y, -grip.z)
     arm.end.add(hand)
     const cue = d < 0 ? action.right : action.left
     const solve = armSolver(arm.root, arm.end, hand, cue)
@@ -103,13 +121,17 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
       item.geometry.computeBoundingBox()
       item.geometry.boundingBox!.getCenter(center)
       item.geometry.translate(-center.x, -center.y, -center.z)
-      center.sub(hand.position)
+      center.sub(grip)
       hand.add(item)
     }
     const leg = limb((a, b, d) => trousers(a, b, d, look, build), d)
+    leg.root.geometry.scale(1, segment / trouserLength, 1)
+    leg.end.geometry.scale(1, segment / trouserLength, 1)
+    leg.end.position.y = -segment
     const foot = part()
     shoe(foot, d, look)
     const boot = foot.mesh(material)
+    boot.geometry.scale(1.24, 1, 0.91)
     boot.position.y = -segment
     leg.end.add(boot)
     const [, y, z] = d < 0 ? rightGrip : leftGrip
@@ -117,8 +139,8 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
     const amplitude = y > 4 && z < 18 ? 0.055 : y > -10 ? 0.26 : 0.62
     return { d, arm, leg, boot, anchored, amplitude, solve, hand, item, center, cue, roll }
   })
-  const spread = width < 10 ? width * 0.57 : width * 0.86
-  const shift = width < 10 ? 4.9 * Math.sign(stride) : 3.15 * Math.sign(stride)
+  const spread = width < 10 ? width * 0.52 : width * 0.63
+  const shift = width < 10 ? 2.7 * Math.sign(stride) : 1.95 * Math.sign(stride)
   const crouch =
     role === 'skater'
       ? 9
@@ -129,7 +151,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
           : width >= 17
             ? 4.8
             : 0.85
-  const drop = Math.sqrt((2 * segment - crouch) ** 2 - (spread + Math.abs(shift)) ** 2 - stride ** 2)
+  const drop = Math.sqrt((2 * segment - 0.54 * crouch) ** 2 - (spread + Math.abs(shift)) ** 2 - stride ** 2)
   const hip = Math.max(9.7, build * 8.9)
   const ankle = new THREE.Quaternion(),
     right = new THREE.Vector3(1, 0, 0)
@@ -149,14 +171,14 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
     const air = t * breathRate
     const breath = moving ? 0 : depth * (Math.sin(air) + 0.115 * Math.sin(2 * air))
     const drift = moving ? 0 : Math.sin(swayRate * t)
-    const weight = moving ? 0 : 1.28 * drift + 2.16 * Math.sign(action.body[1]) * motion.body
-    const dip = motion.body * motion.body * (action.rhythm === 'jab' ? 3.35 : 1.27)
+    const weight = moving ? 0 : 0.92 * drift + 1.7 * Math.sign(action.body[1]) * motion.body
+    const dip = motion.body * motion.body * (action.rhythm === 'jab' ? 2.45 : 0.96)
     const height = moving ? 2 * segment * Math.cos(0.41 * step) : drop - dip - 0.43 * Math.abs(weight)
     const hipY = 10 + height
     const swing = moving ? step * 0.127 : 0.023 * drift + rad * action.body[1] * motion.body
     const tilt = moving
-      ? 0.17
-      : (courier ? 0.182 : pose.lean * 1.22) - 0.013 * breath + rad * action.body[0] * motion.body
+      ? 0.139
+      : (courier ? 0.142 : pose.lean * 1.08) - 0.013 * breath + rad * action.body[0] * motion.body
     const bank = (courier ? 0.046 : pose.tilt * 0.42) + 0.008 * drift + rad * action.body[2] * motion.body
     material.uniforms.wind.value = t * (2.58 + seed * 0.81)
     material.uniforms.stride.value = step
@@ -165,7 +187,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
     torso.scale.set(1 + 0.005 * breath, 1 + 0.012 * breath, 1 + 0.021 * breath)
     torso.rotation.set(tilt, swing, bank)
     face.position
-      .set(0, (courier ? 70 : 69.5) + 0.76 * breath, 1.5)
+      .set(0, (courier ? 65 : 64.2) + 0.74 * breath, 2.4)
       .applyQuaternion(torso.quaternion)
       .add(torso.position)
     // Keep the three-quarter view even for characters already looking far
@@ -193,7 +215,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
     }
     for (const { d, arm, leg, boot, anchored, amplitude, solve, hand, item, center, cue, roll } of pairs) {
       arm.root.position
-        .set(d * 19.5 * build, 50 + 0.76 * breath, 0)
+        .set(d * 19.5 * build, 50 * coatLength + 0.76 * breath, 0)
         .applyQuaternion(torso.quaternion)
         .add(torso.position)
       const amount = d < 0 ? motion.reach : motion.other

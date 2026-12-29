@@ -70,9 +70,9 @@ Top row has vivid mint TURQUOISE and ink palette with diagonal cyan mint speed s
 Bottom row has vivid SCARLET red and ink palette with diagonal red speed streaks and highlights, from left to right: 1) advanced black stealth pilot helmet with two huge separate glowing red circular night-vision lenses, 2) smiling astro surveyor with a vibrant purple side braid and a clear bubble astronaut helmet with red metal rim, 3) bald older man with neat white beard, circular red sonar dish headset hugging his head and red graphic markings on cheek, 4) woman with black shoulder-length shaggy hair and scarlet beret, large photographic lens mounted as a mechanical monocle, red scarf.
 Exactly four equal columns and two equal rows, a total of 8 portraits with distinct silhouettes in the given order. Match reference framing, graphic language and cell scale. No typography, no extra faces.
 
-## 棋盘模型图鉴
+## Q 版棋盘模型图鉴
 
-[全员图鉴](characters.png)用游戏内的三维模型直接渲染。左侧是夜渡盟，右侧是巡轨署，底部展示 8 套皮肤。[飞影新旧对照与八人特写](figures-detail.jpg)展示飞影的精修立绘、原版和新版模型，以及八名特员的发束、五官和服装细节。新模型沿用精修立绘的配色和标志物，按服装结构补全原画未展示的背面与下装。
+[全员图鉴](characters.png)用游戏内的三维模型直接渲染。左侧是夜渡盟，右侧是巡轨署，底部展示 8 套皮肤。[飞影新旧对照与八人特写](figures-detail.jpg)展示飞影的精修立绘、修长版和 Q 版模型，以及八名特员的发束、五官和服装细节。Q 版模型采用约三头身的比例，放大眼睛、收短四肢，保留立绘的配色、发型和随身装备。各套造型分别调整握持位置和站姿。
 
 档案和衣橱用高精度模型，点棋子可放大，切换全身与特写，左右拖动查看背面。棋盘保留对应的发型、服装和阵营袖标，减少小尺寸下曲面与发束的细分。渲染器使用正交相机，只更新姿态变化的棋子。行走时按每段行程设置朝向，分开驱动肩、肘、髋、膝和踝关节。落地脚保持水平，抬脚时根据鞋头离地空间控制脚踝角度。双手持物的特员随躯干转身，保持双手与道具的相对位置。无 WebGL 2 时，棋盘使用同一套角色头像代替模型。
 

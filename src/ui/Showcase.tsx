@@ -120,14 +120,27 @@ export function Showcase({
         h = el.clientHeight
         if (w && h) {
           if (resize) renderer.setSize(w, h, false)
-          const center = 0.473 + 0.3 * focus
+          const center = 0.477 + 0.219 * focus
           const pitch = 0.086 - 0.061 * focus
           camera.position.set(0, 10 * Math.sin(pitch) + center, 10 * Math.cos(pitch))
           camera.lookAt(0, center, 0)
-          const width = ['vanguard', 'guard', 'bastion', 'skater', 'ram'].includes(identity) ? 0.464 : 0.404
+          const width = [
+            'vanguard',
+            'guard',
+            'bastion',
+            'skater',
+            'skin-ace',
+            'ferry',
+            'lucky',
+            'helm',
+            'kite',
+            'heart',
+          ].includes(identity)
+            ? 0.508
+            : 0.449
           const near =
-            identity === 'dealer' ? 0.294 : identity === 'crane' || identity === 'pilot' ? 0.261 : 0.194
-          const span = Math.max(0.58 - 0.32 * focus, (THREE.MathUtils.lerp(width, near, focus) * h) / w)
+            identity === 'dealer' || identity === 'pilot' ? 0.334 : identity === 'crane' ? 0.3 : 0.26
+          const span = Math.max(0.586 - 0.239 * focus, (THREE.MathUtils.lerp(width, near, focus) * h) / w)
           camera.left = (-span * w) / h
           camera.right = (span * w) / h
           camera.top = span

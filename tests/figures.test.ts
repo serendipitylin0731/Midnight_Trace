@@ -127,7 +127,12 @@ test('全套造型的呼吸与招牌动作独立，鞋底不滑动，动作结�
       editions[id] ? id : undefined,
     )
     labels.add(action.label)
-    const [, chest, right, legR, left, legL] = model.children[0].children
+    const [head, chest, right, legR, left, legL] = model.children[0].children
+    // Figures are normalized to unit height. Hats and long hair extend the head silhouette.
+    head.updateWorldMatrix(true, false)
+    const bounds = new THREE.Box3().setFromObject(head, true)
+    const headHeight = bounds.max.y - bounds.min.y
+    assert.ok(headHeight > 0.26 && headHeight < 0.54, id)
     const position = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3())
     const tips = (limb: THREE.Object3D) => position(limb.children[0].children[0])
     const feet = [tips(legR), tips(legL)]

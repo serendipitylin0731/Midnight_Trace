@@ -100,9 +100,9 @@ export function sleeve(
   const card = d < 0
   const { elbow, wrist, grip } = jacket
     ? ({
-        elbow: card ? [-13, -25, 6] : [18, -21, -2],
-        wrist: card ? [9, 7, 21] : [-15, -5, 17],
-        grip: card ? [15.35, 10.5, 24] : [-20, -7, 18],
+        elbow: card ? [-16, -21, 12] : [19, -20, -2],
+        wrist: card ? [12, 5, 20] : [-16, -5, 18],
+        grip: card ? [17, 6, 26] : [-22, -7, 22],
       } as { elbow: V; wrist: V; grip: V })
     : reach(look, d)
   const fit = (to: V) => {
