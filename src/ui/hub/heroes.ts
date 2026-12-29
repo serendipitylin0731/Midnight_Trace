@@ -1,7 +1,7 @@
 import { roles, type Rank } from '../../game/roles'
 import { maxLevel, knownSkills, type Roster, type Member } from '../../game/availability'
 import { randomUnit } from './collection'
-import { bannerById, bonusRate, fares, guarantee, highGuarantee, roll } from './banners'
+import { beginner, bannerById, bonusRate, fares, guarantee, highGuarantee, roll } from './banners'
 import {
   components,
   keys,
@@ -57,6 +57,7 @@ export interface Heroes extends Supplies {
   pity: number
   dry: number
   total: number
+  firstTrainUsed: boolean
   journal: RecruitDrop[]
 }
 export const isHero = (id: string) => typeof id === 'string' && Object.hasOwn(roles, id)
@@ -95,7 +96,15 @@ export function readyUpgrade(h: Heroes, id: string) {
 export function newHeroes(legacy: string[] = []): Heroes {
   const units: Roster = {}
   for (const id of [...starterHeroes, ...legacy]) if (isHero(id)) units[id] = baseUnit(id)
-  return { ...loot({ tickets: 3, manuals: 3 }), units, pity: 0, dry: 0, total: 0, journal: [] }
+  return {
+    ...loot({ tickets: 3, manuals: 3 }),
+    units,
+    pity: 0,
+    dry: 0,
+    total: 0,
+    firstTrainUsed: false,
+    journal: [],
+  }
 }
 function deposit(h: Heroes, id: string): CardResult {
   const unit = h.units[id]
@@ -132,18 +141,25 @@ export function handleHero(
     const { count, banner, expectedTotal } = action,
       b = bannerById(banner)
     if (!b || expectedTotal !== h.total || (count !== 1 && count !== 10) || fares[count] > h.tickets) return h
+    const first = b === beginner
+    if (first && (count !== 10 || h.firstTrainUsed)) return h
     const next = {
       ...h,
+      firstTrainUsed: first || h.firstTrainUsed,
       tickets: h.tickets - fares[count],
       units: { ...h.units },
       journal: h.journal.slice(),
     }
     let extra = b.bonus && !owned.includes(b.bonus) ? b.bonus : undefined
+    let misses = 0
     for (let i = 0; i < count; i++) {
-      const { rank, ...choice } = roll(b, next.pity, next.dry, random)
+      const { rank, ...choice } = roll(b, first ? misses : next.pity, next.dry, random)
       const result = deposit(next, choice.id)
-      next.pity = rank === 'SR' ? 0 : next.pity + 1
-      next.dry = rank === 'SR' || rank === 'S' ? 0 : next.dry + 1
+      if (first) misses = rank === 'SR' ? 0 : misses + 1
+      else {
+        next.pity = rank === 'SR' ? 0 : next.pity + 1
+        next.dry = rank === 'SR' || rank === 'S' ? 0 : next.dry + 1
+      }
       const drop: RecruitDrop = { ...choice, result, number: ++next.total, at, banner }
       if (extra && random() * 100 < bonusRate) {
         drop.costume = extra
@@ -218,5 +234,6 @@ export function checkedHeroes(raw: Heroes | undefined): Heroes {
             : {}),
         }
       })
+  h.firstTrainUsed = raw.firstTrainUsed === true || h.journal.some((d) => d.banner === beginner.id)
   return h
 }

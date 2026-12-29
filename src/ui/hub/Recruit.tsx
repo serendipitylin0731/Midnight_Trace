@@ -19,6 +19,9 @@ import { Admission } from './Admission'
 import { tone } from './Barracks'
 import {
   banners,
+  beginner,
+  inaugural,
+  inBanner,
   bannerById,
   baseRates,
   fares,
@@ -46,35 +49,60 @@ function Chances({
   owned: boolean
   close: () => void
 }) {
-  const odds = rates(h.pity, h.dry)
+  const intro = b === beginner
+  const odds = intro ? baseRates : rates(h.pity, h.dry)
   return (
     <Dialog title="招募详情" close={close}>
       <div className="scroll-inner pull-notes">
-        <h3>{b.title} · 概率提升</h3>
-        <p>
-          抽到 SR 时，{roles[b.sr].name}占 {upRates.SR}%。抽到 S 时，
-          {b.s.map((id) => roles[id].name).join('、')}各占 {upRates.S / 2}
-          %。同级的其余概率由未置顶的特员均分。保底也遵守这一比例。
-        </p>
+        <h3>
+          {b.title} · {intro ? '新手限定' : '概率提升'}
+        </h3>
+        {intro ? (
+          <p>
+            仅限一次十连。前九次没出 SR 时，第十次必出 SR。抽到 SR 或 S
+            时，只会从该等级的四名指定特员中等概率选取，同级各占 25%。两方混合抽取。
+          </p>
+        ) : (
+          <>
+            <p>
+              抽到 SR 时，{roles[b.sr].name}占 {upRates.SR}%。抽到 S 时，
+              {b.s.map((id) => roles[id].name).join('、')}各占 {upRates.S / 2}
+              %。同级的其余概率由未置顶的特员均分。保底也遵守这一比例。
+            </p>
+          </>
+        )}
         <div className="odds-table">
           <div>
             <b>等级</b>
             <b>基础概率</b>
-            <b>下一抽</b>
+            <b>{intro ? '前九抽未出 SR 时末抽' : '下一抽'}</b>
           </div>
           {(['SR', 'S', 'A', 'B'] as const).map((rank) => (
             <div key={rank}>
               <b style={{ color: rankColor[rank] }}>{rank}</b>
               <span>{baseRates[rank]}%</span>
-              <strong>{odds[rank]}%</strong>
+              <strong>{intro ? (rank === 'SR' ? 100 : 0) : odds[rank]}%</strong>
             </div>
           ))}
         </div>
-        <h3>跨池累计</h3>
-        <p>
-          每次获得 1 名特员。连续 {guarantee - 1} 次未出 SR，下一次必得 SR。连续 {highGuarantee - 1} 次未出 S
-          或 SR，下一次必得 S 或 SR。两种保底同时触发时优先 SR。获得相应等级后重新计数，十连逐次计算。
-        </p>
+        {intro ? (
+          <>
+            <h3>独立保底</h3>
+            <p>
+              消耗 28 张招募券，每份进度限购一次。十连至少获得一名指定
+              SR，可能重复。不会消耗、增加或重置常规招募的任何保底次数。
+            </p>
+          </>
+        ) : (
+          <>
+            <h3>常规池共享</h3>
+            <p>
+              每次获得 1 名特员。连续 {guarantee - 1} 次未出 SR，下一次必得 SR。连续 {highGuarantee - 1}{' '}
+              次未出 S 或 SR，下一次必得 S 或 SR。两种保底同时触发时优先
+              SR。获得相应等级后重新计数，十连逐次计算。
+            </p>
+          </>
+        )}
         {b.bonus && (
           <>
             <h3>额外掉落 · {byId[b.bonus].name}</h3>
@@ -86,11 +114,11 @@ function Chances({
             </p>
           </>
         )}
-        <h3>当期名单 · {heroIds.length} 名</h3>
+        <h3>当期名单 · {inBanner(b).length} 名</h3>
         {(['SR', 'S', 'A', 'B'] as const).map((rank) => (
           <p key={rank}>
             <b style={{ color: rankColor[rank] }}>{rank}　</b>
-            {heroIds
+            {inBanner(b)
               .filter((id) => roles[id].rank === rank)
               .map((id) => roles[id].name + (featuredIds(b).includes(id) ? ' ↑' : ''))
               .join('、')}
@@ -220,13 +248,13 @@ function Recruited({
           )}
           <div className="arrival-footer">
             <p>
-              消耗 {fares[drops.length as 1 | 10]} 张　·　剩余 {h.tickets} 张　·　{guarantee - h.pity} 抽内获
-              SR
+              消耗 {fares[drops.length as 1 | 10]} 张　·　剩余 {h.tickets} 张　·　
+              {drops[0].banner === beginner.id ? '新手池已完成' : guarantee - h.pity + ' 抽内获 SR'}
             </p>
             <button className="metal-btn" onClick={close}>
               完成
             </button>
-            {h.tickets >= fares[drops.length as 1 | 10] && (
+            {drops[0].banner !== beginner.id && h.tickets >= fares[drops.length as 1 | 10] && (
               <button className="metal-btn" onClick={again}>
                 再招募 {drops.length} 次
               </button>
@@ -244,17 +272,25 @@ function Recruited({
 
 export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
   const { heroes: h, items } = hub.profile
-  const [banner, choose] = useState(bannerById(start ?? '') ?? banners[0])
+  const [selected, choose] = useState(
+    () => bannerById(start ?? '') ?? (h.firstTrainUsed ? banners[0] : beginner),
+  )
   const [view, show] = useState<'rules' | 'history'>()
   const [batch, reveal] = useState<RecruitDrop[]>()
-  const [feature, inspect] = useState(banner.sr)
-  const [sr, s1, s2] = featuredIds(banner)
+  const pools = h.firstTrainUsed && !batch ? banners : [beginner, ...banners]
+  const banner = pools.includes(selected) ? selected : banners[0]
+  const intro = banner === beginner
+  const [member, inspect] = useState(selected.sr)
+  const feature = featuredIds(banner).includes(member) ? member : banner.sr
+  const [sr, s1, s2] = intro
+    ? [feature, ...inaugural.SR.filter((id) => id !== feature).slice(0, 2)]
+    : featuredIds(banner)
   const primary = roles[feature]
   const extra = banner.bonus && byId[banner.bonus]
   function recruit(count: 1 | 10) {
     const { next, before } = hub.apply({ type: 'recruit', banner: banner.id, count, expectedTotal: h.total })
     if (next.heroes.total !== before.heroes.total + count) {
-      hub.note('招募券不足或余额已更新')
+      hub.note(intro && next.heroes.firstTrainUsed ? '新手招募已完成' : '招募券不足或余额已更新')
       return
     }
     sound('go', hub.soundOn)
@@ -267,7 +303,11 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
     sound('select', hub.soundOn)
   }
   return (
-    <section className="hub-screen banner-page" style={{ '--poster': banner.color } as CSSProperties}>
+    <section
+      className="hub-screen banner-page"
+      data-intro={intro}
+      style={{ '--poster': banner.color } as CSSProperties}
+    >
       <HubTitle title="特员招募" caption="RECRUIT" go={hub.go}>
         <button className="metal-btn banner-info" onClick={() => show('history')} aria-label="招募记录">
           <History size={16} />
@@ -285,7 +325,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
       </HubTitle>
       <div className="banner-layout">
         <div className="banner-rail" aria-label="当期招募池">
-          {banners.map((b, i) => (
+          {pools.map((b) => (
             <button
               key={b.id}
               data-banner={b.id}
@@ -294,9 +334,9 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
               style={{ '--accent': b.color } as CSSProperties}
             >
               <Face id={b.sr} variant="" />
-              <small>VOL. {pad(i + 1)}</small>
+              <small>{b === beginner ? '新手限定' : 'VOL. ' + pad(banners.indexOf(b) + 1)}</small>
               <b>{b.title}</b>
-              <span>SR　{roles[b.sr].name}</span>
+              <span>{b === beginner ? '十连必得 SR' : 'SR　' + roles[b.sr].name}</span>
             </button>
           ))}
         </div>
@@ -315,7 +355,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
               ))}
             </div>
             <div className="banner-copy">
-              <small>特员招募　/　概率提升</small>
+              <small>{intro ? '新手限定　/　仅限一次' : '特员招募　/　概率提升'}</small>
               <h2>{banner.title}</h2>
               <p>{banner.subtitle}</p>
               <div className="banner-headliners">
@@ -359,19 +399,26 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
             )}
           </div>
           <div className="banner-sales">
-            <div className="pity-counter">
-              <b>{guarantee - h.pity} 抽内必得 SR</b>
-              <span>
-                <i style={{ width: (h.pity / guarantee) * 100 + '%' }} />
-              </span>
-              <small>各池共享　·　{highGuarantee - h.dry} 抽内获 S 或 SR</small>
-            </div>
-            {([1, 10] as const).map((count) => (
+            {intro ? (
+              <div className="first-promise">
+                <b>十连至少获得一名 SR</b>
+                <small>双阵营 · 4 位 SR 与 4 位 S 入选 · 独立保底</small>
+              </div>
+            ) : (
+              <div className="pity-counter">
+                <b>{guarantee - h.pity} 抽内必得 SR</b>
+                <span>
+                  <i style={{ width: (h.pity / guarantee) * 100 + '%' }} />
+                </span>
+                <small>常规池共享　·　{highGuarantee - h.dry} 抽内获 S 或 SR</small>
+              </div>
+            )}
+            {(intro ? ([10] as const) : ([1, 10] as const)).map((count) => (
               <button
                 key={count}
                 data-recruit={count}
                 className={count === 1 ? 'draw-one' : 'draw-ten'}
-                disabled={h.tickets < fares[count]}
+                disabled={h.tickets < fares[count] || (intro && h.firstTrainUsed)}
                 onClick={() => recruit(count)}
               >
                 <span>
@@ -386,7 +433,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
       </div>
       {h.tickets < fares[10] && (
         <button className="banner-source" onClick={() => hub.go('tasks')}>
-          主线首通和任务可获得招募券
+          还差 {fares[10] - h.tickets} 张十连 · 前往任务
           <ChevronRight size={14} />
         </button>
       )}

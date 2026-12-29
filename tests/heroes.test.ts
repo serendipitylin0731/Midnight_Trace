@@ -236,3 +236,48 @@ test('每名特员都有独立编号、定位、登场台词和实战建议', ()
     assert.ok(heroIds.every((id) => profiles[id][i].trim()))
   }
 })
+
+import { beginner, inBanner, inaugural, featuredIds } from '../src/ui/hub/banners'
+test('初见专列仅能十连一次，保底独立且会随进度保留', () => {
+  const account = { ...newHeroes(), tickets: 100, pity: 49, dry: 9 }
+  assert.equal(draw(account, beginner.id, 1), account)
+  const poor = { ...account, tickets: 27 }
+  assert.equal(draw(poor, beginner.id, 10), poor)
+  const next = draw(account, beginner.id, 10)
+  assert.equal(next.tickets, 72)
+  assert.equal(next.total, 10)
+  assert.equal(next.firstTrainUsed, true)
+  assert.equal(next.pity, 49)
+  assert.equal(next.dry, 9)
+  assert.ok(next.journal.every((d) => !d.costume))
+  assert.equal(next.journal.filter((d) => roles[d.id].rank === 'SR').length, 1)
+  assert.equal(roles[next.journal[0].id].rank, 'SR')
+  assert.equal(next.journal[0].guaranteed, true)
+  assert.equal(draw(next, beginner.id, 10), next)
+  const after = draw(next)
+  assert.equal(roles[after.journal[0].id].rank, 'SR')
+  assert.equal(after.pity, 0)
+  const old = newProfile(at)
+  old.heroes = after
+  const restored = checkedProfile(old, emptyPassport(), at)
+  assert.equal(restored.heroes.firstTrainUsed, true)
+  assert.equal(draw(restored.heroes, beginner.id, 10), restored.heroes)
+  const spent = { ...after, journal: [] }
+  assert.equal(checkedProfile({ ...old, heroes: spent }, emptyPassport(), at).heroes.firstTrainUsed, true)
+  const many = draw(account, beginner.id, 10, 0)
+  assert.equal(many.journal.filter((d) => d.guaranteed).length, 0)
+  assert.equal(many.journal.filter((d) => roles[d.id].rank === 'SR').length, 10)
+})
+test('新手池的两档指定特员都从夜渡盟和巡轨署各取两人', () => {
+  assert.equal(new Set(featuredIds(beginner)).size, 8)
+  assert.equal(inBanner(beginner).length, 42)
+  for (const rank of ['SR', 'S'] as const) {
+    const list = inaugural[rank]
+    for (const side of ['runner', 'hunter'])
+      assert.equal(list.filter((id) => roles[id].rank === rank && roles[id].side === side).length, 2)
+    for (const [i, id] of list.entries()) {
+      const sample = [rank === 'SR' ? 0 : 0.02, (i + 0.5) / list.length]
+      assert.equal(roll(beginner, 0, 0, () => sample.shift()!).id, id)
+    }
+  }
+})

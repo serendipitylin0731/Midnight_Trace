@@ -38,9 +38,27 @@ export const banners: Banner[] = [
   },
 ]
 export const heroIds = [...roleIds('runner'), ...roleIds('hunter')]
-export const bannerById = (id: string) => banners.find((b) => b.id === id)
+// The inaugural train is sold in one batch and has its own high-rank roster.
+export const inaugural = {
+  SR: ['crane', 'bastion', 'moon', 'nova'],
+  S: ['skater', 'fox', 'compass', 'ace'],
+}
+export const beginner: Banner = {
+  id: 'first-train',
+  title: '初见专列',
+  subtitle: '双阵营集结，十连必得指定 SR。',
+  color: '#ffda68',
+  sr: inaugural.SR[0],
+  s: [inaugural.S[0], inaugural.S[1]],
+}
+export const bannerById = (id: string) => (id === beginner.id ? beginner : banners.find((b) => b.id === id))
 export const skinPool = (id: string) => banners.find((b) => b.bonus === id)
-export const featuredIds = (b: Banner) => [b.sr, ...b.s]
+export const featuredIds = (b: Banner) =>
+  b.id === beginner.id ? [...inaugural.SR, ...inaugural.S] : [b.sr, ...b.s]
+export const inBanner = (b: Banner) =>
+  b.id === beginner.id
+    ? [...featuredIds(b), ...heroIds.filter((id) => ['A', 'B'].includes(roles[id].rank))]
+    : heroIds
 export const guarantee = 50
 export const highGuarantee = 10
 export const fares = { 1: 3, 10: 28 } as const
@@ -54,11 +72,21 @@ export function rates(pity: number, dry: number): Record<Rank, number> {
 }
 const choose = (list: string[], random: () => number) => list[Math.floor(random() * list.length)]
 export function roll(b: Banner, pity: number, dry: number, random: () => number) {
-  const odds = rates(pity, dry)
+  const first = b.id === beginner.id
+  const forced = first ? pity >= 9 : pity >= guarantee - 1
+  const odds = rates(forced ? guarantee : pity, first ? 0 : dry)
   const roll = random() * 100
   const rank =
     roll < odds.SR ? 'SR' : roll < odds.SR + odds.S ? 'S' : roll < odds.SR + odds.S + odds.A ? 'A' : 'B'
-  const tier = heroIds.filter((id) => roles[id].rank === rank)
+  const tier = inBanner(b).filter((id) => roles[id].rank === rank)
+  if (first)
+    return {
+      rank,
+      id: choose(tier, random),
+      target: rank === 'SR' || rank === 'S',
+      guaranteed: forced,
+      highGuaranteed: false,
+    }
   const up = rank === 'SR' ? [b.sr] : rank === 'S' ? b.s : []
   const target = (rank === 'SR' || rank === 'S') && random() * 100 < upRates[rank]
   const id = choose(target ? up : tier.filter((id) => !up.includes(id)), random)

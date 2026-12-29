@@ -613,3 +613,89 @@
     width: 100%;
   }
 }
+
+.banner-rail {
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.banner-rail button {
+  min-height: 0;
+  flex: 1 1 0;
+}
+.banner-rail button[data-banner='first-train'] {
+  background: linear-gradient(115deg, #302422, #755331 72%, #2c1e18);
+  border-color: #8f744d;
+}
+.banner-rail button[data-banner='first-train'][aria-pressed='true'] {
+  border-color: #ffdc6c;
+}
+.banner-rail button[data-banner='first-train'] small {
+  color: #ffe073;
+}
+.banner-page[data-intro='true'] .banner-headliners {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 0.5em;
+}
+.banner-page[data-intro='true'] .banner-headliners .face {
+  width: 4.28em;
+  height: 4.28em;
+}
+.banner-page[data-intro='true'] .banner-headliners b {
+  font-size: 0.85em;
+  padding: 0.22em 0;
+}
+.banner-page[data-intro='true'] .banner-headliners button > span:not(.face) {
+  font-size: 1.02em;
+}
+.banner-page[data-intro='true'] .banner-copy > p {
+  margin-bottom: 1em;
+}
+.banner-page[data-intro='true'] .banner-copy h2 {
+  font-size: 3.6em;
+}
+.first-promise {
+  display: grid;
+  gap: 0.32em;
+  color: #b3ccdc;
+  flex: 1;
+  min-width: 0;
+}
+.first-promise b {
+  color: #ffdb64;
+  font-size: 1.25em;
+}
+.first-promise small {
+  font-size: 0.88em;
+}
+.banner-sales .first-promise + .draw-ten {
+  flex-basis: 34%;
+  flex-grow: 0;
+}
+@media (max-height: 650px), (max-width: 1080px) {
+  .banner-page[data-intro='true'] .banner-copy {
+    font-size: clamp(10px, min(1.75cqw, 3.65cqh), 14px);
+  }
+  .banner-page[data-intro='true'] .banner-copy h2 {
+    font-size: 2.95em;
+  }
+  .banner-page[data-intro='true'] .banner-copy > p {
+    margin-bottom: 0.7em;
+  }
+  .banner-page[data-intro='true'] .banner-headliners .face {
+    width: 3.55em;
+    height: 3.55em;
+  }
+  .first-promise b {
+    font-size: 1.1em;
+  }
+  .first-promise small {
+    font-size: 0.81em;
+  }
+}
+@media (max-height: 495px) {
+  .banner-page[data-intro='true'] .banner-bio span {
+    display: none;
+  }
+}
