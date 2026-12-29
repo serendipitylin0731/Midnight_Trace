@@ -11,7 +11,7 @@ const mission = (id: string) => roles[id].name
 const rewards = [...lessons.map((_, i) => trainingPrize(i)), ...stages.map((t) => prizeFor(t, true))]
 const total = rewards.reduce((a, r) => supply(a, r), loot())
 const summary = (r: Supplies) =>
-  [r.tickets + ' 枚行程币', r.coins + ' 信用点', r.manuals + ' 本手册', r.chips + ' 枚芯片'].join('、')
+  [r.tickets + ' 张零时车票', r.coins + ' 枚行程币', r.manuals + ' 本手册', r.chips + ' 枚芯片'].join('、')
 const materials = (r: Supplies) =>
   stockEntries(r.stock)
     .map(([k, n]) => materialById[k].name + ' ×' + n)
@@ -25,7 +25,7 @@ const table = [
     rewards.length +
     ' 关。全部首通共得 ' +
     summary(total) +
-    '，另有五个系列的专用材料。每关首次奖励只结算一次，重玩过关只掉落信用点。任务奖励单独领取。',
+    '，另有五个系列的专用材料。每关首次奖励只结算一次，重玩过关只掉落行程币。任务奖励单独领取。',
   '',
   '## 第零章 · ' + chapters[0][0],
   '',
@@ -33,7 +33,7 @@ const table = [
     summary(rewards[0]) +
     '，另得表中的材料和一名 A 级特员。已拥有时折为同名卡，培养所需卡片已满时折为手册与芯片。重玩每节通关得 ' +
     trainingPrize(0, false).coins +
-    ' 信用点。',
+    ' 枚行程币。',
   '',
   '|关卡|实操|首通特员|专用材料|',
   '|---|---|---|---|',
@@ -69,7 +69,7 @@ for (const [n, [title, tag]] of chapters.entries()) {
       prizeFor(regular, false).coins +
       '、' +
       prizeFor(end, false).coins +
-      ' 信用点。',
+      ' 枚行程币。',
     '',
     '|关卡|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|首通材料|',
     '|---|---|---|---|---|---|---|',
