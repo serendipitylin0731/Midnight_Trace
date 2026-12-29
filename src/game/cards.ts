@@ -207,7 +207,7 @@ export const cards: Record<CardId, Card> = {
   },
   cloak: {
     name: '隐身卡',
-    desc: '到站后隐身至下次行动，躲过近距视野和扫描。遇到追方仍会被抓。',
+    desc: '到站后隐身至下次行动，躲过近距视野和扫描。遇到巡轨署仍会被抓。',
     side: 'runner',
     family: '隐匿',
     effect: { cloak: true },
@@ -279,7 +279,7 @@ export const cards: Record<CardId, Card> = {
   },
   hush: {
     name: '静音隧道',
-    desc: '在出发站铺设 3 轮静音隧道。逃方经过，在本次行动后隐身。',
+    desc: '在出发站铺设 3 轮静音隧道。夜渡盟经过，在本次行动后隐身。',
     side: 'runner',
     family: '装置',
     effect: { device: 'mist' },
@@ -308,7 +308,7 @@ export const cards: Record<CardId, Card> = {
   },
   net: {
     name: '监听组',
-    desc: '全体追方下次行动的扫描增幅 +1，自己本次免第一次付费换乘。',
+    desc: '巡轨署全员下次行动的扫描增幅 +1，自己本次免第一次付费换乘。',
     side: 'hunter',
     family: '探测',
     effect: { team: { signal: 1 }, pass: 1 },
@@ -329,7 +329,7 @@ export const cards: Record<CardId, Card> = {
   },
   seize: {
     name: '警戒带',
-    desc: '在出发站放置 3 轮警戒带。逃方经过，主动技能延后 1 轮。',
+    desc: '在出发站放置 3 轮警戒带。夜渡盟经过，主动技能延后 1 轮。',
     side: 'hunter',
     family: '装置',
     effect: { device: 'tape' },
@@ -396,7 +396,7 @@ export const cards: Record<CardId, Card> = {
     name: '电磁干扰',
     side: 'runner',
     family: '干扰',
-    desc: '追方下次扫描额外消耗 2 点情报。多次干扰不会叠加。',
+    desc: '巡轨署下次扫描额外消耗 2 点情报。多次干扰不会叠加。',
     effect: { noise: 2 },
   },
   listen: {

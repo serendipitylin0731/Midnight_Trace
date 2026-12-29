@@ -25,7 +25,7 @@ import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
 import { sameLine, isInterchange, network, lineName } from './rail'
 export { isInterchange, sameLine } from './rail'
 export { transferCost } from './planner'
-import { roleIds, roles } from './roles'
+import { roleIds, roles, teamName } from './roles'
 import type { BoardMap, CardId, GameLog, GameState, Move, Player, Settings, Side } from './types'
 
 function copyState(s: GameState): GameState {
@@ -177,7 +177,7 @@ export function createGame(
       if (!network(map).lines.has(station) || players.some((p) => p.station === station)) {
         throw new RangeError('无效或重复的出生站 ' + station)
       }
-      const label = escape ? '逃跑者' : '追踪者'
+      const label = teamName[side]
       const chosen = lineup?.[i]
       const role =
         chosen && roles[chosen]?.side === side && !players.some((p) => p.role === chosen)
@@ -258,7 +258,7 @@ export function createGame(
   startOperations(s)
   refreshChances(s, true)
   remember(s)
-  log(s, 'system', map.title + ' · 追逃开始，逃跑者先行动')
+  log(s, 'system', map.title + ' · 追逃开始，夜渡盟先行动')
   for (const p of players) log(s, 'system', p.name + ' 从' + p.station + '出发', p.side, p.side)
   return s
 }
@@ -431,7 +431,7 @@ export function move(state: GameState, choice: Move): GameState {
       p.station = route.path[index++]
       const other = s.players.find((q) => q.side !== p.side && onBoard(q) && q.station === p.station)
       if (!other) continue
-      if (p.side !== 'hunter') throw Error('追踪者所在站不可穿越')
+      if (p.side !== 'hunter') throw Error('巡轨署驻守站点不可穿越')
       other.captured = true
       other.retiredAt = s.round
       p.stats.catches++

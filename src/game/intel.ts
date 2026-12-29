@@ -174,7 +174,7 @@ export function price(s: GameState, kind: SweepKind) {
 }
 export function scanBlock(s: GameState, kind: SweepKind = 'focus', center?: string) {
   const p = s.players[s.turn]
-  if (p.side !== 'hunter' || !onBoard(p) || s.winner) return '仅追方行动时可用'
+  if (p.side !== 'hunter' || !onBoard(p) || s.winner) return '仅巡轨署行动时可用'
   if (s.round === 1) return '第 2 轮起开放'
   if (s.round < s.intel.next) return '全队第 ' + s.intel.next + ' 轮可用'
   const ready = s.intel.ready[p.id] ?? 0

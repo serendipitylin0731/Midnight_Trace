@@ -72,7 +72,7 @@ function Proximity({ s, p, locate }: { s: GameState; p: Player; locate: (n: stri
       <p>
         {hunter
           ? '只看当前站及邻近站有无信号。隐身免显，假人也会亮起。'
-          : '全网可见追方。靠近后，可额外发现敌方陷阱。'}
+          : '全网可见巡轨署。靠近后，可额外发现敌方陷阱。'}
         点站名在图中定位。
       </p>
       <div>
@@ -405,7 +405,7 @@ export function Receipt({ report, s, close }: { report: ScanReport; s: GameState
         <Radar size={46} />
       </div>
       <small>
-        追方共享 · 第 {report.round} 轮 · {sweeps[report.kind].name}
+        巡轨署共享 · 第 {report.round} 轮 · {sweeps[report.kind].name}
       </small>
       <h1>
         <strong>{report.count}</strong> 个信号
@@ -459,7 +459,7 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
       actions={
         <span className="signal-meter">
           <Radio size={16} />
-          逃方共享
+          夜渡盟共享
         </span>
       }
     >
@@ -502,7 +502,7 @@ export function CounterIntel({ s, p, close, choose }: Omit<Control, 'send'>) {
               </p>
             ) : (
               <p>
-                使用「反向监听」可以获取追方最近一次扫描的范围。隐身可以避开视野和扫描，仍会被经过同站的追方抓住。
+                使用「反向监听」可以获取巡轨署最近一次扫描的范围。隐身可以避开视野和扫描，仍会被经过同站的巡轨署抓住。
               </p>
             )}
           </div>

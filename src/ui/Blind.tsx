@@ -218,7 +218,7 @@ export function Blind({
         <div>
           <small>
             {stage ? '主线 ' + stage.id + '　' : ''}
-            {map.title} · {modes[map.mode ?? 'full'].name}　{settings.runners} 逃 {settings.hunters} 追
+            {map.title} · {modes[map.mode ?? 'full'].name}　夜渡 {settings.runners} · 巡轨 {settings.hunters}
           </small>
           <h1>
             {teamName[side]} <span>/ {phase}</span>
@@ -268,10 +268,10 @@ export function Blind({
             <span>
               {stage && <b className="blind-stage-goal">主目标 · {stage.goals[0].text}　</b>}
               {runner
-                ? meetingRule(preview) + '每个出口限用一次。你能看见全体追踪者。'
+                ? meetingRule(preview) + '每个出口限用一次。你能看见巡轨署全员。'
                 : meetingRule(preview) +
                   '个人视野内能看见匿名信号。经过对手所在站即可抓获。第 2 轮起可放弃移动进行区域扫描。'}
-              {map.mode === 'relay' && ' 逃方还需途经验票站。'}
+              {map.mode === 'relay' && ' 夜渡盟还需途经验票站。'}
             </span>
           </div>
         </div>

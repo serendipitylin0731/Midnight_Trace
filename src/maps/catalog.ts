@@ -11,7 +11,7 @@ export const modes: Record<Mode, { name: string; desc: string }> = {
   night: { name: '末班改道', desc: '第 4 轮起，每 3 轮轮换部分出口，提前预告。用过的出口不会再开。' },
   relay: {
     name: '接力验票',
-    desc: '逃方还要途经验票站领证。验票和联络可以任意先后完成，验票能给队友换乘优惠。',
+    desc: '夜渡盟还要途经验票站领证。验票和联络可以任意先后完成，验票能给队友换乘优惠。',
   },
   orbit: {
     name: '环线快车',

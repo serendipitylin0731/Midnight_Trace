@@ -113,7 +113,7 @@ export function Report({ entry: m, close, footage }: { entry: Entry; close: () =
               <When at={m.at} /> · 第 {m.round} 轮{m.time ? ' · ' + displayDuration(m.time) : ''}
             </small>
             <small>
-              {m.side === 'mixed' ? '双方真人' : teamName[m.side]}　逃方撤离 {m.escaped} / {m.runners}
+              {m.side === 'mixed' ? '双方真人' : teamName[m.side]}　夜渡盟撤离 {m.escaped} / {m.runners}
             </small>
           </span>
         </div>

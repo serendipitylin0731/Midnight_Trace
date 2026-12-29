@@ -106,7 +106,7 @@ export function Dispatch({
               <TicketCheck size={14} />
               全城验票站 · {checkpoints.length} 处
             </small>
-            <p>经过任意一处即可领证。同一次行动可以先验票，再到出口撤离。追方看不到验票结果。</p>
+            <p>经过任意一处即可领证。同一次行动可以先验票，再到出口撤离。巡轨署看不到验票结果。</p>
             <div className="ticket-chips">
               {checkpoints.map((n) => (
                 <button key={n} onClick={() => choose(n)}>

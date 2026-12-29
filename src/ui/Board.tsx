@@ -1239,7 +1239,7 @@ export function Board({
               </div>
             ))}
           {s.ops.checkpoints.includes(hit) && (
-            <div className="station-explain stamp-ticket">逃方途经验票，首次领证时赠下家一次免费换乘。</div>
+            <div className="station-explain stamp-ticket">夜渡盟途经验票，首次领证时赠下家一次免费换乘。</div>
           )}
           {s.ops.shift?.closing.includes(hit) && (
             <div className="station-explain">第 {s.ops.shift.round} 轮开始时关闭</div>
@@ -1331,7 +1331,7 @@ export function Board({
           {guidance?.stamp && s.exits.includes(tracked) && (
             <small className="via-route">途经{guidance.stamp}验票</small>
           )}
-          {guidance?.avoided && <small className="via-route">已绕开{guidance.avoided}的追方</small>}
+          {guidance?.avoided && <small className="via-route">已绕开{guidance.avoided}的巡轨署</small>}
           {guidance?.blocked && (
             <small className="blocked-route">{guidance.blocked}被封锁，暂时无法通行</small>
           )}

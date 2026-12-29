@@ -9,7 +9,7 @@ import { roles } from '../game/roles'
 export { ItemArt, items } from './Illustrations'
 import type { GameState, Side, Player, GameLog } from '../game/types'
 
-export const teamName = { runner: '逃跑者', hunter: '追踪者' }
+export { teamName } from '../game/roles'
 export const teamColor = { runner: '#37f3c2', hunter: '#ff596a' }
 export type Mode = Side | 'local'
 export const pad = (n: number) => String(n).padStart(2, '0')

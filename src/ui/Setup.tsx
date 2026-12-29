@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { fitHumans, pool, type Roster } from '../game/availability'
+import { FactionMark } from './Look'
 import { teamName, teamColor } from './shared'
 import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
 import { boards, entry, cityBoard, modes, scaleOf, lineName } from '../maps/catalog'
@@ -163,7 +164,7 @@ export function MapDrawer({
             {map.lines.length} 线 · {Object.keys(map.stations).length} 站
           </span>
           <span>
-            {map.settings.runners} 逃 {map.settings.hunters} 追
+            夜渡 {map.settings.runners} · 巡轨 {map.settings.hunters}
           </span>
           <span>{map.settings.rounds} 轮</span>
         </div>
@@ -326,19 +327,19 @@ export function Setup({
                   }
                   onClick={() => setHumans(i === 3 ? [] : i === 2 ? shared : [mode + '1'])}
                 >
-                  {['我来逃', '我来追', '同屏轮流', '全 AI'][i]}
+                  {['夜渡盟', '巡轨署', '同屏轮流', '全 AI'][i]}
                 </button>
               ))}
             </div>
           </div>
           <div className="team-counts">
             <div className="count-tools">
-              <div role="group" aria-label="逃方人数">
-                <span>逃方</span>
+              <div role="group" aria-label="夜渡盟人数">
+                <span>夜渡盟</span>
                 {runnerCounts.map((n) => (
                   <button
                     key={n}
-                    aria-label={n + ' 名逃方'}
+                    aria-label={n + ' 名夜渡盟特员'}
                     aria-pressed={settings.runners === n}
                     disabled={!combinations.some((c) => c.runners === n)}
                     onClick={() => change({ runners: n })}
@@ -347,12 +348,12 @@ export function Setup({
                   </button>
                 ))}
               </div>
-              <div role="group" aria-label="追方人数">
-                <span>追方</span>
+              <div role="group" aria-label="巡轨署人数">
+                <span>巡轨署</span>
                 {hunterCounts.map((n) => (
                   <button
                     key={n}
-                    aria-label={n + ' 名追方'}
+                    aria-label={n + ' 名巡轨署特员'}
                     aria-pressed={settings.hunters === n}
                     disabled={!ratio.choices.includes(n)}
                     onClick={() => change({ hunters: n })}
@@ -364,7 +365,7 @@ export function Setup({
             </div>
             <div className="count-advice" aria-live="polite">
               <strong>
-                {settings.runners} 逃 {settings.hunters} 追
+                夜渡 {settings.runners} · 巡轨 {settings.hunters}
               </strong>
               <span>
                 撤离 {ratio.win} 人获胜{ratio.draw ? '，' + ratio.draw + ' 人平局' : ''}
@@ -375,14 +376,14 @@ export function Setup({
                   ? '本图固定人数'
                   : '建议配 ' +
                     (ratio.min === ratio.max ? ratio.min : ratio.min + '–' + ratio.max) +
-                    ' 名追方'}
+                    ' 名巡轨署特员'}
               </span>
             </div>
             {ratio.challenge && (
               <div className="count-warning" role="status">
-                <span>挑战组合 · 追方有更多人手封路，扫描次数仍由全队共享。</span>
+                <span>挑战组合 · 巡轨署有更多人手封路，扫描次数仍由全队共享。</span>
                 <button className="link-btn" onClick={() => change({ hunters: suggestion })}>
-                  改为 {suggestion} 追
+                  调整至 {suggestion} 人
                 </button>
               </div>
             )}
@@ -390,7 +391,7 @@ export function Setup({
           {combinations.length > 1 && (
             <div className="crew-restore">
               <span>
-                {map.title}推荐 {map.settings.runners} 逃 {map.settings.hunters} 追 · 本城有{' '}
+                {map.title}推荐 夜渡 {map.settings.runners} · 巡轨 {map.settings.hunters} · 本城有{' '}
                 {combinations.length} 种人数搭配
               </span>
               <button
@@ -407,8 +408,8 @@ export function Setup({
             {(['runner', 'hunter'] as const).map((side) => (
               <section key={side}>
                 <h4 style={{ color: teamColor[side] }}>
-                  {teamName[side]} · {side === 'runner' ? '中心区' : '外围区'} · 已有{' '}
-                  {pool(side, owned).length} 人
+                  <FactionMark side={side} /> {teamName[side]} · {side === 'runner' ? '中心撤离' : '外围拦截'}{' '}
+                  · 已有 {pool(side, owned).length} 人
                 </h4>
                 {list
                   .filter((p) => p.side === side)

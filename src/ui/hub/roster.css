@@ -46,7 +46,7 @@
   background: #1818131a;
 }
 .file-toolbar .hero-filters {
-  grid-template-columns: 1.11fr 1fr 1.13fr 1.27fr;
+  grid-template-columns: 1.12fr 1fr 1.45fr;
   width: min(57%, 52em);
   margin-left: auto;
 }
@@ -293,7 +293,6 @@
 @media (hover: hover) {
   .terminal .hero-shelf-scroll:not([data-dragging]) .file-card:hover {
     border-color: var(--rail-gold);
-    filter: none;
   }
   .hero-shelf-scroll:not([data-dragging]) .file-card:hover .face {
     transform: scale(1.07);
@@ -619,5 +618,124 @@
     width: clamp(48px, min(18%, 10dvh), 118px);
     right: calc(3% + var(--tool-width));
     bottom: 2%;
+  }
+}
+
+/* Single-faction files, with a fixed rail outside the two scrolling rows. */
+.hub-screen.barracks:not(.open-record) {
+  padding-right: max(1.45vw, env(safe-area-inset-right));
+}
+.barracks:not(.open-record) .roster-layout {
+  grid-template-columns: minmax(0, 1fr) clamp(50px, 5.25vw, 100px);
+  gap: clamp(10px, 1.5vw, 29px);
+}
+.faction-tabs {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: clamp(5px, 1.3dvh, 18px);
+  isolation: isolate;
+}
+.faction-tabs button {
+  --hue: #55f8d2;
+  --deep: #004f4f;
+  --mark-cut: #142942;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.65em, 2.7dvh, 2em);
+  border: 1px solid color-mix(in srgb, var(--hue) 32%, #102337);
+  background: linear-gradient(145deg, #152941, #0a172ad9);
+  clip-path: polygon(0 1em, 1em 0, 100% 0, 100% calc(100% - 1em), calc(100% - 1em) 100%, 0 100%);
+  color: #d7e1f3;
+  transition:
+    filter 0.16s ease,
+    color 0.17s;
+}
+.faction-tabs [data-faction='hunter'] {
+  --hue: #ff7b82;
+  --deep: #812434;
+}
+.faction-tabs button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(-52deg, transparent 66%, #f6fffc19 66.4%, transparent 82%),
+    repeating-linear-gradient(131deg, #eaf8ff29 0 2px, transparent 2px 6px) 0 100% / 100% 12% no-repeat;
+  mask-image: linear-gradient(#000 50%, transparent 75%, #000);
+}
+.faction-tabs button::after {
+  content: '';
+  position: absolute;
+  top: 44%;
+  left: 0;
+  width: 0.42em;
+  height: 12%;
+  background: var(--hue);
+  clip-path: polygon(0 0, 100% 22%, 100% 78%, 0 100%);
+}
+.faction-tabs .insignia {
+  color: var(--hue);
+  width: 67%;
+  max-height: 6.5dvh;
+  height: auto;
+  transition: transform 0.18s;
+}
+.faction-tabs button strong {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.25em;
+  font: 900 clamp(18px, min(1.63vw, 3.25dvh), 32px)/1 var(--display);
+}
+.faction-tabs button span {
+  font: 800 italic 0.96em/1 Arial;
+}
+.faction-tabs span i {
+  opacity: 0.5;
+  margin: 0 0.25em;
+}
+.faction-tabs button[aria-pressed='true'] {
+  --mark-cut: var(--hue);
+  color: #0a192a;
+  background:
+    linear-gradient(150deg, #e5fdff99, transparent 40%), linear-gradient(12deg, #14233033, transparent 32%),
+    var(--hue);
+  box-shadow:
+    inset 0 1px #faffff,
+    inset -4px 0 #ffffff82;
+}
+.faction-tabs button[aria-pressed='true'] .insignia {
+  color: var(--deep);
+}
+.faction-tabs button[aria-pressed='true']::after {
+  background: var(--deep);
+}
+.faction-tabs button:hover .insignia {
+  transform: translateY(-0.14em) scale(1.07);
+}
+.faction-tabs button:focus-visible {
+  box-shadow: inset 0 0 0 3px white;
+}
+@media (max-height: 560px) {
+  .faction-tabs button {
+    gap: 2dvh;
+  }
+  .faction-tabs button strong {
+    font-size: clamp(14px, 4.3dvh, 20px);
+    letter-spacing: 0.14em;
+  }
+  .faction-tabs button span {
+    font-size: 11px;
+  }
+  .faction-tabs .insignia {
+    max-height: 7.8dvh;
+  }
+}
+@media (max-height: 342px) {
+  .faction-tabs button span {
+    display: none;
   }
 }

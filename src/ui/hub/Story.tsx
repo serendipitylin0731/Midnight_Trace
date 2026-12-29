@@ -364,7 +364,7 @@ export function StoryPage({
                   <>
                     <TrainFront size={18} />
                     <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　
-                    {board.settings.runners} 逃 {board.settings.hunters} 追　·　余 {choice.rounds} 轮
+                    夜渡 {board.settings.runners} · 巡轨 {board.settings.hunters}　·　余 {choice.rounds} 轮
                   </>
                 ) : (
                   <>

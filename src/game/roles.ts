@@ -1,5 +1,7 @@
 import type { Side } from './types'
 
+export const teamName = { runner: '夜渡盟', hunter: '巡轨署' } as const
+
 /** The numeric order is also the tile order in the original portrait atlases. */
 export const ranks = ['B', 'A', 'S', 'SR'] as const
 export type Rank = (typeof ranks)[number]

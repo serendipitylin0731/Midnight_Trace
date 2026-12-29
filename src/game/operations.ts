@@ -15,7 +15,7 @@ export const incidents = {
   first: ['清晨班车', '所有人掷出的 1 点提升为 2 点。'],
   peak: ['早高峰', '从换乘站出发，行动点 −1。'],
   fog: ['海雾', '本轮基础扫描档位 −1，最低为 1。'],
-  net: ['联网排查', '扫描增幅 +1，逃方本轮每次换乘减 1 点。'],
+  net: ['联网排查', '扫描增幅 +1，夜渡盟本轮每次换乘减 1 点。'],
   gift: ['失物归还', '每人掷骰时抽取一张道具。满手牌转为下次行动点 +1。'],
   power: ['电力回升', '每人主动技能提前 1 轮就绪。'],
   wash: ['保洁专列', '撤除所有装置。掷骰时清除减速。'],
@@ -195,8 +195,8 @@ export function meetingRule(s: Pick<GameState, 'settings' | 'meetings' | 'gap'>)
   return n === 0
     ? '本局无需联络。'
     : n === 1
-      ? '每名逃方须停靠任意一处蓝色联络站。'
-      : '每名逃方须停靠两处蓝色联络站，两站相隔至少 ' + s.gap + ' 站。'
+      ? '每名夜渡盟特员须停靠任意一处蓝色联络站。'
+      : '每名夜渡盟特员须停靠两处蓝色联络站，两站相隔至少 ' + s.gap + ' 站。'
 }
 export function needsMeeting(s: GameState, p: Player) {
   return p.side === 'runner' && p.visits.length < meetingGoal(s)

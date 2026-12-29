@@ -60,7 +60,7 @@ export function CharacterTraits({
       <p>
         {hero.side === 'hunter'
           ? '近距只显示信号有无，投放限制圆心和监听中心。'
-          : '始终看见所有追踪者，近距可发现敌方陷阱。'}
+          : '始终看见巡轨署全员，近距可发现敌方陷阱。'}
       </p>
       <b>
         <Zap size={14} />

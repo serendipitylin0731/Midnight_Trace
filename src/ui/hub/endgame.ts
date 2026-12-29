@@ -34,7 +34,7 @@ export const conditions: Record<Scene, { title: string; event: IncidentId; hand:
     title: '抢先布防',
     event: 'tandem',
     hand: ['snare', 'boost', 'flash'],
-    note: '追方已靠近逃生通道，可提前布置装置。',
+    note: '巡轨署已靠近逃生通道，可提前布置装置。',
   },
   trace: {
     title: '真假信号',
@@ -58,7 +58,7 @@ export const conditions: Record<Scene, { title: string; event: IncidentId; hand:
     title: '最后一人',
     event: 'rhythm',
     hand: ['boost', 'reroll', 'shield'],
-    note: '只剩一名逃方特员还在场上。',
+    note: '只剩一名夜渡盟特员还在场上。',
   },
   convoy: {
     title: '多线突围',

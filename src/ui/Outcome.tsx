@@ -345,7 +345,7 @@ export function PassportBook({
                     <span>
                       {(['runner', 'hunter'] as const).map((side) => (
                         <small key={side} style={{ color: wins(side) ? teamColor[side] : undefined }}>
-                          {side === 'runner' ? '逃' : '追'}
+                          {side === 'runner' ? '夜渡' : '巡轨'}
                         </small>
                       ))}
                     </span>
@@ -353,7 +353,7 @@ export function PassportBook({
                 )
               })}
             </div>
-            <small>逃 / 追亮起表示对应阵营曾获胜。</small>
+            <small>阵营名亮起表示该阵营曾获胜。</small>
           </>
         ) : tab === 2 ? (
           <Commissions collected={record.tickets} play={play} />

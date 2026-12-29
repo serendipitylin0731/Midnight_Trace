@@ -73,7 +73,7 @@ export function Destinations({
           <MapPin size={16} />从 {p.station} 出发，共 {list.length} 个{area}
         </div>
         <p className="note">
-          {p.side === 'runner' ? '优先绕开追方，无法绕行的路线排在最后。' : '途经已知目标时会提前停下。'}
+          {p.side === 'runner' ? '优先绕开巡轨署，无法绕行的路线排在最后。' : '途经已知目标时会提前停下。'}
           {needsStamp(s, p) && area === '撤离点' && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
           {!!p.prepaid && '起步换线已计入本站预付。'}
         </p>

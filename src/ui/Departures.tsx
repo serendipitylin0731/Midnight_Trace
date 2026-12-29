@@ -128,7 +128,7 @@ export function Departures({
           </p>
         )}
         {p.side === 'runner' && (
-          <p className="rail-tip">预警表示追方按基础骰面可达。预警未计技能、道具、事件和预付。</p>
+          <p className="rail-tip">预警表示巡轨署按基础骰面可达。预警未计技能、道具、事件和预付。</p>
         )}
         {!!p.prepaid && (
           <p className="rail-tip">本站预付 {p.prepaid} 点。起步换线的走法已抵扣，直接离站会清空预付。</p>

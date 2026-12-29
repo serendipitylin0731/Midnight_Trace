@@ -28,14 +28,14 @@ import { roles, organizations, teams, ranks, rankColor } from '../../game/roles'
 import { abilities, skillChoices, skillType, unlockLevels } from '../../game/abilities'
 import { knownSkills, maxLevel } from '../../game/availability'
 import { Dialog, Face, teamName, pad } from '../shared'
-import { CostumeArt, Insignia, useLook } from '../Look'
+import { CostumeArt, FactionMark, Insignia, useLook } from '../Look'
 import { appearance } from '../appearance'
 import { Showcase } from '../Showcase'
 import { OutfitPins } from './OutfitPins'
 import { stockEntries, materialById } from './materials'
 import { banners, featuredIds, fares, guarantee } from './banners'
 import { sound } from '../sfx'
-import { heroIds, isHero, ownedCount, priceAt, readyUpgrade, lessonHeroes, type Heroes } from './heroes'
+import { heroIds, isHero, priceAt, readyUpgrade, lessonHeroes, type Heroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
 import { Coin, MaterialIcon, Loot } from './Resources'
 
@@ -448,25 +448,25 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
   const [picked, select] = useState(start && isHero(start) ? start : 'swift')
   const [opened, open] = useState(!!start)
   const [own, choose] = useState('全部')
-  const [side, filter] = useState('all')
+  const [side, filter] = useState(roles[picked].side)
   const [org, group] = useState('all')
   const [text, search] = useState('')
   const [help, show] = useState(false)
   const [order, sortBy] = useState('owned')
-  const owned = ownedCount(h)
-  const groups = side === 'all' ? [...teams.runner, ...teams.hunter] : teams[side as 'runner' | 'hunter']
+  const members = heroIds.filter((id) => roles[id].side === side)
+  const groups = teams[side]
+  const owned = members.filter((id) => h.units[id]).length
   const filters = [
-    ['全部', heroIds.length],
+    ['全部', members.length],
     ['已拥有', owned],
-    ['未拥有', heroIds.length - owned],
-    ['可升级', heroIds.filter((id) => readyUpgrade(h, id)).length],
+    ['未拥有', members.length - owned],
+    ['可升级', members.filter((id) => readyUpgrade(h, id)).length],
   ] as const
-  const list = heroIds.filter((id) => {
+  const list = members.filter((id) => {
     const unit = h.units[id],
       r = roles[id]
     return (
       (own === '全部' || (own === '已拥有' ? !!unit : own === '未拥有' ? !unit : readyUpgrade(h, id))) &&
-      (side === 'all' || side === r.side) &&
       (org === 'all' || r.org === org) &&
       (
         r.name +
@@ -490,14 +490,22 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
     return Number(!!unit)
   }
   if (order !== 'code') list.sort((a, b) => priority(b) - priority(a))
-  const visit = useCallback((id: string) => {
-    change('战术技能')
-    select(id)
-    open(true)
-  }, [])
+  const visit = useCallback(
+    (id: string) => {
+      if (roles[id].side !== side) {
+        filter(roles[id].side)
+        group('all')
+        search('')
+        choose('全部')
+      }
+      change('战术技能')
+      select(id)
+      open(true)
+    },
+    [side],
+  )
   function reset() {
     choose('全部')
-    filter('all')
     group('all')
     search('')
     open(false)
@@ -567,20 +575,6 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
                 <option value="copies">同名卡优先</option>
               </select>
               <select
-                aria-label="按阵营筛选"
-                value={side}
-                onChange={(e) =>
-                  filtering(() => {
-                    filter(e.target.value)
-                    group('all')
-                  })
-                }
-              >
-                <option value="all">全部阵营</option>
-                <option value="runner">逃跑者</option>
-                <option value="hunter">追踪者</option>
-              </select>
-              <select
                 aria-label="按组织筛选"
                 value={org}
                 onChange={(e) => filtering(() => group(e.target.value))}
@@ -620,6 +614,36 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
             </div>
           )}
         </div>
+        {!opened && (
+          <div className="faction-tabs" role="group" aria-label="阵营">
+            {(['runner', 'hunter'] as const).map((s) => {
+              const active = s === side
+              const roster = heroIds.filter((id) => roles[id].side === s)
+              return (
+                <button
+                  key={s}
+                  aria-label={teamName[s]}
+                  aria-pressed={active}
+                  data-faction={s}
+                  onClick={() => {
+                    if (active) return
+                    filter(s)
+                    group('all')
+                    search('')
+                  }}
+                >
+                  <FactionMark side={s} />
+                  <strong>{teamName[s]}</strong>
+                  <span>
+                    {roster.filter((id) => h.units[id]).length}
+                    <i>/</i>
+                    {roster.length}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         {opened && (
           <RecordCard
             hub={hub}

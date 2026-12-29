@@ -36,12 +36,12 @@ export const badges: Badge[] = [
   { name: '第一班车', description: '亲自完成一局', test: () => true },
   {
     name: '无人掉队',
-    description: '以逃方身份全员撤离',
+    description: '以夜渡盟身份全员撤离',
     test: ({ s }, ps) => ps.some((p) => p.side === 'runner') && score(s).percent === 100,
   },
   {
     name: '收网',
-    description: '追方抓住全部逃跑者',
+    description: '巡轨署抓住全部夜渡盟特员',
     test: ({ s }, ps) => ps.some((p) => p.side === 'hunter') && score(s).caught === s.settings.runners,
   },
   {

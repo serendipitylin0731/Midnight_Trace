@@ -20,7 +20,7 @@ export const chapters = [
 export const lessons = [
   ['初次进站', '部署 · 掷骰 · 换乘', '在人民广场上车，经南京东路换乘，前往豫园与接头人会合。'],
   ['亦真亦假', '技能 · 隐身 · 假人', '利用隐身和假信号，让同一块区域的探测结果产生歧义。'],
-  ['追查信号', '视野 · 放圈 · 抓捕', '换到追踪者视角，选择扫描区域，判断报告里的数字意味着什么。'],
+  ['追查信号', '视野 · 放圈 · 抓捕', '换到巡轨署视角，选择扫描区域，判断报告里的数字意味着什么。'],
   ['最后一班', '联络 · 撤离 · 胜负', '沿 11 号线前往花桥，帮助队伍取得多数撤离。'],
 ] as const
 
@@ -36,10 +36,10 @@ function total(field: keyof Player['stats'], target: number, text: string): Obje
 }
 const contracts: Record<Contract, Objective> = {
   escape: test('亲自撤离', (p) => p.escaped),
-  breakOut: test('亲自撤离或逃方获胜', (p, g) => p.escaped || g.s.winner === 'runner'),
+  breakOut: test('亲自撤离或夜渡盟获胜', (p, g) => p.escaped || g.s.winner === 'runner'),
   win: test('本阵营获胜', (p, g) => g.s.winner === p.side),
-  catch: test('亲自抓获一名逃方特员', (p) => p.stats.catches > 0),
-  defend: test('亲自抓获或追方获胜', (p, g) => p.stats.catches > 0 || g.s.winner === 'hunter'),
+  catch: test('亲自抓获一名夜渡盟特员', (p) => p.stats.catches > 0),
+  defend: test('亲自抓获或巡轨署获胜', (p, g) => p.stats.catches > 0 || g.s.winner === 'hunter'),
   seal: test('阻止所有人撤离', (_, g) => !!g.s.winner && g.s.players.every((p) => !p.escaped)),
   escort: test('至少两名特员撤离', (_, g) => g.s.players.filter((p) => p.escaped).length >= 2),
 }
@@ -50,7 +50,7 @@ const tactic = [
   total('skills', 1, '发动主动技能'),
 ]
 const clean = test('全队无人被捕', (_, g) => !!g.s.winner && g.s.players.every((p) => !p.captured))
-const trap = test('追方获胜', (_, g) => g.s.winner === 'hunter')
+const trap = test('巡轨署获胜', (_, g) => g.s.winner === 'hunter')
 const lock = total('locks', 1, '亲自探测到信号')
 const catchOne = total('catches', 1, '亲自抓获一人')
 export const chapterSize = 8

@@ -225,7 +225,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     task(
       'switch',
       '双面身份',
-      '以逃方和追方各完成至少 1 局',
+      '以夜渡盟和巡轨署各完成至少 1 局',
       Number(!!t.runner) + Number(!!t.hunter),
       2,
       2,
@@ -253,7 +253,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     )
     task('start', '初次进站', '完成你的第一局', p.record.played, 1, 2, 50)
     task('escape', '赶上末班车', '亲自撤离 1 次', t.escapes, 1, 2, 80, 'runner')
-    task('caught', '包围成功', '亲自抓获 1 名逃跑者', t.catches, 1, 2, 80, 'hunter')
+    task('caught', '包围成功', '亲自抓获 1 名夜渡盟特员', t.catches, 1, 2, 80, 'hunter')
     task('lock', '有效情报', '亲自扫描并获得信号 1 次', t.locks, 1, 2, 80, 'hunter')
     task('job', '收集车票', '收集 1 张城市委托纪念票', p.record.tickets.length, 1, 2, 80, 'jobs')
     task('journey', '沿途足迹', '完成 5 座城市的对局', p.record.boards.length, 5, 4, 100)
