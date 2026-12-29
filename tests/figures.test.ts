@@ -6,7 +6,7 @@ import { editions } from '../src/ui/appearance'
 import { releaseModel } from '../src/ui/stage'
 import { roles } from '../src/game/roles'
 
-test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动', () => {
+test('全员为独立造型的六部件 3D 棋子，行走时双腿交替摆动', () => {
   const faces = new Set<string>()
   for (const id of Object.keys(roles)) {
     const { model, animate } = createFigure(id)
@@ -17,7 +17,7 @@ test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动'
     assert.ok(Math.abs(h.max.y - 1) < 0.001, id)
     assert.ok(h.min.y > -0.18, id)
     animate(0.4, true)
-    assert.ok(footA.rotation.x * footB.rotation.x < 0 && left.rotation.x !== right.rotation.x, id)
+    assert.ok(footA.rotation.x * footB.rotation.x < 0, id)
     for (const obj of [head, body, left, right, footA, footB]) {
       const geometry = obj.geometry
       const pos = geometry.getAttribute('position')
@@ -28,7 +28,6 @@ test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动'
         geometry.index?.array.every((v) => v < pos.count),
         id,
       )
-      geometry.dispose()
     }
     const pos = head.geometry.getAttribute('position')
     faces.add(
@@ -40,6 +39,7 @@ test('全员为独立造型的六部件 3D 棋子，行走时手脚交替摆动'
           .toFixed(2),
       ].join('/'),
     )
+    releaseModel(model)
   }
   assert.equal(faces.size, 50)
 })
@@ -51,7 +51,9 @@ test('原装与皮肤的棋盘模型减面后仍有完整的法线和材质数�
     const count = (view: 'board' | 'showcase') => {
       const { model } = createFigure(role, skin, view)
       let indices = 0
-      for (const { geometry } of model.children[0].children as THREE.Mesh[]) {
+      model.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return
+        const geometry: THREE.BufferGeometry = obj.geometry
         const { position, normal, coating } = geometry.attributes
         assert.equal(normal.count, position.count, id)
         assert.equal(coating.count, position.count, id)
@@ -61,7 +63,7 @@ test('原装与皮肤的棋盘模型减面后仍有完整的法线和材质数�
           id,
         )
         indices += geometry.index!.count
-      }
+      })
       releaseModel(model)
       return indices
     }

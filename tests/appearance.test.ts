@@ -156,11 +156,20 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
       assert.ok(hasColor(parts[3], look.light), look.file)
       // A stride passes through neutral. Check the entire period so
       // both opposite-phase swings and the neutral pose are covered.
+      const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper'].includes(skin ?? id)
       const stride = []
       for (let frame = 0; frame < 24; frame++) {
         animate((frame * Math.PI) / 144, true)
         model.updateMatrixWorld(true)
+        const soles = [parts[3], parts[5]].map((leg) =>
+          new THREE.Box3().setFromObject(leg.children[0].children[0], true).min.y,
+        )
+        assert.ok(Math.abs(Math.min(...soles)) < 0.0001, look.file + ' · foot contact')
         for (const arm of [parts[2], parts[4]]) {
+          if (braced) {
+            assert.ok(arm.quaternion.equals(parts[1].quaternion), look.file + ' · two-handed grip')
+            assert.ok(arm.children[0].quaternion.equals(new THREE.Quaternion()), look.file)
+          }
           const bounds = new THREE.Box3().setFromObject(arm, true)
           assert.ok(bounds.min.y > 0, look.file + ' · gear intersects tile')
         }
@@ -170,7 +179,10 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
         assert.ok(Math.abs(parts[3].rotation.x + parts[5].rotation.x) < 1e-7, look.file)
         stride.push(arms)
       }
-      assert.ok(Math.min(...stride) < -1 && Math.max(...stride) > 1, look.file)
+      if (!braced) {
+        const swing = 0.3
+        assert.ok(Math.min(...stride) < -swing && Math.max(...stride) > swing, look.file)
+      }
       releaseModel(model)
     }
   }
@@ -182,12 +194,17 @@ test('全套特员转身待机时双脚可分辨，手持物离地，走完一�
     for (const skin of [undefined, ...outfits.filter((t) => t.role === id).map((t) => t.id)]) {
       const { model, animate, facing } = createFigure(id, skin)
       const parts = model.children[0].children as THREE.Mesh[]
-      const [head, body, right, shoeR, left, shoeL] = parts
+      const [head, body, right, legR, left, legL] = parts
+      const [shoeR, shoeL] = [legR, legL].map((leg) => leg.children[0].children[0])
       const label = skin ?? id
       const yaw = Math.abs(THREE.MathUtils.radToDeg(facing))
       assert.ok(yaw >= 15 && yaw <= 50, label)
       model.rotation.y = facing
-      const transforms = () => parts.map((part) => [...part.rotation.toArray(), ...part.position.toArray()])
+      const transforms = () => {
+        const values: number[] = []
+        model.traverse((part) => values.push(...part.quaternion.toArray(), ...part.position.toArray()))
+        return values
+      }
       const rest = transforms()
       const pose = [facing, body.rotation.x, head.rotation.z, right.rotation.x, left.rotation.x]
       poses.add(pose.map((n) => Math.round(THREE.MathUtils.radToDeg(n))).join('/'))

@@ -1,563 +1,437 @@
-import { blend as mix } from './headpieces'
-import type { Part } from './figures'
+import { blend } from './headpieces'
+import type { Part } from './figurePart'
 import type { Look } from './appearance'
-import type { BufferAttribute } from 'three'
+import { grid, portrait, surface, type Portrait } from './figurines/face'
 
-type Slice = [y: number, width: number, depth: number, center: number]
-type Depth = (x: number, y: number) => number
-type Sample = [x: number, y: number, z: number, color: number]
-const ink = 0x150f24,
-  ivory = 0xfff8ee
-const both = [-1, 1]
-
-// Eyes, lids, and smiles are curved inlays. Follow the sculpt's latitude rings
-// so their edges stay flush when the player rotates the figure in the dossier.
-function patch(p: Part, columns: number, rows: number, sample: (u: number, v: number) => Sample, side = 1) {
-  if (!p.detailed) {
-    columns = Math.max(4, Math.round(columns / 3) * 2)
-    rows = Math.min(rows, 4)
-  }
-  for (let j = 0; j <= rows; j++) {
-    for (let i = 0; i <= columns; i++) {
-      const [x, y, z, color] = sample((2 * i) / columns - 1, j / rows)
-      const a = p.positions.length / 3
-      p.point(side * x, y, z, color)
-      if (!i || !j) continue
-      const b = a - columns - 1
-      if (side > 0) p.faces.push(b - 1, b, a, b - 1, a, a - 1)
-      else p.faces.push(b - 1, a, b, b - 1, a - 1, a)
-    }
-  }
+// Faces share a rig and a set of anatomical landmarks, not a single expression.
+// Angle, aperture and gaze are centimetres in the sculpt's local coordinates.
+type Expression = 'laugh' | 'sing' | 'grin' | 'smirk' | 'calm' | 'stern' | 'shout' | 'soft' | 'hidden'
+type Features = [
+  iris: number,
+  brow: number,
+  angle: number,
+  opening: number,
+  gaze: number,
+  resolve: number,
+  jaw: number,
+  expression: Expression,
+]
+const features: Record<string, Features> = {
+  swift: [0x1bd8dc, 0x231620, 1.12, 1.58, -0.13, 1, 0, 'hidden'],
+  guide: [0x1cd8b9, 0x61371e, 0.58, 1.68, 0.27, 0.27, 0.09, 'laugh'],
+  lucky: [0x16efcb, 0x381a33, 0.57, 2.17, -0.15, 0.22, -0.04, 'laugh'],
+  medic: [0x7ae9ca, 0x766177, 0.95, 1.48, 0.14, 0.86, 0.02, 'hidden'],
+  scout: [0x5ce2ab, 0x2c1930, 0.7, 1.62, -0.23, 0.55, 0.01, 'smirk'],
+  comet: [0xe6a744, 0x732822, 1.27, 1.84, -0.25, 0.88, -0.07, 'grin'],
+  skater: [0xf8ac35, 0x251d3d, 0.52, 1.76, 0.28, 0.33, 0.04, 'laugh'],
+  kite: [0x5bafb5, 0x74667c, 0.42, 1.58, -0.04, 0.37, 0.01, 'soft'],
+  pilot: [0x58ce9f, 0x103736, 0.8, 1.74, 0.16, 0.28, -0.025, 'grin'],
+  ink: [0x5fbfa1, 0x252032, 0.94, 1.53, 0.28, 0.73, -0.065, 'calm'],
+  bridge: [0x56ac97, 0xb7aa98, 0.75, 1.37, 0.25, 0.75, 0.22, 'grin'],
+  compass: [0x91d961, 0x7a3022, 0.92, 1.83, -0.18, 0.48, -0.055, 'grin'],
+  ferry: [0x7692d7, 0x211f42, 0.73, 1.44, -0.35, 0.84, 0.06, 'stern'],
+  amber: [0xf7ae44, 0x3d1c17, 1.03, 1.51, 0.16, 0.39, -0.01, 'soft'],
+  lark: [0x94ddd5, 0x16565a, 0.47, 1.77, 0.22, 0.17, 0.02, 'sing'],
+  mint: [0x30ebba, 0x26795a, 0.48, 2.23, -0.2, 0.19, -0.045, 'laugh'],
+  dealer: [0xe3bd5f, 0x241b2e, 0.79, 1.34, 0.21, 0.52, 0.135, 'grin'],
+  bandage: [0xa2db40, 0x54271a, 0.85, 1.62, 0.29, 0.97, 0.035, 'stern'],
+  swallow: [0x7bc3e1, 0x2d1b42, 0.63, 1.64, -0.36, 0.74, -0.025, 'calm'],
+  lamp: [0x7ebc8e, 0x9a4733, 0.46, 1.95, -0.04, 0.31, -0.025, 'soft'],
+  clock: [0x2ddfb7, 0x142929, 1.11, 1.5, -0.31, 0.92, 0.07, 'stern'],
+  moon: [0xbaa0ef, 0x211c3e, 0.85, 1.58, -0.2, 0.38, -0.08, 'soft'],
+  rime: [0x54bfeb, 0x222134, 0.55, 1.65, 0.26, 0.6, 0.025, 'calm'],
+  crane: [0xbc68b4, 0x6c3159, 0.57, 2.01, 0.03, 0.22, -0.065, 'laugh'],
+  tide: [0x5adcca, 0x111724, 1.22, 1.44, 0.19, 1.02, 0.08, 'hidden'],
+  hound: [0xfa3955, 0x241325, 0.95, 1.75, 0.15, 0.68, -0.06, 'calm'],
+  dispatch: [0x6eb996, 0x311b1a, 0.68, 1.57, 0.14, 0.65, -0.045, 'calm'],
+  ace: [0x5c9cd6, 0x664960, 0.88, 1.68, 0.2, 0.52, 0.04, 'grin'],
+  radar: [0xff8a6c, 0x4f1f2c, 1.13, 1.62, 0.14, 0.49, -0.025, 'smirk'],
+  lynx: [0xf13a48, 0x795d57, 1.16, 1.66, -0.26, 0.93, -0.065, 'stern'],
+  ram: [0xf39544, 0x33181b, 1.04, 1.29, -0.04, 1.1, 0.24, 'hidden'],
+  vanguard: [0xfa2b3e, 0x211326, 1.19, 1.48, -0.23, 1.08, 0.025, 'hidden'],
+  falcon: [0x7ec2fc, 0x15203d, 0.93, 1.67, 0.04, 0.81, -0.035, 'calm'],
+  matrix: [0xc674ff, 0x281426, 0.85, 1.4, -0.22, 0.96, 0.2, 'stern'],
+  helm: [0xea586b, 0x5e1427, 0.82, 1.89, -0.27, 0.36, -0.025, 'smirk'],
+  sleeper: [0xb9d5fc, 0x292338, 0.84, 1.51, 0.16, 0.79, 0.08, 'hidden'],
+  engineer: [0xf47759, 0x6d1524, 0.67, 2.08, 0.17, 0.32, -0.035, 'grin'],
+  judge: [0xcd515b, 0x684754, 0.95, 1.48, -0.18, 0.83, 0.008, 'stern'],
+  doctor: [0xbe95fd, 0x6a4568, 0.68, 1.56, -0.13, 0.59, 0.065, 'calm'],
+  heart: [0xff5579, 0x34132c, 1.04, 1.78, 0.24, 0.52, -0.065, 'smirk'],
+  copper: [0xf3b76a, 0x857171, 0.73, 1.32, 0.05, 0.81, 0.18, 'stern'],
+  flame: [0xfb9e3f, 0x351e22, 0.77, 1.72, -0.31, 0.71, -0.03, 'stern'],
+  outpost: [0x94bb8f, 0x745040, 0.94, 1.66, -0.21, 1, 0.1, 'shout'],
+  infra: [0xfe81aa, 0x2d1937, 0.94, 1.82, 0.06, 0.57, -0.045, 'soft'],
+  nova: [0xe672bf, 0x70205a, 0.74, 2.09, 0.23, 0.35, -0.07, 'laugh'],
+  sonar: [0x6fbbcb, 0xb8afa5, 0.53, 1.32, 0, 0.62, 0.205, 'hidden'],
+  lens: [0xf18769, 0x331829, 0.87, 1.91, 0.24, 0.35, -0.04, 'soft'],
 }
-
-function sculpt(p: Part, role: string, skin: number): Depth {
-  const strong = ['ram', 'bridge', 'matrix', 'sonar', 'copper', 'dealer', 'guard'].includes(role)
-  const jaw = strong ? 1.8 : 0
-  const rings: Slice[] = [
-    [-22, 0.1, 0.1, 8],
-    [-21.3, 5 + jaw, 6, 7.6],
-    [-19.6, 10 + jaw, 10.4, 6],
-    [-16.4, 14.9 + jaw, 13.8, 4.7],
-    [-13, 18 + jaw * 0.65, 16.4, 3.8],
-    [-10.6, 19.4, 17.5, 3.4],
-    [-9.3, 20, 18, 3.2],
-    [-8.4, 20.26, 18.2, 3.2],
-    [-6, 20.8, 18.7, 3],
-    [-2, 21, 19, 3],
-    [2, 21.2, 18.8, 3],
-    [6, 21.1, 18, 2.8],
-    [10, 19.4, 16.2, 2.4],
-    [14, 15.5, 13.5, 2],
-    [17.2, 10.2, 9, 2],
-    [19, 5.3, 4.7, 2],
-    [19.7, 0.1, 0.1, 2],
-  ]
-  const ringsAround = p.detailed ? 36 : 22
-  // Use two closer meridians at the centre for a continuous nose bridge.
-  const angles = Array.from({ length: ringsAround }, (_, i) => (i * 2 * Math.PI) / ringsAround)
-  angles.splice(1, 0, 0.078)
-  angles.push(2 * Math.PI - 0.078)
-  const around = angles.length
-  const shade = mix(skin, 0x82283b, 0.26)
-  const blush = mix(skin, 0xe25043, strong ? 0.18 : 0.34)
-  for (const edge of [0, 0.61]) {
-    for (const [row, [y, w, depth, center]] of rings.entries()) {
-      const index = p.positions.length / 3
-      for (let i = 0; i < around; i++) {
-        const angle = angles[i]
-        const cos = Math.cos(angle),
-          x = (w + edge) * Math.sin(angle)
-        const rosiness = Math.max(0, 1 - Math.hypot((Math.abs(x) - 12) / 7, (y + 8) / 5))
-        const base = cos > 0 && rosiness ? mix(skin, blush, rosiness) : skin
-        const shadow = Math.min(1, Math.max(0, 0.45 - cos, (-14 - y) / 7))
-        const nose = i !== 0 ? 0 : y === -8.4 ? 1.27 : y === -6 ? 0.42 : y === -9.3 ? 0.27 : 0
-        const color = i === 0 && y === -9.3 ? blush : mix(base, shade, shadow)
-        p.point(x, y + edge * Math.sign(y + 2), center + (depth + edge) * cos + nose, edge ? 0x070d1b : color)
-        if (row) p.join(index - around, index, i, around, !!edge)
-      }
-      if (row === 0 || row === rings.length - 1) {
-        for (let i = 1; i < around - 1; i++) {
-          if ((row === 0) !== !!edge) p.faces.push(index, index + i + 1, index + i)
-          else p.faces.push(index, index + i, index + i + 1)
-        }
-      }
-    }
-  }
-  return (x, y) => {
-    let row = 1
-    while (row < rings.length - 1 && rings[row][0] < y) row++
-    const [ay, aw, ad, ac] = rings[row - 1]
-    const [by, bw, bd, bc] = rings[row]
-    const t = (y - ay) / (by - ay)
-    const u = x / (aw + t * (bw - aw))
-    return ac + t * (bc - ac) + (ad + t * (bd - ad)) * Math.sqrt(Math.max(0, 1 - u * u))
-  }
-}
-
-const eyes: Record<string, number> = {
-  swift: 0x12dfe9,
-  lucky: 0x18efd6,
-  medic: 0x7eeace,
-  hound: 0xfa3955,
-  dispatch: 0x56bd9a,
-  comet: 0xff902c,
-  skater: 0xffae27,
-  amber: 0xfca64a,
-  bandage: 0x94da29,
-  lens: 0xff875b,
-  clock: 0x20cfb7,
-  crane: 0xde6cb4,
-  ink: 0x46c2ad,
-  helm: 0xf87750,
-  heart: 0xff4870,
-  radar: 0xff865a,
-  lynx: 0xf83748,
-  vanguard: 0xff3849,
-  nova: 0xed72c6,
-  judge: 0xd64e61,
-  engineer: 0xff645e,
-  mint: 0x1dd69e,
-  flame: 0xffb041,
-  ram: 0xff661c,
-  kite: 0x53b9df,
-}
-const expressive = ['lucky', 'skater', 'mint', 'nova', 'crane', 'engineer', 'lark', 'lamp']
 const lashes = [
   'lucky',
   'comet',
-  'amber',
-  'radar',
-  'hound',
-  'heart',
-  'swallow',
-  'dispatch',
-  'engineer',
-  'lynx',
-  'nova',
-  'crane',
-  'lamp',
-  'mint',
+  'pilot',
   'ink',
-  'judge',
-  'lens',
   'compass',
-  'helm',
-]
-const focused = [
-  'swift',
-  'medic',
-  'ram',
-  'matrix',
-  'bandage',
-  'vanguard',
+  'amber',
+  'mint',
+  'swallow',
+  'lamp',
+  'moon',
+  'crane',
+  'hound',
+  'dispatch',
+  'radar',
   'lynx',
-  'clock',
-  'tide',
+  'falcon',
+  'helm',
+  'engineer',
   'judge',
-  'outpost',
+  'heart',
+  'flame',
+  'infra',
+  'nova',
+  'lens',
 ]
-const goggles = ['infra', 'falcon', 'sleeper', 'lark']
-const opaque = ['pilot', 'moon', 'dealer', 'rime', 'copper', 'ace', 'guide', 'scout']
-type Lid = (positions: BufferAttribute, amount: number) => void
+const colors: Record<string, number> = {
+  guide: 0xb96a4b,
+  pilot: 0xa4593b,
+  amber: 0x9a4d34,
+  swallow: 0x994934,
+  tide: 0x824633,
+  matrix: 0x8d4934,
+  clock: 0xd8905f,
+  radar: 0xe09a73,
+  nova: 0xf4ac85,
+  bridge: 0xd88c60,
+  ram: 0xb96441,
+  sonar: 0xce845c,
+  copper: 0xc47b57,
+  medic: 0xfbe0cf,
+  kite: 0xffd7c3,
+  judge: 0xffd1b9,
+  lucky: 0xffcbb1,
+  mint: 0xffd1b7,
+  heart: 0xffd2be,
+  flame: 0xf8b887,
+  lynx: 0xffc7a9,
+}
+export function complexion(role: string, base: number) {
+  return colors[role] ?? blend(base, 0xffdcc3, 0.38)
+}
+const sides = [-1, 1]
+const ink = 0x431627
 
-function gaze(p: Part, z: Depth, look: Look, d: number, skin: number) {
-  const { role } = look
-  const intent = focused.includes(role)
-  const bright = expressive.includes(role)
-  const wing = lashes.includes(role)
-  const center = 8.95
-  const slant = intent ? 1.65 : bright ? 0.38 : 0.94
-  const height = intent ? 3.55 : bright ? 5 : 4.35
-  const color = eyes[role] ?? look.light
-  const black = mix(ink, color, 0.14)
-  const hair = role === 'sonar' || role === 'bridge' ? 0x9d8892 : mix(ink, skin, 0.12)
-  const lift = role === 'heart' || role === 'helm' ? 0.65 * d : 0
-  patch(
-    p,
-    8,
-    1,
-    (u, v) => {
-      const x = center + u * 6.3
-      const y =
-        5.5 + slant * u + 1.5 * (1 - u * u) + lift + v * (wing ? 1.25 : 2.2) * (0.7 - u * 0.33 - u * u * 0.32)
-      return [x, y, z(x, y) + 0.3, hair]
-    },
-    d,
-  )
-  if (
-    goggles.includes(role) ||
-    (role === 'radar' && d < 0) ||
-    ((role === 'compass' || role === 'matrix') && d > 0) ||
-    (role === 'bandage' && d < 0)
-  )
-    return
-  if (!p.detailed && opaque.includes(role)) return
-  if (role === 'sonar' || (role === 'engineer' && d < 0)) {
-    patch(
-      p,
-      10,
-      1,
-      (u, v) => {
-        const x = center + u * 6.2
-        const y = -2.7 + (role === 'sonar' ? 1.25 * u * u : -1.55 * u * u) + 1.8 * v * (1 - u * u)
-        return [x, y, z(x, y) + 0.34, ink]
-      },
-      d,
-    )
-    return
+function nose(p: Part, skin: number, slender: boolean) {
+  const shadow = blend(skin, 0x71271c, 0.75)
+  for (const d of sides) {
+    grid(p, d, 8, 1, (u, v) => {
+      const x = (0.24 + 0.59 * u) * (slender ? 0.83 : 1)
+      const y = -4.03 - 0.12 * u + 0.16 * u * u + 0.092 * v * Math.sin(u * Math.PI)
+      return [x, y, surface(x, y) + 0.052, shadow]
+    })
   }
-  const width = 6.35
-  const curve = (u: number) => Math.sqrt(Math.max(0, 1 - u * u))
-  const lid = (u: number) => -2 + lift + slant * u
-  const upper = (u: number) => lid(u) + height * curve(u) * (1 + 0.08 * u)
-  const lower = (u: number) => lid(u) - height * curve(u) * (0.91 - 0.05 * u)
-  const sheen = mix(color, 0xfffee7, 0.56)
-  const rim = mix(black, color, 0.4)
-  const start = p.positions.length
-  // The iris is clipped by the eyelids even when a narrow gaze tilts upward.
-  patch(
-    p,
-    14,
-    3,
-    (u, v) => {
-      const x = center + width * u,
-        y = lower(u) * (1 - v) + upper(u) * v
-      return [x, y, z(x, y) + 0.21, v === 1 ? 0xac9bb0 : ivory]
-    },
-    d,
-  )
-  const glance = ['skater', 'nova', 'heart', 'guide', 'helm'].includes(role)
-    ? 0.61
-    : ['lucky', 'mint', 'scout', 'flame', 'swallow'].includes(role)
-      ? -0.52
-      : 0
-  const pupil = center - 0.41 + glance * d
-  patch(
-    p,
-    14,
-    8,
-    (u, v) => {
-      const x = pupil + (intent ? 3.8 : 4.24) * u
-      const local = (x - center) / width
-      const top = Math.min(upper(local), -1.2 + lift + (height + 1.45) * curve(u))
-      const bottom = Math.max(lower(local), -1.2 + lift - (height + 0.9) * curve(u))
-      const y = top * v + bottom * (1 - v)
-      const pigment =
-        Math.abs(u) > 0.9 || v === 1 || v === 0
-          ? ink
-          : v > 0.68
-            ? black
-            : v > 0.43
-              ? rim
-              : v < 0.2 && Math.abs(u) < 0.58
-                ? sheen
-                : color
-      return [x, y, z(x, y) + 0.45, pigment]
-    },
-    d,
-  )
-  const spot = (cx: number, cy: number, w: number, h: number, paint: number, outset: number) =>
-    patch(
-      p,
-      8,
-      2,
-      (u, v) => {
-        const x = cx + u * w,
-          y = cy + lift + (2 * v - 1) * h * curve(u)
-        return [x, y, z(x, y) + outset, paint]
-      },
-      d,
-    )
-  spot(pupil, -1.65, 2.18, height * 0.64, ink, 0.62)
-  p.finish('glow', () => {
-    spot(pupil - 1.58 * d, -0.55, 1.08, 1.22, 0xffffff, 0.81)
-    if (p.detailed) spot(pupil + 1.7 * d, -3.46, 0.49, 0.5, ivory, 0.82)
+  if (!p.detailed) return
+  grid(p, 1, 5, 3, (u, v) => {
+    const x = -0.23 + u * 0.21,
+      y = -3.61 + v * 0.36 * Math.sin(Math.PI * u)
+    return [x, y, surface(x, y) + 0.046, blend(skin, 0xffeed2, 0.68)]
   })
-  const topLash = p.positions.length - start
-  patch(
-    p,
-    14,
-    1,
-    (u, v) => {
-      const x = center + width * u,
-        y = upper(u) + (v - 0.42) * (1.68 + 0.54 * u)
-      return [x, y, z(x, y) + 0.87, ink]
-    },
-    d,
-  )
-  const bottomLash = p.positions.length - start
-  patch(
-    p,
-    14,
-    1,
-    (u, v) => {
-      const x = center + width * u,
-        y = lower(u) + (v - 0.5) * (0.48 + 0.22 * u)
-      return [x, y, z(x, y) + 0.68, 0x613236]
-    },
-    d,
-  )
-  const outerLash = p.positions.length - start
-  if (wing) {
-    p.plate(
-      ink,
-      [
-        [d * 12, upper(0.48), z(12, upper(0.48)) + 0.94],
-        [d * 17, slant + 1.63, z(17, slant + 1.63) + 0.4],
-        [d * 15.1, slant - 2, z(15.1, slant - 2) + 0.92],
-      ],
-      0.36,
-    )
+}
+
+function lips(p: Part, role: string, style: Portrait, mood: Expression) {
+  if (mood === 'hidden') return
+  const sultry = [
+    'judge',
+    'helm',
+    'radar',
+    'heart',
+    'nova',
+    'lens',
+    'engineer',
+    'amber',
+    'pilot',
+    'swallow',
+  ].includes(role)
+  const rose = role === 'swallow' ? 0x692341 : sultry ? 0xbf2343 : 0xcb594e
+  const laughing = mood === 'laugh' || mood === 'sing'
+  const part = laughing || mood === 'grin' || mood === 'shout'
+  const length =
+    role === 'guide'
+      ? 3.02
+      : role === 'skater'
+        ? 2.92
+        : role === 'crane'
+          ? 2.31
+          : laughing
+            ? 2.67
+            : mood === 'stern'
+              ? 1.52
+              : mood === 'grin'
+                ? 2.53
+                : 2.02
+  const spread =
+    mood === 'shout'
+      ? 1.56
+      : mood === 'sing'
+        ? 2.85
+        : role === 'crane'
+          ? 1.72
+          : role === 'guide'
+            ? 2.55
+            : role === 'mint'
+              ? 1.97
+              : laughing
+                ? 2.22
+                : mood === 'grin'
+                  ? 1.04
+                  : 0.11
+  const tilt =
+    mood === 'smirk'
+      ? 0.38
+      : mood === 'grin'
+        ? -0.17
+        : role === 'lucky'
+          ? 0.29
+          : role === 'skater'
+            ? -0.31
+            : role === 'nova'
+              ? 0.18
+              : 0
+  const start = part ? -5.94 : -6.31
+  const lift =
+    mood === 'shout'
+      ? -0.32
+      : mood === 'stern'
+        ? -0.22
+        : mood === 'calm'
+          ? 0.04
+          : mood === 'smirk'
+            ? 0.42
+            : 0.33
+  const arc = (t: number) => Math.max(0, 1 - t * t)
+  const top = (t: number) => start + tilt * t + lift * t * t + (part ? 0 : 0.073 * Math.sin(6 * Math.abs(t)))
+  const bottom = (t: number) => top(t) - arc(t) * spread
+  const lipstick = blend(style.skin, rose, sultry ? 0.92 : style.lash ? 0.57 : 0.31)
+  for (const d of sides) {
+    grid(p, 1, 22, 3, (u, v) => {
+      const t = 2 * u - 1,
+        x = length * t
+      const thickness = (d < 0 ? 0.31 : 0.22) * (sultry ? 1.28 : style.lash ? 1 : 0.59)
+      const q = d > 0 ? v : 1 - v
+      const y = (d > 0 ? top(t) : bottom(t)) + d * q * arc(t) * thickness
+      const tone = blend(lipstick, d > 0 ? ink : 0xffcbc3, d > 0 ? 0.35 : 0.16)
+      return [x, y, surface(x, y) + 0.096 - 0.047 * q, blend(tone, style.skin, q ** 3)]
+    })
+  }
+  grid(p, 1, 26, part ? 7 : 2, (u, v) => {
+    const t = u * 2 - 1,
+      x = length * t,
+      y = bottom(t) + (top(t) - bottom(t)) * v
+    const tongue = part && mood !== 'grin' ? Math.max(0, Math.min(1, (0.43 - v - 0.5 * t * t) * 7)) : 0
+    return [x, y, surface(x, y) + 0.118, blend(ink, 0xf26872, tongue)]
+  })
+  if (part) {
+    grid(p, 1, 22, 3, (u, v) => {
+      const t = (2 * u - 1) * 0.955,
+        x = length * t
+      const y = top(t) - arc(t) * (0.084 + (1 - v) * (mood === 'grin' ? 0.69 : 0.46))
+      return [x, y, surface(x, y) + 0.156, v === 1 ? 0xcda99e : 0xfff3df]
+    })
+  }
+  if (!p.detailed) return
+  grid(p, 1, 8, 1, (u, v) => {
+    const t = (u - 0.66) * 0.43,
+      x = length * t,
+      y = bottom(t) - 0.17 + v * 0.057 * Math.sin(u * Math.PI)
+    return [x, y, surface(x, y) + 0.133, blend(style.skin, 0xffeff4, 0.53)]
+  })
+  for (const d of sides)
+    grid(p, d, 4, 1, (u, v) => {
+      const t = 0.91 + 0.16 * u,
+        x = length * t,
+        y = top(t * d) - 0.037 + 0.134 * v * Math.sin(u * Math.PI)
+      return [x, y, surface(x, y) + 0.145, ink]
+    })
+}
+
+// Layered moustaches and beards follow the jaw in radial sections rather
+// than sitting on top of the mouth. Distinct hair tips pick up the rim light.
+function whiskers(p: Part, role: string) {
+  const red = role === 'ram'
+  const silver = role === 'sonar'
+  const base = red ? 0x2b1621 : 0xe1dada
+  const light = red ? 0x6c373a : 0xfff9ef
+  const shadow = red ? 0x100d19 : 0x7e7987
+  const wave = (u: number) => 0.43 + 0.17 * Math.sin(91 * u) + 0.27 * Math.sin(63 * u)
+  for (const d of sides) {
+    const lip = (u: number, v: number): [number, number, number] => {
+      const x = 0.007 + u * (red ? 4 : 4.55)
+      const arc = Math.sin(Math.PI * u)
+      const y =
+        -5.29 -
+        0.68 * u +
+        (red ? -0.49 * u * u : 0.56 * u ** 4) +
+        (v - 0.46) * (1.11 + 0.68 * arc) * (1 - u ** 6)
+      const z = surface(x, y) + 0.22 + 0.62 * Math.sin(v * Math.PI) * (0.76 + 0.24 * arc) - u ** 5 * 0.36
+      return [x, y, z]
+    }
+    grid(p, d, 32, 6, (u, v) => [...lip(u, v), blend(base, v < 0.33 ? shadow : light, wave(u) * 0.73)])
     if (p.detailed) {
-      // Short outer lash and a faint crease above the upper lid.
-      p.plate(
-        ink,
-        [
-          [d * 13.1, upper(0.65), z(13.1, upper(0.65)) + 1],
-          [d * 15.4, slant + 2.92, z(15.4, slant + 2.92) + 0.49],
-          [d * 14.65, slant + 0.15, z(14.65, slant + 0.15) + 1],
-        ],
-        0.26,
-      )
-      const crease = mix(skin, 0xa44950, 0.53)
-      patch(
-        p,
-        8,
-        1,
-        (u, v) => {
-          const x = center + width * u * 0.76
-          const y = upper(u * 0.76) + 1.89 + v * 0.52 * (1 - u * u)
-          return [x, y, z(x, y) + 0.26, crease]
-        },
-        d,
-      )
+      for (let i = 0; i < 9; i++)
+        grid(p, d, 10, 1, (u, v) => {
+          const [x, y, z] = lip(
+            0.025 + 0.66 * u + i * 0.037,
+            0.85 - i * 0.079 - 0.15 * u + 0.079 * v * Math.sin(u * Math.PI),
+          )
+          return [x, y, z + 0.061, i % 3 === 0 ? shadow : light]
+        })
     }
-  }
-  if (!p.detailed || opaque.includes(role)) return
-  // Only upload the small eye inlays during a blink. Clip the iris against
-  // the moving lids so the pupil stays round until the lash passes over it.
-  const open = new Float32Array(p.positions.slice(start))
-  const close: Lid = (positions, amount) => {
-    const target = positions.array
-    if (!amount) target.set(open, start)
-    else
-      for (let i = 0; i < open.length; i += 3) {
-        const x = Math.abs(open[i]),
-          y = open[i + 1]
-        const u = Math.min(1, (x - center) / width)
-        const top = upper(u),
-          bottom = lower(u)
-        const seam = lid(u) - 1.5 * (1 - u * u)
-        const down = amount * (top - seam),
-          up = amount * (seam - bottom)
-        const moved =
-          i < topLash
-            ? Math.max(bottom + up, Math.min(y, top - down))
-            : i >= bottomLash && i < outerLash
-              ? y + up
-              : y - down
-        target[start + i + 1] = moved
-        target[start + i + 2] = open[i + 2] + z(x, moved) - z(x, y)
-      }
-    positions.addUpdateRange(start, open.length)
-  }
-  return close
-}
-
-function faceCover(p: Part, look: Look) {
-  const white = look.role === 'medic'
-  const trim = white ? 0x768daf : 0x121522
-  const main = white ? 0xeef6ff : 0x303748
-  const piping = white ? 0xcad8f2 : look.role === 'vanguard' ? 0xff3849 : 0x656e7d
-  for (const d of both) {
-    const edge: [number, number, number][] = [
-      [0, -6.3, 25.1],
-      [d * 7, -8, 23.5],
-      [d * 13, -8.7, 19],
-      [d * 19, -6.5, 12.1],
-      [d * 16.9, -15.2, 12.5],
-      [d * 9, -20.7, 18],
-      [0, -22.8, 19.2],
-    ]
-    p.plate(trim, edge, 3.2)
-    p.plate(
-      main,
-      [
-        [0, -7.4, 25.5],
-        [d * 7, -9, 23.8],
-        [d * 13, -9.7, 19.4],
-        [d * 18.3, -7.7, 13.5],
-        [d * 16, -15, 13.6],
-        [d * 9, -19.8, 18.9],
-        [0, -21.8, 20],
-      ],
-      1.4,
-    )
-    p.stroke(
-      trim,
-      [
-        [d * 16.8, -8, 14.4, 1.2],
-        [d * 20, -5.4, 11, 1.15],
-        [d * 21, -1, 7, 0.75],
-      ],
-      0.6,
-    )
-    p.stroke(
-      piping,
-      [
-        [d * 6, -18.7, 21.7, 0.12],
-        [d * 8.6, -12, 22.4, look.role === 'vanguard' ? 1.45 : 0.49],
-        [d * 13, -9.6, 19.8, 0.28],
-      ],
-      0.6,
-    )
-    if (white) {
-      for (const y of [-12.5, -15.5])
-        p.stroke(piping, [
-          [0, y, y === -12.5 ? 24.1 : 23, 0.4],
-          [d * 6, y - 0.3, y === -12.5 ? 23.1 : 22.1, 0.22],
+    if (!red && !silver) {
+      // Bridge's broad white sideburns stop before the corners of his smile.
+      for (let i = 0; i < 4; i++)
+        p.stroke(i % 2 ? light : base, [
+          [d * (7.33 - i * 0.25), 0.53, 3.1 + i * 0.74, 0.68],
+          [d * (7.27 - i * 0.34), -2.11, 3.56 + i * 0.67, 0.83],
+          [d * (6.96 - i * 0.25), -4.54, 4.27 + i * 0.52, 0.61],
+          [d * (6.43 - i * 0.41), -6.29 - i * 0.32, 5.16 + i * 0.47, 0.048],
         ])
-    } else {
-      p.plate(ink, [
-        [d * 10, -16.8, 20.7],
-        [d * 11.3, -12.3, 21.8],
-        [d * 17.4, -9, 15.8],
-        [d * 15.6, -13.7, 16.5],
-      ])
-      p.stroke(
-        look.light,
-        [
-          [d * 11.3, -15.4, 21.2, 0.5],
-          [d * 12.1, -12.8, 21.6, 0.66],
-          [d * 16.5, -10.2, 17.5, 0.22],
-        ],
-        0.64,
-      )
+      continue
     }
+    const beard = (u: number, v: number): [number, number, number] => {
+      const peak = -7.01 + 0.28 * Math.sin(11 * u) + 4.48 * u ** 2 + 0.12 * Math.sin(38 * u)
+      const bottom = -12.67 + 5.38 * u * u - (silver ? 0.78 : 0) * (1 - u)
+      const x = (1 - v) * 6.16 * u + v * 7.21 * Math.sin(u * Math.PI * 0.5)
+      const y = bottom + (peak - bottom) * v
+      const z = (5.27 - 4.3 * u * u) * (1 - v) + (9.17 - 5.93 * u ** 2) * v + 1.83 * Math.sin(v * Math.PI)
+      return [x, y, Math.max(z, surface(x, y) + 0.21)]
+    }
+    grid(p, d, 40, 12, (u, v) => {
+      const [x, y, z] = beard(u, v)
+      const tint = blend(shadow, base, Math.min(1, 0.24 + v * 1.6))
+      return [x, y, z, blend(tint, light, 0.31 * wave(u))]
+    })
+    for (let i = 0; i < (p.detailed ? 15 : 7); i++) {
+      const u = (i + 0.12) / (p.detailed ? 15 : 7)
+      const path: [number, number, number, number][] = []
+      for (const v of [1, 0.71, 0.44, 0.2, 0]) {
+        const [x, y, z] = beard(u + 0.026 * Math.sin(4 * v + i * 0.78), v)
+        path.push([
+          d * x,
+          y - (v === 0 ? 0.21 + 0.81 * wave(u) : 0),
+          z + 0.02,
+          v === 0 ? 0.025 : v === 1 ? 0.095 : 0.19 + 0.12 * wave(u),
+        ])
+      }
+      p.stroke(blend(base, i % 3 === 0 ? shadow : light, wave(u) * 0.6), path, 0.88, 0, 6)
+    }
+    p.stroke(shadow, [
+      [0, -6.25, 9.43, 0.072],
+      [d * 1.65, -6.44, 9.2, 0.119],
+      [d * 2.6, -6.66, 8.62, 0.044],
+    ])
   }
-  p.stroke(white ? ivory : 0x4d5166, [
-    [0, -7.4, 25.6, 0.27],
-    [0, -12, 24.1, 0.36],
-    [0, -22, 20, 0.18],
-  ])
 }
 
-function expression(p: Part, role: string, skin: number, z: Depth) {
-  if (['sonar', 'bridge', 'ram', 'rime', 'tide', 'sleeper', 'vanguard', 'outpost'].includes(role)) return
-  const open = expressive.includes(role) || role === 'guide'
-  const frown = focused.includes(role) || ['infra', 'copper', 'falcon', 'swallow', 'dispatch'].includes(role)
-  const tilted = ['ace', 'scout', 'heart', 'dealer', 'helm', 'doctor', 'comet'].includes(role) ? 0.85 : 0
-  const width = open ? 5.2 : frown ? 3 : 4.35
-  const line = (u: number) => -12.95 + tilted * u + (frown ? -0.47 : 1.38) * u * u
-  if (open) {
-    const height = role === 'lamp' || role === 'crane' ? 3.3 : 5.4
-    patch(p, 14, 6, (u, v) => {
-      const y = -10.9 - (height * (1 - v) + 0.36) * (1 - u * u)
-      const x = width * u
-      const c = v <= 0.34 && v > 0 && Math.abs(u) < 0.66 ? 0xff657a : 0x551a35
-      return [x, y, z(x, y) + 0.29, c]
-    })
-    patch(p, 10, 1, (u, v) => {
-      const x = (width - 0.2) * u
-      const y = -11 - 0.4 * (1 - u * u) - (1 - v) * (1.07 - u * u)
-      return [x, y, z(x, y) + 0.48, ivory]
-    })
-  } else {
-    patch(p, 10, 1, (u, v) => {
-      const x = u * width,
-        y = line(u) + v * (1.1 - 0.55 * u * u)
-      return [x, y, z(x, y) + 0.24, 0x713545]
-    })
-    if (lashes.includes(role)) {
-      patch(p, 6, 1, (u, v) => {
-        const x = u * 2,
-          y = line(u * 0.35) - (1 - v) * (1 - u * u)
-        return [x, y, z(x, y) + 0.2, mix(skin, 0xea566e, 0.52)]
-      })
+function details(p: Part, style: Portrait, role: string, mood: Expression) {
+  if (!style.cover && !['sleeper', 'tide'].includes(role)) {
+    nose(p, style.skin, style.lash)
+    lips(p, role, style, mood)
+  }
+  if (['ram', 'bridge', 'sonar'].includes(role)) whiskers(p, role)
+  for (const d of sides) {
+    if (role === 'guide' || role === 'lucky' || role === 'swift') {
+      const color = role === 'guide' ? 0xffd232 : 0x27dbc6
+      for (let i = 0; i < (role === 'swift' ? 2 : 1); i++) {
+        grid(p, d, 14, 3, (u, v) => {
+          const x = 4.32 + u * 2.42 + 0.56 * i,
+            y = -3.12 + 1.57 * u + (v - 0.5) * 0.39 * Math.sin(Math.PI * u) - i * 0.56
+          return [x, y, surface(x, y) + 0.079, color]
+        })
+      }
+    }
+    if (!p.detailed) continue
+    if (role === 'sonar' || role === 'bridge' || role === 'copper') {
+      for (const j of [0, 1])
+        grid(p, d, 15, 1, (u, v) => {
+          const x = 0.06 + u * 4.28,
+            y = 3.09 + j * 0.65 + 0.23 * u * u + 0.11 * Math.sin(5 * u) + v * 0.073 * (1 - u)
+          return [x, y, surface(x, y) + 0.062, blend(style.skin, 0x7c3024, 0.42)]
+        })
+    }
+    if (['radar', 'nova', 'compass', 'engineer'].includes(role)) {
+      for (let j = 0; j < 5; j++) {
+        grid(p, d, 6, 2, (u, v) => {
+          const x = 3.34 + 0.59 * j + 0.18 * u,
+            y = -2.27 + Math.sin(j * 2.8 + d) * 0.33 + (2 * v - 1) * 0.09 * Math.sin(u * Math.PI)
+          return [x, y, surface(x, y) + 0.053, blend(style.skin, 0x692417, 0.58)]
+        })
+      }
+    }
+    if (['copper', 'bridge', 'sonar', 'judge', 'ram'].includes(role)) {
+      for (const i of [0, 1]) {
+        grid(p, d, 12, 1, (u, v) => {
+          const x = 3.87 + 2.31 * u,
+            y = -1.42 + 0.64 * u - 0.39 * i + v * 0.065 * Math.sin(u * Math.PI)
+          return [x, y, surface(x, y) + 0.066, blend(style.skin, 0x742917, 0.55)]
+        })
+      }
     }
   }
 }
 
 export function figurineFace(p: Part, look: Look, base: number, visor: boolean) {
-  const { role } = look
-  const lids: Lid[] = []
-  const skin = role === 'nova' ? 0xe59871 : role === 'clock' ? 0xd69060 : base
-  const z = sculpt(p, role, skin)
-  const warm = mix(skin, 0xba4d4a, 0.48)
-  for (const d of both) {
-    // Long side locks, earmuffs and winter hoods occupy the ear area.
-    if (
-      ['guide', 'radar', 'ace', 'pilot', 'amber', 'ram', 'matrix', 'copper', 'judge', 'sonar'].includes(role)
-    ) {
-      p.oval(skin, [d * 20, -4.2, 4], [3.65, 4.9, 3.4], [0.12, d * 0.34, -d * 0.2])
-      p.oval(warm, [d * 21.3, -4, 6.3], [1.65, 3.1, 1.17], [0.12, d * 0.34, -d * 0.2])
-    }
-    if (['guide', 'radar', 'ace'].includes(role)) {
-      const metal = role === 'radar' || look.variant === 'skin-ace' ? 0xfec855 : 0xdce5fe
-      p.finish('metal', () => {
-        if (!p.detailed) return p.oval(metal, [d * 21, -9.5, 6], [1.75, 2.66, 1.78])
-        const r = role === 'radar' ? 3.7 : 2.43
-        // Leave the inner opening clear even in the three-quarter view.
-        for (const side of both) {
-          const path: [number, number, number, number][] = []
-          for (let i = 0; i <= 8; i++) {
-            const a = (side * i * Math.PI) / 8
-            path.push([
-              d * (21 + 0.77 * r * Math.sin(a)),
-              -7.4 + r * (Math.cos(a) - 1),
-              7 + r * 0.64 * Math.sin(a),
-              0.76,
-            ])
-          }
-          p.stroke(metal, path, 1, 0, 6)
-        }
-      })
-    }
-    if (!visor || look.variant === 'tracker') {
-      const lid = gaze(p, z, look, d, skin)
-      if (lid) lids.push(lid)
-    }
-    if (['lucky', 'swift', 'guide'].includes(role)) {
-      const mark = role === 'guide' ? 0xffd232 : 0x29efd3
-      patch(
-        p,
-        6,
-        1,
-        (u, v) => {
-          const x = 13 + 2.9 * u,
-            y = (role === 'swift' ? -7.4 : -9.6) + 1.2 * u + (1.44 + 0.37 * u) * v
-          return [x, y, z(x, y) + 0.39, mark]
-        },
-        d,
-      )
-    }
-    if (p.detailed && ['radar', 'nova', 'compass', 'engineer'].includes(role)) {
-      for (let i = 0; i < 4; i++) {
-        const x = 8 + i * 1.82,
-          y = -8.5 + Math.sin(i * 2.3) * 0.88
-        patch(
-          p,
-          4,
-          1,
-          (u, v) => {
-            const px = x + u * 0.4,
-              py = y + (v - 0.5) * 0.72 * (1 - u * u)
-            return [px, py, z(px, py) + 0.18, mix(skin, 0x772515, 0.66)]
-          },
-          d,
-        )
-      }
-    }
+  const { role, variant } = look
+  const [iris, brow, angle, opening, gaze, resolve, jaw, mood] = features[role]
+  const skin = complexion(role, base)
+  const hidden = (visor && variant !== 'tracker') || ['infra', 'falcon', 'sleeper', 'lark'].includes(role)
+  const ear = [
+    'guide',
+    'pilot',
+    'amber',
+    'ram',
+    'matrix',
+    'copper',
+    'judge',
+    'sonar',
+    'bridge',
+    'vanguard',
+    'skater',
+    'kite',
+    'bandage',
+    'dealer',
+    'ferry',
+    'outpost',
+  ].includes(role)
+  const hoop = ['radar', 'guide', 'judge'].includes(role)
+    ? 0xefba60
+    : role === 'ace' && variant
+      ? 0xf9b84a
+      : ['ace', 'vanguard', 'swift', 'scout'].includes(role)
+        ? 0xbfc4d8
+        : undefined
+  const cover =
+    role === 'medic' ? 'white' : role === 'vanguard' ? 'red' : role === 'swift' ? 'black' : undefined
+  const raised = ['heart', 'helm', 'dealer', 'lucky', 'engineer'].includes(role) ? 0.17 : 0
+  const style: Portrait = {
+    skin,
+    iris,
+    brow,
+    angle,
+    opening,
+    gaze,
+    resolve,
+    jaw,
+    raised,
+    hoop,
+    cover,
+    ear,
+    lash: lashes.includes(role),
+    visor: hidden,
+    chinGuard: visor,
+    eye: (d) => {
+      if (hidden || (role === 'bandage' && d < 0) || (role === 'compass' && d > 0)) return 'hidden'
+      if (role === 'sonar' || (role === 'engineer' && d < 0)) return 'closed'
+      return 'open'
+    },
   }
-  if (role === 'swift' || role === 'medic' || role === 'vanguard') faceCover(p, look)
-  else expression(p, role, skin, z)
-  if (!lids.length) return
-  let last = 0
-  return (positions: BufferAttribute, amount: number) => {
-    if (last === amount) return
-    last = amount
-    positions.clearUpdateRanges()
-    for (const lid of lids) lid(positions, amount)
-    positions.needsUpdate = true
-  }
+  return portrait(p, style, () => details(p, style, role, mood))
 }

@@ -21,6 +21,7 @@ export function Showcase({
   const canvas = useRef<HTMLCanvasElement>(null)
   const [unavailable, fail] = useState(false)
   const [large, expand] = useState(false)
+  const [closeUp, focusFace] = useState(false)
   const { variant: skin } = useLook(role, variant)
   const input = useRef({
     role,
@@ -32,14 +33,21 @@ export function Showcase({
     drag: false,
     moved: false,
     hold: 0,
+    closeUp: false,
   })
   const state = input.current
   const color = teamColor[roles[role].side]
   useLayoutEffect(() => {
     state.role = role
     state.skin = skin
+    state.closeUp = large && closeUp
     state.touched = performance.now()
-  }, [role, skin])
+    state.hold = state.touched + 1700
+  }, [role, skin, large, closeUp])
+  function toggle() {
+    focusFace(false)
+    expand(!large)
+  }
   useLayoutEffect(() => {
     const el = canvas.current!
     const renderer = createRenderer(el)
@@ -49,9 +57,6 @@ export function Showcase({
     }
     const scene = new THREE.Scene()
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 30)
-    const pitch = 0.37
-    camera.position.set(0, 10 * Math.sin(pitch) + 0.49, 10 * Math.cos(pitch))
-    camera.lookAt(0, 0.49, 0)
     renderer.setPixelRatio(Math.min(2.25, Math.max(1.8, window.devicePixelRatio)))
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     let model: ReturnType<typeof createFigure> | undefined
@@ -59,6 +64,7 @@ export function Showcase({
       frame = 0,
       prev = 0,
       last = 0,
+      focus = 0,
       visible = true,
       w = 0,
       h = 0
@@ -88,12 +94,23 @@ export function Showcase({
         state.hold = now + 610
         last = now
       }
-      if (w !== el.clientWidth || h !== el.clientHeight) {
+      const target = Number(state.closeUp)
+      const resize = w !== el.clientWidth || h !== el.clientHeight
+      if (resize || target !== focus) {
+        const delta = target - focus
+        focus =
+          reduced || resize || Math.abs(delta) < 0.003
+            ? target
+            : focus + delta * (1 - Math.exp(-elapsed / 68))
         w = el.clientWidth
         h = el.clientHeight
         if (w && h) {
-          renderer.setSize(w, h, false)
-          const span = Math.max(0.61, (0.49 * h) / w)
+          if (resize) renderer.setSize(w, h, false)
+          const center = 0.461 + 0.323 * focus
+          const pitch = 0.086 - 0.061 * focus
+          camera.position.set(0, 10 * Math.sin(pitch) + center, 10 * Math.cos(pitch))
+          camera.lookAt(0, center, 0)
+          const span = Math.max(0.58 - 0.337 * focus, ((0.4 - 0.214 * focus) * h) / w)
           camera.left = (-span * w) / h
           camera.right = (span * w) / h
           camera.top = span
@@ -123,7 +140,7 @@ export function Showcase({
   const name = roles[role].name
   return (
     <div className="showcase" style={{ color }} data-expanded={zoomable ? large : undefined}>
-      <div className="showcase-floor" />
+      {!closeUp && <div className="showcase-floor" />}
       <canvas
         ref={canvas}
         role={zoomable ? 'button' : 'img'}
@@ -133,7 +150,7 @@ export function Showcase({
           if (zoomable && (e.key === 'Enter' || e.key === ' ' || (large && e.key === 'Escape'))) {
             e.preventDefault()
             e.stopPropagation()
-            if (!e.repeat) expand(!large)
+            if (!e.repeat) toggle()
           }
           if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
             e.preventDefault()
@@ -163,13 +180,33 @@ export function Showcase({
         }}
         onClick={(e) => {
           // Resize after the native click so a touch can't land on the portrait underneath.
-          if (zoomable && (!state.moved || e.detail === 0)) expand(!large)
+          if (zoomable && (!state.moved || e.detail === 0)) toggle()
         }}
         onLostPointerCapture={() => {
           state.drag = false
           state.hold = performance.now() + 1800
         }}
       />
+      {large && (
+        <button
+          type="button"
+          className="model-zoom"
+          onClick={() => {
+            focusFace(!closeUp)
+            canvas.current?.focus({ preventScroll: true })
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              e.stopPropagation()
+              toggle()
+              canvas.current?.focus({ preventScroll: true })
+            }
+          }}
+        >
+          {closeUp ? '看全身' : '看特写'}
+        </button>
+      )}
       {zoomable && (
         <span className="model-scale" aria-hidden>
           {large ? '拖动旋转　·　点击收起' : '3D ↗'}

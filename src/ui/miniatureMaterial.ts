@@ -1,58 +1,69 @@
 import { ShaderMaterial } from 'three'
 
-// One packed finish per vertex keeps the six articulated meshes on a single
+// One packed finish per vertex keeps all articulated meshes on a single
 // shader. The inverted edge shells use 0 so they never pick up highlights.
 export const surface = { matte: 1, satin: 2, metal: 3, glass: 4, glow: 5 }
 export type Finish = keyof typeof surface
 
-export function miniatureMaterial() {
+// Paint in local coordinates. A warm edge and a second, cold bounce follow
+// the camera, so the silhouette stays legible as the dossier turns.
+export function inkMaterial() {
   return new ShaderMaterial({
     vertexColors: true,
-    vertexShader: /* glsl */ `
-      attribute float coating;
-      varying vec3 tint;
-      varying vec3 viewNormal;
-      varying float finish;
-      void main() {
-        tint = color;
-        finish = coating;
-        viewNormal = normalMatrix * normal;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }
-    `,
-    // A softbox and two edge lights in view space stay consistent across
-    // the dossier turntable and the board's orthographic sprite atlas.
-    fragmentShader: /* glsl */ `
-      varying vec3 tint;
-      varying vec3 viewNormal;
-      varying float finish;
-      void main() {
-        vec3 n = normalize(viewNormal);
-        float key = dot(n, vec3(-.45, .62, .64));
-        float fill = dot(n, vec3(.77, .39, .5));
-        float edge = 1. - clamp(n.z, 0., 1.);
-        float band = .25 * smoothstep(-.21,.17,key) + .75 * max(key,0.);
-        vec3 light = vec3(.33,.35,.48) + vec3(.82,.76,.67)*band
-          + vec3(.17,.19,.23)*max(fill,0.);
-        vec3 value = tint*light;
-        float metallic = 1. - step(.45,abs(finish-3.));
-        float glass = 1. - step(.45,abs(finish-4.));
-        float satin = 1. - step(.45,abs(finish-2.));
-        float shine = .027 + .075*satin + .39*metallic + .46*glass;
-        float gloss = max(0.,dot(n,normalize(vec3(-.35,.48,1.))));
-        float spec = pow(gloss,22.)*.42 + smoothstep(.966,.988,gloss)*.58;
-        float reflected = pow(max(0.,dot(n,normalize(vec3(.72,.4,.42)))),16.);
-        vec3 specColor = mix(vec3(1.,.95,.89), .35+1.15*tint, metallic);
-        value += specColor*shine*(spec + .56*reflected);
-        value += metallic*(.04 + .28*tint)*smoothstep(.56,.92,cos(12.*n.y+1.8*n.x));
-        value += glass * vec3(.12,.21,.26) * (.24+edge+smoothstep(.11,.18,n.y+.38*n.x));
-        vec3 rim = mix(vec3(.99,.54,.26), vec3(.24,.69,1.),smoothstep(-.45,.36,n.x));
-        value += rim*edge*edge*(.09+.48*max(n.y,0.))*(.6+tint);
-        if (finish > 4.5) value = tint * 1.48 + vec3(.044,.038,.018);
-        if (finish < .5) value = tint;
-        gl_FragColor=vec4(value,1.);
-        #include <colorspace_fragment>
-      }
-    `,
+    vertexShader: /*glsl*/ `
+    attribute float coating;
+    varying vec3 tint;
+    varying vec3 viewNormal;
+    varying vec3 cloth;
+    varying float finish;
+    void main(){
+      cloth=position;
+      tint=color;
+      finish=coating;
+      viewNormal=normalMatrix*normal;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    }`,
+    fragmentShader: /*glsl*/ `
+    varying vec3 tint;
+    varying vec3 viewNormal;
+    varying vec3 cloth;
+    varying float finish;
+    float transition(float x,float v,float width){
+      return smoothstep(v-width,v+width,x);
+    }
+    void main(){
+      vec3 n=normalize(viewNormal);
+      float key=dot(n,normalize(vec3(-.45,.72,.68)));
+      float broad=transition(key,-.025,.055);
+      float high=transition(key,.72,.105);
+      float shade=.19+.42*broad+.21*high+.23*max(key,0.);
+      float edge=1.-max(0.,n.z);
+      vec3 value=tint*(shade*vec3(1.06,.97,.95)+vec3(.046,.052,.145));
+      float satin=1.-step(.45,abs(finish-2.));
+      float metal=1.-step(.45,abs(finish-3.));
+      float glass=1.-step(.45,abs(finish-4.));
+      float spec=dot(n,normalize(vec3(-.4,.52,1.)));
+      float lobe=transition(spec,.961,.014)*.37+transition(spec,.99,.004)*.63;
+      float intensity=.017+.105*satin+.68*metal+.75*glass;
+      vec3 reflection=mix(vec3(1.,.93,.89),.14+1.25*tint,metal);
+      value+=reflection*(intensity*lobe);
+      float bounce=transition(cos(13.*n.y+4.*n.x),.63,.09);
+      value+=metal*(.039+.39*tint)*bounce + glass*vec3(.04,.12,.23)*(bounce+edge);
+      // Broken satin highlights on the raised ridges of blue fabric.
+      float blue=smoothstep(.065,.22,tint.b-tint.r);
+      float ridge=transition(dot(n,vec3(.55,.68,.45)),.79,.04);
+      value+=blue*ridge*vec3(.02,.045,.155);
+      vec2 uv=vec2(cloth.x+cloth.z*.6,cloth.y-cloth.z*.56);
+      float stitch=sin((uv.x+uv.y)*14.)*sin((uv.x-uv.y)*14.);
+      value*=1.+blue*.1*stitch*(1.-smoothstep(.04,.25,length(fwidth(uv))));
+      float rim=transition(edge,.60,.12)*.16+transition(edge,.83,.075)*.84;
+      float warm=clamp(-n.x+n.y*.52,0.,1.);
+      float cold=clamp(n.x+n.y*.35,0.,1.);
+      value+=rim*(vec3(1.,.46,.17)*warm+vec3(.14,.33,.92)*cold)*(.68+.6*tint);
+      if(finish>4.5)value=tint*1.24+vec3(.028,.025,.012);
+      if(finish<.5)value=tint;
+      gl_FragColor=vec4(value,1.);
+      #include <colorspace_fragment>
+    }`,
   })
 }
