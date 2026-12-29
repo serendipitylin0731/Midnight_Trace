@@ -26,7 +26,7 @@ import { startStage } from './ui/hub/endgame'
 import { FieldLesson, practices } from './ui/hub/FieldLesson'
 import { StageTracker } from './ui/hub/Story'
 import { Tutorial } from './ui/hub/Tutorial'
-import { canDeploy, unlocked, validStage, tutorialParts, type Stage } from './ui/hub/campaign'
+import { validStage, tutorialParts, type Stage } from './ui/hub/campaign'
 import { boards, cityBoard } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
@@ -166,10 +166,11 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     setHome(true)
     apply({ type: 'refresh' })
   }
-  function beginStage(t: Stage, role: string, skill: string) {
-    if (!unlocked(profile.story, t) || !canDeploy(t, role, profile.heroes.units)) return
+  function beginStage(t: Stage, role: string, skill: string, seed = newSeed()) {
+    const { before, next } = apply({ type: 'enterStage', id: t.id, role })
+    if (next.staminaFullAt === before.staminaFullAt) return
     land('story')
-    start(startStage(t, role, profile.heroes.units, newSeed(), skill))
+    start(startStage(t, role, next.heroes.units, seed, skill))
   }
   function prepare(t: Preparation) {
     setBrief({ ...t, humans: fitHumans(t.settings, t.humans, profile.heroes.units) })
@@ -204,15 +205,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   function again(repeat = false) {
     if (challenge) {
       const actor = s.players.find((p) => p.id === session.humans[0])!
-      start(
-        startStage(
-          challenge,
-          actor.role,
-          profile.heroes.units,
-          repeat ? session.seed : newSeed(),
-          actor.ability,
-        ),
-      )
+      beginStage(challenge, actor.role, actor.ability, repeat ? session.seed : newSeed())
       return
     }
     const { runnerRoles, hunterRoles, abilities } = s.map.settings
@@ -617,7 +610,10 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       {modal === 'resign' && !s.winner && !watch && (
         <Dialog title="确认投降" close={close}>
           <div className="scroll-inner">
-            <p>结束本局，{teamName[player.side]}认输。本局无法获得奖励或推进主线。</p>
+            <p>
+              结束本局，{teamName[player.side]}认输。本局无法获得奖励或推进主线。
+              {challenge && '已消耗的体力不会返还。'}
+            </p>
           </div>
           <div className="dialog-foot">
             <button className="secondary" onClick={close}>
@@ -775,6 +771,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           />
         ) : (
           <Result
+            staminaFullAt={profile.staminaFullAt}
             home={returnHome}
             tasks={() => leaveBoard('tasks')}
             backToStory={() => leaveBoard('story')}

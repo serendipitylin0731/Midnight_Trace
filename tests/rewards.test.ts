@@ -82,12 +82,9 @@ test('教学每一节都发放单独的首通收据，满级特员也发放同�
     assert.equal(items.tickets ?? 0, i % 2)
     assert.equal(items.material, 1)
     assert.equal(submit(next, action).receipt, undefined)
-    const replay = submit(next, { ...action, replay: true }, now, () => 0.99)
-    assert.deepEqual(replay.items, { coins: 10 })
-    const hit = submit(next, { ...action, replay: true }, now, () => 0)
-    assert.deepEqual(hit.items, { coins: 10, material: 1 })
-    assert.equal(replay.next.story.lesson, i + 1)
-    assert.deepEqual(replay.next.heroes.units, next.heroes.units)
+    const replay = submit(next, { ...action, replay: true })
+    assert.equal(replay.receipt, undefined)
+    assert.equal(replay.next, next)
     p = next
   }
 })
@@ -117,6 +114,7 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
     match.s.phase = 'end'
     match.s.winner = escaped ? 'runner' : 'hunter'
     match.s.players[0].escaped = escaped
+    Object.assign(match.s.players[0].stats, { skills: 1, stops: 4 })
     return { type: 'settle', match } as const
   }
   const first = finish(true)

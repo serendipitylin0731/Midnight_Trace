@@ -4,14 +4,15 @@ import { roles, organizations, teamName } from '../src/game/roles'
 import { cityBoard } from '../src/maps/catalog'
 import {
   chapters,
-  dailyRepeatLimit,
-  lessonDrop,
   lessons,
   lessonMentor,
   lessonRecruit,
   prizeFor,
   repeatDrops,
+  stageCost,
   stages,
+  staminaCap,
+  staminaInterval,
   trainingPrize,
 } from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
@@ -42,24 +43,28 @@ const table = [
   '',
   '主线共有 ' +
     rewards.length +
-    ' 关。全部首通共得 ' +
+    ' 关。教学首通和其余关卡的单局三星首通奖励合计 ' +
     summary(total) +
     '，另有五个系列的专用材料。每关首次奖励只结算一次。任务奖励单独领取。',
   '',
-  '重访通关必得行程币，另有机会获得一件材料。下表列出每次重访通关时各材料的掉落率，剩余概率为仅获行程币。所有章节含教学关每日共可获得 ' +
-    dailyRepeatLimit +
-    ' 件重访材料，零点刷新。未掉落材料时不消耗额度，首通与自由对局不占额度。',
+  '第一章起，挑战主线关卡消耗体力。体力上限为 ' +
+    staminaCap +
+    ' 点，每 ' +
+    staminaInterval / 60000 +
+    ' 分钟恢复 1 点。教学关和自由实战不消耗体力。',
+  '',
+  '第一章起，星级只看你操控的特员，队友表现和阵营胜负不影响判定。达成主目标即可过关并解锁代理。首次手动在同一局完成三个个人目标时，发放该关的三星首通奖励。分多局累计的星星只计入进度。',
+  '',
+  '一星、二星通关，领过首通奖励后的再次通关，以及代理均结算常规奖励。代理与手动挑战消耗相同的体力。常规奖励必得行程币，并有机会获得一件材料，每日不限件数。下表列出每件材料的掉落率，其余概率为仅获行程币。',
   '',
   '## 第零章 · ' + chapters[0][0],
   '',
   '每两节合计获得 ' +
     summary(supply(rewards[0], rewards[1])) +
-    '，另得表中的材料和一名 A 级特员。已拥有时获得同名卡，可在背包中用于特员调货。重玩每节通关得 ' +
-    trainingPrize(0, false).coins +
-    ' 枚行程币。',
+    '，另得表中的材料和一名 A 级特员。已拥有时获得同名卡，可在背包中用于特员调货。教学关不消耗体力，仅首通发放奖励，重练无掉落，不支持代理。',
   '',
-  '|关卡|实操|首通特员|首通材料|重访材料掉落率|',
-  '|---|---|---|---|---|',
+  '|关卡|实操|首通特员|首通材料|',
+  '|---|---|---|---|',
   ...lessons.map(([name, focus], i) =>
     [
       '',
@@ -67,7 +72,6 @@ const table = [
       focus,
       lessonRecruit(i) ? mission(lessonMentor(i)) + '（' + teamName[roles[lessonMentor(i)].side] + '）' : '—',
       materials(rewards[i]),
-      dropLabel(lessonDrop(i)),
       '',
     ].join('|'),
   ),
@@ -85,18 +89,18 @@ for (const [n, [title, tag]] of chapters.entries()) {
     '',
     tag,
     '',
-    '普通关首通得 ' +
+    '普通关三星首通得 ' +
       summary(prizeFor(regular, true)) +
-      '。章末首通得 ' +
+      '。章末三星首通得 ' +
       summary(prizeFor(end, true)) +
-      '。另有表中材料。重玩普通关、章末过关分别得 ' +
+      '。另有表中材料。普通关和章末关的常规奖励分别为 ' +
       prizeFor(regular, false).coins +
       '、' +
       prizeFor(end, false).coins +
       ' 枚行程币。',
     '',
-    '|关卡|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|首通材料|重访材料掉落率|',
-    '|---|---|---|---|---|---|---|---|',
+    '|关卡|消耗体力|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|三星首通材料|常规材料掉落率|',
+    '|---|---|---|---|---|---|---|---|---|',
   )
   for (const t of part) {
     const code = t.id + ' ' + t.title
@@ -104,6 +108,7 @@ for (const [n, [title, tag]] of chapters.entries()) {
       [
         '',
         t.finale ? '**' + code + '**' : code,
+        stageCost(t),
         cityBoard(t.city).title + ' · ' + t.rounds + ' 轮',
         teamName[t.side] +
           ' · ' +

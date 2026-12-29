@@ -1,9 +1,10 @@
 import { boards, scaleOf } from '../../maps/catalog'
 import {
+  firstPrizeClaimed,
   lessons,
-  lessonDrop,
   prizeFor,
   repeatDrops,
+  stageCost,
   stages,
   trainingPrize,
   unlocked,
@@ -34,28 +35,34 @@ const sources = [
   ...lessons.map((_, i) => ({
     code: '0-' + (i + 1),
     first: trainingPrize(i),
-    coins: trainingPrize(i, false).coins,
-    drops: [lessonDrop(i)],
+    coins: 0,
+    stamina: 0,
+    drops: [],
+    claimed: (s: Story) => i < s.lesson,
     state: (s: Story) => (i < s.lesson ? '已通关' : i === s.lesson ? '可挑战' : '未解锁'),
   })),
   ...stages.map((stage) => ({
     code: stage.id,
     first: prizeFor(stage, true),
     coins: prizeFor(stage, false).coins,
+    stamina: stageCost(stage),
     drops: repeatDrops(stage),
+    claimed: (s: Story) => firstPrizeClaimed(s, stage.id),
     state: (s: Story) => (s.flags[stage.id] ? '已通关' : unlocked(s, stage) ? '可挑战' : '未解锁'),
   })),
 ]
 export function storySources(id: UpgradeItem, story: Story) {
-  const chances = sources.map(({ code, first, coins, drops, state }) => ({
+  const chances = sources.map(({ code, first, coins, drops, stamina, state, claimed }) => ({
     code,
+    stamina,
     status: state(story),
+    claimed: claimed(story),
     amount: id === 'manuals' || id === 'chips' || id === 'coins' ? first[id] : (first.stock[id] ?? 0),
     repeat: id === 'coins' ? coins : (drops.find((item) => item.id === id)?.chance ?? 0),
   }))
   const first = chances
-    .filter((h) => h.amount && h.status !== '已通关')
-    .sort((a, b) => Number(b.status === '可挑战') - Number(a.status === '可挑战') || b.amount - a.amount)[0]
+    .filter((h) => h.amount && !h.claimed)
+    .sort((a, b) => Number(a.status === '未解锁') - Number(b.status === '未解锁') || b.amount - a.amount)[0]
   const ranked = chances.filter((h) => h.repeat).sort((a, b) => b.repeat - a.repeat)
   const best = ranked.slice(0, 3)
   const available = ranked.find((h) => h.status === '已通关')

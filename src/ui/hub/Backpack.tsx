@@ -41,7 +41,7 @@ function contents({ profile, go }: HubState) {
       amount: h.tickets,
       tag: '特殊道具',
       icon: <TicketIcon />,
-      detail: '末班车离站后，票面依然走时。可用于招募特员或兑换商城皮肤。首通主线和完成指定任务可获得。',
+      detail: '末班车离站后，票面依然走时。可用于招募特员或兑换商城皮肤。主线三星首通和完成指定任务可获得。',
     },
     {
       key: 'vouchers',
@@ -58,7 +58,7 @@ function contents({ profile, go }: HubState) {
       amount: h.manuals,
       tag: '培养材料',
       icon: <SupplyArt kind="manuals" />,
-      detail: '通用的特员升级教材，通过主线首通、任务与自由对局获得，也可在商城限量购买。',
+      detail: '通用的特员升级教材，通过主线三星首通、任务与自由对局获得，也可在商城限量购买。',
       jump: ['培养特员', () => go('heroes')],
     },
     {
@@ -67,7 +67,7 @@ function contents({ profile, go }: HubState) {
       amount: h.chips,
       tag: '培养材料',
       icon: <SupplyArt kind="chips" />,
-      detail: '升级时用于写入新的战术记录。来自主线首通及每天前两局自由对局，也可在商城限量购买。',
+      detail: '升级时用于写入新的战术记录。来自主线三星首通及每天前两局自由对局，也可在商城限量购买。',
       jump: ['主线行动', () => go('story')],
     },
   ]
@@ -178,7 +178,7 @@ export function Backpack(hub: HubState & { start?: string }) {
                 {tab === '同名卡'
                   ? '还没有同名卡。重复获得特员时自动收纳。'
                   : tab === '特殊道具'
-                    ? '暂无特殊道具。首通主线或完成指定任务可获得' + currencies.tickets + '。'
+                    ? '暂无特殊道具。主线三星首通或完成指定任务可获得' + currencies.tickets + '。'
                     : '暂无培养材料。通关主线或完成任务即可获得。'}
               </p>
             )}

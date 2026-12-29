@@ -3,7 +3,14 @@ import assert from 'node:assert/strict'
 import { cityBoard } from '../src/maps/catalog'
 import { roleIds } from '../src/game/roles'
 import { baseUnit } from '../src/ui/hub/heroes'
-import { dailyRepeatLimit, stages, tutorialParts } from '../src/ui/hub/campaign'
+import {
+  staminaCap,
+  staminaInterval,
+  stageCost,
+  staminaAt,
+  stages,
+  tutorialParts,
+} from '../src/ui/hub/campaign'
 import { startStage } from '../src/ui/hub/endgame'
 import { awardFor } from '../src/ui/hub/rewards'
 import { score } from '../src/game/score'
@@ -55,83 +62,76 @@ function chapterResult(p: Profile, runId: string, won = true) {
   match.s.players[0].escaped = won
   return { type: 'settle', match } as const
 }
-test('教学重练和主线重玩共用当日材料额度，落空、失败和重复结算不占用', () => {
+test('教学免费且重练无奖励，普通关进入时扣体力，结算不重复扣除，实战免费', () => {
   let p = newProfile(now)
-  const replay = { type: 'lesson', part: 0, replay: true } as const
-  const noRoll = () => assert.fail('不应抽取重练材料')
-  assert.equal(updateProfile(p, replay, now, noRoll), p)
-  for (let part = 0; part < tutorialParts; part++) p = updateProfile(p, { type: 'lesson', part }, now, noRoll)
-  const miss = updateProfile(p, replay, now, () => 0.35)
-  assert.equal(miss.heroes.coins, p.heroes.coins + 10)
-  assert.deepEqual(miss.heroes.stock, p.heroes.stock)
-  assert.equal(miss.day.replayDrops ?? 0, 0)
-  const first = updateProfile(miss, chapterResult(miss, 'first'), now)
-  const failed = updateProfile(first, chapterResult(first, 'failed', false), now)
-  assert.deepEqual(failed.heroes, first.heroes)
-  p = updateProfile(failed, chapterResult(failed, 'replay-3'), now)
-  assert.deepEqual(p.matches[0].payouts?.stock, {})
-  assert.equal(p.day.replayDrops ?? 0, 0)
-  for (let i = 1; i < dailyRepeatLimit; i++) {
-    p = updateProfile(p, { ...replay, part: i % tutorialParts }, now, () => 0.349)
-    assert.equal(p.day.replayDrops, i)
-  }
-  const hit = chapterResult(p, 'replay-1')
-  hit.match.s.players[0].stats.skills = 1
-  const full = updateProfile(p, hit, now)
-  assert.equal(full.matches[0].challenge?.added, 2)
-  assert.equal(full.day.replayDrops, dailyRepeatLimit)
-  assert.deepEqual(full.matches[0].payouts?.stock, { 'speed-1': 1 })
-  assert.equal(updateProfile(full, hit, now), full)
-  assert.deepEqual(roundTrip(full), full)
-  const capped = updateProfile(full, replay, now, noRoll)
-  assert.equal(capped.heroes.coins, full.heroes.coins + 10)
-  assert.deepEqual(capped.heroes.stock, full.heroes.stock)
-  const win = chapterResult(capped, 'replay-2')
-  const later = updateProfile(capped, win, now)
-  assert.deepEqual(later.heroes.stock, full.heroes.stock)
-  assert.equal(later.day.replayDrops, dailyRepeatLimit)
-  assert.deepEqual(
-    awardFor(capped, later, win)?.items.map((v) => [v.kind, v.amount]),
-    [['coins', 20]],
-  )
-  const tomorrow = updateProfile(later, replay, day(29, 0), () => 0)
-  assert.equal(tomorrow.day.replayDrops, 1)
-  assert.deepEqual(tomorrow.heroes.stock, {
-    ...later.heroes.stock,
-    'routes-1': (later.heroes.stock['routes-1'] ?? 0) + 1,
-  })
+  const enter = { type: 'enterStage', id: '1-1', role: 'swift' } as const
+  assert.equal(updateProfile(p, enter, now), p)
+  for (let part = 0; part < tutorialParts; part++) p = updateProfile(p, { type: 'lesson', part }, now)
+  assert.equal(updateProfile(p, { type: 'lesson', part: 0, replay: true }, now), p)
+  assert.equal(p.staminaFullAt, 0)
+  assert.equal(updateProfile(p, { ...enter, role: 'hound' }, now), p)
+  const start = updateProfile(p, enter, now)
+  const failed = updateProfile(start, chapterResult(start, 'lost', false), now)
+  assert.equal(staminaAt(failed.staminaFullAt, now), staminaCap - 12)
+  assert.deepEqual(failed.heroes, p.heroes)
+  const retry = updateProfile(failed, enter, now + 1)
+  const won = updateProfile(retry, chapterResult(retry, 'win'), now + 1)
+  assert.equal(staminaAt(won.staminaFullAt, now + 1), staminaCap - 24)
+  assert.equal(staminaAt(won.staminaFullAt, now + staminaInterval), staminaCap - 23)
+  assert.equal(staminaAt(won.staminaFullAt, day(29)), staminaCap)
+  const empty = { ...won, staminaFullAt: now + staminaCap * staminaInterval }
+  assert.equal(updateProfile(empty, enter, now), empty)
+  const free = updateProfile(empty, { type: 'settle', match: result() }, now)
+  assert.ok(Object.keys(free.matches[0].payouts!.stock).length)
+  assert.equal(free.staminaFullAt, empty.staminaFullAt)
+  assert.equal(stageCost(stages[7]), 18)
 })
-
-test('重玩材料计数保留在当日存档中，旧备份无计数仍可导入', async () => {
+test('一星即可代理，逐次计费和掉落，不受原材料上限影响且不能补星或刷新战绩', () => {
+  let p = newProfile(now)
+  for (let part = 0; part < tutorialParts; part++) p = updateProfile(p, { type: 'lesson', part }, now)
+  const proxy = { type: 'autoStage', id: '1-1', count: 10 } as const
+  assert.equal(updateProfile(p, proxy, now), p)
+  const cleared = updateProfile(p, chapterResult(p, 'first'), now)
+  for (const count of [0, -1, 0.5, NaN, 11])
+    assert.equal(updateProfile(cleared, { ...proxy, count }, now), cleared)
+  let rolls = 0
+  const next = updateProfile(cleared, proxy, now, () => (++rolls === 2 ? 0.99 : 0))
+  assert.equal(rolls, 10)
+  assert.equal(staminaAt(next.staminaFullAt, now), 0)
+  assert.equal(next.heroes.coins, cleared.heroes.coins + 200)
+  assert.equal(next.heroes.tickets, cleared.heroes.tickets)
+  assert.equal(next.heroes.stock['speed-1'], (cleared.heroes.stock['speed-1'] ?? 0) + 9)
+  assert.equal(next.story, cleared.story)
+  assert.equal(next.stats, cleared.stats)
+  assert.equal(next.matches, cleared.matches)
+  assert.equal(awardFor(cleared, next, proxy)?.items.find((i) => i.kind === 'material')?.amount, 9)
+  assert.equal(updateProfile(next, { ...proxy, count: 1 }, now), next)
+  assert.deepEqual(roundTrip(next), next)
+  const later = now + 12 * staminaInterval
+  const manual = updateProfile(next, { type: 'enterStage', id: '1-1', role: 'swift' }, later)
+  const hit = chapterResult(manual, 'replay-1')
+  const after = updateProfile(manual, hit, later)
+  assert.deepEqual(after.matches[0].payouts?.stock, { 'speed-1': 1 })
+  assert.equal(updateProfile(after, hit, later), after)
+})
+test('体力跨日恢复且保留进度，旧备份丢弃材料额度并保留已领首通', async () => {
   const { backupData, parseBackup } = await import('../src/ui/hub/profileTransfer')
   const p = newProfile(now)
-  assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
-  p.day.replayDrops = 3
-  assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
-  p.day.replayDrops = dailyRepeatLimit + 1
-  assert.equal(roundTrip(p).day.replayDrops, dailyRepeatLimit)
-  for (const n of [-1, 0.5]) {
-    p.day.replayDrops = n
-    assert.equal(roundTrip(p).day.replayDrops ?? 0, 0)
-  }
-})
-
-test('达到重玩上限仍可获得教程和主线首通材料以及自由对局掉落', () => {
-  let p = newProfile(now)
-  p.day.replayDrops = dailyRepeatLimit
-  for (let part = 0; part < tutorialParts; part++) {
-    const next = updateProfile(p, { type: 'lesson', part }, now)
-    assert.equal(
-      Object.values(next.heroes.stock).reduce((sum, n) => sum + n, 0),
-      part + 1,
-    )
-    p = next
-  }
-  const first = updateProfile(p, chapterResult(p, 'first'), now)
-  assert.deepEqual(first.matches[0].payouts?.stock, { 'speed-1': 2 })
-  const free = updateProfile(first, { type: 'settle', match: result() }, now)
-  assert.ok(Object.keys(free.matches[0].payouts!.stock).length)
-  assert.equal(free.day.replayDrops, dailyRepeatLimit)
+  p.story.lesson = tutorialParts
+  p.story.flags['1-1'] = 1
+  const old = JSON.parse(backupData(p, now))
+  old.profile.day.replayDrops = 8
+  delete old.profile.staminaFullAt
+  delete old.profile.story.claimed
+  const migrated = parseBackup(JSON.stringify(old))!.profile
+  assert.deepEqual(migrated.story.claimed, ['1-1'])
+  assert.equal(staminaAt(migrated.staminaFullAt, now), staminaCap)
+  const midnight = day(29, 0)
+  const start = updateProfile(migrated, { type: 'autoStage', id: '1-1', count: 1 }, midnight - 1)
+  assert.deepEqual(parseBackup(backupData(start, midnight - 1))?.profile, start)
+  const next = updateProfile(start, { type: 'refresh' }, midnight)
+  assert.equal(staminaAt(next.staminaFullAt, midnight), 108)
+  assert.equal(staminaAt(next.staminaFullAt, midnight + staminaInterval), 109)
 })
 
 test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {

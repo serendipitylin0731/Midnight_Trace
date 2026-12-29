@@ -24,7 +24,7 @@ import {
   validStage,
   unlocked,
   settleStage,
-  lessonDropChance,
+  firstPrizeClaimed,
   trainingPrize,
   tutorialParts,
 } from '../src/ui/hub/campaign'
@@ -34,7 +34,7 @@ import { startStage, layout, conditions } from '../src/ui/hub/endgame'
 import { distance } from '../src/game/rail'
 import { cards } from '../src/game/cards'
 import { matchReward } from '../src/ui/hub/progress'
-import { materials, stockEntries, supply } from '../src/ui/hub/materials'
+import { loot, materials, stockEntries, supply } from '../src/ui/hub/materials'
 import { newHeroes, todayChips, heroIds, lessonHeroes } from '../src/ui/hub/heroes'
 const now = Date.now()
 
@@ -153,10 +153,6 @@ test('每个残局从独立部署的接管回合开始，所有推荐人选及�
         goals.every((v) => !v.done),
         t.id + ' has unearned stars at handover',
       )
-      if (goals.some((g) => g.text === '全队无人被捕')) assert.ok(!s.players.some((p) => p.captured), t.id)
-      const available = s.players.filter((p) => p.side === 'runner' && !p.captured)
-      if (t.contract === 'seal') assert.ok(!available.some((p) => p.escaped), t.id)
-      if (t.contract === 'escort') assert.ok(available.length >= 2, t.id)
       if (t.scene === 'trace') {
         const center = layout(t).clue
         assert.equal(scanBlock({ ...s, phase: 'move', points: 2 }, 'focus', center), '', t.id + ' ' + id)
@@ -226,71 +222,82 @@ test('重访奖励与公示概率逐点一致，覆盖四十种材料，每次�
   }
   assert.deepEqual(seen, new Set(materials.map(({ id }) => id)))
   for (let part = 0; part < tutorialParts; part++) {
-    const [id] = stockEntries(trainingPrize(part).stock)[0]
-    assert.deepEqual(trainingPrize(part, false, lessonDropChance - 1).stock, { [id]: 1 })
-    assert.deepEqual(trainingPrize(part, false, lessonDropChance).stock, {})
-    assert.deepEqual(trainingPrize(part, false).stock, {})
+    assert.deepEqual(trainingPrize(part, false), loot())
   }
 })
-test('首通发券、币和材料，补星和重访按对局标识掉落，未达主目标或锁定关卡不发', () => {
-  const t = stages[0],
-    h = newHeroes(),
-    story = { lesson: tutorialParts, flags: {} }
-  const game = startStage(t, t.options[0], h.units, 15)
-  const ending = { ...game.s, phase: 'end' as const, winner: 'hunter' as const }
-  game.s = ending
-  const fail = settleStage(story, h, game)
-  assert.equal(fail.report?.earned, 0)
-  assert.equal(fail.heroes, h)
-  const p0 = newProfile(now)
-  p0.story = story
-  const f = updateProfile(p0, { type: 'settle', match: game }, now)
-  assert.deepEqual(f.heroes, h)
-  assert.equal(f.xp, 0)
-  ending.players[0].escaped = true
-  ending.players[0].retiredAt = ending.settings.rounds
-  ending.players[1].captured = true
-  const first = settleStage(story, h, game)
-  assert.deepEqual(first.heroes, supply(h, prizeFor(t, true)))
-  assert.equal(first.report?.added, 1)
-  assert.equal(storyStars(first.story), 1)
-  for (const s of stages) {
-    const value = prizeFor(s, true)
-    assert.ok(value.tickets && value.coins && value.chips && value.manuals && Object.keys(value.stock).length)
-    assert.deepEqual(prizeFor(s, false), {
-      tickets: 0,
-      manuals: 0,
-      chips: 0,
-      coins: s.finale ? 40 : 20,
-      stock: {},
+test('所有主线目标只由玩家本人决定，队友状态与阵营胜负不影响星级', () => {
+  for (const t of stages) {
+    const id = t.options[0]
+    const match = startStage(t, id, { [id]: baseUnit(id) }, 42)
+    const { s } = match
+    const actor = s.players[s.turn]
+    const before = objectives(match)
+    assert.equal(new Set(before.map((g) => g.text)).size, 3)
+    assert.ok(
+      before.every((g) => !g.done),
+      t.id,
+    )
+    for (const p of s.players)
+      if (p !== actor) {
+        p.escaped = p.side === 'runner'
+        Object.assign(p.stats, { skills: 2, catches: 3, stops: 12, probes: 2, locks: 2 })
+      }
+    s.winner = actor.side
+    assert.deepEqual(objectives(match), before, t.id)
+    actor.escaped = actor.side === 'runner'
+    actor.retiredAt = s.settings.rounds - 1
+    Object.assign(actor.stats, {
+      skills: 1,
+      stops: 8,
+      cards: 2,
+      changes: 1,
+      ...(actor.side === 'hunter' && { probes: 1, locks: 1, catches: 1 }),
     })
+    s.winner = actor.side === 'runner' ? 'hunter' : 'runner'
+    assert.ok(
+      objectives(match).every((g) => g.done),
+      t.id,
+    )
   }
-  const settled = updateProfile(p0, { type: 'settle', match: game }, now)
-  assert.equal(updateProfile(settled, { type: 'settle', match: game }, now), settled)
-  assert.equal(settled.day.stats.openGames, 0)
-  assert.deepEqual(settled.matches[0].payouts, prizeFor(t, true))
+})
+test('单局三星才发首通，分局累计三星后仍可领取一次，锁定和失败无奖励', () => {
+  const t = stages[0],
+    h = newHeroes()
+  const story = { lesson: tutorialParts, flags: {}, claimed: [] }
+  const game = startStage(t, t.options[0], h.units, 15)
+  game.s.phase = 'end'
+  game.s.winner = 'runner'
+  const actor = game.s.players[0]
+  assert.equal(settleStage(story, h, game).heroes, h)
+  actor.escaped = true
+  game.runId = 'reward-2'
+  const first = settleStage(story, h, game)
+  assert.equal(first.report?.added, 1)
+  assert.equal(firstPrizeClaimed(first.story, t.id), false)
+  assert.deepEqual(first.heroes, supply(h, { coins: 20 }))
   assert.equal(frontier(first.story), stages[1])
-  ending.players[0].stats.skills = 1
-  ending.players[1].captured = false
-  const replay = { ...game, runId: 'reward-1' }
-  const extra = settleStage(first.story, first.heroes, replay)
-  assert.equal(extra.report?.added, 6)
-  assert.equal(storyStars(extra.story), 3)
-  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 20, stock: { 'speed-1': 1 } }))
-  assert.deepEqual(settleStage(first.story, first.heroes, replay), extra)
-  assert.deepEqual(
-    settleStage(first.story, first.heroes, replay, false).heroes,
-    supply(first.heroes, { coins: 20 }),
-  )
-  assert.deepEqual(settleStage(story, h, replay, false).heroes, first.heroes)
-  const again = settleStage(extra.story, extra.heroes, { ...game, runId: 'reward-2' })
-  assert.deepEqual(again.heroes, supply(extra.heroes, { coins: 20 }))
-  assert.equal(again.report?.added, 0)
-  assert.equal(again.story, extra.story)
+  actor.stats.skills = 1
+  const second = settleStage(first.story, first.heroes, { ...game, runId: 'reward-1' })
+  assert.equal(second.report?.earned, 3)
+  assert.deepEqual(second.heroes, supply(first.heroes, { coins: 20, stock: { 'speed-1': 1 } }))
+  actor.stats.skills = 0
+  actor.stats.stops = 4
+  const split = settleStage(second.story, second.heroes, { ...game, runId: 'split' })
+  assert.equal(split.report?.earned, 5)
+  assert.equal(storyStars(split.story), 3)
+  assert.equal(split.heroes.tickets, h.tickets)
+  assert.equal(firstPrizeClaimed(checkedStory(split.story), t.id), false)
+  actor.stats.skills = 1
+  const full = settleStage(checkedStory(split.story), split.heroes, { ...game, runId: 'full' })
+  assert.equal(full.report?.added, 0)
+  assert.equal(full.report?.firstPrize, true)
+  assert.deepEqual(full.heroes, supply(split.heroes, prizeFor(t, true)))
+  const again = settleStage(checkedStory(full.story), full.heroes, game)
+  assert.equal(again.report?.firstPrize, undefined)
+  assert.deepEqual(again.heroes, supply(full.heroes, { coins: 20 }))
   assert.equal(settleStage({ lesson: 3, flags: {} }, h, game).heroes, h)
   assert.equal(settleStage(story, h, { ...game, stage: undefined }).heroes, h)
   assert.deepEqual(checkedStory({ lesson: 4, flags: { '1-1': 8, '1-2': 2, '99-99': 1 } }).flags, {})
-  assert.equal(checkedStory(first.story).flags[t.id], 1)
   assert.ok(!validStage({ ...game, humans: ['hunter1'] }))
 })
 test('自由对局奖励随线网规模及胜负变化，观战和投降不发放，专精只计一席', () => {

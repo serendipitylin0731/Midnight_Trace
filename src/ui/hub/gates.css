@@ -158,6 +158,24 @@
 }
 .hall-story strong {
   font-size: 1.63em;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+.hall-stamina {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15em;
+  font: 700 0.55em/1.2 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #89ffdb;
+  letter-spacing: 0;
+  background: #03152bd1;
+  padding: 0.17em 0.36em;
+}
+.hall-stamina svg {
+  width: 1em;
+  height: 1em;
 }
 .hall-story > svg {
   position: absolute;

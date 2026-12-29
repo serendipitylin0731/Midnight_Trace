@@ -4,7 +4,7 @@ import { knownSkills, type Roster } from '../../game/availability'
 import { daySeed, random } from '../../game/random'
 import type { Player } from '../../game/types'
 import type { Session } from '../session'
-import { files, type Brief, type Contract } from './missions'
+import { files, type Brief, type Goal } from './missions'
 import { credits, loot, components, materialKey, type Family, type Material, type Tier } from './materials'
 import { lessonHeroes, supply, type CardResult, type Heroes, type Supplies } from './heroes'
 
@@ -33,34 +33,36 @@ export const tutorialParts = lessons.length
 // Two short exercises share one recruit and the old lesson's total supplies.
 export const lessonMentor = (part: number) => lessonHeroes[Math.floor(part / 2)]
 export const lessonRecruit = (part: number) => (part % 2 === 1 ? lessonMentor(part) : undefined)
-export type Story = { lesson: number; flags: Record<string, number>; course?: 2 }
-export const initialStory = (): Story => ({ lesson: 0, flags: {}, course: 2 })
-type Objective = { text: string; target: number; count: (p: Player, g: Session) => number }
-function test(text: string, check: (p: Player, g: Session) => boolean): Objective {
-  return { text, target: 1, count: (p, g) => Number(check(p, g)) }
+export type Story = { lesson: number; flags: Record<string, number>; course?: 2; claimed?: string[] }
+export const initialStory = (): Story => ({ lesson: 0, flags: {}, course: 2, claimed: [] })
+// Before single-run three-star rewards, every recorded clear paid the first prize.
+export function firstPrizeClaimed(story: Story, id: string) {
+  return story.claimed ? story.claimed.includes(id) : !!(story.flags[id] & 1)
 }
+
+// Goals receive only the human operative and the round limit. Neither the
+// team result nor any other seat's progress can award or remove stars.
+type Objective = { text: string; target: number; count: (p: Player, lastRound: number) => number }
 function total(field: keyof Player['stats'], target: number, text: string): Objective {
   return { text, target, count: (p) => p.stats[field] }
 }
-const contracts: Record<Contract, Objective> = {
-  escape: test('亲自撤离', (p) => p.escaped),
-  breakOut: test('亲自撤离或夜渡盟获胜', (p, g) => p.escaped || g.s.winner === 'runner'),
-  win: test('本阵营获胜', (p, g) => g.s.winner === p.side),
-  catch: test('亲自抓获一名夜渡盟特员', (p) => p.stats.catches > 0),
-  defend: test('亲自抓获或巡轨署获胜', (p, g) => p.stats.catches > 0 || g.s.winner === 'hunter'),
-  seal: test('阻止所有人撤离', (_, g) => !!g.s.winner && g.s.players.every((p) => !p.escaped)),
-  escort: test('至少两名特员撤离', (_, g) => g.s.players.filter((p) => p.escaped).length >= 2),
+const personalGoals: Record<Goal, Objective> = {
+  escape: { text: '亲自撤离', target: 1, count: (p) => Number(p.escaped) },
+  catch: total('catches', 1, '亲自抓获一人'),
+  signal: total('locks', 1, '亲自探测到信号'),
+  probe: total('probes', 1, '亲自发起一次探测'),
+  skill: total('skills', 1, '发动主动技能'),
+  card: total('cards', 1, '使用道具卡'),
+  pair: total('cards', 2, '使用 2 张道具卡'),
+  advance: total('stops', 4, '亲自前进 4 站'),
+  travel: total('stops', 8, '亲自前进 8 站'),
+  change: total('changes', 1, '亲自换乘一次'),
+  early: {
+    text: '末轮之前亲自撤离',
+    target: 1,
+    count: (p, lastRound) => Number(p.escaped && p.retiredAt < lastRound),
+  },
 }
-const tactic = [
-  total('skills', 1, '发动主动技能'),
-  total('cards', 1, '使用道具卡'),
-  total('stops', 4, '亲自前进 4 站'),
-  total('skills', 1, '发动主动技能'),
-]
-const clean = test('全队无人被捕', (_, g) => !!g.s.winner && g.s.players.every((p) => !p.captured))
-const trap = test('巡轨署获胜', (_, g) => g.s.winner === 'hunter')
-const lock = total('locks', 1, '亲自探测到信号')
-const catchOne = total('catches', 1, '亲自抓获一人')
 export const chapterSize = 8
 // The six detachments each include an initial or chapter-zero recruit.
 const assignments: Record<string, Organization> = {
@@ -84,24 +86,7 @@ export const stages: Stage[] = files.flatMap((section, i) =>
     const chapter = i + 1,
       index = j + 1,
       finale = index === chapterSize
-    const tacticGoal =
-      f.scene === 'trace'
-        ? lock
-        : f.scene === 'blackout'
-          ? total('cards', 1, '使用道具卡')
-          : tactic[(i + j) % tactic.length]
-    const swift = test('末轮之前亲自撤离', (p, g) => p.escaped && p.retiredAt < g.s.settings.rounds)
-    const extra =
-      f.side === 'runner'
-        ? j % 3 === 0 && f.scene !== 'duel'
-          ? clean
-          : swift
-        : f.contract === 'catch'
-          ? j % 2 === 1
-            ? trap
-            : total('skills', 1, '发动主动技能')
-          : catchOne
-    const last = extra.text === tacticGoal.text ? total('cards', 1, '使用道具卡') : extra
+    const [main, second, third] = f.contract
     return {
       ...f,
       id: chapter + '-' + index,
@@ -109,7 +94,7 @@ export const stages: Stage[] = files.flatMap((section, i) =>
       chapter,
       index,
       finale,
-      goals: [contracts[f.contract], tacticGoal, last],
+      goals: [personalGoals[main], personalGoals[second], personalGoals[third]],
     }
   }),
 )
@@ -154,6 +139,7 @@ export function checkedStory(raw: Story | undefined) {
       const bits = raw.flags?.[t.id]
       if ([1, 3, 5, 7].includes(bits)) s.flags[t.id] = bits
     }
+  s.claimed = Object.keys(s.flags).filter((id) => !Array.isArray(raw.claimed) || raw.claimed.includes(id))
   return s
 }
 export function validStage(g: Session) {
@@ -181,7 +167,7 @@ export function objectives(g: Session) {
   const actor = g.s.players.find((v) => v.id === g.humans[0])
   if (!t || !actor) return []
   return t.goals.map((goal) => {
-    const value = Math.min(goal.target, goal.count(actor, g))
+    const value = Math.min(goal.target, goal.count(actor, g.s.settings.rounds))
     return { text: goal.text, target: goal.target, value, done: value === goal.target }
   })
 }
@@ -189,15 +175,20 @@ export interface StoryReport {
   id: string
   earned: number
   added: number
+  firstPrize?: true
   /** Only present in historical reports. */
   hero?: CardResult
 }
-export const dailyRepeatLimit = 8
-export const lessonDropChance = 35
-export const lessonDrop = (part: number) => ({
-  id: materialKey(roles[lessonMentor(part)].style, 1),
-  chance: lessonDropChance,
-})
+export const stageCosts = { regular: 12, finale: 18 } as const
+export const stageCost = (t: Stage) => (t.finale ? stageCosts.finale : stageCosts.regular)
+export const staminaCap = 120
+export const staminaInterval = 6 * 60_000
+
+// Store only the time the last point will recharge. Spending while recharging
+// extends this deadline without throwing away progress toward the next point.
+export function staminaAt(fullAt: number, now: number) {
+  return Math.max(0, staminaCap - Math.ceil(Math.max(0, fullAt - now) / staminaInterval))
+}
 
 // One featured workshop per station. The next workshop on that chapter's
 // route also supplies a basic part, including the return to the first stop.
@@ -248,12 +239,9 @@ export function prizeFor(t: Stage, first: boolean, roll = 100): Supplies {
     stock: components(t.options[(t.index - 1) % t.options.length], tier, t.finale ? 3 : 2),
   })
 }
-export const trainingPrize = (part: number, first = true, roll = 100) =>
+export const trainingPrize = (part: number, first = true) =>
   !first
-    ? loot({
-        coins: credits(1),
-        stock: roll >= 0 && roll < lessonDropChance ? { [lessonDrop(part).id]: 1 } : {},
-      })
+    ? loot()
     : loot({
         tickets: part % 2,
         coins: credits(2),
@@ -265,7 +253,6 @@ export function settleStage(
   story: Story,
   heroes: Heroes,
   g: Session,
-  canDrop = true,
 ): { story: Story; heroes: Heroes; report?: StoryReport } {
   const stage = validStage(g)
   if (!g.s.winner || g.s.phase !== 'end' || !stage || !unlocked(story, stage)) return { story, heroes }
@@ -279,15 +266,22 @@ export function settleStage(
   const earned = goals[0].done ? 1 + (goals[1].done ? 2 : 0) + (goals[2].done ? 4 : 0) : 0
   const previous = story.flags[stage.id] ?? 0
   const added = earned & ~previous
-  const report = { id: stage.id, earned, added }
+  const report: StoryReport = { id: stage.id, earned, added }
   if (!earned) return { story, heroes, report }
-  const roll =
-    previous && canDrop
-      ? random({ seed: daySeed(`replay:${stage.id}:${g.runId ?? g.seed}`) }, 100)
-      : undefined
+  const first = earned === 7 && !firstPrizeClaimed(story, stage.id)
+  if (first) report.firstPrize = true
+  const roll = first ? undefined : random({ seed: daySeed(`replay:${stage.id}:${g.runId ?? g.seed}`) }, 100)
+  const claimed = story.claimed ?? Object.keys(story.flags)
   return {
-    story: added ? { ...story, flags: { ...story.flags, [stage.id]: previous | added } } : story,
-    heroes: supply(heroes, prizeFor(stage, !previous, roll)),
+    story:
+      added || first
+        ? {
+            ...story,
+            flags: { ...story.flags, [stage.id]: previous | added },
+            claimed: first ? [...claimed, stage.id] : claimed,
+          }
+        : story,
+    heroes: supply(heroes, prizeFor(stage, first, roll)),
     report,
   }
 }

@@ -224,7 +224,7 @@ export function Development({
         </p>
         <p className="chip-calendar">
           {today.next ? '今天下一场自由对局还可领 ' + today.next + ' 枚进阶芯片。' : '今天的对局芯片已领完。'}
-          也可通过主线首通获取。
+          也可通过主线三星首通获取。
         </p>
       </section>
     </>

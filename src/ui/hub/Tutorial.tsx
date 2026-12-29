@@ -261,7 +261,7 @@ function Lesson({
               </div>
             )}
             <small>
-              {won ? '本节已完成' : '重练完成'} · {pad(part + 1)} / {pad(tutorialParts)}
+              {won ? '本节已完成' : '重练完成 · 无奖励'} · {pad(part + 1)} / {pad(tutorialParts)}
             </small>
           </div>
           <div className="dialog-foot lesson-finish">

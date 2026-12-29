@@ -570,6 +570,13 @@ header .story-hud svg {
 }
 .stage-script > strong {
   font-size: 0.97em;
+  flex-wrap: wrap;
+}
+.stage-script > strong > :is(b, span) {
+  white-space: nowrap;
+}
+.stage-script > strong span:last-child {
+  margin-left: auto;
 }
 .stage-script > p {
   margin: 1.15em 0;
@@ -1420,8 +1427,97 @@ header .story-hud svg {
   color: var(--lit);
   font-variant-numeric: tabular-nums;
 }
-.repeat-drops[data-capped='true'] ul {
-  opacity: 0.56;
+.story-stamina,
+.report-stamina,
+.stage-cost {
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.story-stamina {
+  padding: 0.4em 0.7em;
+  background: #082e39;
+  border-left: 2px solid #76f6cc;
+  color: #87ffdc;
+  font-weight: 700;
+}
+.story-stamina small {
+  color: #c0dedf;
+  font: 600 0.83em var(--display);
+}
+.report-stamina {
+  justify-content: center;
+  gap: 1em;
+  font-size: 0.92em;
+  padding: 0.35em;
+  color: #d4e7fc;
+}
+.chapter-launch .lesson-actions {
+  display: contents;
+}
+.stage-actions {
+  display: flex;
+  width: 100%;
+  gap: 0.56em;
+  align-items: stretch;
+}
+.chapter-launch .stage-actions button.begin-stage {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.chapter-launch button.auto-stage {
+  flex: none;
+  height: auto;
+  padding-inline: 1.18em;
+  white-space: nowrap;
+  color: #94ffdf;
+  border: 1px solid #68dabd96;
+  background: linear-gradient(110deg, #10393f, #103046);
+}
+.stage-actions .stage-cost {
+  gap: 0.15em;
+  padding-left: 0.55em;
+  border-left: 1px solid currentColor;
+}
+.chapter-launch button.begin-stage .stage-cost svg {
+  display: inline-block;
+  margin: 0;
+}
+.stage-script p.mission-rule {
+  margin: 0.54em 0 0;
+  font-size: 0.92em;
+  color: #c0d4e9;
+}
+.auto-review .order-stepper button.auto-max {
+  width: 4em;
+}
+.auto-review p {
+  line-height: 1.6;
+  color: #c7d9ed;
+}
+.auto-review p:last-of-type {
+  color: #8bffdb;
+  font-weight: 700;
+}
+@media (max-height: 475px) {
+  .confirm-swap.auto-review {
+    padding: 0.9em 1.25em;
+    gap: 0.6em;
+  }
+  .auto-review p, .auto-review h3 {
+    margin: 0;
+  }
+  .report-stamina {
+    padding: 0;
+  }
+}
+@media (max-width: 700px) {
+  .story-page .story-stamina small {
+    display: none;
+  }
 }
 
 @container (max-width:580px) {
@@ -1509,15 +1605,27 @@ header .story-hud svg {
   .mission-skill b {
     gap: 0.1em;
   }
-  .mission-squad + button.begin-stage {
-    width: auto;
+  .mission-squad + .stage-actions {
     grid-row: 2;
     grid-column: 2;
+    gap: 0.38em;
+  }
+  .stage-actions button.auto-stage {
+    padding-inline: 0.7em;
+  }
+  .stage-actions .auto-stage svg,
+  .chapter-launch:has(.auto-stage) .mission-skill span {
+    display: none;
+  }
+  .chapter-launch:has(.auto-stage) .mission-skill {
+    justify-content: center;
+  }
+  .chapter-launch .stage-actions button.begin-stage {
     font-size: 1.01em;
     height: 2.9em;
     padding: 0 0.75em;
   }
-  .mission-squad + button.begin-stage svg:last-child {
+  .stage-actions button.begin-stage > svg:last-child {
     display: none;
   }
 }

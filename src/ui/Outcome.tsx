@@ -36,6 +36,8 @@ import { fullMaps } from '../maps/full'
 import { badges, type Passport } from './passport'
 import { Dialog, Face, pad, teamName, teamColor } from './shared'
 import type { Session } from './session'
+import { stageCost, stageById } from './hub/campaign'
+import { useStamina, Stamina } from './hub/Stamina'
 import { StoryResult } from './hub/Story'
 import { Loot } from './hub/Resources'
 import './outcome.css'
@@ -86,6 +88,7 @@ export function ResultPass({ s, seed }: { s: Session['s']; seed?: number }) {
 }
 
 export function Result({
+  staminaFullAt,
   reward,
   ready,
   home,
@@ -99,6 +102,7 @@ export function Result({
   setup,
   openBook,
 }: {
+  staminaFullAt: number
   reward?: Entry
   ready: number
   home: () => void
@@ -113,6 +117,10 @@ export function Result({
   openBook: () => void
 }) {
   const { s, humans, seed } = session
+  const stage = stageById(session.stage)
+  const current = useStamina(staminaFullAt)
+  const cost = stage ? stageCost(stage) : 0
+  const short = current < cost
   const Gains = ready ? 'button' : 'div'
   const average = localAverage(session, recent)
   const earned = session.surrendered ? [] : (reward?.badges ?? passport.latest)
@@ -247,12 +255,18 @@ export function Result({
           ))}
         </div>
       </div>
+      {stage && (
+        <div className="report-stamina">
+          <Stamina current={current} fullAt={staminaFullAt} />
+          <span>{short ? '体力不足' : '再次挑战'} · 需 {cost} 点</span>
+        </div>
+      )}
       <div className="dialog-foot report-foot">
         <button className="link-btn" onClick={session.stage ? backToStory : setup}>
           <UsersRound size={16} />
           {session.stage ? '返回主线' : '调整阵容'}
         </button>
-        <button className="secondary" onClick={() => again(true)}>
+        <button className="secondary" disabled={short} onClick={() => again(true)}>
           <RotateCcw size={16} />
           同种重开
         </button>
@@ -260,7 +274,7 @@ export function Result({
           <House size={16} />
           返回大厅
         </button>
-        <button className="primary" onClick={() => again(false)}>
+        <button className="primary" disabled={short} onClick={() => again(false)}>
           <RefreshCw size={16} />
           {session.stage ? '重新挑战' : '再来一局'}
         </button>

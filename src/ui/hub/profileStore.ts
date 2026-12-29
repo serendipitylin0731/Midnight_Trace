@@ -2,7 +2,7 @@ import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
 import { credits, loot, checkedStock } from './materials'
 import { checkedHeroes, lessonHeroes, baseUnit, type Supplies } from './heroes'
-import { checkedStory, dailyRepeatLimit, stageById, type StoryReport } from './campaign'
+import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
@@ -126,6 +126,7 @@ function challenge(r?: StoryReport): StoryReport | undefined {
     id: r.id,
     earned: r.earned,
     added: r.added,
+    ...(r.firstPrize === true && r.earned === 7 && { firstPrize: true as const }),
     ...(r.hero && ['new', 'copy', 'recycled'].includes(r.hero) && { hero: r.hero }),
   }
 }
@@ -172,9 +173,7 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   p.day = period(raw.day, p.day)
   const purchases = checkedPurchases(raw.day?.purchases)
   if (purchases && p.day.key === raw.day.key) p.day.purchases = purchases
-  const drops = raw.day?.replayDrops
-  if (drops !== undefined && valid(drops) && p.day.key === raw.day.key)
-    p.day.replayDrops = Math.min(drops, dailyRepeatLimit)
+  if (rightDate(raw.staminaFullAt)) p.staminaFullAt = raw.staminaFullAt
   p.signIns = attendanceDays(raw.signIns, p.day.key)
   if (p.day.claimed.includes('day-check')) {
     if (!p.signIns.includes(p.day.key)) p.signIns.push(p.day.key)

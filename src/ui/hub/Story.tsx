@@ -10,11 +10,14 @@ import {
   MapPin,
   UsersRound,
   Play,
-  RotateCcw,
+  Minus,
+  Plus,
+  Zap,
   Star,
   Ticket,
   TrainFront,
 } from 'lucide-react'
+import { useStamina, Stamina } from './Stamina'
 import { practices } from './FieldLesson'
 import { organizations } from '../../game/roles'
 import { StoryChannel, Tracks, tracks } from './ChapterScene'
@@ -31,8 +34,11 @@ import {
   chapters,
   availableCrew,
   chapterOpen,
-  dailyRepeatLimit,
-  lessonDrop,
+  firstPrizeClaimed,
+  stageCost,
+  stageCosts,
+  staminaCap,
+  staminaInterval,
   lessons,
   lessonMentor,
   lessonRecruit,
@@ -97,7 +103,7 @@ export function StageTracker({ session, close }: { session: Session; close: () =
         <p>{t.text}</p>
         <p>{conditions[t.scene].note}</p>
         <TransitGoals stage={t} mask={0} session={session} />
-        <p>对局结束后判定。达成主目标可通关，另外两颗星可以分多局收集，每次都要同时达成主目标。</p>
+        <p>只看你的操作。完成主目标即可通关，单局完成全部三个目标才能领取三星首通奖励。</p>
       </div>
     </Dialog>
   )
@@ -123,7 +129,7 @@ export function StoryResult({
         <Rating mask={report?.earned ?? 0} />
       </div>
       <TransitGoals stage={t} mask={0} session={session} />
-      {done && <p>{report?.added && report.added & 1 ? '首通补给已送达' : '重访补给已送达'}</p>}
+      {done && <p>{report?.firstPrize ? '三星首通补给已送达' : '常规补给已送达'}</p>}
       <div>
         <small>
           {!report
@@ -140,6 +146,77 @@ export function StoryResult({
         </button>
       </div>
     </div>
+  )
+}
+
+function AutoStage({
+  hub,
+  stage,
+  stamina,
+  close,
+}: {
+  hub: HubState
+  stage: Stage
+  stamina: number
+  close: () => void
+}) {
+  const cost = stageCost(stage)
+  const limit = Math.floor(stamina / cost)
+  const [count, setCount] = useState(1)
+  const total = count * cost
+  const coins = prizeFor(stage, false).coins
+  const submit = () => {
+    const { award } = hub.apply({ type: 'autoStage', id: stage.id, count })
+    if (award) close()
+    else hub.note('当前体力或关卡进度已变化，请重新选择')
+  }
+  return (
+    <Dialog title="代理行动" close={close}>
+      <div className="scroll-inner confirm-swap order-review auto-review">
+        <h3>
+          {stage.id}　{stage.title}
+        </h3>
+        <p>
+          每次消耗 {cost} 体力，必得 {coins} {currencies.coins}
+          。材料按常规概率逐次结算。代理不补星，不领取三星首通奖励。
+        </p>
+        <div className="order-stepper">
+          <button
+            className="metal-btn"
+            aria-label="减少代理次数"
+            disabled={count <= 1}
+            onClick={() => setCount(count - 1)}
+          >
+            <Minus />
+          </button>
+          <strong aria-live="polite">{count} 次</strong>
+          <button
+            className="metal-btn"
+            aria-label="增加代理次数"
+            disabled={count >= limit}
+            onClick={() => setCount(count + 1)}
+          >
+            <Plus />
+          </button>
+          <button className="metal-btn auto-max" disabled={count >= limit} onClick={() => setCount(limit)}>
+            最大
+          </button>
+        </div>
+        <p>
+          {total > stamina
+            ? '体力不足'
+            : `消耗 ${total} 体力　·　剩余 ${stamina - total}　·　必得 ${count * coins} ${currencies.coins}`}
+        </p>
+        <div>
+          <button className="metal-btn" onClick={close}>
+            取消
+          </button>
+          <button className="signal-btn confirm-auto" disabled={total > stamina} onClick={submit}>
+            确认代理
+          </button>
+        </div>
+      </div>
+    </Dialog>
   )
 }
 
@@ -182,9 +259,13 @@ export function StoryPage({
   const equipped = permittedSkill(units, who, choice && slot?.stage === choice.id ? slot.skill : undefined)
   const choices = knownSkills(who, units)
   const stations = choice ? layout(choice) : undefined
-  const claimed = choice ? !!mask : part < story.lesson
-  const drops = choice ? repeatDrops(choice) : [lessonDrop(part)]
-  const remaining = Math.max(0, dailyRepeatLimit - (hub.profile.day.replayDrops ?? 0))
+  const cleared = choice ? !!(mask & 1) : part < story.lesson
+  const prizeTaken = choice && firstPrizeClaimed(story, choice.id)
+  const drops = choice ? repeatDrops(choice) : []
+  const [auto, showAuto] = useState(false)
+  const stamina = useStamina(hub.profile.staminaFullAt)
+  const cost = choice ? stageCost(choice) : 0
+  const short = enabled && stamina < cost
   const completed = chapter ? section.filter((t) => story.flags[t.id]).length : story.lesson
   const startOpen = !chapter || unlocked(story, section[0])
   const finished = completed === tracks[chapter].length
@@ -209,7 +290,7 @@ export function StoryPage({
     select(Math.min(story.lesson, tutorialParts - 1))
   }
   function advance() {
-    if (choice && !crew.includes(who)) return
+    if (short || (choice && !crew.includes(who))) return
     if (!enabled) {
       choose(current)
       select(Math.min(story.lesson, tutorialParts - 1))
@@ -221,6 +302,7 @@ export function StoryPage({
   return (
     <section className="hub-screen story-page">
       <HubTitle title="主线行动" caption="STORY" go={hub.go}>
+        <Stamina current={stamina} fullAt={hub.profile.staminaFullAt} />
         <div className="story-counter">
           <Flag size={16} />
           {passed(story)} / {stages.length}
@@ -373,8 +455,9 @@ export function StoryPage({
                 {choice ? (
                   <>
                     <TrainFront size={18} />
-                    <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　 夜渡{' '}
-                    {board.settings.runners} · 巡轨 {board.settings.hunters}　·　余 {choice.rounds} 轮
+                    <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>
+                    <span>夜渡 {board.settings.runners} · 巡轨 {board.settings.hunters}</span>
+                    <span>余 {choice.rounds} 轮</span>
                   </>
                 ) : (
                   <>
@@ -402,9 +485,15 @@ export function StoryPage({
                 <TransitGoals stage={choice} mask={mask} />
               ) : (
                 <div className="lesson-overview">
-                  <b>跟着亮起的位置操作</b>
-                  {lessonRecruit(part) ? '本节首通可获得 A 级特员' : '再完成下一节可获得 A 级特员'}
-                  {roles[reward].name}。
+                  <b>免费教学 · 跟着亮起的位置操作</b>
+                  {cleared ? (
+                    '已领取本节奖励，重练不再发放。'
+                  ) : (
+                    <>
+                      {lessonRecruit(part) ? '本节首通可获得 A 级特员' : '再完成下一节可获得 A 级特员'}
+                      {roles[reward].name}。
+                    </>
+                  )}
                 </div>
               )}
               {choice && stations && (
@@ -413,33 +502,44 @@ export function StoryPage({
                     <b>
                       {choice.finale ? '章末战 · ' : ''}
                       {conditions[choice.scene].title}
-                    </b>
-                    　从{choice.side === 'runner' ? stations.origins[0] : stations.chasers[0]}接手。
+                    </b>{' '}
+                    从{choice.side === 'runner' ? stations.origins[0] : stations.chasers[0]}接手。
                     {conditions[choice.scene].note}
                   </p>
                   <div className="mission-loot">
-                    <b>{mask ? '重访' : '首通'}</b>
-                    <Loot value={prizeFor(choice, !mask)} labels />
+                    <b>{prizeTaken ? '重访' : '三星首通'}</b>
+                    <Loot value={prizeFor(choice, !prizeTaken)} labels />
                   </div>
+                  <p className="mission-rule">
+                    {prizeTaken
+                      ? '首通奖励已领取。'
+                      : mask === 7
+                        ? '已累计三星。还需单局三星，才能领取首通奖励。'
+                        : '单局完成全部三个个人目标，领取一次首通奖励。'}
+                    {!cleared && '完成主目标即可解锁代理。'}
+                  </p>
                 </>
               )}
-              <section className="repeat-drops" aria-label="重访材料" data-capped={!remaining}>
-                <div>
-                  <b>重访掉落 · {drops.reduce((sum, item) => sum + item.chance, 0)}% 获得一件</b>
-                  <span>
-                    {remaining ? `今日剩余 ${remaining}/${dailyRepeatLimit} 件` : '今日已达上限 · 零点刷新'}
-                  </span>
-                </div>
-                <ul>
-                  {drops.map(({ id, chance }) => (
-                    <li key={id}>
-                      <MaterialIcon id={id} />
-                      {materialById[id].name}
-                      <strong>{chance}%</strong>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              {choice && (
+                <section className="repeat-drops" aria-label="常规材料">
+                  <div>
+                    <b>常规掉落 · {drops.reduce((sum, item) => sum + item.chance, 0)}% 获得一件</b>
+                    <span>
+                      手动与代理同概率
+                      {!prizeTaken && ` · ${currencies.coins} ×${prizeFor(choice, false).coins}`}
+                    </span>
+                  </div>
+                  <ul>
+                    {drops.map(({ id, chance }) => (
+                      <li key={id}>
+                        <MaterialIcon id={id} />
+                        {materialById[id].name}
+                        <strong>{chance}%</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
             </div>
             <div className="chapter-launch">
               {choice ? (
@@ -489,39 +589,58 @@ export function StoryPage({
                       <span>
                         <small>
                           <Ticket size={14} />
-                          {claimed ? '已领取' : '首通 · A 级特员'}
+                          {cleared ? '已领取' : '首通 · A 级特员'}
                         </small>
                         <b>{roles[reward].name} × 1</b>
                       </span>
                       <ChevronRight size={17} />
                     </button>
                   )}
-                  <Loot value={trainingPrize(part, !claimed)} />
+                  {cleared ? <small>免费重练 · 无奖励</small> : <Loot value={trainingPrize(part)} />}
                 </>
               )}
-              <button className={'begin-stage ' + (enabled ? 'signal-btn' : 'metal-btn')} onClick={advance}>
-                {!enabled ? (
-                  <>
-                    <LockKeyhole size={16} />
-                    前往{current ? current.id : '第零章'}
-                  </>
-                ) : claimed ? (
-                  <>
-                    <RotateCcw size={17} />
-                    重新挑战
-                  </>
-                ) : (
-                  <>
-                    <Play size={16} fill="currentColor" />
-                    {choice ? '开始挑战' : story.lesson ? '继续教学' : '开始教学'}
-                  </>
+              <div className={choice ? 'stage-actions' : 'lesson-actions'}>
+                {choice && enabled && cleared && (
+                  <button className="metal-btn auto-stage" disabled={short} onClick={() => showAuto(true)}>
+                    <ChevronsRight size={16} />
+                    代理
+                  </button>
                 )}
-                <ChevronsRight size={18} />
-              </button>
+                <button
+                  className={'begin-stage ' + (enabled ? 'signal-btn' : 'metal-btn')}
+                  onClick={advance}
+                  disabled={short}
+                  title={enabled && choice ? `开始时消耗 ${cost} 体力，失败或退出不返还` : undefined}
+                >
+                  {!enabled ? (
+                    <>
+                      <LockKeyhole size={16} />
+                      前往{current ? current.id : '第零章'}
+                    </>
+                  ) : choice ? (
+                    <>
+                      {short ? '体力不足' : cleared ? '重新挑战' : '开始挑战'}
+                      <span className="stage-cost" aria-label={`消耗 ${cost} 体力`}>
+                        <Zap size={14} fill="currentColor" />
+                        {cost}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={16} fill="currentColor" />
+                      {cleared ? '免费重练' : story.lesson ? '继续教学' : '开始教学'}
+                      <ChevronsRight size={18} />
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
+      {auto && choice && enabled && cleared && (
+        <AutoStage hub={hub} stage={choice} stamina={stamina} close={() => showAuto(false)} />
+      )}
       {swapping && choice && (
         <Dialog title="更换出战特员" close={() => swap(false)} wide>
           <div className="scroll-inner crew-picker">
@@ -595,7 +714,8 @@ export function StoryPage({
           <div className="scroll-inner pull-notes">
             <h3>第零章 · 八节实操</h3>
             <p>
-              每节只练一个动作。先读提示，再点亮起的位置。每节单独记录进度，随时可以重练。每两节有一名 A 级特员加入队伍。完成八节后开启第 1 章。自由对局随时开放。
+              每节只练一个动作。先读提示，再点亮起的位置。每节单独记录进度，随时可以重练。每两节有一名 A
+              级特员加入队伍。完成八节后开启第 1 章。教学免费，重练没有奖励。
             </p>
             <h3>七章 · 五十六个残局</h3>
             <p>
@@ -603,13 +723,17 @@ export function StoryPage({
             </p>
             <h3>通关与补星</h3>
             <p>
-              对局结束时完成主目标即可通关。两颗加分星可分多局收集，每次都需完成主目标。点击棋盘上的主线标志查看进度。
+              只看你的特员。完成主目标即可通关并解锁代理。加分星可以分局累计，但要在同一局达成全部三个目标才能领取三星首通奖励。点击棋盘上的主线标志查看进度。
             </p>
-            <h3>行动补给</h3>
+            <h3>体力与代理</h3>
             <p>
-              首通领取{currencies.tickets}、材料与{currencies.coins}。重访通关必得{currencies.coins}
-              ，另有机会获得一件材料。 每天通过重访最多获得 {dailyRepeatLimit}{' '}
-              件材料，教学关和普通关共用，零点刷新。首通不占额度。 章节开场与尾声的通信可重听，不影响奖励。
+              体力上限 {staminaCap}，每 {staminaInterval / 60_000} 分钟恢复 1 点，离线也恢复。普通关消耗{' '}
+              {stageCosts.regular} 点，章末战消耗 {stageCosts.finale}{' '}
+              点，进入时扣除，失败或退出不返还。实战不消耗体力。
+            </p>
+            <p>
+              三星首通发放{currencies.tickets}、材料和{currencies.coins}。其他通关必得{currencies.coins}
+              ，另有机会获得一件材料。代理与手动每次消耗相同，掉率相同，无每日掉落上限。代理只结算常规奖励，不增加星级、战绩或任务进度。
             </p>
           </div>
         </Dialog>

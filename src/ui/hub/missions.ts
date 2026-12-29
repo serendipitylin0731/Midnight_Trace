@@ -15,7 +15,19 @@ export type Scene =
   | 'blackout'
   | 'siege'
   | 'rescue'
-export type Contract = 'escape' | 'breakOut' | 'defend' | 'win' | 'catch' | 'seal' | 'escort'
+export type Goal =
+  | 'escape'
+  | 'catch'
+  | 'signal'
+  | 'probe'
+  | 'skill'
+  | 'card'
+  | 'pair'
+  | 'advance'
+  | 'travel'
+  | 'early'
+  | 'change'
+type Contract = [Goal, Goal, Goal]
 export interface Brief {
   city: string
   title: string
@@ -67,7 +79,7 @@ export const files: Brief[][] = [
       'sprint',
       5,
       'swift guide kite',
-      'breakOut',
+      ['escape', 'skill', 'advance'],
       '站务员递来一只被雨泡过的纸袋。接头已完成，赶在卷帘门落下前离站。',
     ),
     hunt(
@@ -77,7 +89,7 @@ export const files: Brief[][] = [
       'pursuit',
       5,
       'hound dispatch lynx',
-      'defend',
+      ['catch', 'card', 'skill'],
       '同一张旧票在两条线同时打孔。循着上一轮留下的记录，截住携票人。',
     ),
     run(
@@ -87,7 +99,7 @@ export const files: Brief[][] = [
       'handoff',
       6,
       'scout medic compass',
-      'escape',
+      ['escape', 'card', 'early'],
       '票面墨迹遇水褪色。沿线有人等着给你看底片，先停靠一次联络站。',
     ),
     hunt(
@@ -97,7 +109,7 @@ export const files: Brief[][] = [
       'trace',
       5,
       'guard radar outpost',
-      'defend',
+      ['signal', 'card', 'advance'],
       '屏幕上亮起两个相似的光点。先确认真身，别把空车厢当成目标。',
     ),
     run(
@@ -107,7 +119,7 @@ export const files: Brief[][] = [
       'relay',
       6,
       'ferry guide lucky',
-      'escape',
+      ['escape', 'skill', 'early'],
       '闸口改用纸质通行证。上车后留意验票站，经过即可领证。',
     ),
     hunt(
@@ -117,7 +129,7 @@ export const files: Brief[][] = [
       'ambush',
       6,
       'matrix sleeper ace',
-      'win',
+      ['catch', 'skill', 'card'],
       '换班日志里缺了一行。出口即将轮换，沿车道向外收紧包围。',
     ),
     hunt(
@@ -127,7 +139,7 @@ export const files: Brief[][] = [
       'duel',
       6,
       'dispatch fox copper',
-      'defend',
+      ['catch', 'card', 'skill'],
       '一枚打孔器落在车厢座位下。最后一名携票人还在路上。',
     ),
     run(
@@ -137,8 +149,8 @@ export const files: Brief[][] = [
       'convoy',
       10,
       'swift skater moon bridge',
-      'win',
-      '孔洞对准港口灯塔，水面显出另一条轨道。护送大多数队员分头离开。',
+      ['escape', 'change', 'skill'],
+      '孔洞对准港口灯塔，水面显出另一条轨道。找到换乘口，独自把纸袋送出去。',
     ),
   ],
   [
@@ -149,7 +161,7 @@ export const files: Brief[][] = [
       'pursuit',
       5,
       'hound engineer vanguard',
-      'defend',
+      ['catch', 'card', 'skill'],
       '一班回库车没有熄灯。追上沿轨而走的人，查清是谁发出了调车令。',
     ),
     run(
@@ -159,7 +171,7 @@ export const files: Brief[][] = [
       'switch',
       6,
       'guide rime ink',
-      'escape',
+      ['escape', 'change', 'card'],
       '楼梯上的路标被人反贴，广播里报出截然不同的终点。注意下一轮改道。',
     ),
     hunt(
@@ -169,7 +181,7 @@ export const files: Brief[][] = [
       'ambush',
       5,
       'guard ace flame',
-      'catch',
+      ['catch', 'card', 'skill'],
       '隔站停车的广播只有半句是真的。判断对方会在哪里下车，贴身截住。',
     ),
     run(
@@ -179,7 +191,7 @@ export const files: Brief[][] = [
       'handoff',
       6,
       'bridge kite comet',
-      'escape',
+      ['escape', 'travel', 'early'],
       '换乘通道只亮了半边。接到检修员的便条以后，顺着疏散灯撤离。',
     ),
     run(
@@ -189,7 +201,7 @@ export const files: Brief[][] = [
       'blackout',
       6,
       'scout moon tide',
-      'breakOut',
+      ['escape', 'pair', 'skill'],
       '广播中有人一遍遍念着工号。动静已被发现，设法甩掉跟踪者。',
     ),
     hunt(
@@ -199,7 +211,7 @@ export const files: Brief[][] = [
       'trace',
       6,
       'sonar infra radar',
-      'defend',
+      ['signal', 'advance', 'card'],
       '末节车厢的窗户映出两个人影。辨认诱饵后沿出口方向截击。',
     ),
     run(
@@ -209,7 +221,7 @@ export const files: Brief[][] = [
       'duel',
       5,
       'amber compass pilot',
-      'escape',
+      ['escape', 'early', 'skill'],
       '你的同伴把两份相反的调度单压进门缝。只剩你能把原件送出。',
     ),
     hunt(
@@ -219,8 +231,8 @@ export const files: Brief[][] = [
       'siege',
       10,
       'dispatch fox doctor bastion',
-      'win',
-      '有人要把整列车引向废弃月台。出口会轮换，协调分守各线的队员。',
+      ['catch', 'probe', 'card'],
+      '有人要把整列车引向废弃月台。出口会轮换，探测可疑站点，截住引路人。',
     ),
   ],
   [
@@ -231,7 +243,7 @@ export const files: Brief[][] = [
       'relay',
       6,
       'lark medic scout',
-      'escape',
+      ['escape', 'pair', 'early'],
       '防水袋里只留下一张潮湿的通行条。经过验票站，重新激活它。',
     ),
     hunt(
@@ -241,7 +253,7 @@ export const files: Brief[][] = [
       'pursuit',
       6,
       'hound lynx falcon',
-      'catch',
+      ['catch', 'skill', 'card'],
       '泥点从渡口一直延伸到闸机。抢在下一次改道前找到携信人。',
     ),
     run(
@@ -251,7 +263,7 @@ export const files: Brief[][] = [
       'handoff',
       7,
       'ferry dealer guide',
-      'escape',
+      ['escape', 'skill', 'travel'],
       '通行证还在，接头人却被困在另一层。去联络站，带走他手里的测深表。',
     ),
     hunt(
@@ -261,7 +273,7 @@ export const files: Brief[][] = [
       'trace',
       6,
       'judge heart nova',
-      'defend',
+      ['signal', 'skill', 'card'],
       '闸口收回一枚过期印章。沿着旧信号，分辨有人经过的站台。',
     ),
     run(
@@ -271,8 +283,8 @@ export const files: Brief[][] = [
       'rescue',
       6,
       'bandage clock swallow',
-      'escort',
-      '线人先把第一份记录送出了城。两条退路任选一条，再送走一人。',
+      ['escape', 'skill', 'early'],
+      '线人先把第一份记录送出了城。两条退路任选一条，亲自送出第二份。',
     ),
     hunt(
       '重庆',
@@ -281,7 +293,7 @@ export const files: Brief[][] = [
       'ambush',
       6,
       'helm guard engineer',
-      'win',
+      ['catch', 'card', 'advance'],
       '桥下的倒影向北，车灯却朝南。守住交叉口，把对手留在环内。',
     ),
     hunt(
@@ -291,7 +303,7 @@ export const files: Brief[][] = [
       'duel',
       6,
       'sonar radar ram',
-      'catch',
+      ['catch', 'skill', 'card'],
       '大桥上掠过一道反光。队员已切断后路，由你完成最后一次追捕。',
     ),
     run(
@@ -301,7 +313,7 @@ export const files: Brief[][] = [
       'convoy',
       11,
       'ferry compass lucky lamp',
-      'win',
+      ['escape', 'travel', 'early'],
       '三张测深表重叠，露出江底的列车编号。补齐最后一处联络，分路撤离。',
     ),
   ],
@@ -313,7 +325,7 @@ export const files: Brief[][] = [
       'trace',
       5,
       'lens sonar matrix',
-      'defend',
+      ['signal', 'card', 'advance'],
       '封存的电台忽然开始报站。别急着追第一个信号，还有一部录音机在响。',
     ),
     run(
@@ -323,7 +335,7 @@ export const files: Brief[][] = [
       'sprint',
       5,
       'comet kite skater',
-      'escape',
+      ['escape', 'skill', 'early'],
       '密电只有十一个音节。你知道最后一个应该在哪里响起。',
     ),
     hunt(
@@ -333,7 +345,7 @@ export const files: Brief[][] = [
       'pursuit',
       5,
       'vanguard lynx ace',
-      'catch',
+      ['catch', 'card', 'probe'],
       '追踪终端只保留了短暂的旧坐标。沿他们的行进方向靠近。',
     ),
     run(
@@ -343,7 +355,7 @@ export const files: Brief[][] = [
       'blackout',
       5,
       'moon ink mint',
-      'escape',
+      ['escape', 'card', 'travel'],
       '海风盖过了发车铃，定位灯却亮了起来。藏好电台再动身。',
     ),
     hunt(
@@ -353,7 +365,7 @@ export const files: Brief[][] = [
       'siege',
       7,
       'judge bastion copper',
-      'win',
+      ['catch', 'card', 'skill'],
       '两枚签名都出自同一支笔。站稳出口，逼迫携密者改走另一条线。',
     ),
     run(
@@ -363,7 +375,7 @@ export const files: Brief[][] = [
       'handoff',
       7,
       'crane clock amber',
-      'escape',
+      ['escape', 'card', 'early'],
       '断电前，中继员还在发送自己的位置。停靠联络站取走他的抄本。',
     ),
     run(
@@ -373,7 +385,7 @@ export const files: Brief[][] = [
       'switch',
       7,
       'bridge guide rime',
-      'breakOut',
+      ['escape', 'change', 'skill'],
       '从背面读，站名恰好倒置。搭上另一条线，别忘了最后一次联络。',
     ),
     hunt(
@@ -383,8 +395,8 @@ export const files: Brief[][] = [
       'siege',
       11,
       'nova matrix dispatch falcon',
-      'win',
-      '每条支线都有人准备发报。拦下多数携密者，截断零点的联合广播。',
+      ['catch', 'probe', 'skill'],
+      '每条支线都有人准备发报。定位并拦下发报人，截断零点的联合广播。',
     ),
   ],
   [
@@ -395,7 +407,7 @@ export const files: Brief[][] = [
       'blackout',
       5,
       'tide moon scout',
-      'escape',
+      ['escape', 'pair', 'early'],
       '同一扇车窗第三次从面前掠过。灯亮后立刻转移，别让人记住你的脸。',
     ),
     hunt(
@@ -405,7 +417,7 @@ export const files: Brief[][] = [
       'trace',
       6,
       'outpost lens doctor',
-      'catch',
+      ['catch', 'signal', 'card'],
       '有人在两分钟内绕了一整圈。先把真实乘客从循环信号里找出来。',
     ),
     run(
@@ -415,8 +427,8 @@ export const files: Brief[][] = [
       'rescue',
       6,
       'swallow lamp medic',
-      'escort',
-      '同伴带走了一半图纸，另一半还在车内。确保第二个人能赶出去。',
+      ['escape', 'travel', 'skill'],
+      '同伴带走了一半图纸，另一半还在车内。带上它，亲自赶到出口。',
     ),
     hunt(
       '重庆',
@@ -425,8 +437,8 @@ export const files: Brief[][] = [
       'ambush',
       6,
       'helm engineer dispatch',
-      'seal',
-      '环上的列车开始折返。把守出环方向，别放走任何一张图纸。',
+      ['catch', 'card', 'skill'],
+      '环上的列车开始折返。把守出环方向，亲手截住携图者。',
     ),
     run(
       '武汉',
@@ -435,7 +447,7 @@ export const files: Brief[][] = [
       'switch',
       7,
       'compass guide pilot',
-      'escape',
+      ['escape', 'change', 'early'],
       '第二次到达同一站并不能完成联络。去新的接头点取出环线密钥。',
     ),
     hunt(
@@ -445,7 +457,7 @@ export const files: Brief[][] = [
       'pursuit',
       6,
       'hound infra fox',
-      'catch',
+      ['catch', 'skill', 'card'],
       '面板上的两班车相差一格。盯紧先经过检修岔口的那一班。',
     ),
     hunt(
@@ -455,7 +467,7 @@ export const files: Brief[][] = [
       'duel',
       6,
       'ace flame radar',
-      'defend',
+      ['catch', 'card', 'skill'],
       '高架上只剩一封未送达的信。趁最后的信号还在，结束追逐。',
     ),
     run(
@@ -465,8 +477,8 @@ export const files: Brief[][] = [
       'convoy',
       11,
       'kite compass crane lark',
-      'win',
-      '首班车将从另一个方向回来。利用环线完成剩下的接头，让多数人出环。',
+      ['escape', 'skill', 'early'],
+      '首班车将从另一个方向回来。利用环线完成剩下的接头，趁早出环。',
     ),
   ],
   [
@@ -477,7 +489,7 @@ export const files: Brief[][] = [
       'ambush',
       6,
       'copper guard bastion',
-      'win',
+      ['catch', 'card', 'skill'],
       '港口潮位比预报早了六分钟。沿终点方向布防，别给对手登船的机会。',
     ),
     run(
@@ -487,7 +499,7 @@ export const files: Brief[][] = [
       'relay',
       6,
       'lucky amber ferry',
-      'escape',
+      ['escape', 'card', 'travel'],
       '封条上的盐花遮住了验票孔。再领一份通行证，赶往海边。',
     ),
     hunt(
@@ -497,7 +509,7 @@ export const files: Brief[][] = [
       'trace',
       6,
       'sonar nova heart',
-      'defend',
+      ['signal', 'card', 'skill'],
       '跨海隧道里传来互相重叠的脉冲。确认信号之前留好一次探测的能量。',
     ),
     run(
@@ -507,7 +519,7 @@ export const files: Brief[][] = [
       'handoff',
       7,
       'bandage ink dealer',
-      'escape',
+      ['escape', 'early', 'travel'],
       '同伴在第二条水沟下刻下方向。接头人会告诉你最后一处缺口。',
     ),
     run(
@@ -517,7 +529,7 @@ export const files: Brief[][] = [
       'duel',
       6,
       'mint skater comet',
-      'escape',
+      ['escape', 'pair', 'skill'],
       '退潮前有一趟临时车。你是最后一名没有上船的人。',
     ),
     hunt(
@@ -527,7 +539,7 @@ export const files: Brief[][] = [
       'pursuit',
       6,
       'judge lynx vanguard',
-      'catch',
+      ['catch', 'card', 'advance'],
       '仓门编号对应的是一排站台。对照旧坐标，亲自截住开门人。',
     ),
     run(
@@ -537,7 +549,7 @@ export const files: Brief[][] = [
       'blackout',
       7,
       'moon rime tide',
-      'escape',
+      ['escape', 'skill', 'early'],
       '浮标在黑水里闪了一下，你的位置随即曝光。藏起行踪带走钥匙。',
     ),
     hunt(
@@ -547,8 +559,8 @@ export const files: Brief[][] = [
       'siege',
       11,
       'bastion doctor fox radar',
-      'win',
-      '岸上只剩发车灯还亮着。守住两路出口，别让整套密钥流出港区。',
+      ['catch', 'skill', 'probe'],
+      '岸上只剩发车灯还亮着。探明出口附近的信号，截住携带密钥的人。',
     ),
   ],
   [
@@ -559,7 +571,7 @@ export const files: Brief[][] = [
       'switch',
       6,
       'guide ink compass',
-      'escape',
+      ['escape', 'card', 'early'],
       '行车日历少了一天。找到值守员，用正确日期换出最后一张路条。',
     ),
     hunt(
@@ -569,7 +581,7 @@ export const files: Brief[][] = [
       'duel',
       5,
       'ram falcon hound',
-      'catch',
+      ['catch', 'skill', 'card'],
       '印刷机把终点和始发对调了。只有最后一名乘客知道原来的方向。',
     ),
     run(
@@ -579,7 +591,7 @@ export const files: Brief[][] = [
       'relay',
       6,
       'lucky ferry clock',
-      'escape',
+      ['escape', 'skill', 'travel'],
       '调度单上没有签名。先验证自己的通行证，别让错误的指令同行。',
     ),
     hunt(
@@ -589,7 +601,7 @@ export const files: Brief[][] = [
       'trace',
       6,
       'infra lens nova',
-      'catch',
+      ['catch', 'signal', 'skill'],
       '沿线电台在重复同一段告别。找到仍在移动的那个人。',
     ),
     run(
@@ -599,8 +611,8 @@ export const files: Brief[][] = [
       'rescue',
       7,
       'swallow lamp crane',
-      'escort',
-      '先行者已把半页时刻表带出。剩下的人里还要有人登上返程车。',
+      ['escape', 'early', 'skill'],
+      '先行者已把半页时刻表带出。带上另半页，赶在末轮前登上返程车。',
     ),
     hunt(
       '广州',
@@ -609,8 +621,8 @@ export const files: Brief[][] = [
       'siege',
       7,
       'bastion guard helm',
-      'win',
-      '假调度台正在疏散人群。拦住带有错误指令的多数人。',
+      ['catch', 'probe', 'card'],
+      '假调度台正在疏散人群。探查人群动向，截住传令者。',
     ),
     hunt(
       '上海',
@@ -619,8 +631,8 @@ export const files: Brief[][] = [
       'ambush',
       7,
       'dispatch ace radar',
-      'seal',
-      '最后一道伪指令跟着一连串脚步声来到站台。把整支队伍留在网内。',
+      ['catch', 'skill', 'card'],
+      '最后一道伪指令跟着一连串脚步声来到站台。亲自截住发出指令的人。',
     ),
     run(
       '上海',
@@ -629,8 +641,8 @@ export const files: Brief[][] = [
       'convoy',
       12,
       'swift guide lucky moon',
-      'win',
-      '到零点，所有错误的车次都会被抹去。带着校准后的时刻表，从不同的终点撤离。',
+      ['escape', 'early', 'travel'],
+      '到零点，所有错误的车次都会被抹去。带着校准后的时刻表，赶在末轮前撤离。',
     ),
   ],
 ]

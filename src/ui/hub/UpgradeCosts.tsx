@@ -1,6 +1,5 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { dailyRepeatLimit } from './campaign'
 import { stockEntries, type Material, type Supplies } from './materials'
 import type { Profile } from './progress'
 import { Coin } from './Resources'
@@ -20,25 +19,20 @@ function art(id: UpgradeItem) {
 
 export function StageSources({ id, profile }: { id: UpgradeItem; profile: Profile }) {
   const { first, best } = storySources(id, profile.story)
-  const left = dailyRepeatLimit - (profile.day.replayDrops ?? 0)
   return (
     <div className="stage-sources">
       {best.length > 0 && (
         <>
           <div className="source-heading">
-            <b>主线 · 重玩通关</b>
-            {id !== 'coins' && (
-              <small data-capped={!left}>
-                {left ? '今日剩余 ' + left + ' / ' + dailyRepeatLimit : '今日已达上限'}
-              </small>
-            )}
+            <b>主线 · 常规奖励</b>
+            <small>含一星、二星及代理</small>
           </div>
           <div className="source-list">
-            {best.map(({ code, status, repeat }) => (
+            {best.map(({ code, status, repeat, stamina }) => (
               <span key={code}>
                 <b>{code}</b>
                 <strong>{id === 'coins' ? '×' + repeat : repeat + '%'}</strong>
-                <small>{status === '已通关' ? '可重玩' : status === '可挑战' ? '待首通' : status}</small>
+                <small>{status === '已通关' ? '可代理 · ' + stamina + '体力' : status}</small>
               </span>
             ))}
           </div>
@@ -46,8 +40,8 @@ export function StageSources({ id, profile }: { id: UpgradeItem; profile: Profil
       )}
       {first && (
         <div className="first-source">
-          首通必得　{first.code} <b>×{first.amount}</b>
-          <small>{first.status}</small>
+          {first.code.startsWith('0-') ? '教学首通' : '单局三星首通'}　{first.code} <b>×{first.amount}</b>
+          <small>{first.status === '已通关' ? '可再战' : first.status}</small>
         </div>
       )}
       {!best.length && !first && <div className="first-source">主线首通奖励已领完</div>}

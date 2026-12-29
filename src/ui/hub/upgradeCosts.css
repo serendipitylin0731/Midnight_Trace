@@ -170,9 +170,6 @@
   color: #abc0dc;
   font-size: 0.91em;
 }
-.source-heading small[data-capped='true'] {
-  color: #ffb786;
-}
 .source-list {
   display: grid;
   gap: 0.4em;

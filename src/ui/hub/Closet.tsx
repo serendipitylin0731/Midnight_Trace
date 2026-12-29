@@ -81,7 +81,7 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
       </button>
       {short > 0 && (
         <small>
-          还差 {short} {unit} · {currency === 'tickets' ? '主线首通或完成任务可获得' : '完成对局或签到可获得'}
+          还差 {short} {unit} · {currency === 'tickets' ? '主线三星首通或完成任务可获得' : '完成对局或签到可获得'}
         </small>
       )}
       {asked && (

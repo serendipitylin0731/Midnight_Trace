@@ -38,6 +38,7 @@ export function useProfile() {
       award &&
       (action.type === 'attend' ||
         action.type === 'claim' ||
+        action.type === 'autoStage' ||
         action.type === 'swap' ||
         action.type === 'order' ||
         action.type === 'activateBond' ||

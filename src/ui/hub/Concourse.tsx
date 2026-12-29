@@ -27,6 +27,7 @@ import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
 import { TicketIcon } from './Resources'
 import { currencies, type Currency } from './store'
+import { HallStamina } from './Stamina'
 import { frontier, passed, stages, lessons, chapterSize } from './campaign'
 import { profiles, badgeCode } from './profiles'
 
@@ -189,7 +190,10 @@ function Destinations({ hub }: { hub: HubState }) {
             <i key={i} className={i < cleared ? 'arrived' : i === cleared ? 'now' : ''} />
           ))}
         </span>
-        <strong>主线行动</strong>
+        <strong>
+          主线行动
+          <HallStamina fullAt={p.staminaFullAt} />
+        </strong>
         <span className="next-stop">
           <span>{chapter ? chapter.id : '0-' + (p.story.lesson + 1)}</span>
           {chapter ? chapter.title : lesson[0]}

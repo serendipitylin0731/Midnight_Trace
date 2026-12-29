@@ -54,9 +54,20 @@ export function parseBackup(text: string) {
       data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)
     const { skins, showcase, ...oldItems } = expected.items
     const comparable = oldWardrobe ? { ...expected, items: oldItems } : expected
-    // Pre-trade exports do not have a voucher balance. Only that missing
-    // balance gets the initial value; keep validating the rest of the file.
     const original = data.profile
+    // Older exports stored a daily material counter in place of stamina.
+    if (!Object.hasOwn(original, 'staminaFullAt')) {
+      original.staminaFullAt = 0
+      if (
+        Number.isInteger(original.day?.replayDrops) &&
+        original.day.replayDrops >= 0 &&
+        original.day.replayDrops <= 8
+      )
+        delete original.day.replayDrops
+    }
+    if (!prior && original.story?.flags && !Object.hasOwn(original.story, 'claimed'))
+      original.story.claimed = story.claimed
+    // Pre-trade exports have no voucher balance.
     if (!prior && original.heroes && !Object.hasOwn(original.heroes, 'vouchers')) original.heroes.vouchers = 0
     if (
       !prior &&

@@ -2,7 +2,7 @@ import { calendar } from './calendar'
 import { organizations, roles } from '../../game/roles'
 import { linkDetail, pairingByOrg } from '../../game/links'
 import { contracts } from '../contracts'
-import { stageById, stars, tutorialParts, lessonRecruit } from './campaign'
+import { firstPrizeClaimed, stageById, stageCost, stars, tutorialParts, lessonRecruit } from './campaign'
 import { currencies, currencyUnit } from './store'
 import { byId, kinds, storeCurrency } from './collection'
 import { materials, materialById, recipeFor, stockEntries } from './materials'
@@ -70,12 +70,15 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
           : '一键领取 · ' + tasks.length + ' 项任务'
       break
     }
+    case 'autoStage': {
+      const stage = stageById(action.id)
+      if (!stage || next.staminaFullAt <= before.staminaFullAt) return
+      title = '代理完成'
+      source = `${stage.id}　${stage.title} × ${action.count}　·　消耗 ${stageCost(stage) * action.count} 体力`
+      break
+    }
     case 'lesson':
-      if (action.replay) {
-        title = '实操重练奖励'
-        source = '第零章 · 第 ' + (action.part + 1) + ' 节'
-        break
-      }
+      if (action.replay) return
       if (before.story.lesson >= tutorialParts || next.story.lesson !== before.story.lesson + 1) return
       title = '实操首通奖励'
       source = '第零章 · 第 ' + next.story.lesson + ' 节'
@@ -86,8 +89,11 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       if (!match || match.id !== action.match.runId || before.matches.some((m) => m.id === match.id)) return
       const report = match.challenge
       const stage = stageById(report?.id)
-      title = report?.added && report.added & 1 ? '主线首通奖励' : '对局奖励'
+      title = report?.firstPrize ? '主线首通奖励' : '对局奖励'
       source = (stage ? stage.id + '　' + stage.title : action.match.s.map.title) + '　·　' + match.grade
+      if (report?.firstPrize) details.push('单局三星 · 首通补给已领取')
+      else if (report?.earned && !firstPrizeClaimed(next.story, report.id))
+        details.push('本局 ' + stars(report.earned) + ' 星 · 单局三星可领取首通奖励')
       if (report?.added) details.push('主线新增 ' + stars(report.added) + ' 星')
       for (const id of match.tickets ?? []) {
         const ticket = contracts.find((t) => t.id === id)

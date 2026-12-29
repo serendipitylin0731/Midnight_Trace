@@ -30,7 +30,6 @@ import { CostumeArt, FactionMark, Insignia, useLook } from '../Look'
 import { appearance } from '../appearance'
 import { Showcase } from '../Showcase'
 import { OutfitPins } from './OutfitPins'
-import { dailyRepeatLimit } from './campaign'
 import { banners, featuredIds, fares, guarantee } from './banners'
 import { sound } from '../sfx'
 import { heroIds, isHero, priceAt, readyUpgrade, lessonHeroes } from './heroes'
@@ -68,9 +67,12 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </p>
         <h3>材料与{currencies.coins}</h3>
         <p>
-          升级消耗训练手册、进阶芯片、行程币和三种配方材料。悬停或点按图标可查看来源。主线首通有固定奖励，重玩通关另有概率获得材料，每天最多{' '}
-          {dailyRepeatLimit} 件。自由实战按地图规模和胜负结算，前两场分别额外获得 2 枚、1 枚芯片。
+          升级消耗训练手册、进阶芯片、行程币和三种配方材料。悬停或点按图标可查看来源。教学关仅首通有奖励。
         </p>
+        <p>
+          第一章起，手动挑战时须在同一局完成三个个人目标，才能获得该关的一次性首通奖励。达成主目标即可解锁代理，体力消耗与手动挑战相同。除三星首通外，每次通关或代理均可获得行程币，还有机会掉落材料。
+        </p>
+        <p>实战不消耗体力，按地图规模和胜负结算。每天前两场实战分别额外获得 2 枚、1 枚芯片。</p>
       </div>
       <div className="dialog-foot">
         <button className="link-btn" onClick={() => go('story')}>

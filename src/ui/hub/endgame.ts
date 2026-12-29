@@ -82,7 +82,7 @@ export const conditions: Record<Scene, { title: string; event: IncidentId; hand:
     title: '分批撤离',
     event: 'power',
     hand: ['relay', 'boost', 'transfer'],
-    note: '已有一人撤离，再送走一名队员。',
+    note: '已有一人撤离。带上剩余的文件，亲自抵达出口。',
   },
 }
 

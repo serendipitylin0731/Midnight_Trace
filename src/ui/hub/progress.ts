@@ -11,7 +11,13 @@ import {
 } from './heroes'
 import {
   initialStory,
-  dailyRepeatLimit,
+  canDeploy,
+  stageById,
+  stageCost,
+  staminaAt,
+  staminaInterval,
+  unlocked,
+  prizeFor,
   settleStage,
   trainingPrize,
   lessonRecruit,
@@ -109,7 +115,8 @@ export interface Profile {
   items: Inventory
   stats: Totals
   signIns: number[]
-  day: Period & { purchases?: Purchases; replayDrops?: number }
+  staminaFullAt: number
+  day: Period & { purchases?: Purchases }
   week: Period
   road: string[]
   wearCount: number
@@ -163,6 +170,7 @@ export function newProfile(now: number, record = emptyPassport()): Profile {
     record,
     items: unlockPortraits(initialItems(), record.roles),
     signIns: [],
+    staminaFullAt: 0,
     day: period(day),
     week: period(week),
     road: [],
@@ -366,13 +374,6 @@ export function matchReward(match: Session, result: Entry['result'], freeGames: 
     reward = supply(reward, { stock: components(expert, 1, h!.units[expert]!.level - 1) })
   return reward
 }
-// Lessons and chapter replays share one daily allowance. Only count pieces
-// actually granted, including replays that earn additional stars.
-const canDrop = (day: Profile['day']) => (day.replayDrops ?? 0) < dailyRepeatLimit
-function countReplayDrops(day: Profile['day'], payout: Supplies) {
-  const count = Object.values(payout.stock).reduce((sum, n) => sum + n, 0)
-  return count ? { ...day, replayDrops: (day.replayDrops ?? 0) + count } : day
-}
 function settle(p: Profile, match: Session, at: number): Profile {
   const { s, board, humans, runId } = match
   if (
@@ -392,7 +393,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
   const record = stamp(p.record, match)
   const scored = score(s)
   const counts = actions(people)
-  const resultStory = settleStage(p.story, p.heroes, match, canDrop(p.day))
+  const resultStory = settleStage(p.story, p.heroes, match)
   if (match.stage && !resultStory.report) return p
   const xp = match.stage
     ? 0
@@ -410,8 +411,6 @@ function settle(p: Profile, match: Session, at: number): Profile {
     p.heroes,
     -1,
   )
-  const report = resultStory.report
-  const day = report?.earned && !(report.added & 1) ? countReplayDrops(p.day, payouts) : p.day
   const entry: Entry = {
     challenge: resultStory.report,
     payouts,
@@ -450,7 +449,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
     usage,
     xp: p.xp + xp,
     stats: add(p.stats, people, entry, counts),
-    day: { ...day, stats: add(day.stats, people, entry, counts) },
+    day: { ...p.day, stats: add(p.day.stats, people, entry, counts) },
     week: { ...p.week, stats: add(p.week.stats, people, entry, counts) },
     matches: [entry, ...p.matches].slice(0, 24),
   }
@@ -458,6 +457,8 @@ function settle(p: Profile, match: Session, at: number): Profile {
 export type Action =
   | HeroAction
   | Order
+  | { type: 'enterStage'; id: string; role: string }
+  | { type: 'autoStage'; id: string; count: number }
   | { type: 'lesson'; part: number; replay?: boolean }
   | { type: 'attend'; day: number }
   | { type: 'refresh' }
@@ -510,14 +511,25 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       )
       return { ...p, heroes, items }
     }
+    case 'enterStage':
+    case 'autoStage': {
+      const stage = stageById(action.id)
+      if (!stage || !unlocked(p.story, stage)) return p
+      if (action.type === 'enterStage' && !canDeploy(stage, action.role, p.heroes.units)) return p
+      if (action.type === 'autoStage' && !(p.story.flags[stage.id] & 1)) return p
+      const count = action.type === 'autoStage' ? action.count : 1
+      const cost = count * stageCost(stage)
+      if (!Number.isSafeInteger(count) || count < 1 || staminaAt(p.staminaFullAt, now) < cost) return p
+      const staminaFullAt = Math.max(now, p.staminaFullAt) + cost * staminaInterval
+      if (action.type === 'enterStage') return { ...p, staminaFullAt }
+      let heroes = p.heroes
+      for (let i = 0; i < count; i++)
+        heroes = supply(heroes, prizeFor(stage, false, Math.floor(random() * 100)))
+      return { ...p, heroes, staminaFullAt }
+    }
     case 'lesson': {
-      if (!Number.isInteger(action.part) || action.part < 0 || action.part >= tutorialParts) return p
-      if (action.replay) {
-        if (action.part >= p.story.lesson) return p
-        const roll = canDrop(p.day) ? Math.floor(random() * 100) : 100
-        const prize = trainingPrize(action.part, false, roll)
-        return { ...p, heroes: supply(p.heroes, prize), day: countReplayDrops(p.day, prize) }
-      }
+      if (action.replay || !Number.isInteger(action.part) || action.part < 0 || action.part >= tutorialParts)
+        return p
       if (action.part !== p.story.lesson) return p
       const lesson = action.part + 1
       const id = lessonRecruit(action.part)

@@ -12,8 +12,16 @@ import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { transmissions } from '../src/ui/hub/transmissions.ts'
-import { stages, tutorialParts, availableCrew, dailyRepeatLimit, lessonDrop, lessonRecruit, trainingPrize } from '../src/ui/hub/campaign.ts'
-import { materialById } from '../src/ui/hub/materials.ts'
+import {
+  stages,
+  tutorialParts,
+  availableCrew,
+  lessonRecruit,
+  trainingPrize,
+  stageCost,
+  staminaAt,
+  staminaCap,
+} from '../src/ui/hub/campaign.ts'
 import { startStage } from '../src/ui/hub/endgame.ts'
 import { skillChoices } from '../src/game/abilities.ts'
 import { lessonHeroes, baseUnit, tradeRoster, voucherPrice } from '../src/ui/hub/heroes.ts'
@@ -153,7 +161,6 @@ async function cityLife() {
 async function shopAndCollection(phone) {
   const p = newProfile(Date.now())
   p.heroes.units.swift.copies = 1
-  p.day.replayDrops = dailyRepeatLimit
   p.heroes.coins = 540
   p.heroes.tickets = 16
   p.items.owned.push('tracker')
@@ -333,8 +340,8 @@ async function shopAndCollection(phone) {
   await click('.store-page [data-back]')
   await q('.inventory-page').waitFor()
   await click('[data-page=story]')
-  await q('.repeat-drops[data-capped=true]').waitFor()
-  assert.match(await q('.repeat-drops').innerText(), /今日已达上限/)
+  await q('.story-page').waitFor()
+  assert.equal(await q('.repeat-drops, .auto-stage').count(), 0)
   await click('[data-page=career]')
   await q('.career-data .switch-track button').nth(2).click()
   await q('.career-analysis .career-split').waitFor()
@@ -1177,7 +1184,9 @@ async function ticketScreen() {
 
 async function chapterBrowser(phone) {
   const profile = newProfile(Date.now())
-  profile.story = { course: 2, lesson: tutorialParts, flags: Object.fromEntries(stages.map((t) => [t.id, 7])) }
+  profile.story.lesson = tutorialParts
+  profile.story.flags = Object.fromEntries(stages.map((t) => [t.id, 7]))
+  profile.story.claimed = stages.map((t) => t.id)
   const viewport = phone ? { width: 844, height: 390 } : defaults
   const { page, q, click, read } = await open({ phone, viewport, init: [[key, profile]] })
   await click('[data-page=story]')
@@ -1199,6 +1208,7 @@ async function chapterBrowser(phone) {
         assert.ok(!(await q('.chapter-art').innerText()).includes(t.city))
         assert.equal(await q('.transit-goals li.complete').count(), 3)
         assert.match(await q('.mission-loot').innerText(), /重访/)
+        assert.ok(await q('.auto-stage').isEnabled())
         assert.deepEqual(
           await q('[data-operative]').evaluateAll((els) => els.map((e) => e.dataset.operative)),
           availableCrew(t, units).slice(0, 3),
@@ -1260,25 +1270,19 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         const prize = trainingPrize(part)
         for (const kind of ['chips', 'manuals', 'tickets', 'coins'])
           if (prize[kind]) assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + prize[kind])
+        await click('.reward-actions button')
       } else {
-        const received = (await read()).day.replayDrops ?? 0
-        assert.ok(received === 0 || received === 1)
-        assert.equal(await q('[data-reward]').count(), 1 + received)
-        assert.equal(await q('[data-reward=coins] b').innerText(), '+10')
-        if (received) {
-          const material = q('[data-reward=material]')
-          assert.ok((await material.innerText()).includes(materialById[lessonDrop(part).id].name))
-          assert.equal(await material.locator('b').innerText(), '+1')
-        }
+        await q('.lesson-finish').waitFor()
+        assert.equal(await q('.reward-body, .reward-actions').count(), 0)
+        assert.match(await q('.lesson-result').innerText(), /重练完成.*无奖励/)
       }
-      await click('.reward-actions button')
       if (part === tutorialParts - 1) {
         assert.match(await q('.final-pass').innerText(), /多数突围/)
         assert.match(await q('.arrival-count strong').innerText(), /2\s*\/\s*3/)
         assert.equal(await q('.lesson-prize').count(), start > 0 ? 0 : 1)
         assert.ok(await q('.lesson-result').evaluate((el) => el.scrollHeight <= el.clientHeight + 2))
-        await click('.finish-lesson')
       }
+      if (part === tutorialParts - 1 || start > 0) await click('.finish-lesson')
       // The previous result stays painted until the next network is ready.
       await q('.academy[data-part="' + part + '"]').waitFor({ state: 'detached' })
       if (part === tutorialParts - 1) break
@@ -1490,17 +1494,16 @@ async function touchLessons() {
   await click('.begin-stage')
   await finishLessons(ctx, true, tutorialParts - 1)
   const after = await read()
-  const stock = { ...before.heroes.stock }
-  const { id } = lessonDrop(tutorialParts - 1)
-  if (after.day.replayDrops) stock[id] = (stock[id] ?? 0) + 1
-  assert.deepEqual(after.heroes, { ...before.heroes, coins: before.heroes.coins + 10, stock })
+  assert.deepEqual(after.heroes, before.heroes)
+  assert.deepEqual(after.story, before.story)
+  assert.equal(after.staminaFullAt, before.staminaFullAt)
   assert.equal((await read(current)).runId, resume.runId)
   await click('[data-page=hall]')
   assert.equal(await q('.continue-trip').count(), 0)
   await page.reload()
   await q('.page-hall').waitFor()
   assert.equal(await q('.coach-mask').count(), 0)
-  assert.equal((await read()).day.replayDrops ?? 0, after.day.replayDrops ?? 0)
+  assert.deepEqual((await read()).heroes, before.heroes)
   await page.close()
   console.log(
     'Verified touch guidance through rotation, one-time rewards and isolation from a legacy checkpoint',
@@ -1530,6 +1533,7 @@ async function tutorial() {
   await finishLessons({ page, q, click, read })
   const after = await read()
   assert.equal(after.story.lesson, tutorialParts)
+  assert.equal(after.staminaFullAt, 0)
   assert.equal(after.heroes.units.swift.copies, 0)
   assert.equal(after.heroes.tickets, 7)
   for (const id of lessonHeroes) assert.equal(after.heroes.units[id].level, 1)
@@ -1537,6 +1541,8 @@ async function tutorial() {
   await click('[data-chapter="1"]')
   await click('[data-stage="1-1"]')
   assert.ok((await q('.chapter-art').innerText()).includes(cityBoard(stages[0].city).title))
+  assert.ok(await q('.repeat-drops').isVisible())
+  assert.equal(await q('.auto-stage:enabled').count(), 0)
   const crew = availableCrew(stages[0], after.heroes.units)
   assert.ok(crew.length > 1 && !crew.includes('kite'))
   await click('.crew-swap')
@@ -1548,6 +1554,7 @@ async function tutorial() {
   await click('.begin-stage')
   await click('.story-hud')
   assert.match(await q('.dialog').innerText(), /主线 1-1/)
+  assert.equal(staminaAt((await read()).staminaFullAt, Date.now()), staminaCap - stageCost(stages[0]))
   assert.equal(await read(current), null)
   await page.reload()
   await q('.page-hall').waitFor()
@@ -1557,7 +1564,7 @@ async function tutorial() {
   console.log('Verified all eight guided lessons, handoff to the first chapter and in-game objectives')
 }
 
-async function finishStage(runId, usedDrops) {
+async function finishStage({ runId, earned = 7, previous = 0, claimed = false } = {}) {
   const t = stages[0],
     m = cityBoard(t.city)
   const fixture = startStage(t, t.options[0], newProfile(Date.now()).heroes.units, 42)
@@ -1566,10 +1573,11 @@ async function finishStage(runId, usedDrops) {
   const [goal, used] = s.exits
   const stop = [...network(m).adjacent.get(goal)][0]
   actor.line = null
-  actor.stats.skills = 1
+  actor.stats.skills = earned & 2 ? 1 : 0
+  // The final ride adds one stop to the four required for the third star.
+  actor.stats.stops = earned & 4 ? 3 : 0
   actor.station = stop
   actor.visits = [s.meetings[0]]
-  actor.stats.changes = 1
   mate.escaped = true
   mate.line = null
   mate.retiredAt = s.round - 1
@@ -1579,11 +1587,9 @@ async function finishStage(runId, usedDrops) {
   fixture.history.origins = s.players.map((p) => p.station)
   const p = newProfile(Date.now())
   p.story.lesson = tutorialParts
-  if (runId) {
-    p.story.flags[t.id] = 7
-    p.day.replayDrops = usedDrops
-    fixture.runId = runId
-  }
+  if (previous) p.story.flags[t.id] = previous
+  if (claimed) p.story.claimed = [t.id]
+  if (runId) fixture.runId = runId
   assert.equal(resumeSession(packSession(fixture))?.stage, t.id)
   const { page, q, click, read } = await open({
     init: [[key, p]],
@@ -1598,6 +1604,7 @@ async function finishStage(runId, usedDrops) {
 }
 async function stageResult() {
   const { page, q, click, read, t } = await finishStage()
+  assert.ok(await q('.dialog[aria-label="主线首通奖励"]').isVisible())
   assert.match(await q('.reward-body').innerText(), /新增 3 星/)
   assert.equal(await q('[data-reward=hero]').count(), 0)
   assert.ok(await q('[data-reward=material]').count())
@@ -1610,6 +1617,7 @@ async function stageResult() {
   const record = await read()
   assert.equal(record.matches[0].challenge.earned, 7)
   assert.equal(record.story.flags[t.id], 7)
+  assert.deepEqual(record.story.claimed, [t.id])
   assert.equal(Object.keys(record.heroes.units).length, 2 + lessonHeroes.length)
   assert.equal(record.heroes.tickets, 3 + record.matches[0].payouts.tickets)
   assert.equal(await read(current), null)
@@ -1626,27 +1634,47 @@ async function stageResult() {
   assert.deepEqual(await read(), record)
   await page.close()
   console.log('Verified three stars, first clear, next stage and no repeat rewards after reload')
-  // Fixed run IDs for 1-1 cover a miss, the last available drop and a blocked hit.
-  for (const [runId, used, amount] of [
-    ['replay-3', dailyRepeatLimit - 1, 0],
-    ['replay-1', dailyRepeatLimit - 1, 1],
-    ['replay-2', dailyRepeatLimit, 0],
+  // A one-star clear unlocks automation. Stars from two separate runs do
+  // not qualify for the one-time three-star reward. Fixed IDs cover both rolls.
+  for (const attempt of [
+    { runId: 'replay-1', earned: 1, previous: 0, amount: 1 },
+    { runId: 'replay-3', earned: 3, previous: 5, amount: 0 },
+    { runId: 'replay-2', earned: 7, previous: 7, claimed: true, amount: 1 },
   ]) {
-    const { page, q, click, read } = await finishStage(runId, used)
+    const { page, q, click, read } = await finishStage(attempt)
+    const { earned, previous, claimed, amount } = attempt
+    assert.equal(await q('.dialog[aria-label="主线首通奖励"]').count(), 0)
     assert.equal(await q('[data-reward=coins] b').innerText(), '+20')
     assert.equal(await q('[data-reward=material]').count(), amount)
     assert.equal(await q('[data-reward]').count(), 1 + amount)
     const record = await read()
-    assert.equal(record.day.replayDrops, used + amount)
+    assert.equal(record.matches[0].challenge.earned, earned)
+    assert.equal(record.story.flags[t.id], previous | earned)
+    assert.deepEqual(record.story.claimed, claimed ? [t.id] : [])
     assert.deepEqual(record.heroes.stock, amount ? { 'speed-1': 1 } : {})
     await click('.reward-actions button')
     await q('.stage-recap').waitFor()
+    let expected = record
+    if (!previous) {
+      await click('.stage-recap .link-btn')
+      await click('[data-stage="1-1"]')
+      assert.match(await q('.mission-loot').innerText(), /首通/)
+      await click('.auto-stage')
+      await click('.confirm-auto')
+      await q('.dialog[aria-label="代理完成"]').waitFor()
+      assert.equal(await q('[data-reward=coins] b').innerText(), '+20')
+      assert.equal(await q('[data-reward=tickets]').count(), 0)
+      expected = await read()
+      assert.deepEqual(expected.story, record.story)
+      assert.deepEqual(expected.matches, record.matches)
+      assert.equal(staminaAt(expected.staminaFullAt, Date.now()), staminaCap - stageCost(t))
+    }
     await page.reload()
     await q('.primary.big').waitFor()
-    assert.deepEqual(await read(), record)
+    assert.deepEqual(await read(), expected)
     await page.close()
   }
-  console.log('Verified replay receipts, inventory, shared daily limit and reload')
+  console.log('Verified auto access, single-run star requirements, repeat drops and reload')
 }
 // Exercise actual touch events through the rotated frame and after resizing it.
 async function landscape(short, long, full) {

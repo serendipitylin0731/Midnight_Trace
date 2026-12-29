@@ -3,7 +3,6 @@ import { ArrowLeft, Check, ChevronRight, CirclePlus, MapPin, Minus, Plus } from 
 import { HubTitle, type HubState } from './Kit'
 import { bestMaps } from './drops'
 import type { Profile } from './progress'
-import { dailyRepeatLimit } from './campaign'
 import { storySources } from './supplySources'
 import { sound } from '../sfx'
 import { MaterialIcon } from './Resources'
@@ -24,21 +23,16 @@ import './recipes.css'
 export function DropGuide({ id, profile }: { id: Material; profile: Profile }) {
   const drops = bestMaps(id)
   const { best } = storySources(id, profile.story)
-  const capped = (profile.day.replayDrops ?? 0) >= dailyRepeatLimit
   return (
     <section className="drop-guide">
       {best.length > 0 && (
         <div className="replay-guide">
-          主线重玩
-          {capped ? (
-            <small>今日已达上限</small>
-          ) : (
-            best.map((row) => (
-              <span key={row.code}>
-                {row.code} <strong>{row.repeat}%</strong>
-              </span>
-            ))
-          )}
+          主线常规掉落
+          {best.map(({ code, status, repeat, stamina }) => (
+            <span key={code} title={status === '已通关' ? '可代理，每次消耗 ' + stamina + ' 体力' : status}>
+              {code} <strong>{repeat}%</strong>
+            </span>
+          ))}
         </div>
       )}
       {drops.length ? (
