@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
+import { Play } from 'lucide-react'
+import { actions } from './figurines/gesture'
 import { roles } from '../game/roles'
 import { createFigure } from './figures'
 import { useLook } from './Look'
@@ -34,6 +36,7 @@ export function Showcase({
     moved: false,
     hold: 0,
     closeUp: false,
+    play: 0,
   })
   const state = input.current
   const color = teamColor[roles[role].side]
@@ -64,6 +67,11 @@ export function Showcase({
       frame = 0,
       prev = 0,
       last = 0,
+      started = 0,
+      replay = 0,
+      resume = 0,
+      previousAction = 0,
+      playing = false,
       focus = 0,
       visible = true,
       w = 0,
@@ -81,7 +89,12 @@ export function Showcase({
       const identity = state.skin ?? state.role
       const changed = selected !== identity
       const dirty = changed || state.touched > prev || el.clientWidth !== w || el.clientHeight !== h
-      if (!dirty && (reduced || now - prev < (state.drag || now - last < 320 ? 14 : 31))) return
+      if (
+        !dirty &&
+        state.play === replay &&
+        ((!playing && reduced) || now - prev < (state.drag || playing || now - last < 320 ? 14 : 31))
+      )
+        return
       const elapsed = Math.min(66, Math.max(0, now - prev))
       prev = now
       if (changed) {
@@ -91,12 +104,13 @@ export function Showcase({
         el.dataset.look = identity
         scene.add(model.model)
         state.angle = model.facing
-        state.hold = now + 610
-        last = now
+        started = last = now
+        replay = resume = previousAction = state.play = 0
+        state.hold = now + 3900
       }
       const target = Number(state.closeUp)
       const resize = w !== el.clientWidth || h !== el.clientHeight
-      if (resize || target !== focus) {
+      if (changed || resize || target !== focus) {
         const delta = target - focus
         focus =
           reduced || resize || Math.abs(delta) < 0.003
@@ -106,11 +120,14 @@ export function Showcase({
         h = el.clientHeight
         if (w && h) {
           if (resize) renderer.setSize(w, h, false)
-          const center = 0.461 + 0.323 * focus
+          const center = 0.473 + 0.3 * focus
           const pitch = 0.086 - 0.061 * focus
           camera.position.set(0, 10 * Math.sin(pitch) + center, 10 * Math.cos(pitch))
           camera.lookAt(0, center, 0)
-          const span = Math.max(0.58 - 0.337 * focus, ((0.4 - 0.214 * focus) * h) / w)
+          const width = ['vanguard', 'guard', 'bastion', 'skater', 'ram'].includes(identity) ? 0.464 : 0.404
+          const near =
+            identity === 'dealer' ? 0.294 : identity === 'crane' || identity === 'pilot' ? 0.261 : 0.194
+          const span = Math.max(0.58 - 0.32 * focus, (THREE.MathUtils.lerp(width, near, focus) * h) / w)
           camera.left = (-span * w) / h
           camera.right = (span * w) / h
           camera.top = span
@@ -119,11 +136,31 @@ export function Showcase({
         }
       }
       if (!w || !h || !model) return
+      // Replay is independent of the breathing clock. Ease an interrupted
+      // automatic action out first, then return to the ordinary idle cycle.
+      if (state.play !== replay) {
+        replay = state.play
+        resume = now + (playing ? 220 : 0)
+        started = resume + model.action.duration * 1000 + 2900
+        state.hold = started - 2300
+      }
+      const fade = Math.max(0, (resume - now) / 220)
+      const manual = replay > 0 && now <= resume + model.action.duration * 1000
+      const time = reduced ? 0 : (now - last) * 0.001
+      const cue = fade
+        ? previousAction
+        : manual
+          ? (now - resume) * 0.001
+          : reduced
+            ? 0
+            : model.auto((now - started) * 0.001)
+      playing = fade > 0 || manual || (cue > 0 && cue < model.action.duration)
+      if (!fade) previousAction = cue
       const phase = reduced ? 1 : Math.min(1, (now - last) / 280)
-      if (!state.drag && !reduced && now > state.hold) state.angle += elapsed * 0.000245
+      if (!state.drag && !reduced && now > state.hold && !playing) state.angle += elapsed * 0.000245
       model.model.rotation.y = state.angle + 0.24 * Math.sign(model.facing) * (1 - phase) ** 3
       model.model.scale.setScalar(1 - 0.19 * (1 - phase) ** 3)
-      model.animate(reduced ? 0 : (now - last) * 0.001, false)
+      model.animate(time, false, cue, fade ? THREE.MathUtils.smoothstep(fade, 0, 1) : 1)
       renderer.render(scene, camera)
     }
     frame = requestAnimationFrame(render)
@@ -138,8 +175,21 @@ export function Showcase({
   }, [])
   if (unavailable) return null
   const name = roles[role].name
+  const action = actions[skin ?? role]
   return (
-    <div className="showcase" style={{ color }} data-expanded={zoomable ? large : undefined}>
+    <div
+      className="showcase"
+      style={{ color }}
+      data-expanded={zoomable ? large : undefined}
+      onKeyDown={(e) => {
+        if (large && e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          toggle()
+          canvas.current?.focus({ preventScroll: true })
+        }
+      }}
+    >
       {!closeUp && <div className="showcase-floor" />}
       <canvas
         ref={canvas}
@@ -147,7 +197,7 @@ export function Showcase({
         aria-pressed={zoomable ? large : undefined}
         tabIndex={0}
         onKeyDown={(e) => {
-          if (zoomable && (e.key === 'Enter' || e.key === ' ' || (large && e.key === 'Escape'))) {
+          if (zoomable && (e.key === 'Enter' || e.key === ' ')) {
             e.preventDefault()
             e.stopPropagation()
             if (!e.repeat) toggle()
@@ -195,16 +245,22 @@ export function Showcase({
             focusFace(!closeUp)
             canvas.current?.focus({ preventScroll: true })
           }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              e.stopPropagation()
-              toggle()
-              canvas.current?.focus({ preventScroll: true })
-            }
-          }}
         >
           {closeUp ? '看全身' : '看特写'}
+        </button>
+      )}
+      {large && (
+        <button
+          type="button"
+          className="model-action"
+          aria-label={`播放${name}的动作「${action.label}」`}
+          onClick={() => {
+            state.play = state.touched = performance.now()
+            canvas.current?.focus({ preventScroll: true })
+          }}
+        >
+          <Play size={13} fill="currentColor" />
+          {action.label}
         </button>
       )}
       {zoomable && (

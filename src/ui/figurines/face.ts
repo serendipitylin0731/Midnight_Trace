@@ -48,6 +48,7 @@ const rings: Ring[] = [
   [-6.5, 6.36, 7.5, 1.46],
   [-5, 7.1, 8.4, 0.8],
   [-4.3, 7.39, 8.72, 0.64],
+  [-3.93, 7.5, 8.88, 0.6],
   [-3.55, 7.61, 9.03, 0.57],
   [-2.85, 7.81, 9.29, 0.53],
   [-2, 7.95, 9.55, 0.5],
@@ -76,12 +77,15 @@ const rings: Ring[] = [
 // The slight recess below the brow is especially visible in profile.
 function relief(x: number, y: number, cosine: number, depth: number, center: number) {
   if (cosine <= 0) return center + cosine * depth
-  const bridge =
-    Math.exp(-((x / 1.06) ** 2)) * (0.26 + 0.68 * Math.exp(-(((y + 3.3) / 1.85) ** 2))) * ease(2.9 - y)
+  const ridge = Math.exp(-((x / 1.05) ** 2))
+  const bridge = ridge * (0.26 + 0.56 * Math.exp(-(((y + 3) / 1.9) ** 2))) * ease(2.9 - y)
+  const tip = Math.exp(-((y + 3.53) ** 2) / 0.21)
+  const nostril = Math.exp(-(((x - 0.84) / 0.48) ** 2 + ((y + 3.85) / 0.52) ** 2))
+  const nose = bridge + 0.21 * ridge * tip + 0.12 * nostril
   const hollow = Math.exp(-(((x - 3.54) / 2.15) ** 2 + (y / 1.28) ** 2))
   const cheek = Math.exp(-(((x - 4.93) / 2.1) ** 2 + ((y + 2.37) / 1.58) ** 2))
   const flatten = 0.152 * (1 - cosine * cosine)
-  return center + cosine * (depth * (1 + flatten) + bridge - 0.32 * hollow + 0.17 * cheek)
+  return center + cosine * (depth * (1 + flatten) + nose - 0.32 * hollow + 0.17 * cheek)
 }
 export function surface(x: number, y: number) {
   let i = 1
@@ -90,15 +94,17 @@ export function surface(x: number, y: number) {
     [high, w1, d1, c1] = rings[i]
   const v = ease((y - low) / (high - low))
   const cos = Math.sqrt(Math.max(0, 1 - (x / lerp(w, w1, v)) ** 2))
-  return relief(x, y, cos, lerp(d, d1, v), lerp(c, c1, v))
+  // The lips cross the midline, whereas the paired inlays use one side.
+  return relief(Math.abs(x), y, cos, lerp(d, d1, v), lerp(c, c1, v))
 }
 function complexion(x: number, y: number, cos: number, skin: number) {
   const brow = ease(Math.min(1 - Math.abs(y - 1.38) / 1.64, 1 - Math.abs(x - 3.8) / 3.6))
   const socket = ease(1 - Math.hypot((x - 3.6) / 3.25, (y + 0.26) / 1.52))
   const blush = ease(1 - Math.hypot((x - 4.1) / 2.8, (y + 1.36) / 1.16))
   const temple = ease((0.64 - cos) * 1.6)
-  const warmth = blend(skin, 0xd66761, 0.3 * blush + 0.19 * socket)
-  const shadow = ease(0.23 * temple + 0.39 * brow + 0.15 * socket + 0.14 * ease((y - 2) / 2))
+  const tip = ease(1 - Math.hypot(x / 1.25, (y + 3.55) / 0.93))
+  const warmth = blend(skin, 0xd66761, 0.31 * blush + 0.19 * socket + 0.16 * tip)
+  const shadow = ease(0.23 * temple + 0.36 * brow + 0.15 * socket + 0.14 * ease((y - 2) / 2))
   return blend(warmth, 0x9b443c, shadow)
 }
 
@@ -234,29 +240,42 @@ function ear(p: Part, d: number, style: Portrait) {
 
 function brow(p: Part, d: number, style: Portrait) {
   const tilt = style.resolve
+  const arch = style.lash ? 0.32 - tilt * 0.17 : 0.1 - tilt * 0.09
   const shape = (t: number) =>
-    1.65 - tilt * 1.17 + (style.raised ?? 0) * d + (0.53 + 1.66 * tilt) * t - 0.59 * t ** 4
-  const width = (t: number) => (0.34 + 0.25 * ease(13 * t)) * (1 - t ** 2.55) * (style.lash ? 0.68 : 1)
+    1.65 -
+    tilt * 1.17 +
+    (style.raised ?? 0) * d +
+    (0.53 + 1.66 * tilt) * t -
+    0.59 * t ** 4 +
+    arch * Math.sin(Math.PI * t)
+  const width = (t: number) => (0.22 + 0.37 * ease(11 * t)) * (1 - t ** 2.55) * (style.lash ? 0.68 : 1)
   const brow = style.brow
-  grid(p, d, 18, 4, (u, v) => {
-    const x = 0.89 + u * 5.42
+  const ribbon = (u: number, v: number): V => {
+    const x = 0.89 + u * 5.42 + 0.13 * v * (1 - u)
     const y = shape(u) + v * width(u)
-    const z = surface(x, y) + 0.084 + Math.sin(v * Math.PI) * 0.087
-    return [x, y, z, v === 0 ? blend(brow, ink, 0.43) : v < 0.64 ? brow : blend(brow, style.skin, 0.15)]
+    const z = surface(x, y) + 0.049 + Math.sin(ease(v) * Math.PI) * 0.093 * (1 - u * u)
+    return [x, y, z]
+  }
+  grid(p, d, 20, 4, (u, v) => {
+    const root = blend(brow, ink, 0.42 * (1 - v))
+    const tip = blend(root, style.skin, 0.17 * v * v + 0.26 * u ** 7)
+    return [...ribbon(u, v), tip]
   })
   if (!p.detailed) return
-  // Taper individual hairs along the swept tail and the furrow above the nose.
-  for (const t of [0, 0.045, 0.155, 0.42, 0.64, 0.8]) {
-    grid(p, d, 5, 1, (u, v) => {
-      const q = t + u * 0.185,
-        x = 0.85 + 5.42 * q
-      const y = shape(q) + width(q) * (0.2 + u * 0.71) + 0.1 * u + v * 0.04 * (1 - u)
-      return [x, y, surface(x, y) + 0.175, t === 0.42 ? blend(brow, style.skin, 0.25) : brow]
+  // Shorter, steeper strands at the bridge. Let the outer strands lie flat.
+  for (const t of [0, 0.034, 0.078, 0.15, 0.27, 0.4, 0.56, 0.72]) {
+    grid(p, d, 6, 1, (u, v) => {
+      const a = t + u * (0.064 + 0.298 * t)
+      const b = 0.16 + (1.08 - 0.61 * t) * u + 0.16 * (1 - u) * v
+      const [x, y, z] = ribbon(a, b)
+      const tint = t === 0.27 || t === 0.56 ? blend(brow, style.skin, 0.24) : blend(brow, ink, 0.36)
+      return [x, y, z + 0.024, tint]
     })
   }
+  if (tilt < 0.55) return
   grid(p, d, 4, 1, (u, v) => {
     const x = 0.69 + 0.4 * u,
-      y = 0.53 + u * 0.59 + v * 0.042 * (1 - u)
+      y = shape(0) + u * 0.59 + v * 0.042 * (1 - u)
     return [x, y, surface(x, y) + 0.055, blend(style.skin, 0x833726, 0.39)]
   })
 }
@@ -274,7 +293,7 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
   const rest = (t: number) => bottom(t) + 0.19 * (top(t) - bottom(t))
   const cornea = (x: number, y: number, t: number) => surface(x, y) + 0.064 + arc(t) * (0.192 - 0.108 * y * y)
   const eyeWhite = (v: number) =>
-    v > 0.68 ? blend(0xfff0e5, 0x966670, (v - 0.68) * 2.34) : blend(0xffe8db, 0xfffff7, v)
+    v > 0.64 ? blend(0xfff6ee, 0x795976, (v - 0.64) * 2.31) : blend(0xffdfd7, 0xfffff7, ease(v * 2.5))
   const state = style.eye?.(d) ?? 'open'
   if (state === 'hidden') return
   if (state === 'closed') {
@@ -285,10 +304,11 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
     })
     return
   }
-  grid(p, d, 22, 5, (u, v) => {
+  grid(p, d, 22, 7, (u, v) => {
     const x = xAt(u),
       y = lerp(bottom(u), top(u), v)
-    const sclera = blend(eyeWhite(v), 0xba6954, Math.pow(2 * Math.abs(u - 0.5), 6) * 0.74)
+    const corners = Math.pow(2 * Math.abs(u - 0.5), 6)
+    const sclera = blend(eyeWhite(v), 0xaf5251, corners * (u < 0.5 ? 0.87 : 0.61))
     return [x, y, cornea(x, y, u), sclera]
   })
   const cx = 3.52 + style.gaze * d,
@@ -299,29 +319,40 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
     const reach = Math.sqrt(Math.max(0, r * r - (x - cx) ** 2))
     return sign < 0 ? Math.max(cy - reach, bottom(t)) : Math.min(cy + reach, top(t))
   }
-  grid(p, d, 24, 16, (u, v) => {
+  // The pupil contracts with a focused expression. A dark limbal ring and
+  // a crescent of reflected light keep each iris readable at oblique angles.
+  const pupil = 0.446 + 0.104 * (1 - style.resolve)
+  const root = blend(ink, color, 0.12),
+    bounce = blend(color, 0xfff9ea, 0.63)
+  grid(p, d, p.detailed ? 32 : 22, p.detailed ? 22 : 14, (u, v) => {
     const x = cx + (2 * u - 1) * r,
       y = lerp(outline(x, -1), outline(x, 1), v)
     const t = (x - start) / width
-    const tRadius = Math.hypot(x - cx, y - cy) / r
-    const angle = Math.atan2(y - cy, x - cx)
-    const fiber = 0.07 * Math.sin(23 * angle) + 0.03 * Math.sin(42 * angle)
-    const core = blend(blend(ink, color, 0.14), color, ease(0.45 - (y - cy) * 0.88 + fiber))
-    const iris = blend(core, blend(color, 0xfff8f3, 0.56), ease((cy - y) * 2.16 - 0.66) * 0.71)
-    const shade = blend(iris, 0x081424, ease((tRadius - 0.78) * 5.3))
-    const pigment = blend(shade, ink, ease((0.52 - tRadius) * 8))
+    const radius = Math.hypot(x - cx, y - cy) / r
+    const theta = Math.atan2(y - cy, x - cx)
+    const fiber = 0.12 * Math.sin(21 * theta + radius * 1.9) + 0.06 * Math.sin(38 * theta)
+    const light = ease(0.47 - (y - cy) / r + fiber)
+    const core = blend(root, color, light)
+    const crescent = ease(1 - Math.abs(radius - 0.715) * 6.7) * ease(((cy - y) / r) * 1.8 + 0.04)
+    const iris = blend(core, bounce, crescent * (0.77 + fiber))
+    const shade = blend(iris, root, ease((radius - 0.815) * 6.8))
+    const pigment = blend(shade, ink, ease((pupil - radius) * 14))
     return [x, y, cornea(x, y, t) + 0.043, pigment]
   })
   p.finish('glow', () => {
     for (const [offset, level, size, glint] of [
-      [-0.285, 0.14, 0.13, 0xffffff],
-      [0.37, -0.47, 0.071, blend(color, 0xffffff, 0.76)],
+      [-0.32, 0.18, 0.147, 0xffffff],
+      [-0.54, 0.034, 0.047, 0xfff9f2],
+      [0.38, -0.49, 0.074, blend(color, 0xffffff, 0.76)],
     ]) {
+      if (!p.detailed && size < 0.1) continue
       grid(p, d, 8, 2, (u, v) => {
         const a = 2 * u - 1,
-          x = cx + offset * d + a * size
-        const y = cy + level + (v * 2 - 1) * Math.sqrt(1 - a * a) * size
-        return [x, y, cornea(x, y, (x - start) / width) + 0.079, glint]
+          x = cx + (offset * d + a * size) * r
+        const t = (x - start) / width
+        const y = cy + r * (level + ((v * 2 - 1) * Math.sqrt(1 - a * a) * 0.83 + 0.26 * a * d) * size)
+        const clipped = Math.min(top(t), Math.max(bottom(t), y))
+        return [x, clipped, cornea(x, clipped, t) + 0.072, glint]
       })
     }
   })
@@ -335,8 +366,9 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
       const anchor = bound(t) + lid * (lid > 0 ? 0.5 : 0.36)
       const thickness = lid > 0 ? 0.07 + (lash ? 0.34 : 0.25) * t + 0.09 * arc(t) : 0.042 + 0.088 * t
       const y = stroke ? edge + lid * (v - 0.36) * thickness : lerp(edge, anchor, v)
-      const curve = stroke ? 0.24 : lerp(0.185, 0.022, v) + (closed ? 0.103 : 0) * Math.sin(v * Math.PI)
-      const z = surface(x, y) + curve + arc(t) * (0.226 - 0.068 * y * y)
+      const curve = stroke ? 0.231 : lerp(0.18, 0.031, v) + (closed ? 0.109 : 0) * Math.sin(v * Math.PI)
+      const bulge = arc(t) * (0.226 - 0.068 * y * y)
+      const z = surface(x, y) + curve + bulge * (stroke ? 1 : 1 - v ** 5)
       return [x, y, z]
     }
     grid(
@@ -346,7 +378,8 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
       6,
       (u, v) => {
         const q = lid > 0 ? v : 1 - v
-        const tint = blend(style.skin, 0x89271e, lid > 0 ? 0.56 - 0.25 * q : 0.38 - 0.28 * q)
+        const shadow = lid > 0 ? 0.53 - 0.36 * q : 0.33 - 0.27 * q
+        const tint = blend(style.skin, lash ? 0x913045 : 0x813628, shadow)
         return [...row(u, q, false, false), tint, row(u, q, true, false)]
       },
       poses,
@@ -358,26 +391,50 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
       2,
       (u, v) => {
         const q = lid > 0 ? v : 1 - v
-        return [...row(u, q, false, true), lid > 0 ? ink : 0x753739, row(u, q, true, true)]
+        const liner = lid > 0 ? ink : blend(0x9c4c45, ink, 0.21 + 0.57 * u * u)
+        return [...row(u, q, false, true), liner, row(u, q, true, true)]
       },
       poses,
     )
+    // The lash roots ride on the moving lid instead of a separate face plane.
+    if (lid < 0 && p.detailed) {
+      for (const root of [0.18, 0.61, 0.74, 0.83, 0.89]) {
+        grid(
+          p,
+          d,
+          4,
+          1,
+          (u, v) => {
+            const x = xAt(root) + (0.1 + 0.16 * root) * u
+            const bend = (v - 0.5) * 0.075 * (1 - u) - (0.17 + 0.09 * root) * u
+            const curve = (closed: boolean): V => {
+              const [, base, z] = row(root, 0.68, closed, true)
+              const y = base + bend
+              const height = z - surface(xAt(root), base)
+              return [x, y, surface(x, y) + height * (1 - 0.49 * u) + 0.014]
+            }
+            return [...curve(false), blend(0x963f37, ink, root * 0.64), curve(true)]
+          },
+          poses,
+        )
+      }
+    }
   }
-  const flick = (x: number, y: number, down: number): Sample => {
-    const depth = 0.32 + 0.14 * arc((x - start) / width)
+  const flick = (x: number, y: number, down: number, taper: number): Sample => {
+    const depth = (0.266 + 0.207 * arc((x - start) / width)) * (1 - 0.76 * taper * taper)
     return [x, y, surface(x, y) + depth, ink, [x, y - down, surface(x, y - down) + depth]]
   }
   if (lash && p.detailed) {
-    for (const root of [0.76, 0.84, 0.91]) {
+    for (const root of [0.72, 0.8, 0.87, 0.925]) {
       grid(
         p,
         d,
         6,
         1,
         (u, v) => {
-          const x = xAt(root) + u * 0.81,
-            y = top(root) + 0.07 + 0.66 * u * u + 0.2 * v * (1 - u)
-          return flick(x, y, top(root) - rest(root) + 0.69 * u)
+          const x = xAt(root) + u * (0.58 + 0.44 * root),
+            y = top(root) + 0.053 + (0.41 + 0.24 * root) * u ** 1.68 + 0.206 * v * (1 - u)
+          return flick(x, y, top(root) - rest(root) + 0.62 * u, u)
         },
         poses,
       )
@@ -393,29 +450,22 @@ function eye(p: Part, d: number, poses: Vertex[], style: Portrait) {
       const x = 5.26 + (lash ? 1.6 : 1.02) * u,
         y = top(0.93) - 0.08 + u * (lash ? 0.69 : 0.49) + (v - 0.59) * 0.6 * (1 - u)
       const root = 0.86 + 0.14 * u
-      return flick(x, y, top(root) - rest(root) + u * (lash ? 0.8 : 0.52))
+      return flick(x, y, top(root) - rest(root) + u * (lash ? 0.8 : 0.52), u)
     },
     poses,
   )
-  grid(p, d, 12, 1, (u, v) => {
+  grid(p, d, 18, 1, (u, v) => {
     const t = 0.12 + 0.85 * u,
       x = xAt(t),
       y = top(t) + 0.38 + 0.14 * arc(t) + v * 0.067 * arc(t)
-    return [x, y, surface(x, y) + 0.34, 0x71302c]
+    return [x, y, surface(x, y) + 0.108 + 0.036 * arc(t), blend(style.skin, 0x69232c, 0.77 * arc(u))]
   })
   if (!p.detailed) return
-  for (const u of [0.16, 0.56, 0.73, 0.84, 0.92]) {
-    grid(p, d, 3, 1, (t, v) => {
-      const x = xAt(u) + 0.16 * t,
-        y = bottom(u) - 0.06 - 0.22 * t + v * 0.056 * (1 - t)
-      return [x, y, surface(x, y) + 0.4, 0x873536]
-    })
-  }
   grid(p, d, 10, 1, (u, v) => {
     const t = 0.29 + u * 0.58,
       x = xAt(t),
       y = bottom(t) - 0.48 + 0.115 * arc(u) * v
-    return [x, y, surface(x, y) + 0.109, blend(style.skin, 0x873536, 0.32 + arc(u) * 0.45)]
+    return [x, y, surface(x, y) + 0.054, blend(style.skin, 0x873536, arc(u) * 0.68)]
   })
 }
 

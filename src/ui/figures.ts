@@ -70,12 +70,14 @@ function hood(p: Part, cat: boolean, look: Look) {
       }
     }
     p.oval(ink, [d * 19, -26, 14], [2, 2, 2])
-    p.stroke(light, [
-      [d * 19, -26, 15, 0.85],
-      [d * 18, -30, 17, 0.83],
-      [d * 21, -36, 18, 0.59],
-    ])
-    p.finish('metal', () => p.box(steel, [d * 21, -36, 18], [1.7, 3, 1.7]))
+    p.flow('cloth', -27, -42, () => {
+      p.stroke(light, [
+        [d * 19, -26, 15, 0.85],
+        [d * 18, -30, 17, 0.83],
+        [d * 21, -36, 18, 0.59],
+      ])
+      p.finish('metal', () => p.box(steel, [d * 21, -36, 18], [1.7, 3, 1.7]))
+    })
   }
 }
 
@@ -130,7 +132,7 @@ function helmet(p: Part, guard: boolean, look: Look) {
     )
   }
   if (!guard) {
-    ponytail(p, 0x221927, 0x594860, light, -1, look.variant === 'tracker' ? 4 : 8)
+    ponytail(p, 0x221927, 0x594860, light, -1, look.variant === 'tracker' ? 4 : 8, look.role)
   }
 
   for (const d of both) {
@@ -401,17 +403,25 @@ function hair(p: Part, role: string, tint: number, variant?: string) {
           : 'swept'
   sculptHair(p, role, style, main, shine, variant === 'skin-lucky' ? 0xffbc32 : tint, variant)
   if (variant === 'skin-lucky')
-    for (const i of both)
-      p.stroke(
-        0xffbc32,
-        [
-          [13, 23, -14, 2],
-          [24, 32, -17, 2.2],
-          [35, 31 + i * 3, -17, 1.8],
-          [45, 25 + i * 5, -12, 0.36],
-        ],
-        0.53,
-      )
+    p.flow(
+      'cloth',
+      19,
+      47,
+      () => {
+        for (const i of both)
+          p.stroke(
+            0xffbc32,
+            [
+              [13, 23, -14, 2],
+              [24, 32, -17, 2.2],
+              [35, 31 + i * 3, -17, 1.8],
+              [45, 25 + i * 5, -12, 0.36],
+            ],
+            0.53,
+          )
+      },
+      'x',
+    )
   if (role === 'lucky' || role === 'dispatch') {
     if (role === 'lucky') for (const y of [9, 13]) p.box(0x20e9cc, [15, y, 20], [9, 2, 2], [0, 0.34, 0.46])
     p.stroke(

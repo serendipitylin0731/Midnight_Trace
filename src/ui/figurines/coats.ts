@@ -1,7 +1,21 @@
 import type { Look } from '../appearance'
 import type { Part } from '../figurePart'
 import { patterns } from '../tailoring'
-import { along, blend, buckle, clamp, crease, curve, mix, panel, path, pull, trace, type V } from './jacket'
+import {
+  along,
+  blend,
+  buckle,
+  clamp,
+  crease,
+  curve,
+  lapelPin,
+  mix,
+  panel,
+  path,
+  pull,
+  trace,
+  type V,
+} from './jacket'
 
 const ink = 0x121323,
   steel = 0x625f70,
@@ -225,13 +239,23 @@ export function coat(p: Part, look: Look, build: number) {
       0.42 * crease((y - 33 - 4.92 * wave(a * 1.8 + 1.04)) / 1.22)
     return point(a, y, -0.42 + gathers)
   }
+  // Contact shading follows the moving lapels, the belt, and the two
+  // armholes. Keep the gradients baked into the common vertex colours.
+  const liningShadow = blend(shirt, ink, 0.64)
   // The base need only extend to the covered side of the centre opening.
   panel(
     p,
     fine ? 22 : 8,
     fine ? 41 : 10,
     (u, v) => under(0.214 + 0.572 * u, v),
-    (u, v) => blend(shirt, blend(shirt, ink, 0.38), 0.32 + 0.24 * wave(u * 29 + v * 12)),
+    (u, v) => {
+      const y = 4.65 + 51.35 * v
+      const edgeDistance = openingAngle(y) - Math.abs(u - 0.5) * 0.572 * tau
+      const lapel = 0.42 * clamp(1 - edgeDistance * 6)
+      const collar = 0.42 * clamp((v - 0.79) * 5)
+      const folds = 0.12 * wave(u * 29 + v * 12) + 0.091 * wave(v * 35 + wave(u * 17))
+      return blend(shirt, liningShadow, 0.17 + lapel + collar + folds)
+    },
   )
   if (gap > 0.5 || id === 'ace') {
     const seam = (t: number) => front(0, 7 + 47 * t, 0.36)
@@ -261,7 +285,19 @@ export function coat(p: Part, look: Look, build: number) {
         rows,
         (u, v) => half(u, v),
         (u, v) => {
-          const c = 0.65 + 0.28 * wave(28 * u + 4 * v) + 0.22 * wave(48 * u - 7 * v)
+          const a = mix(openingAngle(mix(hem, 56, v)), pi, u)
+          const armhole = 0.42 * wave(a) ** 6 * clamp((v - 0.36) * 3)
+          const collar = 0.26 * clamp((v - 0.67) * 4) * clamp(1 - u * 3)
+          const belt = 0.24 * clamp(1 - v * 5)
+          const selvedge = 0.21 * clamp(1 - u * 19)
+          const c =
+            0.78 +
+            0.22 * wave(28 * u + 4 * v) +
+            0.23 * wave(48 * u - 7 * v) -
+            armhole -
+            belt -
+            collar -
+            selvedge
           if (id === 'mint' && v < 0.57) return blend(0x538328, 0xbae25c, c * 0.92)
           return c > 0.77 ? blend(tone, satin, (c - 0.77) * 1.38) : blend(shadow, tone, c / 0.77)
         },
@@ -272,6 +308,10 @@ export function coat(p: Part, look: Look, build: number) {
         trace(p, edge, 27, (t) => half(t, 0.053, 0.27), 0.15)
         trace(p, satin, 27, (t) => half(t, 0.041, 0.32), 0.072)
         trace(p, edge, 29, (t) => half(0.43 + 0.034 * wave(t * pi), t * 0.93, 0.22), 0.17)
+        // The princess seam and its edge stitch curve towards the waist.
+        const seam = (t: number, r: number) => half(0.213 - 0.076 * wave(t * pi) + r, 0.061 + t * 0.64, 0.32)
+        trace(p, shadow, 23, (t) => seam(t, 0), 0.147)
+        trace(p, satin, 23, (t) => seam(t, 0.009), 0.065)
       }
       if (gap || d === 1 || soft) {
         trace(p, edge, 31, (t) => half(0, t, 0.09), 0.52)
@@ -439,8 +479,14 @@ export function coat(p: Part, look: Look, build: number) {
         stud([x, y, z], 1.16)
         stud([x, y, z + 0.5], 0.64, ink)
         const end = front(10 * d * build, 31 + d * 3, 4)
-        curve(p, piping, [[x, y, z + 0.72], [x + d, 43, z + 2.14], [x - d, 39, z + 4.12], end], 0.32)
-        p.box(metal, end, [1.1, 3.45, 1.32], [0, 0, 0.16 * d])
+        p.flow('cloth', y - 0.3, end[1] - 6, () => {
+          curve(p, piping, [[x, y, z + 0.72], [x + d, 43, z + 2.14], [x - d, 39, z + 4.12], end], 0.32)
+          p.finish('metal', () => {
+            p.box(metal, end, [1.1, 3.45, 1.32], [0, 0, 0.16 * d])
+            if (fine)
+              p.box(edge, [end[0] + d * 0.11, end[1] - 0.71, end[2]], [1.2, 0.41, 1.43], [0, 0, 0.16 * d])
+          })
+        })
       }
     }
   }
@@ -641,6 +687,37 @@ export function coat(p: Part, look: Look, build: number) {
   if (web) for (const d of sides) strap(d)
   if (sling || id === 'sunrise')
     strap(has('lucky', 'sunrise', 'scout', 'mint', 'crane', 'ink') ? 1 : -1, true)
+  if (fine) {
+    // Pins sit on the visible layer. A hard suit has a central mount,
+    // workwear uses the harness and dress coats use the free lapel.
+    const sign = has('sunrise', 'lucky', 'scout', 'mint', 'crane', 'ink', 'sonar') ? -1 : 1
+    if (armoured) {
+      lapelPin(p, look.role, front(0, 38.49, 4.36), 0, metal, 1.02)
+    } else if (web) {
+      const y = bib ? 42.13 : 38.55
+      const x = mix(bib ? 9 : 8, 12.85, (y - (bib ? 36 : beltY)) / (53 - (bib ? 36 : beltY)))
+      lapelPin(p, look.role, front(x * build, y, 3.32), 0.47, metal, 0.88, -0.13)
+    } else if (formal || wrap) {
+      const opposite = has(
+        'clock',
+        'moon',
+        'dealer',
+        'heart',
+        'radar',
+        'judge',
+        'skin-ace',
+        'kite',
+        'doctor',
+        'sonar',
+      )
+      const y = opposite ? 40.21 : 38.62
+      const d = opposite ? -1 : sign
+      const a = openingAngle(y) + (formal ? 0.166 : 0.23)
+      lapelPin(p, look.role, point(d * a, y, 3.14), 0.86 * d * a, metal, 1.02, -0.27 * d)
+    } else {
+      lapelPin(p, look.role, front(11.58 * sign * build, 40.09, 1.43), sign * 0.57, metal, 0.9, -sign * 0.11)
+    }
+  }
   // Belt and cinched sash. Two reinforced edges prevent the shirt showing
   // through the top of the belt when viewed from the station camera.
   const broad = wrap || has('lamp', 'rime', 'guard', 'tide', 'flame', 'bridge', 'judge')
@@ -682,6 +759,48 @@ export function coat(p: Part, look: Look, build: number) {
     if (fine)
       for (let j = 0; j < 36; j++)
         trace(p, id === 'mint' ? 0xbdd071 : tone, 3, (t) => binding(j / 36 - 0.25, t), 0.107)
+  }
+  // Loose webbing on cropped coats. The loop stays fixed to the belt while
+  // the unthreaded end turns outwards behind the hip. This keeps the cloth
+  // moving independently of the rigid oxygen bottles and tool carriers.
+  if (
+    !tail &&
+    (!ribbing || id === 'tracker') &&
+    cut !== 'hoodie' &&
+    !has('pilot', 'mint', 'outpost', 'skin-scout')
+  ) {
+    const d = has('amber', 'infra', 'engineer', 'bridge', 'bastion') ? 1 : -1
+    const start = waist(0.318 * d, 0.29, 0.24)
+    const [x, y, z] = start
+    const webLength = armoured ? 22.4 : 18.25
+    const band = (u: number, t: number, offset = 0): V => {
+      const w = (u - 0.5) * (armoured ? 3.37 : 2.94),
+        a = t * 2.61 + 0.37
+      return [
+        x + d * (3.63 * wave(t * pi) + 4.78 * t) + w * Math.cos(a) + wave(a) * offset,
+        y - webLength * t + 0.21 * w,
+        z - 9.41 * t + wave(t * 5) * 0.43 + w * wave(a) - Math.cos(a) * offset,
+      ]
+    }
+    p.box(edge, start, [3.97, 2.52, 2.93], [0, -d * 0.45, 0])
+    p.flow('cloth', y - 0.88, y - webLength, () => {
+      panel(
+        p,
+        3,
+        fine ? 16 : 6,
+        (u, t) => band(u, t),
+        (u, t) => blend(webbing, shadow, 0.51 + 0.34 * wave(t * 8)),
+        false,
+        edge,
+      )
+      for (const side of sides)
+        panel(p, 3, 3, (u, v) => band(u, 0.71 + 0.11 * v - 0.062 * u, side * 0.16), light, side < 0)
+      if (fine) {
+        trace(p, blend(metal, edge, 0.37), 17, (t) => band(0.94, t), 0.125)
+        trace(p, ink, 17, (t) => band(0.01, t), 0.181)
+        trace(p, metal, 4, (t) => band(t, 0.952), 0.24)
+      }
+    })
   }
   // A rounded shell sewn around a central welt. The fitted front flap gets
   // its own rolled binding and a zipper. All decoration follows the yaw
@@ -843,114 +962,248 @@ export function coat(p: Part, look: Look, build: number) {
     if (has('engineer', 'guard', 'vanguard', 'flame', 'rime', 'tide', 'pilot', 'sleeper'))
       bag(-1, 7.5, 9.46, webbing, 5.91)
   }
-  if (id === 'lucky') {
-    // Each knife pleat folds back under its neighbour. The twin woven
-    // stripes on the lower hem follow every crease and return.
-    const count = 16
-    panel(
-      p,
-      32,
-      5,
-      (u, v) => {
-        const a = u * tau,
-          t = 1 - v
-        return [wave(a) * (15.1 + 8.6 * t), 8.65 - 24.9 * t, Math.cos(a) * (11.71 + 6.02 * t) + 0.55 * t]
-      },
-      0x221d38,
-      false,
-      ink,
-    )
-    for (let i = 0; i < count; i++) {
-      const drape = (u: number, v: number, r = 0): V => {
-        const a = ((i + u + v * 0.09 - 0.34) * tau) / count,
-          t = 1 - v
-        const fold = wave(pi * u) * 0.81 + (u - 0.5) * 1.14
-        const radius = (1 + t) * fold + t * 0.8 * wave(6 * a) + r
-        return [
-          wave(a) * (15.92 + 9.62 * t + radius),
-          9 - 27.6 * t + t * (1.33 * wave(3 * a - 0.4) - 1.91 * Math.cos(a)),
-          Math.cos(a) * (12.18 + t * 6.93 + radius) + 0.55 * t,
-        ]
-      }
-      const under = (v: number): V => drape(1, v, -1.14 * (2 - v))
+  if (id === 'lucky')
+    p.flow('cloth', 4, -24, () => {
+      // Each knife pleat folds back under its neighbour. The twin woven
+      // stripes on the lower hem follow every crease and return.
+      const count = 16
       panel(
         p,
-        fine ? 4 : 2,
-        fine ? 6 : 3,
-        (u, v) => drape(u, v),
-        (u) => blend(0x241c34, 0x51456c, u),
+        32,
+        5,
+        (u, v) => {
+          const a = u * tau,
+            t = 1 - v
+          return [wave(a) * (15.1 + 8.6 * t), 8.65 - 24.9 * t, Math.cos(a) * (11.71 + 6.02 * t) + 0.55 * t]
+        },
+        0x221d38,
         false,
         ink,
       )
-      panel(p, 1, 4, (u, v) => along(drape(1, v), under(v), u), ink, false, ink)
-      for (const v of [0.07, 0.148])
-        panel(p, fine ? 5 : 2, 1, (u, t) => drape(u, v + t * 0.041, 0.19), 0x94809c)
-      if (fine) {
-        trace(p, 0x1f1732, 8, (t) => drape(0.991, t, 0.11), 0.162)
-        trace(p, 0x9283a2, 8, (t) => drape(0.944, t, 0.1), 0.064)
+      for (let i = 0; i < count; i++) {
+        const drape = (u: number, v: number, r = 0): V => {
+          const a = ((i + u + v * 0.09 - 0.34) * tau) / count,
+            t = 1 - v
+          const fold = wave(pi * u) * 0.81 + (u - 0.5) * 1.14
+          const radius = (1 + t) * fold + t * 0.8 * wave(6 * a) + r
+          return [
+            wave(a) * (15.92 + 9.62 * t + radius),
+            9 - 27.6 * t + t * (1.33 * wave(3 * a - 0.4) - 1.91 * Math.cos(a)),
+            Math.cos(a) * (12.18 + t * 6.93 + radius) + 0.55 * t,
+          ]
+        }
+        const under = (v: number): V => drape(1, v, -1.14 * (2 - v))
+        panel(
+          p,
+          fine ? 4 : 2,
+          fine ? 6 : 3,
+          (u, v) => drape(u, v),
+          (u) => blend(0x241c34, 0x51456c, u),
+          false,
+          ink,
+        )
+        panel(p, 1, 4, (u, v) => along(drape(1, v), under(v), u), ink, false, ink)
+        for (const v of [0.07, 0.148])
+          panel(p, fine ? 5 : 2, 1, (u, t) => drape(u, v + t * 0.041, 0.19), 0x94809c)
+        if (fine) {
+          trace(p, 0x1f1732, 8, (t) => drape(0.991, t, 0.11), 0.162)
+          trace(p, 0x9283a2, 8, (t) => drape(0.944, t, 0.1), 0.064)
+        }
       }
-    }
-    p.box(ink, [14, -7, 10.82], [2.61, 24, 1.12], [0, 0.47, 0.34])
-    buckle(p, [14, -7, 11.45], 3.69, 3.23, 0.34, 0.47)
-  }
+      p.box(ink, [14, -7, 10.82], [2.61, 24, 1.12], [0, 0.47, 0.34])
+      buckle(p, [14, -7, 11.45], 3.69, 3.23, 0.34, 0.47)
+    })
   // Wind-blown, split tails. The lower edge has a different length at the
   // side and centre back. The lining is visible from in front of the knees.
   if (tail)
-    for (const d of sides) {
-      const skirt = (u: number, v: number, r = 0): V => {
-        const t = 1 - v,
-          fullness = clamp(tail / 28)
-        const a = d * mix(0.53 + t * 0.34, pi - 0.38 * t * t, u)
-        const s = wave(a),
-          c = Math.cos(a)
-        const y = mix(-tail * (0.42 + 0.58 * wave(pi * 0.73 * u)) + 0.074 * tail * wave(u * 4 * pi + d), 7, v)
-        const ripple = t * (2.71 * wave(20 * u + v * 2) + 1.48 * wave(9 * u - v * 2)) + r
-        const x =
-          s * (width(7) + 1.05 + (4.26 + 6.96 * fullness) * t + 2.87 * wave(pi * t) + ripple) +
-          3.6 * fullness * t * t
-        const z = c * (thickness(7) + 1.06 + 8.72 * t + ripple) - t * t * 7.95 * fullness
-        return [x, y, z]
+    p.flow('cloth', 5, -Math.max(15, tail), () => {
+      for (const d of sides) {
+        const skirt = (u: number, v: number, r = 0): V => {
+          const t = 1 - v,
+            fullness = clamp(tail / 28)
+          const a = d * mix(0.53 + t * 0.34, pi - 0.38 * t * t, u)
+          const s = wave(a),
+            c = Math.cos(a)
+          const y = mix(
+            -tail * (0.42 + 0.58 * wave(pi * 0.73 * u)) + 0.074 * tail * wave(u * 4 * pi + d),
+            7,
+            v,
+          )
+          const ripple = t * (2.71 * wave(20 * u + v * 2) + 1.48 * wave(9 * u - v * 2)) + r
+          const x =
+            s * (width(7) + 1.05 + (4.26 + 6.96 * fullness) * t + 2.87 * wave(pi * t) + ripple) +
+            3.6 * fullness * t * t
+          const z = c * (thickness(7) + 1.06 + 8.72 * t + ripple) - t * t * 7.95 * fullness
+          return [x, y, z]
+        }
+        p.finish(formal || wrap ? 'satin' : 'matte', () =>
+          panel(
+            p,
+            fine ? 22 : 10,
+            fine ? 16 : 6,
+            (u, v) => skirt(u, v),
+            (u, v) => blend(shadow, tone, 0.68 + 0.39 * wave(20 * u + v * 2) - 0.26 * v ** 5),
+            d < 0,
+            blend(facing, ink, 0.46),
+          ),
+        )
+        trace(p, piping, 24, (t) => skirt(t, 0.046, 0.11), 0.3)
+        trace(p, edge, 18, (t) => skirt(0.006, t, 0.14), 0.39)
+        if (fine) {
+          trace(p, satin, 27, (t) => skirt(t, 0.078, 0.15), 0.094)
+          trace(p, metal, 24, (t) => skirt(0.025, t, 0.17), 0.125)
+          if (formal || wrap) {
+            const border = (t: number, h: number) =>
+              skirt(0.028 + t * 0.31, 0.112 + h + 0.073 * wave(t * pi * 2), 0.37)
+            trace(p, blend(metal, tone, 0.32), 16, (t) => border(t, 0), 0.216)
+            trace(p, metal, 16, (t) => border(t, 0.047), 0.113)
+            for (const u of [0.041, 0.103]) {
+              const height = (u - 0.028) / 0.31
+              const peak = 0.235 + 0.073 * wave(height * pi * 2)
+              panel(
+                p,
+                2,
+                2,
+                (s, v) => {
+                  const w = 0.017 * (1 - Math.abs(v - 0.5) * 2)
+                  return skirt(u + (s - 0.5) * 2 * w, peak + 0.111 * v, 0.42)
+                },
+                metal,
+                d < 0,
+              )
+            }
+          }
+        }
       }
-      panel(
-        p,
-        fine ? 22 : 10,
-        fine ? 16 : 6,
-        (u, v) => skirt(u, v),
-        (u, v) => blend(shadow, tone, 0.65 + 0.35 * wave(20 * u + v * 2)),
-        d < 0,
-        blend(facing, ink, 0.46),
+    })
+  if (back === 'mantle' || has('kite', 'heart', 'judge', 'sunrise', 'lark'))
+    p.flow('cloth', 46, -14, () => {
+      const cape = (u: number, v: number, r = 0): V => {
+        const s = (u - 0.5) * 2,
+          t = 1 - v,
+          f = wave(t * 1.42)
+        const fold = wave(12 * s + v * 1.34) * t * 3.6 + 1.4 * wave(5 * s - v * 2.42) * f
+        return [
+          s * (15.4 * build + f * 17.9) + f * f * 8.72,
+          mix(-18 + 17.65 * s * s + 3.22 * wave(8 * s), 53 - 4 * s * s, v),
+          -7.72 - 19.2 * f + 6.1 * s * s - 5.13 * wave(t * pi) - fold - r,
+        ]
+      }
+      p.finish('satin', () =>
+        panel(
+          p,
+          fine ? 34 : 12,
+          fine ? 18 : 7,
+          (u, v) => cape(u, v),
+          (u, v) => blend(shadow, tone, 0.68 + 0.39 * wave(u * 24 + v * 3) - 0.24 * v ** 4),
+          true,
+          blend(facing, ink, 0.26),
+        ),
       )
-      trace(p, piping, 24, (t) => skirt(t, 0.046, 0.11), 0.3)
-      trace(p, edge, 18, (t) => skirt(0.006, t, 0.14), 0.39)
+      trace(p, metal, 29, (t) => cape(t, 0.048, 0.17), 0.46)
+      for (const d of [0, 1]) trace(p, metal, 20, (t) => cape(d, t), 0.39)
       if (fine) {
-        trace(p, satin, 27, (t) => skirt(t, 0.078, 0.15), 0.094)
-        trace(p, metal, 24, (t) => skirt(0.025, t, 0.17), 0.125)
+        // The embroidery is sampled directly on the pleats. Its intersections
+        // and the free edge pick up the same displacement as the cape.
+        const stitch = (u: number, v: number) => cape(u, v, 0.48)
+        const silk = blend(metal, tone, 0.36)
+        const arc = (
+          x: number,
+          y: number,
+          w: number,
+          h: number,
+          start: number,
+          end: number,
+          r: number,
+          dye: number,
+        ) => {
+          trace(
+            p,
+            dye,
+            24,
+            (t) => {
+              const a = mix(start, end, t)
+              return stitch(x + w * Math.cos(a), y + h * wave(a))
+            },
+            r,
+          )
+        }
+        const line = (x: number, y: number, x2: number, y2: number, dye: number, r: number) => {
+          const samples = Math.ceil(36 * Math.max(Math.abs(x2 - x), Math.abs(y2 - y)))
+          trace(p, dye, samples, (t) => stitch(mix(x, x2, t), mix(y, y2, t)), r)
+        }
+        p.finish('satin', () => {
+          // Framed lower border and paired diamonds on each fold.
+          trace(p, silk, 35, (t) => stitch(t, 0.111 + 0.015 * wave(pi * t)), 0.23)
+          for (const d of sides) {
+            const u = d < 0 ? 0.026 : 0.974
+            trace(p, silk, 21, (t) => stitch(u, t), 0.2)
+            for (let k = 0; k < 5; k++) {
+              const center = 0.5 + d * (0.117 + 0.078 * k)
+              const lo = 0.049 + Math.abs(0.5 - center) * 0.027
+              line(center - 0.026, 0.081, center, lo, metal, 0.24)
+              line(center, 0.114, center - 0.026, 0.081, metal, 0.24)
+              line(center + 0.026, 0.081, center, lo, metal, 0.24)
+              line(center, 0.114, center + 0.026, 0.081, metal, 0.24)
+            }
+          }
+          if (id === 'moon') {
+            arc(0.5, 0.453, 0.196, 0.164, 0.59, 5.22, 0.66, metal)
+            arc(0.58, 0.498, 0.149, 0.172, 0.97, 4.86, 0.48, silk)
+            for (const [x, y, k] of [
+              [0.56, 0.47, 1],
+              [0.682, 0.558, 0.58],
+              [0.668, 0.384, 0.4],
+            ]) {
+              line(x, y - 0.066 * k, x, y + 0.066 * k, light, 0.46 * k)
+              line(x - 0.051 * k, y, x + 0.051 * k, y, light, 0.46 * k)
+            }
+          } else if (id === 'radar' || id === 'skin-radar' || id === 'helm') {
+            for (let i = 0; i < 3; i++) {
+              arc(0.5, 0.454, 0.073 + 0.068 * i, 0.054 + 0.052 * i, -1.47, 4.57, 0.28 + 0.07 * i, silk)
+            }
+            for (const d of sides) {
+              line(0.5, 0.45, 0.5 + 0.292 * d, 0.464, metal, 0.31)
+              line(0.5, 0.45, 0.5, 0.45 + d * 0.207, metal, 0.37)
+            }
+            if (id === 'radar') line(0.5, 0.45, 0.695, 0.577, light, 0.75)
+            else {
+              for (const d of sides) {
+                line(0.5, 0.24, 0.5 + 0.044 * d, 0.424, metal, 0.5)
+                line(0.5, 0.66, 0.5 + 0.044 * d, 0.424, metal, 0.5)
+              }
+            }
+          } else if (id === 'heart') {
+            for (const d of sides) {
+              arc(0.5 + 0.099 * d, 0.497, 0.1 * d, 0.09, 0.02, 3.03, 0.58, metal)
+              trace(p, metal, 12, (t) => stitch(0.5 + 0.2 * d * (1 - t * t), 0.497 - 0.22 * t), 0.51)
+              line(0.5, 0.332, 0.5 + 0.1 * d, 0.45, silk, 0.34)
+              line(0.5 + 0.1 * d, 0.45, 0.5, 0.594, silk, 0.34)
+            }
+          } else if (id === 'judge') {
+            // Hanging scales with a central sword.
+            line(0.5, 0.26, 0.5, 0.648, metal, 0.53)
+            line(0.415, 0.562, 0.585, 0.562, silk, 0.48)
+            for (const d of sides) {
+              line(0.5, 0.533, 0.5 + d * 0.175, 0.546, metal, 0.39)
+              line(0.5, 0.223, 0.5 + d * 0.034, 0.302, silk, 0.41)
+              const pivot = 0.5 + d * 0.155
+              arc(pivot, 0.407, 0.083, 0.044, pi, tau, 0.49, metal)
+              for (const s of sides) line(pivot, 0.546, pivot + s * 0.083, 0.407, silk, 0.31)
+            }
+          } else {
+            for (const d of sides) {
+              for (let k = 0; k < 3; k++) {
+                const y = 0.35 + k * 0.047
+                line(0.5, y, 0.5 + d * (0.174 + k * 0.052), y + 0.138, metal, 0.54)
+                line(0.5 + d * (0.172 + k * 0.052), y + 0.138, 0.5 + d * 0.064, y + 0.096, silk, 0.34)
+              }
+            }
+            line(0.5, 0.265, 0.5, 0.584, light, 0.36)
+          }
+        })
       }
-    }
-  if (back === 'mantle' || has('kite', 'heart', 'judge', 'sunrise', 'lark')) {
-    const cape = (u: number, v: number, r = 0): V => {
-      const s = (u - 0.5) * 2,
-        t = 1 - v,
-        f = wave(t * 1.42)
-      const fold = wave(12 * s + v * 1.34) * t * 3.6 + 1.4 * wave(5 * s - v * 2.42) * f
-      return [
-        s * (15.4 * build + f * 17.9) + f * f * 8.72,
-        mix(-18 + 17.65 * s * s + 3.22 * wave(8 * s), 53 - 4 * s * s, v),
-        -7.72 - 19.2 * f + 6.1 * s * s - 5.13 * wave(t * pi) - fold - r,
-      ]
-    }
-    panel(
-      p,
-      fine ? 34 : 12,
-      fine ? 18 : 7,
-      (u, v) => cape(u, v),
-      (u, v) => blend(shadow, tone, 0.6 + 0.37 * wave(u * 24 + v * 3)),
-      true,
-      blend(facing, ink, 0.26),
-    )
-    trace(p, metal, 29, (t) => cape(t, 0.048, 0.17), 0.46)
-    for (const d of [0, 1]) trace(p, metal, 20, (t) => cape(d, t), 0.39)
-  }
+    })
   if (back === 'hood' || has('scout', 'skin-scout', 'rime', 'medic', 'courier', 'bandage')) {
     const hood = (u: number, v: number): V => {
       const a = pi * (0.39 + 1.22 * u)
@@ -1136,8 +1389,29 @@ export function coat(p: Part, look: Look, build: number) {
         t = (u - 0.5) * (7.4 - 1.65 * v)
       return [x + t * wave(4 * v) * 0.49, y + t * Math.cos(v * 4) + 2 * wave(pi * u), z + t * wave(4 * v)]
     }
-    panel(p, 5, fine ? 24 : 11, band, dye, false, blend(dye, ink, 0.36))
-    trace(p, metal, 22, (t) => band(0.92, t), 0.22)
+    // The ribbon curls back in z. Weight along its outstretched axis,
+    // including the embroidery, so the hem follows the cloth in a turn.
+    p.flow(
+      'cloth',
+      route[0][0],
+      route.at(-1)![0],
+      () => {
+        p.finish('satin', () => {
+          panel(
+            p,
+            5,
+            fine ? 24 : 11,
+            band,
+            (u, v) => blend(dye, ivory, 0.08 + 0.08 * wave(v * 11 + u * 1.6)),
+            false,
+            blend(dye, ink, 0.36),
+          )
+          trace(p, metal, 22, (t) => band(0.92, t), 0.22)
+          if (fine) trace(p, blend(dye, ink, 0.52), 22, (t) => band(0.04, t), 0.14)
+        })
+      },
+      'x',
+    )
   }
   if (
     has(

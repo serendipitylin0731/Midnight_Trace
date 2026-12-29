@@ -23,10 +23,15 @@ export function locks(p: Part, base: number, shine: number, smooth = false) {
       ? [shadow, base, glint, mid, base, shadow, shadow, base, mid, shadow]
       : [shadow, base, mid, glint, mid, base, shadow, shadow, base, shadow]
     : [shadow, mid, glint, base, shadow, shadow]
-  const arc = color.map((_, i) => [
-    Math.cos((i * Math.PI * 2) / color.length),
-    Math.sin((i * Math.PI * 2) / color.length),
-  ])
+  // Gather the existing vertices around the ridge. The narrow light band
+  // follows a curl even when the figure is viewed from above.
+  const ridge = [0, 50, 73, 93, 134, 180, 216, 252, 288, 324]
+  const arc = color.map((_, i) => {
+    const angle = smooth && p.detailed ? (ridge[i] * Math.PI) / 180 : (i * Math.PI * 2) / color.length
+    return [Math.cos(angle), Math.sin(angle)]
+  })
+  const sheen = blend(glint, ice, 0.24)
+  const dark = blend(glint, base, 0.45)
   return (path: Tip[], thin = 0.72, outside: V = [0, 0, 1]) => {
     const knots: Tip[] = [path[0]]
     if (smooth) {
@@ -71,6 +76,7 @@ export function locks(p: Part, base: number, shine: number, smooth = false) {
       across = new Vector3(),
       normal = new Vector3(...outside)
     const count = color.length
+    const peak = Math.round(knots.length * (0.42 + 0.075 * Math.sin(path[0][0] * 0.4 + path[0][2])))
     for (const [i, knot] of knots.entries()) {
       const [x, y, z, r] = knot,
         a = knots[Math.max(0, i - 1)],
@@ -82,19 +88,17 @@ export function locks(p: Part, base: number, shine: number, smooth = false) {
       across.normalize()
       normal.crossVectors(tangent, across)
       const start = p.positions.length / 3
+      const t = i / (knots.length - 1)
+      const bright = p.detailed && Math.abs(i - peak) <= 1
       for (let j = 0; j < count; j++) {
         const [cos, sin] = arc[j]
         const w = r * cos,
           h = r * thin * sin * (j === 2 ? 1.14 : 1)
-        const t = i / (knots.length - 1)
-        const tint =
-          i === 0
-            ? shadow
-            : smooth && t > 0.7
-              ? blend(color[j], shadow, (t - 0.7) * 2.5)
-              : i === Math.ceil(knots.length * 0.45) && j === 3
-                ? shine
-                : color[j]
+        let tint = color[j]
+        if (i === 0) tint = shadow
+        else if (smooth && t > 0.7) tint = blend(tint, shadow, (t - 0.7) * 2.5)
+        else if (p.detailed && smooth && j === 2) tint = i === peak ? sheen : bright ? glint : dark
+        else if (i === peak && j === 3) tint = shine
         p.point(
           x + across.x * w + normal.x * h,
           y + across.y * w + normal.y * h,
@@ -108,6 +112,14 @@ export function locks(p: Part, base: number, shine: number, smooth = false) {
     for (let j = 1; j < count - 1; j++)
       p.faces.push(first, first + j + 1, first + j, end, end + j, end + j + 1)
   }
+}
+
+// Keep a strand's base colour, raised ridge and highlights on the same
+// weight ramp. A ramp can extend past the actual tip to limit its motion
+// near a visor or a cheek, without introducing a separate animated mesh.
+type Strand = ReturnType<typeof locks>
+export function loose(p: Part, draw: Strand, root: number, tip: number, axis: 'x' | 'y' | 'z' = 'y'): Strand {
+  return (path, thin, normal) => p.flow('hair', root, tip, () => draw(path, thin, normal), axis)
 }
 
 // Character dimensions below are in the original head sculpt's local space.
@@ -125,7 +137,7 @@ export function sculptHair(
   variant?: string,
 ) {
   if (role === 'sonar') {
-    const silver = locks(p, 0xb2acaa, 0xfff7ea, true)
+    const silver = loose(p, locks(p, 0xb2acaa, 0xfff7ea, true), -6, -29)
     for (let j = -7; j <= 7; j++) {
       const a = j * 0.262,
         x = Math.sin(a),
@@ -262,7 +274,7 @@ export function sculptHair(
   }
   // Each section follows the skull before leaving it at a different height.
   // Longer hair bends around the shoulders and lifts on the leeward side.
-  if (!hood && role !== 'rime') {
+  if (!hood) {
     const total = p.detailed ? 14 : 9
     const low = hat ? 7 : 16
     for (let i = 0; i <= total; i++) {
@@ -310,12 +322,22 @@ export function sculptHair(
       }
       const normal: V = [x, 0.16, z]
       const lock = i % 3 === 0 ? under : draw
-      lock(profile, short ? 0.45 : 0.68, normal)
+      // The nape is held under the cap. Longer cuts billow past the collar.
+      const rootY = short ? -5 : hat ? -3 : 0
+      const tipY = short ? -24 : long ? -40 : bob ? -29 : -27
+      loose(p, lock, rootY, tipY)(profile, short ? 0.45 : 0.68, normal)
       if (p.detailed && windswept && i % 2 === 0) {
-        const edge = profile
-          .slice(-5)
-          .map(([a, b, c, r], j) => [a + x * 3 + (j ? wind * 3 : 0), b + j * 1.6, c + z * 3, r * 0.34] as Tip)
-        highlight(edge, 0.52, normal)
+        const edge = profile.slice(-5).map(([a, b, c, r], j) => {
+          const fall = j / 4
+          const spread = fall * (3 + 2 * k)
+          return [
+            a + x * 2.4 + wind * spread,
+            b + fall * (4 + 4 * k),
+            c + z * (1.8 + fall * 1.2),
+            r * 0.31,
+          ] as Tip
+        })
+        loose(p, highlight, rootY, tipY)(edge, 0.52, normal)
       }
     }
   }
@@ -347,13 +369,13 @@ export function sculptHair(
         shape[5][1] += lift
         shape[6][1] += lift * 1.76
         if (role === 'heart' && d > 0) continue
-        draw(shape, 0.62, [0, 1, 0.25])
+        loose(p, draw, 18 * d, 43 * d, 'x')(shape, 0.62, [0, 1, 0.25])
         if (p.detailed && wave && i % 2 === 0) {
           const fine = shape.map(
             ([a, b, c, r], k) =>
               [a + d * (k + 1) * 0.96, b + 3.1 + Math.sin(k * 1.54) * 2, c + 1.43, r * 0.28] as Tip,
           )
-          highlight(fine, 0.53, [0, 1, 0.25])
+          loose(p, highlight, 18 * d, 43 * d, 'x')(fine, 0.53, [0, 1, 0.25])
         }
       }
     }
@@ -373,9 +395,11 @@ export function sculptHair(
       [d * 18.9, end * 0.63, 14.4, 2.45],
       [d * (16 + fan), end, 13, 0.06],
     ]
-    draw(path, 0.61)
+    const temple = loose(p, draw, 1, hood ? -31 : short ? -20 : -28)
+    temple(path, 0.61)
     if (role === 'skater') {
-      draw(
+      const flick = loose(p, draw, d * 21, d * 36, 'x')
+      flick(
         [
           [d * 7, 5, 13, 2.4],
           [d * 11, 5, 21, 3.21],
@@ -385,7 +409,7 @@ export function sculptHair(
         ],
         0.58,
       )
-      draw(
+      flick(
         [
           [d * 19, 6, 4, 3.1],
           [d * 21, 4, -6, 3.23],
@@ -397,7 +421,12 @@ export function sculptHair(
       )
     }
     if (p.detailed && !short) {
-      highlight(
+      loose(
+        p,
+        highlight,
+        1,
+        hood ? -31 : -24,
+      )(
         [
           [d * 16, 8, 12, 1.6],
           [d * 19.1, 3, 15, 1.6],
@@ -407,7 +436,7 @@ export function sculptHair(
         0.52,
       )
       if (wave || curl)
-        draw(
+        temple(
           [
             [d * 18.4, 6, 9, 2.1],
             [d * 22, 1, 9.7, 2.4],
@@ -446,7 +475,14 @@ export function sculptHair(
       ? 2.1
       : 0
     const across = (path: Tip[], type = draw, thin = 0.58) => {
-      type(
+      // Pin the parting and the edge under the brim. Only the fine ends
+      // jutting to one side are free to lift farther from the face.
+      const x = path.at(-1)![0] * dir
+      const paint =
+        Math.abs(x) > 23 && !hood
+          ? loose(p, type, 19 * dir, 39 * dir, 'x')
+          : loose(p, type, 8, goggles || hat ? -25 : -13)
+      paint(
         path.map(([a, b, c, r]) => [dir * a, b, c - tilt, r]),
         thin,
       )
@@ -671,7 +707,7 @@ export function sculptHair(
         [x * 16 + wind * (flare + 3) + d * 7, -end - 3 + q * 4, z * 18 - 7 - (long ? 19 : 0), 0.034],
       ]
       if (!hat) flow.unshift([x * 9, 23, z * 13, 1.62])
-      draw(flow, 0.42, [x, 0.27, z])
+      loose(p, draw, -2, short ? -25 : long ? -41 : -29)(flow, 0.42, [x, 0.27, z])
     }
   }
   // Styles with a pronounced lift to the crest or a single wave brushed
@@ -715,13 +751,13 @@ export function sculptHair(
         [x + dir * (fall + 3), 26 + up, z - 26, 2.33],
         [x + dir * (fall + 7), 30 + up + q * 3, z - 33, 0.035],
       ]
-      crest(lock, 0.65, [0, 1, 1])
+      loose(p, crest, 3, -25, 'z')(lock, 0.65, [0, 1, 1])
       if (p.detailed && j % 2 === 0) {
         const strand = lock.map(
           ([a, b, c, r], i) =>
             [a + dir * (q - (3 - i)), b + 2.7 + q * 0.6, c + 2.81 - 0.92 * i, r * 0.38] as Tip,
         )
-        high(strand, 0.52, [0, 1, 1])
+        loose(p, high, 3, -25, 'z')(strand, 0.52, [0, 1, 1])
       }
     }
     for (const d of sides) {
@@ -929,7 +965,13 @@ export function sculptHair(
         const tip = guide ? 27 + Math.cos(i * 2.96) * 5 : 29 + Math.cos(i * 2.4) * 5
         const cy = 24 + rise - v * 5
         const dye = i % 3 === 0 ? high : crest
-        dye(
+        loose(
+          p,
+          dye,
+          dir * 16,
+          dir * 39,
+          'x',
+        )(
           [
             [-dir * 8, 16, z * 0.72, 2.7],
             [-dir * 4, cy - 2, z * 0.88, 3],
@@ -975,7 +1017,13 @@ export function sculptHair(
         const z = i * 6.5 - 13,
           x = d * (11 + q * 6),
           y = 15 + Math.cos(i * 4 + d) * 5
-        draw(
+        loose(
+          p,
+          draw,
+          19 * d,
+          44 * d,
+          'x',
+        )(
           [
             [x * 0.2, 18, z, 3],
             [x, y + 10, z + 1, 4],
@@ -990,7 +1038,12 @@ export function sculptHair(
       }
   }
   if (role === 'heart') {
-    draw(
+    loose(
+      p,
+      draw,
+      3,
+      -18,
+    )(
       [
         [1, 10, 8, 2.45],
         [8, 15, 16, 3.17],
@@ -1001,7 +1054,13 @@ export function sculptHair(
       ],
       0.68,
     )
-    highlight(
+    loose(
+      p,
+      highlight,
+      -18,
+      -42,
+      'x',
+    )(
       [
         [-6, 15, 10, 1.38],
         [-10, 15, 17, 2.03],
@@ -1052,7 +1111,7 @@ export function sculptHair(
     const up = role === 'radar' ? 2 : role === 'dispatch' ? 13 : 22
     const orient = is('lucky', 'comet', 'swallow', 'hound') ? 1 : wind
     const bright = role === 'swallow' ? 0x9649cc : variant === 'skin-lucky' ? 0x0ba3ac : tint
-    ponytail(p, base, shine, bright, orient, up)
+    ponytail(p, base, shine, bright, orient, up, role)
   }
   if (is('kite', 'helm', 'ferry', 'heart', 'compass', 'vanguard', 'falcon', 'tide')) {
     // Long, fine, independently curling streamers against the broader mass.
@@ -1073,39 +1132,65 @@ export function sculptHair(
         [d * (end + 4), y - 14 + k * 7, z - 14, 0.92],
         [d * (end + 1), y - 8 + k * 8, z - 16, 0.051],
       ]
-      if (j % 3 === 0) highlight(tip, 0.54)
-      else draw(tip, 0.6)
+      const bright = j % 3 === 0
+      const curl = loose(p, bright ? highlight : draw, d * 22, d * (long ? 48 : 39), 'x')
+      curl(tip, bright ? 0.54 : 0.6)
     }
   }
   if (style === 'braid' && role !== 'tide') {
     const d = role === 'nova' ? -1 : 1
     const width = role === 'nova' ? 7 : 3.73
-    for (let j = 0; j < 7; j++) {
-      const x = d * (13 + j * 2.45),
-        y = 13 - j * 6,
-        z = -16 + j * 0.96
-      const sign = j % 2 ? 1 : -1
-      draw(
-        [
-          [x - sign * width * 0.84, y + 5, z - 1, width * 0.57],
-          [x + sign * width * 0.22, y + 2, z + 2, width * 0.87],
-          [x + sign * width * 0.67, y - 2, z + 1, width * 0.84],
-          [x - sign * width * 0.42, y - 6, z, 0.18],
-        ],
-        0.92,
-      )
-    }
-    p.oval(tint, [d * 30, -24, -10], [width + 2.3, 2.31, width + 1.5])
-    draw([
-      [d * 30, -24, -10, width * 0.64],
-      [d * 33, -28, -10, width],
-      [d * 34, -35, -9, width * 0.5],
-      [d * 31, -41, -9, 0.05],
-    ])
+    // Weave, clasp and tassel bend together, keeping the band attached
+    // even on the largest turn of the head.
+    p.flow('hair', 0, -43, () => {
+      for (let j = 0; j < 7; j++) {
+        const x = d * (13 + j * 2.45),
+          y = 13 - j * 6,
+          z = -16 + j * 0.96
+        const sign = j % 2 ? 1 : -1
+        draw(
+          [
+            [x - sign * width * 0.84, y + 5, z - 1, width * 0.57],
+            [x + sign * width * 0.22, y + 2, z + 2, width * 0.87],
+            [x + sign * width * 0.67, y - 2, z + 1, width * 0.84],
+            [x - sign * width * 0.42, y - 6, z, 0.18],
+          ],
+          0.92,
+        )
+      }
+      p.oval(tint, [d * 30, -24, -10], [width + 2.3, 2.31, width + 1.5])
+      if (p.detailed) {
+        p.finish('metal', () => p.oval(chrome, [d * 30, -24, -10], [width + 2.51, 0.78, width + 1.78]))
+        for (const side of sides)
+          highlight(
+            [
+              [d * 30, -24, -10, 1.22],
+              [d * (32 + side * 3), -28, -10 + side * 2, 1.82],
+              [d * (34 + side * 3), -34, -8 + side * 3, 1.34],
+              [d * (32 + side * 4), -39 - side * 2, -6, 0.04],
+            ],
+            0.74,
+          )
+      }
+      draw([
+        [d * 30, -24, -10, width * 0.64],
+        [d * 33, -28, -10, width],
+        [d * 34, -35, -9, width * 0.5],
+        [d * 31, -41, -9, 0.05],
+      ])
+    })
   }
 }
 
-export function ponytail(p: Part, base: number, shine: number, band: number, d: number, h: number) {
+export function ponytail(
+  p: Part,
+  base: number,
+  shine: number,
+  band: number,
+  d: number,
+  h: number,
+  role: string,
+) {
   const draw = locks(p, base, shine, true)
   const low = h < 10
   p.stroke(
@@ -1190,19 +1275,27 @@ export function ponytail(p: Part, base: number, shine: number, band: number, d: 
       [39, -27, -18, 0.032],
     ],
   ] as Tip[][]
-  const drop = low ? 7 : 0
+  // Vary the sweep at the free end, leaving the elastic and the first
+  // section of hair untouched. Keep the helmet tail below its rear light.
+  const drop = role === 'radar' ? 11 : role === 'infra' ? 6 : role === 'comet' ? -5 : low ? 7 : 0
+  const stretch = role === 'swallow' ? 1.12 : role === 'infra' ? 0.81 : low ? 0.88 : 1
+  const tipX = d * (22 + 35 * stretch)
+  const tail = loose(p, draw, d * 21, tipX, 'x')
+  const rim = loose(p, highlight, d * 21, tipX, 'x')
   for (const [i, path] of ribbons.entries()) {
     if (!p.detailed && i > 4) break
-    const strand = path.map(
-      ([x, y, z, r]) =>
-        [(x - (low ? Math.max(0, x - 22) * 0.12 : 0)) * d, h + y - (drop * (x - 15)) / 43, z, r] as Tip,
-    )
-    draw(strand, 0.8, [0, 0.36, 1])
+    const strand = path.map(([x, y, z, r], j) => {
+      const length = Math.max(0, x - 22)
+      const arc = length / 43
+      const bend = arc * Math.sin(i * 2.15 + j * 0.6)
+      return [(x + length * (stretch - 1)) * d, h + y - arc * drop + bend * 3, z + bend * 4, r] as Tip
+    })
+    tail(strand, 0.8, [0, 0.36, 1])
     if (p.detailed && i % 2 === 0) {
       const lit = strand.map(
         ([x, y, z, r], j) => [x + d * (j * 0.7 - 2), y + r * 0.85 + j, z + r * 0.55, r * 0.23] as Tip,
       )
-      highlight(lit, 0.65, [0, 0.27, 1])
+      rim(lit, 0.65, [0, 0.27, 1])
     }
   }
 }

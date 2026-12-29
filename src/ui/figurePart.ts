@@ -39,6 +39,20 @@ export class Part {
   colors: number[] = []
   faces: number[] = []
   private finishes: number[] = []
+  private flex?: number[]
+  // Tag only the free ends of hair and fabric. A positive weight marks hair,
+  // a negative one marks cloth. Rigid parts need no per-frame buffer writes.
+  flow(kind: 'hair' | 'cloth', root: number, tip: number, draw: () => void, axis: 'x' | 'y' | 'z' = 'y') {
+    const start = this.positions.length / 3
+    draw()
+    const k = axis === 'x' ? 0 : axis === 'y' ? 1 : 2
+    const weights = (this.flex ??= [])
+    const sign = kind === 'hair' ? 127 : -127
+    for (let i = start; i < this.positions.length / 3; i++) {
+      const r = THREE.MathUtils.clamp((this.positions[i * 3 + k] - root) / (tip - root || 1), 0, 1)
+      weights[i] = Math.round(sign * r * r)
+    }
+  }
   private coating: Finish = 'matte'
   finish(kind: Finish, draw: () => void) {
     const previous = this.coating
@@ -166,6 +180,9 @@ export class Part {
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.positions, 3))
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.colors, 3))
     g.setAttribute('coating', new THREE.Uint8BufferAttribute(this.finishes, 1))
+    const weights = new Int8Array(this.positions.length / 3)
+    if (this.flex) weights.set(this.flex)
+    g.setAttribute('flex', new THREE.BufferAttribute(weights, 1, true))
     g.setIndex(this.faces)
     g.computeVertexNormals()
     const mesh = new THREE.Mesh(g, material)

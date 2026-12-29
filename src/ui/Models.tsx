@@ -5,6 +5,7 @@ import { PawnPainter, SharedPainter } from './paintPawns'
 import { useContext, useLayoutEffect, useRef } from 'react'
 import { Costumes } from './Look'
 import { MathUtils } from 'three'
+import { timing } from './figurines/gesture'
 import { stance } from './stances'
 import type { Player } from '../game/types'
 import { teamColor } from './shared'
@@ -32,6 +33,7 @@ function makePawn(p: Player, dpr: number, skin?: string) {
   const ctx = canvas.getContext('2d')!
   return {
     role: p.role,
+    clock: timing(skin || p.role),
     skin,
     facing,
     angle: facing,
@@ -154,9 +156,15 @@ export function Models(props: ModelProps) {
         f.canvas.style.zIndex = String(Math.max(0, Math.round(y + 50)))
         const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : f.facing
         const delta = turn - f.angle
-        // Only a running piece needs a pose on every frame. Stagger the
-        // sub-pixel breathing / head turns and retain each unchanged tile.
-        const tick = reduced ? -3 : moving ? -2 : Math.floor((now + i * 21) / (id === active ? 74 : 134))
+        // Each visible pawn keeps its own phase when a different player
+        // enters sight. After a move, settle before starting another gesture.
+        const idle = f.since < 0 ? now * 0.001 + f.clock.seed * 7 : (now - f.since - f.duration) * 0.001
+        const time = reduced ? 0 : moving ? (now - f.since) * 0.001 : idle
+        const cue = f.clock.auto(time)
+        const acting = cue > 0 && cue < f.clock.action.duration
+        // Spend the extra frames on active gestures, not distant breathing.
+        const interval = acting ? (id === active ? 42 : 64) : id === active ? 82 : 154
+        const tick = reduced ? -3 : moving ? -2 : Math.floor((now + i * 21) / interval)
         if (!entering && !moving && f.tick !== -2 && Math.abs(delta) < 0.01 && (f.tick === tick || !inside))
           return
         f.tick = tick
@@ -167,7 +175,7 @@ export function Models(props: ModelProps) {
           side: f.side,
           color: teamColor[f.side],
           angle: f.angle,
-          time: reduced ? 0 : now * 0.001 + i * 0.7,
+          time,
           moving,
         })
       }

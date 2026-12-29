@@ -1,5 +1,5 @@
 import type { Part } from '../figurePart'
-import { blend, locks, type Tip } from '../headpieces'
+import { blend, locks, loose, type Tip } from '../headpieces'
 
 type V = [x: number, y: number, z: number]
 const blue = {
@@ -263,9 +263,23 @@ function skin(p: Part, side: number, palette = blue) {
 // the wind on the left, leaving two separate openings for the eyes.
 function hair(p: Part) {
   const ebony = 0x191421
-  const draw = locks(p, ebony, 0x544b65)
-  const near = locks(p, 0x211d2d, 0x705e72)
-  const streak = locks(p, 0x006697, 0x69dcff)
+  // The fringe is drawn in centimetres. A longer ramp keeps it clear of
+  // the brow and the hood, while the locks outside the brim catch the wind.
+  const fringe = (base: number, shine: number): ReturnType<typeof locks> => {
+    const hair = locks(p, base, shine)
+    const left = loose(p, hair, -4.8, -22, 'x')
+    const right = loose(p, hair, 7, 19, 'x')
+    const brow = loose(p, hair, 4, -12)
+    const nape = loose(p, hair, -2, -17)
+    return (path, thin, normal) => {
+      const [x, , z] = path.at(-1)!
+      const draw = z < 2 ? nape : x < -8 ? left : x > 9 ? right : brow
+      draw(path, thin, normal)
+    }
+  }
+  const draw = fringe(ebony, 0x544b65)
+  const near = fringe(0x211d2d, 0x705e72)
+  const streak = fringe(0x006697, 0x69dcff)
   p.oval(0x110f1f, [0, 4.85, -0.65], [9.37, 8.7, 10.53])
   p.oval(0x130f20, [0, -0.65, -4], [8.98, 8.8, 7.94])
   for (const d of sides) {
@@ -465,6 +479,36 @@ function hair(p: Part) {
     0.51,
   )
   if (!p.detailed) return
+  // Split the outer silhouette into the dark lower locks, a cyan strand
+  // with a fleck of reflected light, and a single loose strand at the tip.
+  const rim = fringe(0x0e5a89, 0x9cfaff)
+  rim(
+    [
+      [-2.12, 6.64, 11.75, 0.12],
+      [-3.54, 5.54, 12.43, 0.15],
+      [-5.21, 4.86, 12.74, 0.085],
+      [-6.73, 4.47, 12.66, 0.012],
+    ],
+    0.43,
+  )
+  near(
+    [
+      [-5.62, 4.23, 9.86, 0.22],
+      [-8.57, 2.12, 10.75, 0.26],
+      [-11.76, 1.16, 10.6, 0.14],
+      [-13.54, 1.65, 10.68, 0.01],
+    ],
+    0.46,
+  )
+  near(
+    [
+      [-7.88, 5.19, 10.73, 0.21],
+      [-11.38, 4.31, 11.56, 0.22],
+      [-14.58, 5.34, 11.61, 0.15],
+      [-15.78, 7.39, 11.76, 0.014],
+    ],
+    0.48,
+  )
   draw(
     [
       [-4.4, 7.7, 9, 0.44],
@@ -589,7 +633,13 @@ export function winterRuff(p: Part) {
         0.87,
       )
       if (p.detailed)
-        tuft(
+        loose(
+          p,
+          tuft,
+          dx + d * 2.5,
+          dx + d * 17,
+          'x',
+        )(
           [
             [dx, dy, dz - 1, 2.63],
             [dx - d, dy + 2, dz + 4, 2.53],

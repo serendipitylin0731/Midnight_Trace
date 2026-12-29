@@ -121,20 +121,39 @@ const sides = [-1, 1]
 const ink = 0x431627
 
 function nose(p: Part, skin: number, slender: boolean) {
-  const shadow = blend(skin, 0x71271c, 0.75)
+  const shadow = blend(skin, 0x602323, 0.75)
+  const edge = blend(skin, 0xa84934, 0.36)
   for (const d of sides) {
-    grid(p, d, 8, 1, (u, v) => {
-      const x = (0.24 + 0.59 * u) * (slender ? 0.83 : 1)
-      const y = -4.03 - 0.12 * u + 0.16 * u * u + 0.092 * v * Math.sin(u * Math.PI)
-      return [x, y, surface(x, y) + 0.052, shadow]
+    grid(p, d, 9, 3, (u, v) => {
+      const x = (0.23 + 0.65 * u) * (slender ? 0.84 : 1)
+      const arch = Math.sin(u * Math.PI)
+      const y = -4.095 + 0.09 * u + 0.145 * v * arch - 0.035 * arch
+      return [x, y, surface(x, y) + 0.039, blend(edge, shadow, arch * (1 - 0.55 * v))]
     })
+    if (p.detailed)
+      grid(p, d, 8, 1, (u, v) => {
+        const x = (0.79 + 0.28 * u) * (slender ? 0.84 : 1)
+        const y = -4.04 + 0.38 * u * u + 0.047 * v * Math.sin(Math.PI * u)
+        return [x, y, surface(x, y) + 0.034, blend(skin, edge, Math.sin(u * Math.PI))]
+      })
   }
   if (!p.detailed) return
-  grid(p, 1, 5, 3, (u, v) => {
-    const x = -0.23 + u * 0.21,
-      y = -3.61 + v * 0.36 * Math.sin(Math.PI * u)
-    return [x, y, surface(x, y) + 0.046, blend(skin, 0xffeed2, 0.68)]
+  grid(p, 1, 8, 4, (u, v) => {
+    const x = -0.33 + u * 0.45,
+      y = -3.57 + (v - 0.5) * 0.39 * Math.sin(Math.PI * u)
+    const glint = 0.78 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v)
+    return [x, y, surface(x, y) + 0.032, blend(skin, 0xfff0d8, glint)]
   })
+}
+
+// Width, opening and asymmetry of the smile in local coordinates.
+const smiles: Record<string, [number, number, number]> = {
+  guide: [3.02, 2.55, 0.12],
+  skater: [2.92, 2.22, -0.31],
+  crane: [2.31, 1.72, 0.07],
+  mint: [2.67, 1.97, 0],
+  lucky: [2.67, 2.22, 0.29],
+  nova: [2.67, 2.22, 0.18],
 }
 
 function lips(p: Part, role: string, style: Portrait, mood: Expression) {
@@ -154,48 +173,11 @@ function lips(p: Part, role: string, style: Portrait, mood: Expression) {
   const rose = role === 'swallow' ? 0x692341 : sultry ? 0xbf2343 : 0xcb594e
   const laughing = mood === 'laugh' || mood === 'sing'
   const part = laughing || mood === 'grin' || mood === 'shout'
-  const length =
-    role === 'guide'
-      ? 3.02
-      : role === 'skater'
-        ? 2.92
-        : role === 'crane'
-          ? 2.31
-          : laughing
-            ? 2.67
-            : mood === 'stern'
-              ? 1.52
-              : mood === 'grin'
-                ? 2.53
-                : 2.02
-  const spread =
-    mood === 'shout'
-      ? 1.56
-      : mood === 'sing'
-        ? 2.85
-        : role === 'crane'
-          ? 1.72
-          : role === 'guide'
-            ? 2.55
-            : role === 'mint'
-              ? 1.97
-              : laughing
-                ? 2.22
-                : mood === 'grin'
-                  ? 1.04
-                  : 0.11
-  const tilt =
-    mood === 'smirk'
-      ? 0.38
-      : mood === 'grin'
-        ? -0.17
-        : role === 'lucky'
-          ? 0.29
-          : role === 'skater'
-            ? -0.31
-            : role === 'nova'
-              ? 0.18
-              : 0
+  const [length, spread, tilt] = smiles[role] ?? [
+    laughing ? 2.67 : mood === 'stern' ? 1.52 : mood === 'grin' ? 2.53 : 2.02,
+    mood === 'shout' ? 1.56 : mood === 'sing' ? 2.85 : mood === 'grin' ? 1.04 : 0.12,
+    mood === 'smirk' ? 0.38 : mood === 'grin' ? -0.17 : 0,
+  ]
   const start = part ? -5.94 : -6.31
   const lift =
     mood === 'shout'
@@ -208,48 +190,59 @@ function lips(p: Part, role: string, style: Portrait, mood: Expression) {
             ? 0.42
             : 0.33
   const arc = (t: number) => Math.max(0, 1 - t * t)
-  const top = (t: number) => start + tilt * t + lift * t * t + (part ? 0 : 0.073 * Math.sin(6 * Math.abs(t)))
-  const bottom = (t: number) => top(t) - arc(t) * spread
+  const bow = (t: number) => Math.exp(-(((Math.abs(t) - 0.24) / 0.18) ** 2))
+  const top = (t: number) => start + tilt * t + lift * t * t + (part ? 0.025 : 0.081) * bow(t)
+  const bottom = (t: number) => top(t) - arc(t) * spread * (part ? 1 + 0.18 * t * t : 1)
   const lipstick = blend(style.skin, rose, sultry ? 0.92 : style.lash ? 0.57 : 0.31)
+  const fullness = sultry ? 1.26 : style.lash ? 1 : 0.68
+  const lip = (d: number, t: number, q: number): [number, number, number] => {
+    const x = length * t
+    const thickness = fullness * (d < 0 ? 0.36 : 0.21 + 0.072 * bow(t))
+    const y = (d > 0 ? top(t) : bottom(t)) + d * q * arc(t) * thickness
+    const relief = (0.066 * (1 - q) + 0.049 * Math.sin(q * Math.PI)) * arc(t)
+    return [x, y, surface(x, y) + 0.04 + relief]
+  }
   for (const d of sides) {
-    grid(p, 1, 22, 3, (u, v) => {
-      const t = 2 * u - 1,
-        x = length * t
-      const thickness = (d < 0 ? 0.31 : 0.22) * (sultry ? 1.28 : style.lash ? 1 : 0.59)
+    grid(p, 1, 26, 5, (u, v) => {
+      const t = 2 * u - 1
       const q = d > 0 ? v : 1 - v
-      const y = (d > 0 ? top(t) : bottom(t)) + d * q * arc(t) * thickness
-      const tone = blend(lipstick, d > 0 ? ink : 0xffcbc3, d > 0 ? 0.35 : 0.16)
-      return [x, y, surface(x, y) + 0.096 - 0.047 * q, blend(tone, style.skin, q ** 3)]
+      const tint =
+        d > 0
+          ? blend(lipstick, ink, 0.42 - 0.16 * q)
+          : blend(lipstick, 0xffcbc3, 0.24 * Math.sin(Math.PI * q))
+      return [...lip(d, t, q), blend(tint, style.skin, q ** 3)]
     })
   }
-  grid(p, 1, 26, part ? 7 : 2, (u, v) => {
+  grid(p, 1, 26, part ? 9 : 2, (u, v) => {
     const t = u * 2 - 1,
       x = length * t,
       y = bottom(t) + (top(t) - bottom(t)) * v
-    const tongue = part && mood !== 'grin' ? Math.max(0, Math.min(1, (0.43 - v - 0.5 * t * t) * 7)) : 0
-    return [x, y, surface(x, y) + 0.118, blend(ink, 0xf26872, tongue)]
+    const tongue = part && mood !== 'grin' ? Math.max(0, Math.min(1, (0.44 - v - 0.57 * t * t) * 8)) : 0
+    const inside = blend(ink, 0x250d24, 0.71 * v)
+    const pink = blend(0xf48088, 0xb13b59, 0.66 * Math.abs(t) + 0.32 * v)
+    return [x, y, surface(x, y) + 0.054 + 0.064 * arc(t), blend(inside, pink, tongue)]
   })
   if (part) {
-    grid(p, 1, 22, 3, (u, v) => {
+    grid(p, 1, 26, 4, (u, v) => {
       const t = (2 * u - 1) * 0.955,
         x = length * t
-      const y = top(t) - arc(t) * (0.084 + (1 - v) * (mood === 'grin' ? 0.69 : 0.46))
-      return [x, y, surface(x, y) + 0.156, v === 1 ? 0xcda99e : 0xfff3df]
+      const y = top(t) - arc(t) * (0.067 + (1 - v) * (mood === 'grin' ? 0.69 : 0.46))
+      const shadow = 0.4 * t * t + 0.57 * v ** 3
+      return [x, y, surface(x, y) + 0.081 + 0.064 * arc(t), blend(0xfffaeb, 0xb17b75, shadow)]
     })
   }
   if (!p.detailed) return
   grid(p, 1, 8, 1, (u, v) => {
-    const t = (u - 0.66) * 0.43,
-      x = length * t,
-      y = bottom(t) - 0.17 + v * 0.057 * Math.sin(u * Math.PI)
-    return [x, y, surface(x, y) + 0.133, blend(style.skin, 0xffeff4, 0.53)]
+    const t = (u - 0.66) * 0.43
+    const [x, y, z] = lip(-1, t, 0.47 + 0.17 * v * Math.sin(u * Math.PI))
+    return [x, y, z + 0.019, blend(style.skin, 0xffeff4, fullness * 0.5)]
   })
   for (const d of sides)
     grid(p, d, 4, 1, (u, v) => {
       const t = 0.91 + 0.16 * u,
         x = length * t,
         y = top(t * d) - 0.037 + 0.134 * v * Math.sin(u * Math.PI)
-      return [x, y, surface(x, y) + 0.145, ink]
+      return [x, y, surface(x, y) + 0.096, ink]
     })
 }
 

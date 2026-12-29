@@ -1381,15 +1381,6 @@ function equipment(p: Part, role: string, tint: number, trim: number) {
       [5, -6, 17],
       [6, -13, 16],
     ])
-  } else if (role === 'dealer') {
-    p.box(gold, [3, -14, 13], [9, 9, 9], [0, 0, 0.3], 0.5)
-    for (const dx of [-2, 2])
-      for (const dy of [-2, 2])
-        p.oval(ink, [3 + 0.95 * dx - 0.3 * dy, -14 + 0.3 * dx + 0.95 * dy, 18], [1.1, 1.1, 0.6])
-    p.oval(red, [2, -9, 13], [1.7, 1, 1.7])
-    p.box(gold, [10, -6, 13], [7, 7, 7], [0, 0, -0.38], 0.44)
-    for (const d of [-1, 0, 1]) p.oval(ink, [10 + d * 2.3, -6 + d, 16.7], [0.78, 0.78, 0.4])
-    p.oval(red, [11, -2.7, 13], [1.22, 1, 1.25])
   } else if (role === 'guide') {
     p.plate(0x96c0ef, [
       [-6, -8, 14],

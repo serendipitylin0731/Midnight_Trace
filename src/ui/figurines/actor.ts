@@ -13,6 +13,9 @@ import { sleeve } from './sleeve'
 import { inkMaterial } from '../miniatureMaterial'
 import { axis, fabric, type V } from './tubes'
 import { coat } from './coats'
+import { timeline } from './gesture'
+import { armSolver } from './reach'
+import { diceTrick } from './dice'
 
 type FaceBuilder = (look: Look, detailed: boolean) => { shape: Part; blink?: ReturnType<typeof swiftFace> }
 type Equipment = (p: Part, look: Look, d: number) => void
@@ -42,7 +45,9 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   const model = new THREE.Group(),
     rig = new THREE.Group()
   model.add(rig)
-  const material = inkMaterial()
+  const material = inkMaterial(detailed)
+  const id = variant ?? role
+  const { action, auto, sample, seed } = timeline(id)
   const jacket = part()
   hips(jacket, look, build)
   const { shape, blink } = courier ? courierHead(part()) : head(look, detailed)
@@ -76,7 +81,31 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   const braced = ['lens', 'moon', 'matrix', 'dispatch', 'copper'].includes(variant ?? role)
   const [rightGrip, leftGrip, width, stride] = stanceMarks(look)
   const pairs = [-1, 1].map((d) => {
-    const arm = limb((a, b, d) => sleeve(a, b, d, look, build, skin, facing, gear), d)
+    const glove = part()
+    // Tossed props pivot about their own center, independently of the palm.
+    const prop = d > 0 && action.rhythm === 'toss' && id !== 'dealer' ? part() : undefined
+    let grip!: V
+    const arm = limb((a, b, d) => {
+      const joints = sleeve(a, b, glove, prop, d, look, build, skin, facing, gear)
+      grip = joints.grip
+      return joints.elbow
+    }, d)
+    const hand = glove.mesh(material)
+    hand.position.set(...grip)
+    hand.geometry.translate(-hand.position.x, -hand.position.y, -hand.position.z)
+    arm.end.add(hand)
+    const cue = d < 0 ? action.right : action.left
+    const solve = armSolver(arm.root, arm.end, hand, cue)
+    const roll = id === 'dealer' && d > 0 ? diceTrick(hand, detailed, material) : undefined
+    const item = prop?.mesh(material)
+    const center = new THREE.Vector3()
+    if (item) {
+      item.geometry.computeBoundingBox()
+      item.geometry.boundingBox!.getCenter(center)
+      item.geometry.translate(-center.x, -center.y, -center.z)
+      center.sub(hand.position)
+      hand.add(item)
+    }
     const leg = limb((a, b, d) => trousers(a, b, d, look, build), d)
     const foot = part()
     shoe(foot, d, look)
@@ -86,7 +115,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
     const [, y, z] = d < 0 ? rightGrip : leftGrip
     const anchored = braced || (courier && d > 0)
     const amplitude = y > 4 && z < 18 ? 0.055 : y > -10 ? 0.26 : 0.62
-    return { d, arm, leg, boot, anchored, amplitude }
+    return { d, arm, leg, boot, anchored, amplitude, solve, hand, item, center, cue, roll }
   })
   const spread = width < 10 ? width * 0.57 : width * 0.86
   const shift = width < 10 ? 4.9 * Math.sign(stride) : 3.15 * Math.sign(stride)
@@ -107,26 +136,52 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   const stancePitch = courier ? 0.104 : pose.pitch * 0.52
   const yaw = pose.glance
   const cycle = 4.2 + Math.sin(pose.facing * 12) * 0.58
-  function animate(t: number, moving: boolean) {
+  const rad = Math.PI / 180
+  const breathRate = 1.52 + 0.52 * seed
+  const swayRate = 0.93 + 0.34 * seed
+  const depth = lightFrame.has(role) ? 0.94 : 1.08
+  function animate(t: number, moving: boolean, actionTime = auto(t), strength = 1) {
     const phase = t * 11.2,
       step = moving ? Math.sin(phase) : 0
-    const breathing = Math.sin(2.36 * t)
-    const height = moving ? 2 * segment * Math.cos(0.41 * step) : drop
+    const motion = sample(moving ? 0 : actionTime, strength * (detailed ? 1 : 0.87))
+    // Shorter inhalation, soft release. The chest leads the chin and the
+    // head looks into a gesture before the torso follows.
+    const air = t * breathRate
+    const breath = moving ? 0 : depth * (Math.sin(air) + 0.115 * Math.sin(2 * air))
+    const drift = moving ? 0 : Math.sin(swayRate * t)
+    const weight = moving ? 0 : 1.28 * drift + 2.16 * Math.sign(action.body[1]) * motion.body
+    const dip = motion.body * motion.body * (action.rhythm === 'jab' ? 3.35 : 1.27)
+    const height = moving ? 2 * segment * Math.cos(0.41 * step) : drop - dip - 0.43 * Math.abs(weight)
     const hipY = 10 + height
-    const lift = moving ? 0 : breathing * 0.32
-    const swing = moving ? step * 0.127 : 0.014 * Math.sin(t * 1.14)
-    const tilt = moving ? 0.17 : (courier ? 0.182 : pose.lean * 1.22) + 0.006 * breathing
-    const bank = courier ? 0.046 : pose.tilt * 0.42
-    torso.position.set(0, hipY + lift, 0)
+    const swing = moving ? step * 0.127 : 0.023 * drift + rad * action.body[1] * motion.body
+    const tilt = moving
+      ? 0.17
+      : (courier ? 0.182 : pose.lean * 1.22) - 0.013 * breath + rad * action.body[0] * motion.body
+    const bank = (courier ? 0.046 : pose.tilt * 0.42) + 0.008 * drift + rad * action.body[2] * motion.body
+    material.uniforms.wind.value = t * (2.58 + seed * 0.81)
+    material.uniforms.stride.value = step
+    material.uniforms.turn.value = motion.body * Math.sign(action.body[1]) + 0.25 * drift
+    torso.position.set(weight, hipY + 0.43 * breath, 0)
+    torso.scale.set(1 + 0.005 * breath, 1 + 0.012 * breath, 1 + 0.021 * breath)
     torso.rotation.set(tilt, swing, bank)
     face.position
-      .set(0, courier ? 70 : 69.5, 1.5)
+      .set(0, (courier ? 70 : 69.5) + 0.76 * breath, 1.5)
       .applyQuaternion(torso.quaternion)
       .add(torso.position)
+    // Keep the three-quarter view even for characters already looking far
+    // over a shoulder. The sign follows their original artwork.
+    const gaze =
+      Math.sign(facing) *
+      THREE.MathUtils.clamp(
+        Math.sign(facing) *
+          (facing + yaw + 0.038 * drift + swing * 0.34 + rad * action.head[1] * motion.head),
+        rad * 13.5,
+        rad * 53,
+      )
     face.rotation.set(
-      (detailed ? stancePitch : -0.23) + 0.017 * breathing,
-      yaw + 0.028 * Math.sin(t * 0.94) + swing * 0.5,
-      pose.tilt * 0.68 + 0.019 * Math.sin(1.4 * t),
+      (detailed ? stancePitch : -0.23) + 0.019 * Math.sin(air - 0.24) + rad * action.head[0] * motion.head,
+      gaze - facing,
+      pose.tilt * 0.68 + 0.023 * Math.sin(air * 0.82) + rad * action.head[2] * motion.head,
     )
     if (blink) {
       const elapsed = (t % cycle) - cycle * 0.6
@@ -136,24 +191,42 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
         1 - THREE.MathUtils.smoothstep(amount, 0, 1),
       )
     }
-    for (const { d, arm, leg, boot, anchored, amplitude } of pairs) {
+    for (const { d, arm, leg, boot, anchored, amplitude, solve, hand, item, center, cue, roll } of pairs) {
       arm.root.position
-        .set(d * 19.5 * build, 50, 0)
+        .set(d * 19.5 * build, 50 + 0.76 * breath, 0)
         .applyQuaternion(torso.quaternion)
         .add(torso.position)
-      if (anchored) {
-        arm.root.rotation.copy(torso.rotation)
+      const amount = d < 0 ? motion.reach : motion.other
+      if (!moving) {
+        const arc =
+          cue[0] || cue[1] || cue[2]
+            ? motion.arc * (action.rhythm === 'sweep' ? 5.4 : action.rhythm === 'sight' ? 2.3 : 1.1)
+            : 0
+        const relaxed = anchored ? 0 : breath * (d < 0 ? 0.48 : -0.34)
+        solve(torso.quaternion, amount, id === 'ram' ? amount : motion.twist, arc + relaxed)
       } else {
-        const idle = d < 0 ? breathing : 0
-        const arc = moving ? -d * step * amplitude : 0.022 * idle
-        arm.root.rotation.set(tilt + arc, swing, bank)
-        arm.end.rotation.x = moving ? amplitude * 0.21 * Math.sin(phase + 0.58) : 0.028 * idle
+        arm.root.rotation.set(tilt + (anchored ? 0 : -d * step * amplitude), swing, bank)
+        arm.end.rotation.set(anchored ? 0 : amplitude * 0.21 * Math.sin(phase + 0.58), 0, 0)
+        hand.quaternion.identity()
       }
-      leg.root.position.set(d * hip, hipY, 0)
+      roll?.(moving ? 0 : actionTime / action.duration, strength)
+      if (item) {
+        const fly = motion.flight
+        item.position.copy(center)
+        item.position.y += fly * (id === 'pilot' ? 15 : id === 'crane' ? 16 : 20) + breath * 1.1
+        item.position.x += fly * (id === 'crane' ? 7 : 2)
+        item.position.z += 5 * fly
+        item.rotation.set(
+          -0.14 * fly,
+          id === 'nova' ? Math.PI * 2 * motion.follow : 0.6 * fly,
+          fly * Math.sin(13 * actionTime) * 0.13,
+        )
+      }
+      leg.root.position.set(d * hip + weight, hipY, 0)
       // Solve both hips to a shared height. The planted foot stays horizontal
       // while the other knee bends and the heel lifts into the recovery step.
       const flex = moving ? Math.max(0, -d * Math.cos(phase)) : 0
-      const lateral = shift + d * spread
+      const lateral = shift + d * spread - weight
       const bend = moving ? 0 : Math.acos(Math.min(1, Math.hypot(lateral, height, stride) / (2 * segment)))
       const pitch = moving ? d * 0.41 * step : Math.atan2(d * stride, Math.hypot(lateral, height)) - bend
       leg.root.rotation.set(pitch, 0, moving ? 0 : Math.atan2(lateral, height), 'ZXY')
@@ -172,7 +245,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   }
   animate(0, false)
   rig.scale.setScalar(1 / new THREE.Box3().setFromObject(rig, true).max.y)
-  return { model, animate, facing }
+  return { model, animate, facing, action, auto }
 }
 function courierHead(shape: Part) {
   const blink = swiftFace(shape)

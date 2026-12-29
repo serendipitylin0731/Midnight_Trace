@@ -1,4 +1,5 @@
 import type { Part } from '../figurePart'
+import { organizations, roles } from '../../game/roles'
 
 // Coordinates are in cm, with the waist and shoulders registered to the
 // sprint rig. Keep small construction details on the dossier version only.
@@ -39,6 +40,210 @@ export const along = (a: V, b: V, t: number): V => [
   mix(a[1], b[1], t),
   mix(a[2], b[2], t),
 ]
+
+// The sleeve identifies the side. A smaller enamel pin on the lapel
+// identifies the individual organisation, including on alternate outfits.
+export function lapelPin(
+  p: Part,
+  role: string,
+  center: V,
+  yaw: number,
+  hardware: number,
+  size = 1,
+  roll = 0,
+) {
+  if (!p.detailed) return
+  const { org, side } = roles[role]
+  const enamel = Number.parseInt(organizations[org].color.slice(1), 16)
+  const cs = Math.cos(roll),
+    sn = Math.sin(roll),
+    ct = Math.cos(yaw),
+    st = Math.sin(yaw)
+  const at = (x: number, y: number, z: number): V => {
+    const dx = x * cs - y * sn
+    return [
+      center[0] + size * (dx * ct + z * st),
+      center[1] + size * (x * sn + y * cs),
+      center[2] + size * (z * ct - dx * st),
+    ]
+  }
+  type XY = [number, number]
+  const applique = (dye: number, xy: XY[], height = 0.48, thickness = 0.15, k = 1) => {
+    p.plate(
+      dye,
+      xy.map(([x, y]) => at(x * k, y * k, height)),
+      size * thickness,
+    )
+  }
+  const outline: XY[] =
+    side === 'runner'
+      ? [
+          [-3.01, 0],
+          [-1.79, 2.36],
+          [1.79, 2.36],
+          [3.01, 0],
+          [1.79, -2.36],
+          [-1.79, -2.36],
+        ]
+      : [
+          [-2.53, 1.89],
+          [0, 2.64],
+          [2.53, 1.89],
+          [2.26, -0.99],
+          [0, -2.71],
+          [-2.26, -0.99],
+        ]
+  applique(black, outline, 0, 1.36, 1.09)
+  p.finish('metal', () => applique(hardware, outline, 0.19, 0.28))
+  p.finish('glass', () => applique(blend(black, enamel, 0.18), outline, 0.32, 0.16, 0.84))
+  // Raised facets, rather than planar decals, catch the light while rotating.
+  p.finish('metal', () => {
+    const glyph = (xy: XY[]) => applique(enamel, xy, 0.58, 0.34)
+    switch (org) {
+      case 'rush':
+        for (const x of [-1.75, -0.09])
+          glyph([
+            [x, 1.35],
+            [x + 0.91, 1.35],
+            [x + 1.77, 0],
+            [x + 0.91, -1.35],
+            [x, -1.35],
+            [x + 0.83, 0],
+          ])
+        break
+      case 'chart':
+        glyph([
+          [-1.73, -1.13],
+          [-1.73, 0.93],
+          [-0.65, 1.47],
+          [-0.65, -0.59],
+        ])
+        glyph([
+          [-0.33, -0.58],
+          [-0.33, 1.49],
+          [0.62, 0.7],
+          [0.62, -1.39],
+        ])
+        glyph([
+          [0.93, -1.32],
+          [0.93, 0.74],
+          [1.8, 1.17],
+          [1.8, -0.94],
+        ])
+        break
+      case 'luck':
+        for (let n = -2; n <= 2; n++) {
+          const y = [1.53, 1.02, 0.48][Math.abs(n)],
+            x = 0.74 * n
+          glyph([
+            [x - 0.24, y],
+            [x + 0.24, y],
+            [x + 0.24, -y],
+            [x - 0.24, -y],
+          ])
+        }
+        break
+      case 'care':
+        glyph([
+          [-0.53, -1.47],
+          [0.53, -1.47],
+          [0.53, -0.52],
+          [1.58, -0.52],
+          [1.58, 0.52],
+          [0.53, 0.52],
+          [0.53, 1.47],
+          [-0.53, 1.47],
+          [-0.53, 0.52],
+          [-1.58, 0.52],
+          [-1.58, -0.52],
+          [-0.53, -0.52],
+        ])
+        break
+      case 'veil':
+        glyph([
+          [0.67, 1.53],
+          [-0.23, 0.99],
+          [-0.62, 0.27],
+          [-0.4, -0.54],
+          [0.43, -0.91],
+          [1.51, -0.68],
+          [0.71, -1.45],
+          [-0.51, -1.52],
+          [-1.41, -0.64],
+          [-1.56, 0.5],
+          [-0.73, 1.41],
+        ])
+        glyph([
+          [0.74, 1.14],
+          [1.16, 0.47],
+          [0.74, -0.19],
+          [0.31, 0.47],
+        ])
+        break
+      case 'chase':
+        for (const d of sides)
+          glyph([
+            [0, 0.37],
+            [1.79 * d, 1.48],
+            [1.29 * d, 0.04],
+            [0, -1.58],
+          ])
+        break
+      case 'tower':
+        glyph([
+          [-1.52, 1.31],
+          [1.52, 1.31],
+          [1.78, 0.55],
+          [0.46, 0.55],
+          [0.76, -1.19],
+          [0, -1.68],
+          [-0.76, -1.19],
+          [-0.46, 0.55],
+          [-1.78, 0.55],
+        ])
+        break
+      case 'law':
+        glyph([
+          [0, 1.69],
+          [0.55, 0.53],
+          [1.61, 0.11],
+          [0.55, -0.28],
+          [0, -1.56],
+          [-0.55, -0.28],
+          [-1.61, 0.11],
+          [-0.55, 0.53],
+        ])
+        break
+      case 'wall':
+        glyph([
+          [-1.61, 1.41],
+          [-0.98, 1.41],
+          [-0.98, 0.77],
+          [-0.37, 0.77],
+          [-0.37, 1.41],
+          [0.37, 1.41],
+          [0.37, 0.77],
+          [0.98, 0.77],
+          [0.98, 1.41],
+          [1.61, 1.41],
+          [1.41, -0.61],
+          [0, -1.5],
+          [-1.41, -0.61],
+        ])
+        break
+      case 'wave':
+        for (const d of sides)
+          trace(
+            p,
+            enamel,
+            8,
+            (t) => at(d * 1.46 * Math.cos((t - 0.5) * 2.24), 1.46 * Math.sin((t - 0.5) * 2.24), 0.54),
+            0.21 * size,
+          )
+        p.oval(enamel, at(0, 0, 0.58), [0.55 * size, 0.55 * size, 0.28 * size])
+    }
+  })
+}
 
 // A rectangular cutting pattern draped in 3D. The back of an open panel
 // gets its own normals and darker lining without a second draw call.
@@ -175,7 +380,8 @@ function jacketHalf(p: Part, d: number) {
       (u, v) => garment(u, v * 55),
       (u, v) => {
         const q = Math.sin(52 * u + 7 * v + d) * 0.12 + Math.cos(28 * u - 12 * v) * 0.08
-        const c = 0.63 + 0.23 * Math.cos(8 * pi * u + v * 5) + q
+        const shadow = 0.21 * clamp((v - 0.72) * 5) * clamp(1 - u * 3) + 0.14 * clamp(1 - v * 5)
+        const c = 0.68 + 0.25 * Math.cos(8 * pi * u + v * 5) + q - shadow
         return c > 0.7 ? blend(blue, cobalt, (c - 0.7) * 1.36) : blend(indigo, blue, c / 0.7)
       },
       reverse,
@@ -252,6 +458,7 @@ function jacketHalf(p: Part, d: number) {
     }
     panel(p, 12, 3, (u, v) => garment(0.08 + 0.27 * u, 10.8 - 6.5 * u + v * u * 3.3, 0.39), ivory)
   } else {
+    lapelPin(p, 'swift', garment(0.138, 36.71, 1.01), -0.48, silver, 1.07, -0.13)
     panel(
       p,
       16,
@@ -663,39 +870,49 @@ function collar(p: Part, d: number) {
         ]
   const angle = d < 0 ? 0.27 : 0.76
   const [a, b, c] = cord.at(-1)!
-  p.finish('satin', () => {
-    curve(p, amber, cord, 0.45)
-    if (p.detailed)
-      curve(
-        p,
-        gold,
-        cord.map(([x, y, z]) => [x - 0.12, y + 0.04, z + 0.41]),
-        0.093,
-      )
-    p.box(
-      amber,
-      [a + Math.sin(angle) * 1.8, b - Math.cos(angle) * 1.8, c],
-      [1.56, 3.6, 1.2],
-      [0, 0, angle],
-      0.1,
-    )
-    p.box(gold, [a, b, c], [1.4, 0.86, 1.48], [0, 0, angle])
-    p.box(
-      ochre,
-      [a + Math.sin(angle) * 0.54, b - Math.cos(angle) * 0.54, c],
-      [1.62, 0.22, 1.4],
-      [0, 0, angle],
-    )
-  })
+  p.flow(
+    'cloth',
+    d < 0 ? y : x,
+    d < 0 ? b - 5 : a + 4,
+    () => {
+      p.finish('satin', () => {
+        curve(p, amber, cord, 0.45)
+        if (p.detailed)
+          curve(
+            p,
+            gold,
+            cord.map(([x, y, z]) => [x - 0.12, y + 0.04, z + 0.41]),
+            0.093,
+          )
+        p.box(
+          amber,
+          [a + Math.sin(angle) * 1.8, b - Math.cos(angle) * 1.8, c],
+          [1.56, 3.6, 1.2],
+          [0, 0, angle],
+          0.1,
+        )
+        p.box(gold, [a, b, c], [1.4, 0.86, 1.48], [0, 0, angle])
+        p.box(
+          ochre,
+          [a + Math.sin(angle) * 0.54, b - Math.cos(angle) * 0.54, c],
+          [1.62, 0.22, 1.4],
+          [0, 0, angle],
+        )
+      })
+    },
+    d < 0 ? 'y' : 'x',
+  )
 }
 
 export function swiftJacket(p: Part) {
   undershirt(p)
-  for (const d of sides) jacketHalf(p, d)
-  const hem = shellPoint(1, 0, 0, 0.6)
-  pull(p, hem, 0.12, silver)
+  p.flow('cloth', 21, -11, () => {
+    for (const d of sides) jacketHalf(p, d)
+    const hem = shellPoint(1, 0, 0, 0.6)
+    pull(p, hem, 0.12, silver)
+  })
   satchel(p)
   harness(p)
   for (const d of sides) collar(p, d)
-  tabs(p)
+  p.flow('cloth', -8, -32, () => tabs(p), 'z')
 }

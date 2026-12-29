@@ -67,6 +67,8 @@ type Equipment = (p: Part, look: Look, d: number) => void
 export function sleeve(
   p: Part,
   forearm: Part,
+  glovePart: Part,
+  floating: Part | undefined,
   d: number,
   look: Look,
   build: number,
@@ -343,7 +345,7 @@ export function sleeve(
       grip[1] + (salute ? 0.56 * u + v : 0.31 * u + h),
       grip[2] + (salute ? h : v + u * 0.59),
     ]
-    forearm.oval(
+    glovePart.oval(
       palm,
       grip,
       salute ? [4.85, 3.86, 1.98] : [4.4, 2.16, 4.07],
@@ -356,30 +358,40 @@ export function sleeve(
       const l = [8.08, 9.13, 9.47, 8.34][j]
       const tip = hand(l, v * (salute ? 1 : 1.34), salute ? -0.65 : 2.44)
       cord(
-        forearm,
+        glovePart,
         fingers,
         0.87,
         [hand(1, v, 0), hand(4.92, v, 0.25), hand(6.6, v * 1.14, salute ? 0.05 : 0.84), tip],
         0.07,
       )
-      forearm.oval(fingers, tip, [0.8, 0.78, 0.84])
+      glovePart.oval(fingers, tip, [0.8, 0.78, 0.84])
+      if (glovePart.detailed) {
+        const middle = hand(4.86, v, salute ? 0.25 : 0.84)
+        glovePart.oval(blend(fingers, white, 0.08), middle, [0.91, 0.89, 0.92])
+        cord(glovePart, blend(fingers, ink, 0.32), 0.084, [
+          hand(5.22, v - 0.57, salute ? 0.83 : 1.41),
+          hand(5.14, v, salute ? 1.03 : 1.73),
+          hand(5.19, v + 0.54, salute ? 0.82 : 1.42),
+        ])
+      }
     }
-    cord(forearm, palm, 1.12, [hand(-1, -2.2, 0.2), hand(1, -3.84, 1.21), hand(3.33, -3.75, 1.48)], 0.065)
+    cord(glovePart, palm, 1.12, [hand(-1, -2.2, 0.2), hand(1, -3.84, 1.21), hand(3.33, -3.75, 1.48)], 0.065)
   }
 
   if (role !== 'ram' && !gesture) {
-    const start = forearm.positions.length
-    glove(forearm, center, d, jacket && card, finger, palm)
+    const start = glovePart.positions.length
+    glove(glovePart, center, d, jacket && card, finger, palm)
     if (!jacket)
-      for (let i = start; i < forearm.positions.length; i++)
-        forearm.positions[i] = center[i % 3] + (forearm.positions[i] - center[i % 3]) * size
+      for (let i = start; i < glovePart.positions.length; i++)
+        glovePart.positions[i] = center[i % 3] + (glovePart.positions[i] - center[i % 3]) * size
   }
-  if (jacket) return elbow
-  const start = forearm.positions.length
-  gear(forearm, look, d)
+  if (jacket) return { elbow, grip }
+  const equipment = floating ?? glovePart
+  const start = equipment.positions.length
+  gear(equipment, look, d)
   const scale = propScale[id] ?? 0.92
-  for (let i = start; i < forearm.positions.length; i += 3) {
-    const v = forearm.positions
+  for (let i = start; i < equipment.positions.length; i += 3) {
+    const v = equipment.positions
     v[i] = grip[0] + (v[i] - d * 3.5) * scale
     v[i + 1] = grip[1] + (v[i + 1] + 17) * scale + (open ? (role === 'pilot' ? 12 : 6) : 0)
     v[i + 2] = grip[2] + (v[i + 2] - 9.41) * scale
@@ -394,14 +406,14 @@ export function sleeve(
       roll(-22, -10, 10),
       roll(-35, -7, 10),
     ]
-    forearm.plate(0xffedc9, paper, 0.9)
-    cord(forearm, brass, 0.49, [paper[0], paper[1], paper[2]])
-    cord(forearm, 0xbda474, 1.95, [roll(-35, 3, -1), roll(-35, -8, 10)], 0.18)
-    cord(forearm, 0x554b38, 1.07, [roll(-1, 2, 2), roll(-1, -6, 10)], 0.16)
+    glovePart.plate(0xffedc9, paper, 0.9)
+    cord(glovePart, brass, 0.49, [paper[0], paper[1], paper[2]])
+    cord(glovePart, 0xbda474, 1.95, [roll(-35, 3, -1), roll(-35, -8, 10)], 0.18)
+    cord(glovePart, 0x554b38, 1.07, [roll(-1, 2, 2), roll(-1, -6, 10)], 0.16)
   }
   if (role === 'guide' && d > 0) {
     cord(
-      forearm,
+      glovePart,
       skin,
       1.04,
       [grip, [grip[0] + 2, grip[1] + 3, grip[2] + 3], [grip[0] + 7, grip[1] + 7, grip[2] + 8]],
@@ -409,7 +421,7 @@ export function sleeve(
     )
   }
 
-  return elbow
+  return { elbow, grip }
 }
 
 function glove(p: Part, center: V, d: number, card: boolean, skin: number, leather: number) {
@@ -425,6 +437,27 @@ function glove(p: Part, center: V, d: number, card: boolean, skin: number, leath
     )
   p.oval(black, at(d * 1.82, -0.51, -0.24), [5.73, 4.19, 3.76], [0, -d * 0.24, d * 0.37], 0.12)
   p.oval(leather, at(d * 2.45, -0.7, 0.87), [4.71, 4.13, 3.31], [0.07, -d * 0.19, d * 0.44], 0.15)
+  if (p.detailed) {
+    const welt = blend(leather, white, 0.24)
+    // Reinforced back of the glove, stitched edge and individual knuckle pads.
+    for (const j of [-1, 1]) {
+      path(
+        welt,
+        0.093,
+        [
+          [3.94, j * 2.64, -1.44],
+          [5.58, j * 2.24, -0.89],
+          [6.6, j * 1.24, 0.48],
+          [6.31, j * 0.82, 1.95],
+        ],
+        0,
+      )
+    }
+    for (let j = 0; j < 3; j++) {
+      p.oval(coal, at(d * 5.88, 1.82 - j * 1.83, 1.89), [1.16, 0.79, 0.84], [0, d * 0.29, d * 0.24], 0.05)
+      p.oval(welt, at(d * 6.18, 2 - j * 1.83, 2.34), [0.71, 0.16, 0.38], [0, d * 0.29, d * 0.24])
+    }
+  }
   if (card) ticket(p, at)
   // Thumb on the far side of the raised fare card, the exposed finger tips
   // curl across the near edge. The other hand hooks around the bag strap.
