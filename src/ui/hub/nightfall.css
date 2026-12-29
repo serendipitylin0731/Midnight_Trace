@@ -1,14 +1,6 @@
 .page-hall .concourse {
   background: linear-gradient(105deg, #071426 0, #173a56 60%, #291f45);
 }
-.page-hall .concourse .terminal-art {
-  visibility: hidden;
-}
-.page-hall .concourse:has(.station-setting[hidden]) .city-art {
-  visibility: visible;
-  clip-path: inset(0 0 0 42%);
-  transform: scaleX(-1);
-}
 .station-setting,
 .station-motion {
   position: absolute;
@@ -62,15 +54,28 @@
   color: var(--ink);
   background: #ffde76;
 }
-@media (min-aspect-ratio: 1.45) {
+@media (aspect-ratio > 9/10) {
+  .page-hall {
+    --portrait-anchor: 28.5%;
+  }
   .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) {
-    --portrait: min(64dvh, 44vw);
-    left: calc(41.7% - var(--eye-offset) * var(--portrait));
+    --portrait: min(64dvh, 46vw);
+    left: clamp(
+      var(--portrait) / 2,
+      var(--portrait-anchor) - var(--eye-offset) * var(--portrait),
+      53% - var(--portrait) / 2
+    );
+    bottom: -5dvh;
     width: var(--portrait);
     height: calc(var(--portrait) * 1.5);
   }
+  .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) img {
+    mask-image: linear-gradient(90deg, transparent, black 3.5% 96.5%, transparent);
+  }
   .page-hall .standby-touch {
-    left: 31%;
+    left: calc(var(--portrait-anchor) - 10.5%);
+    top: 16%;
+    height: 54%;
   }
 }
 .page-hall .hall-profile .hall-id {
@@ -362,7 +367,7 @@
   }
 }
 
-@media (max-aspect-ratio: 1.57), (max-width: 1000px) {
+@media (aspect-ratio > 9/10) {
   .page-hall .actor-tag[data-role='skater'] .actor-label strong {
     font-size: 3em;
   }
@@ -373,16 +378,15 @@
     margin: 0.32em 0 0;
   }
   .page-hall .actor-tag[data-role='skater'] {
-    font-size: min(1em, 1.35vw);
+    font-size: min(1em, 1.24vw);
   }
   .page-hall .actor-tag[data-role='skater'] .actor-code {
-    font-size: 0.98em;
+    font-size: 0.94em;
+    gap: 0.36em;
+    letter-spacing: 0;
   }
 }
 @media (max-height: 550px) {
-  .page-hall .concourse .hub-cutout:not([data-look='skater']) {
-    bottom: -5%;
-  }
   .page-hall .hall-id .hub-identify {
     min-width: 7.6em;
   }
@@ -402,12 +406,26 @@
   }
   .page-hall .station-gates {
     flex: 1;
-    grid-template-columns: 1.35fr 1fr 1fr;
-    grid-template-rows: max(51px, min(12.2dvh, 7.7em)) 1fr max(36px, min(7.8dvh, 5em));
-    gap: 0 0.61em;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: min(11.8dvh, 7.7em) 1fr max(62px, min(11dvh, 6.8em)) max(36px, min(7.8dvh, 5em));
+    gap: var(--clearance) 0.61em;
+  }
+  .page-hall .station-gates .gate-dossier {
+    grid-column: 2;
+  }
+  .page-hall .station-gates .gate-recruit {
+    grid-column: 3;
   }
   .page-hall .station-gates .hall-story {
-    grid-column: auto;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    /* Align to the tools and leave the cab at 72.4vw unobstructed.
+       On wide phones slide the card inwards to preserve the chapter title. */
+    --story-room: calc(100% + var(--edge-x) - 28.8vw);
+    --story-width: max(11.7em, min(42%, var(--story-room)));
+    width: var(--story-width);
+    margin-left: min(0px, var(--story-room) - var(--story-width));
+    justify-self: start;
     padding-left: 1.04em;
     gap: 0.3em;
     background: #072448;
@@ -427,10 +445,10 @@
     font-size: 1.64em;
   }
   .page-hall .hall-story .chapter-track {
-    font-size: 0.74em;
+    font-size: 0.68em;
     right: 0.62em;
     top: 0.67em;
-    padding: 0.45em 0.7em;
+    padding: 0.45em 0.55em;
   }
   .page-hall .hall-story .journey-legend {
     font-size: 0.72em;
@@ -464,9 +482,7 @@
     right: 0;
   }
   .page-hall .station-gates .field-tools {
-    grid-row: 3;
-    justify-self: end;
-    width: 84%;
+    grid-row: 4;
   }
   .page-hall .embark {
     flex: none;
@@ -531,14 +547,6 @@
   .terminal.page-hall {
     --dock-width: 43vw;
   }
-  .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) {
-    left: calc(40% - var(--eye-offset) * 46vw);
-    width: 46vw;
-    height: 69vw;
-  }
-  .page-hall .standby-touch {
-    left: 27%;
-  }
   .page-hall :is(.station-setting, .station-motion) {
     object-fit: fill;
     width: 114%;
@@ -547,8 +555,8 @@
 }
 @media (orientation: landscape) and (max-height: 590px) {
   .page-hall .station-gates {
-    grid-template-rows: max(52px, 13.3dvh) 1fr max(32px, 9.2dvh);
-    gap: 0 0.48em;
+    grid-template-rows: max(46px, 12dvh) 1fr max(52px, 13.3dvh) max(32px, 9.2dvh);
+    column-gap: 0.48em;
   }
   .page-hall .station-gates .hall-story {
     padding-left: 0.86em;
@@ -562,9 +570,6 @@
   }
   .page-hall .station-gates button > strong {
     font-size: 1.18em;
-  }
-  .page-hall .station-gates .field-tools {
-    width: 89%;
   }
   .page-hall .station-preview b {
     font-size: 1.45em;
@@ -608,9 +613,6 @@
   }
   .page-hall .station-gates :is(.gate-recruit, .gate-dossier) > small {
     font-size: 0.74em;
-  }
-  .page-hall .station-gates .field-tools {
-    width: 95%;
   }
   .page-hall .station-preview .mini-map {
     display: block;

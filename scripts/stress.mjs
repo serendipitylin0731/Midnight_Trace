@@ -109,7 +109,7 @@ try {
         await settle()
         press('.map-confirm')
         await settle()
-        const board = document.querySelector('.city-art').dataset.city
+        const board = document.querySelector('.station-setting').dataset.city
         press('.launch-game')
         await settle()
         const seats = document.querySelectorAll('.public-seats button').length

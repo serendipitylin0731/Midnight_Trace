@@ -31,15 +31,13 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
   const [renderer, ready] = useState<typeof import('./paintConcourse')>()
   useEffect(() => {
     const element = base.current
-    const city = element?.parentElement?.querySelector<HTMLImageElement>('.city-art')
-    const decor = element?.parentElement?.querySelector<HTMLImageElement>('.theme-front') ?? null
-    if (!element || !city) return
+    if (!element) return
     let cancelled = false
     let stop: (() => void) | undefined
-    Promise.all([import('./paintConcourse'), city.decode(), decor?.decode().catch(() => null)])
-      .then(([scene]) => {
+    import('./paintConcourse')
+      .then((scene) => {
         if (cancelled) return
-        stop = scene.buildStation(element, board, title, index, city, decor?.naturalWidth ? decor : null)
+        stop = scene.buildStation(element, board, title, index, theme)
         if (stop) ready(scene)
         else element.hidden = true
       })
@@ -57,7 +55,7 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
   }, [board, index, enabled, renderer, paused])
   return (
     <>
-      <canvas ref={base} aria-hidden className="station-setting" />
+      <canvas ref={base} aria-hidden className="station-setting" data-city={board} />
       {enabled && renderer && <canvas ref={ref} aria-hidden className="station-motion" data-harbor={board} />}
     </>
   )

@@ -5,7 +5,6 @@ import { zoneFor, zones } from '../src/maps/markers.ts'
 import { fixedScene, fixtureRequest, snapshot } from './scene.mjs'
 import { launchBrowser, previewUrl as url } from './browser.mjs'
 import { boards, cityBoard } from '../src/maps/catalog.ts'
-import { cityScene } from '../src/ui/hub/cities.ts'
 import { roles, ranks } from '../src/game/roles.ts'
 import { reachFor, withinStops } from '../src/game/sight.ts'
 import { network } from '../src/game/rail.ts'
@@ -87,7 +86,7 @@ async function cityLife() {
       return sample.toDataURL()
     })
   const platform = await track()
-  assert.equal(await q('.city-art').isVisible(), false)
+  assert.equal(await q('.concourse .terminal-art').count(), 0)
   await click('[aria-label=隐藏大厅界面]')
   await click('[aria-label=仅看城市]')
   assert.equal(await q('.hub-cutout').isVisible(), false)
@@ -116,7 +115,7 @@ async function cityLife() {
   assert.equal(await track(), platform, 'Disabling traffic should leave the exact same station')
   await page.reload()
   await station.waitFor()
-  assert.equal(await q('.city-art').isVisible(), false)
+  assert.equal(await q('.concourse .terminal-art').count(), 0)
   assert.equal(await canvas.count(), 0)
   await click('[aria-label=声音设置]')
   await click('.city-toggle')
@@ -242,7 +241,7 @@ async function maps() {
   assert.equal(await q('.map-drawer').count(), 1)
   await page.keyboard.press('Escape')
   assert.equal(await q('.map-drawer').count(), 0)
-  assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards[0].id)
+  assert.equal(await q('.station-setting').getAttribute('data-city'), boards[0].id)
   for (const { board: m } of boards) {
     await click('.map-setting')
     assert.equal(await q('.zone-label[data-zone]').count(), zones.length)
@@ -281,19 +280,23 @@ async function maps() {
     assert.equal(await q('.rail-lens').getAttribute('data-magnified'), 'false')
     await click('.map-confirm')
     await q('.station-setting[data-built="' + m.id + '"]').waitFor()
-    const art = q('.terminal-art.city-art')
-    await art.evaluate((img) => img.decode())
-    assert.equal(await art.getAttribute('data-city'), m.id)
-    const source = await art.evaluate((img) => img.currentSrc)
-    assert.ok(!seen.has(source))
-    seen.add(source)
-    if (!offline) assert.ok(source.endsWith('/' + cityScene(m.id).file))
-    assert.equal(await art.evaluate((img) => img.naturalWidth > 640), true)
+    assert.equal(await q('.concourse .terminal-art').count(), 0)
+    const artwork = await q('.station-setting').evaluate((scene) => {
+      const chip = document.createElement('canvas')
+      chip.width = 96
+      chip.height = 48
+      const ctx = chip.getContext('2d')
+      // Sample just the waterfront. The station number and signage are outside this crop.
+      ctx.drawImage(scene, 0, 0, scene.width * 0.58, scene.height * 0.56, 0, 0, 96, 48)
+      return chip.toDataURL()
+    })
+    assert.ok(!seen.has(artwork), m.id)
+    seen.add(artwork)
     assert.ok((await q('.embark').innerText()).includes(m.title))
     assert.ok(!(await q('.embark').innerText()).includes(m.name))
   }
   await page.reload()
-  assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
+  assert.equal(await q('.station-setting').getAttribute('data-city'), boards.at(-1).id)
   await page.close()
   for (const [width, height] of [
     [844, 390],
@@ -337,7 +340,7 @@ async function maps() {
     await opts.click('[data-zone="' + zoneFor(boards.at(-1).id).id + '"]')
     await opts.click('[data-map="' + boards.at(-1).id + '"]')
     await opts.click('.map-confirm')
-    assert.equal(await opts.q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
+    assert.equal(await opts.q('.station-setting').getAttribute('data-city'), boards.at(-1).id)
     await opts.page.close()
   }
   console.log(

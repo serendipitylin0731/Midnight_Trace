@@ -153,6 +153,16 @@ async function dimensions() {
       const s = ['.hall-profile', '.station-gates', '.embark', '.actor-tag', '.pocket-tools']
       const boxes = s.map((sel) => document.querySelector(sel).getBoundingClientRect())
       const hits = []
+      const rect = (selector) => document.querySelector(selector).getBoundingClientRect()
+      const story = rect('.hall-story')
+      const tools = rect('.field-tools')
+      const portrait = rect('.hub-cutout')
+      const target = rect('.standby-touch')
+      const center = portrait.left + portrait.width / 2
+      if (story.bottom > tools.top || story.right < tools.left || story.left > tools.right)
+        hits.push(['story', 'utilities'])
+      if (center > innerWidth * 0.365 || center < target.left || center > target.right)
+        hits.push(['portrait', 'standby-touch'])
       for (const [i, a] of boxes.entries())
         for (let j = 0; j < i; j++) {
           const b = boxes[j]

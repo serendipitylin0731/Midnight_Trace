@@ -69,16 +69,7 @@ export function Scene({
       style={{ '--eye-offset': (look.focus - 50) / 135 } as CSSProperties}
       aria-hidden="true"
     >
-      <CityArt board={board} />
-      {scene.id !== 'concourse' && front && (
-        <img
-          className="terminal-art theme-front"
-          src={asset(scene.file!)}
-          key={scene.id}
-          alt=""
-          draggable={false}
-        />
-      )}
+      {!front && <CityArt board={board} />}
       {front && (
         <CityMotion
           key={board + scene.id}
@@ -283,6 +274,17 @@ function Destinations({ hub }: { hub: HubState }) {
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
   return (
     <div className="station-gates">
+      <button className="gate-dossier" data-page="heroes" onClick={() => go('heroes')}>
+        <GateCards specialist={p.items.showcase} />
+        <strong>特员档案</strong>
+        <small>{training ? training + ' 人可升级' : ownedCount(p.heroes) + ' / ' + heroIds.length}</small>
+        {training > 0 && <i className="reward-dot green" />}
+      </button>
+      <button className="gate-recruit" data-page="draw" onClick={() => go('draw')}>
+        <RecruitmentCoins />
+        <strong>特员招募</strong>
+        <small>{!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'}</small>
+      </button>
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
         <img
           className="story-paint"
@@ -303,17 +305,6 @@ function Destinations({ hub }: { hub: HubState }) {
           {chapter ? chapter.title : lesson[0]}
         </span>
         <ChevronsRight />
-      </button>
-      <button className="gate-dossier" data-page="heroes" onClick={() => go('heroes')}>
-        <GateCards specialist={p.items.showcase} />
-        <strong>特员档案</strong>
-        <small>{training ? training + ' 人可升级' : ownedCount(p.heroes) + ' / ' + heroIds.length}</small>
-        {training > 0 && <i className="reward-dot green" />}
-      </button>
-      <button className="gate-recruit" data-page="draw" onClick={() => go('draw')}>
-        <RecruitmentCoins />
-        <strong>特员招募</strong>
-        <small>{!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'}</small>
       </button>
       <Duty hub={hub} />
     </div>

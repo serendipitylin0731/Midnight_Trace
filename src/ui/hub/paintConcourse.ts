@@ -1,6 +1,6 @@
-import { drawStation, skylineWindow, railWindow, stationMatrix } from './stationScene'
-import { routeFor, type CityRoute } from './cityRoutes'
-import { drawTrain, makeCab, lamp, path } from './nightTrain'
+import { drawStation, skylineWindow, railWindow, deckWindow, stationMatrix } from './stationScene'
+import { routeFor, landmarkX, pearlX, shoreY, type CityRoute } from './cityRoutes'
+import { drawTrain, makeCab, lamp, path, windowLight } from './nightTrain'
 type Brush = CanvasRenderingContext2D
 const radians = Math.PI * 2
 function ferry(c: Brush, t: number, [a, b, y, d]: NonNullable<CityRoute['river']>, day = false) {
@@ -100,7 +100,7 @@ function fireworks(c: Brush, t: number) {
   for (let i = 0; i < 3; i++) {
     const n = (t + i * 2.18) % 6.54
     if (n > 2.95) continue
-    const x = 221 + i * 41,
+    const x = 81 + i * 42,
       y = 57 - 16 * (i % 2)
     const tint = ['#ff9860', '#ed89fe', '#ffdf8d'][i]
     if (n < 0.93) {
@@ -139,22 +139,12 @@ function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
     lamp(c, x, y, 5.7, dir ? '#ffdda1' : '#ff614d', alpha * 0.6, 0.07)
   }
 }
-const crossings: Record<string, number[]> = {
-  chongqing: [202, 143, 352, 150],
-  guangzhou: [164, 150, 254, 152],
-  wuhan: [99, 128, 286, 140],
-  tianjin: [282, 147, 423, 144],
-  ningbo: [298, 128, 406, 128],
-  shijiazhuang: [193, 154, 300, 150],
-  nanning: [155, 143, 249, 142],
-}
 function skyline(c: Brush, city: string, route: CityRoute, t: number) {
   c.save()
-  skylineWindow(c, route)
+  skylineWindow(c)
   flight(c, t, route)
-  if (crossings[city]) bridge(c, t, crossings[city])
+  if (route.bridge) bridge(c, t, [0, 138, 176, 138])
   if (route.river) ferry(c, t, route.river, route.day)
-  if (route.sun) lamp(c, ...route.sun, 55, '#ff803d', 0.22 + Math.sin(t * 0.58) * 0.09, 0.75)
   if (city === 'changsha') fireworks(c, t)
   for (const [i, [x, y]] of route.beacons.entries()) {
     const blink = Math.max(0, Math.cos(t * 3.1 + i * 2)) ** 6
@@ -163,28 +153,24 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number) {
   if (city === 'tianjin') {
     for (let k = 0; k < 35; k++) {
       const theta = t * 0.055 + (k * radians) / 35
-      lamp(c, 376 + 42 * Math.cos(theta), 90 + 41 * Math.sin(theta), 1.7, k % 3 ? '#ff5e5f' : '#ffdc81', 0.95)
-    }
-  }
-  if (city === 'guangzhou' || city === 'shanghai' || city === 'chengdu' || city === 'zhengzhou') {
-    const [x, y] = route.beacons[0]
-    const top = city === 'shanghai' ? 42 : y
-    const h = 140 - top
-    for (let k = 0; k < 7; k++) {
-      const u = (t * 0.12 + k / 7) % 1
       lamp(
         c,
-        x,
-        top + h * (1 - u),
-        city === 'shanghai' ? 4.9 : 8,
-        k % 2 ? '#f889ff' : '#78dcff',
-        Math.sin(Math.PI * u) * 0.44,
-        0.54,
+        landmarkX + 3 + 41 * Math.cos(theta),
+        shoreY - 56 + 41 * Math.sin(theta),
+        1.7,
+        k % 3 ? '#ff5e5f' : '#ffdc81',
+        0.95,
       )
     }
   }
+  if (city === 'shanghai') {
+    const phase = (t * 0.22) % 1
+    lamp(c, pearlX, shoreY - 19 - 76 * phase, 6, '#ff97ab', 0.64 * Math.sin(phase * Math.PI), 0.46)
+  }
   c.restore()
   // Small concentric ripples on wet platform tiles. Never cover the sky or glass.
+  c.save()
+  deckWindow(c)
   for (let i = 0; i < 8; i++) {
     const ring = (i * 0.31 + t * 0.56) % 1
     const x = 150 + ((i * 124.37 + Math.floor(i * 0.31 + t * 0.56) * 49) % 276)
@@ -195,10 +181,11 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number) {
     c.ellipse(x, y, 1 + ring * 9, ring * 2, 0, 0, radians)
     c.stroke()
   }
+  windowLight(c, route, t)
+  c.restore()
 }
 
-// The static pass is independent of motion settings. It uses an off-screen
-// illustration only as distant scenery, with a new rail bed and platform.
+// One camera and one static pass for the entire station, with or without traffic.
 function canvasScale(element: HTMLCanvasElement) {
   const s = Math.min(4, Math.max(element.clientWidth / 480, element.clientHeight / 270) * devicePixelRatio)
   return { w: Math.round(480 * s), h: Math.round(270 * s) }
@@ -213,8 +200,7 @@ export function buildStation(
   board: string,
   title: string,
   index: number,
-  cityArt: HTMLImageElement,
-  theme: HTMLImageElement | null,
+  theme = 'concourse',
 ) {
   const ctx = element.getContext('2d', { alpha: false })
   if (!ctx) return
@@ -224,7 +210,7 @@ export function buildStation(
     if (!w || !h) return
     if (element.width === w && element.height === h && element.dataset.built === board) return
     project(element, ctx, w, h)
-    drawStation(ctx, { city: cityArt, theme, route, title, index })
+    drawStation(ctx, { city: board.split('-')[0], theme, route, title, index })
     element.dataset.built = board
   }
   build()

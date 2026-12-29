@@ -65,9 +65,6 @@
   --slant: clamp(12px, 1.4vw, 26px);
   font-size: var(--unit);
 }
-.page-hall .concourse .city-art {
-  object-position: 59% 48%;
-}
 .concourse .hub-cutout {
   position: absolute;
   left: 37.7%;
@@ -894,9 +891,6 @@
     left: 52%;
     mask-image: linear-gradient(#000 0 59%, transparent 91%);
   }
-  .page-hall .concourse .city-art {
-    object-position: 62% center;
-  }
   .page-hall .hub-fade {
     background:
       linear-gradient(0deg, #030c1b 6%, #061429ce 37%, transparent 58%),
@@ -1201,7 +1195,7 @@
 .page-hall:not(.art-mode) .concourse .hub-cutout[data-look='skater'] {
   --skater-width: min(55.33dvh, 33vw);
   width: var(--skater-width);
-  left: min(44%, 99% - var(--edge-x) - var(--dock-width) - var(--skater-width) / 2);
+  left: 31.5%;
   bottom: max(12dvh, var(--edge-y) + 2.9em + 4px, 48dvh - var(--skater-width) * 0.75);
 }
 .page-hall .hub-cutout[data-look='skater']::after {

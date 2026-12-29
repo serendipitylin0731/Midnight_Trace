@@ -69,101 +69,246 @@ export function makeCab(band: string, index = 1) {
     c.fillStyle = tint
     c.fill(new Path2D(d))
   }
-  function panel(x: number, y: number, w: number, h: number, r: number, ink: string) {
+  function panel(x: number, y: number, w: number, h: number, r: number, ink: string | CanvasGradient) {
     c.fillStyle = ink
     c.beginPath()
     c.roundRect(x, y, w, h, r)
     c.fill()
   }
-  // Axles, splash guards and undercarriage behind the nose.
-  panel(9, 143, 120, 40, 5, '#090d1d')
-  for (const x of [27, 95]) {
-    panel(x, 167, 16, 21, 1.5, '#0a0c18')
-    panel(x + 12, 171, 2, 16, 0.6, '#526583')
+  function line(d: string, ink: string, weight = 0.5) {
+    c.strokeStyle = ink
+    c.lineWidth = weight
+    c.stroke(new Path2D(d))
   }
-  const outer = 'M0 119Q0 71 7 33Q13 1 43 1L96 1Q119 1 138 14V161L121 174H19Q0 158 0 119Z'
+  function round(x: number, y: number, r: number, ink: string | CanvasGradient) {
+    c.beginPath()
+    c.arc(x, y, r, 0, Math.PI * 2)
+    c.fillStyle = ink
+    c.fill()
+  }
+  // Axles, suspension and splash guards sit behind a wrap-around nose.
+  const steel = paint(c, bodyWidth, 0, [
+    '#314269',
+    '#81a0c6',
+    '#e8e8fa',
+    '#7794ab',
+    '#344564',
+    '#7088a5',
+    '#f4d8d4',
+  ])
+  panel(8, 143, 122, 39, 7, '#090d1d')
+  for (const x of [27, 95]) {
+    panel(x, 167, 16, 21, 1.5, '#090b18')
+    panel(x + 11, 171, 4, 16, 0.6, '#36475e')
+    panel(x + 11, 171, 1, 16, 0.6, '#6f82a1')
+    for (let y = 174; y < 184; y += 2.5) panel(x - 7, y, 14, 0.8, 0.25, '#253251')
+  }
+  const shell = 'M0 118Q0 71 7 33Q13 1 43 1H96Q119 1 138 14V165L120 175H18Q0 159 0 118Z'
+  fill(shell, steel)
+  fill('M7 37Q11 0 43 0H95Q119 0 138 14L138 17Q119 6 98 6L37 7Q15 11 7 37Z', '#cdf5ff')
+  fill('M80 1H101Q121 2 138 14L116 8Z', '#728aac')
+  const lacquer = 'M2 113Q2 83 9 31Q13 5 42 4H94Q126 4 132 39L138 125V139L110 155H26L4 139Z'
+  fill(lacquer, band)
   fill(
-    outer,
-    paint(c, bodyWidth, 0, ['#213d65', '#6d90bb', '#f1f9fd', '#bcc3d4', '#768ca5', '#314467', '#7898ba']),
+    lacquer,
+    paint(c, 138, 0, [
+      '#03102a85',
+      '#050e2308',
+      '#ffd8c322',
+      '#080e2430',
+      '#030e2d77',
+      '#c7e5ff43',
+      '#fad9b722',
+    ]),
   )
-  fill('M6 38Q9 2 44 0H95Q119 0 138 14L138 21Q121 6 98 6L39 7Q17 7 6 38Z', '#d8fcff')
-  fill('M84 1H101Q121 2 138 14L119 8Z', '#94b7e8')
-  fill('M2 113Q1 93 9 30Q13 5 42 4L94 4Q126 4 132 39L138 125V139L112 155H26L4 139Z', band)
-  fill('M2 107L2 96L29 138H103L135 108L138 120L112 151H24Z', '#081e4c65')
-  // Front mask and glazed cab. Different depths of reflection are painted
-  // into the cached cap so passing light still reads at a distance.
-  fill(
-    'M4 108Q2 81 12 32Q17 8 41 8H94Q119 8 126 34Q135 78 133 109L109 144H29Z',
-    paint(c, 17, 144, ['#39618e', '#050f26', '#152846', '#050d21', '#060a17']),
-  )
-  fill('M9 61Q13 19 34 13L102 12Q121 16 128 53L118 31L17 32Z', '#070e19')
-  const glass = 'M10 94L16 43Q17 34 28 33H107Q118 34 120 43L127 94L101 123H36Z'
-  fill(glass, paint(c, 6, 118, ['#6ed5e3', '#427bb5', '#274a79', '#0d1933', '#05132b']))
+  line('M8 42Q11 4 42 4H94Q127 4 132 39', '#ffefdfaa', 0.85)
+  fill('M2 106L3 92L34 138H104L135 100L138 120L108 152H23Z', '#05153373')
+  // The dark front panel curves away around the windscreen. The left shoulder
+  // faces the warm open sky, the right stays under the canopy.
+  const mask = 'M4 108Q3 85 12 32Q17 8 41 8H94Q119 8 126 34Q135 78 133 109L109 144Q65 150 28 144Z'
+  fill(mask, paint(c, 5, 147, ['#324f7e', '#071025', '#172e51', '#091121', '#040815']))
+  fill(mask, paint(c, 135, 0, ['#80a0cc50', '#090f1e08', '#07132b00', '#625e8a16', '#fac6ac60']))
+  line(mask, '#061126', 0.7)
+  const glass =
+    'M9 94Q10 68 16 44Q18 33 30 32Q68 30 105 32Q117 33 120 44Q125 65 127 94L103 116Q68 120 34 116Z'
+  line(glass, '#000919', 2.1)
+  fill(glass, paint(c, -6, 116, ['#5174aa', '#366293', '#233960', '#142542', '#0a172c']))
   c.save()
   c.clip(new Path2D(glass))
+  // Curved glass reflects the open side of the platform, fading into the
+  // interior on the shaded side. Window lights are laid out once per cab.
+  const glow = c.createRadialGradient(114, 83, 1, 107, 76, 80)
+  const dusk = ['#ffcc93d3', '#d36f869a', '#666baf5e', '#12274700']
+  dusk.forEach((v, i) => glow.addColorStop(i / 3, v))
+  c.fillStyle = glow
+  c.fillRect(0, 31, 138, 85)
+  c.save()
+  c.globalAlpha = 0.64
   for (let j = 0; j < 22; j++) {
-    const x = 4 + 5.8 * j
-    const y = 83 - 18 * Math.cos(6.14 * j) - 13 * Math.sin(4.49 * j)
-    panel(x, y, 5.94, 80, 0, '#15274398')
-    for (let k = 0; k < 4; k++)
-      panel(x + 0.5, y + 1.3 + k * 1.75, 3 + (j % 2), 0.63, 0.1, (k + j) % 3 ? '#d1ebff43' : '#eebf7f69')
+    const x = 3 + j * 5.9,
+      y = 77 - 9 * Math.sin(0.9 * j) - 8 * Math.sin(4.49 * j) - 0.45 * j
+    const hairline = j % 5 === 0
+    if (hairline) panel(x + 3, y - 5, 0.32, 6, 0, '#213958')
+    panel(x, y, 6.2, 42, 0, '#112344b5')
+    panel(x, y, 0.5, 39, 0, '#f0c8b553')
+    for (let k = 0; k < 8; k++) {
+      if ((j * 3 + k) % 5 === 0) continue
+      panel(
+        x + 0.6,
+        y + 1.3 + k * 1.82,
+        k % 3 === 0 ? 4 : 2,
+        0.54,
+        0,
+        (k + j) % 3 ? '#9cdeff68' : '#ffd393bb',
+      )
+    }
+    if (hairline) round(x + 3, y - 5, 0.47, '#ff866b')
   }
-  fill('M3 76Q44 19 130 63L126 57Q47 19 3 70Z M7 52Q53 6 127 44L125 37Q51 2 7 47Z', '#061b35aa')
-  fill('M6 73Q48 19 128 61L129 62Q52 21 6 74Z M7 48Q54 4 127 40L128 42Q59 6 6 50Z', '#9bd7ff66')
-  fill('M14 60L36 46L42 44L25 54Z M78 45L89 46L106 52L98 51Z M20 37L25 35L35 31L28 32Z', '#defcffdc')
-  fill('M17 28L52 30 29 91 10 88Z M76 23L85 23 53 82 49 82Z M106 22L117 18 83 80 80 80Z', '#e1f9ff22')
-  fill('M11 94L38 88H77L121 98L101 116H34Z', '#0a1124d9')
-  panel(47, 91, 34, 2, 0.6, '#61809b')
   c.restore()
-  panel(33, 14, 69, 14, 3, '#25344a')
-  panel(34, 15, 67, 12, 2, '#090e19')
-  c.textAlign = 'center'
-  c.fillStyle = '#ffe188'
-  c.font = 'bold 7.8px monospace'
-  // World X points to the left on this platform. Keep LED lettering upright.
+  // The overhead beams bow across the wraparound window. White strips are
+  // deliberately broken where the platform lights end between spans.
+  fill('M4 85Q49 34 130 65L130 62Q50 28 4 80ZM4 58Q52 11 129 45L130 42Q51 5 4 54Z', '#081730bb')
+  line('M5 85Q49 34 130 65M6 58Q52 11 129 45', '#bee9ff9c', 0.65)
+  fill(
+    'M15 70Q23 63 36 58L39 58Q26 63 16 70ZM75 52L90 53L96 55L80 53ZM14 46L28 37L33 36L18 45ZM76 30L97 32L106 35L90 32Z',
+    '#d0f7ff',
+  )
+  fill('M5 26H24L48 98H42ZM25 25H28L57 93H56ZM67 24H81L106 85H102ZM113 29H129L100 99H96Z', '#c4eeff1f')
+  fill('M56 21L87 21L54 74L47 77Z M88 21H91L57 74H56Z', '#c4eeff15')
+  fill('M10 94Q64 81 126 94L118 119H24Z', '#061125e0')
+  fill('M23 93L38 91L42 86H82L88 91H96L103 108H37Z', '#0b1526')
+  panel(42, 89, 37, 1.4, 0.5, '#7796b4')
+  for (let j = 0; j < 9; j++) panel(51 + j * 2, 92, 1, 0.65, 0, j % 3 === 0 ? '#ffc48f' : '#3c6687')
+  fill(glass, paint(c, 136, 0, ['#4390cd33', '#07162f21', '#12284f00', '#ffba9903', '#ffeee04c']))
+  c.restore()
+  // Recessed LED route board. World X points left here.
+  panel(31.5, 12.8, 72, 15.8, 3.7, '#020814')
+  panel(32.5, 13.5, 70, 15, 3, '#314967')
+  panel(33, 14.2, 69, 13.8, 2.5, '#070c17')
   c.save()
   c.translate(67.5, 23.9)
   c.scale(-1, 1)
+  c.textAlign = 'center'
+  c.font = 'bold 7.8px monospace'
+  c.fillStyle = '#ffe291'
+  c.shadowColor = '#ff982c'
+  c.shadowBlur = 9
   c.fillText(String(index).padStart(2, '0') + ' EXPRESS', 0, 0)
   c.restore()
+  // Headlamp assemblies, weather seals, wipers and air intakes.
   for (let n = 0; n < 2; n++) {
     c.save()
     if (n) {
       c.translate(136, 0)
       c.scale(-1, 1)
     }
-    fill('M13 37Q17 7 42 8L41 9Q20 10 13 37Z M3 92L10 43 6 94Z', '#d8fcff')
-    fill('M16 90L45 106L46 104L17 84Z', '#183051')
-    // Stowed wiper, blade and pivot.
-    fill('M49 103L45 104L25 68 26 66L34 80L34 81Z M18 56L42 97L43 97L19 56Z', '#070d1f')
-    panel(43, 100, 7, 4, 1, '#1f3652')
-    // Recessed twin lights, inlaid reflectors and the polished lower skirt.
-    fill('M5 100L34 114 48 142L16 135 6 122Z', '#060e1e')
-    fill('M8 104L32 116L42 136L17 131L10 121Z', '#7391a2')
-    fill('M9 106L31 117L39 133L17 129L11 120Z', '#ffc468')
-    fill('M10 108L29 118L33 125L15 119Z M17 122L34 128L36 131L19 127Z', '#fffde9')
-    fill('M4 135L22 144L52 150H69V170H19Z', paint(c, 68, 0, ['#344568', '#b5d2ec', '#789dc2', '#8497b2']))
-    fill('M9 141L51 150H69V152H54Z', '#e0f8ff')
-    fill('M14 151L43 156L46 163L20 159Z M16 166H43V168H19Z', '#1d344f')
-    fill('M17 153L41 157L44 160L19 157Z', '#54718a')
-    for (let j = 0; j < 4; j++) panel(18 + j * 3.6, 171, 1.5, 8, 0.3, '#35486a')
+    fill('M13 37Q17 7 42 8L41 9Q20 10 13 37Z M3 92L10 43 6 94Z', n ? '#ffdbbd' : '#b6e2ff')
+    line('M7 92L14 42Q18 15 34 14', '#bcc9e875')
+    line('M9 107L25 114L39 125Q49 131 56 131', '#577391')
+    line('M44 102L40 99L27 76L31 78M18 58L41 98', '#061326', 1.65)
+    line('M43.5 101L39 99L26 76M17.5 58L40.5 98', '#96aec4', 0.39)
+    line('M29 85L45 101H53', '#122c48', 1.25)
+    round(45, 102, 2.1, '#14223d')
+    round(45, 102, 0.94, '#516486')
+    const housing = 'M5 100Q17 105 34 115L47 140Q30 139 14 133L5 119Z'
+    fill(housing, '#040a19')
+    line(housing, '#516588', 0.67)
+    fill('M8 105L32 117L42 136L17 131L10 121Z', '#2a425b')
+    fill('M8 105L32 117L33 119L10 108L14 122L18 128L37 132L38 134L17 130L10 121Z', '#d8fcff')
+    for (const [x, y, r] of [
+      [17.5, 117.5, 5.4],
+      [27.4, 122.4, 5],
+    ]) {
+      round(x, y, r + 0.5, '#101f30')
+      round(x, y, r, '#829cab')
+      round(x, y, r - 0.7, '#534649')
+      round(x, y, r - 1.25, '#ffc664')
+      round(x, y, r - 1.95, '#fffdef')
+      lamp(c, x, y, r * 1.8, '#ffc57c', 0.36)
+    }
+    fill(
+      'M4 134Q21 145 51 149H69V170H17Q8 158 4 134Z',
+      paint(c, 68, 5, ['#344568', '#a3c7e7', '#cee0eb', '#769ac1', '#566e93']),
+    )
+    fill('M6 138Q29 148 51 149H69V151H52Q33 150 7 140Z', '#effbff')
+    fill('M11 149L43 155L46 164L16 159Z', '#13253e')
+    line('M14 151L42 156M15 153L43 158M16 155L44 160M17 157L44 162', '#5e7d9b', 0.79)
+    line('M18 162L42 166M15 165L42 169', '#43566d', 0.6)
+    for (let j = 0; j < 4; j++) panel(19 + j * 3.6, 171, 1.5, 8, 0.3, '#35486a')
     panel(33, 172, 9, 3, 1, '#765230')
     panel(33, 172, 7, 1.5, 0.5, '#ffe48e')
     c.restore()
   }
-  // The silver skirt wraps around the corner into the side sill.
-  fill('M126 150L138 143V176L126 183H120L134 166Z', '#0b1629')
-  fill('M110 158L138 144V164L119 173L106 170Z', paint(c, 138, 0, ['#affbff', '#5983af', '#475d83']))
-  fill('M114 169L138 163V165L114 171Z', '#b6d4ec')
+  // A vertical return around the cab must meet the coach in shadow. Reflected
+  // highlights roll gradually around this corner into the sill and stripe.
+  c.save()
+  c.clip(new Path2D(shell))
+  const shoulder = c.createLinearGradient(123, 0, 138, 0)
+  shoulder.addColorStop(0, '#fdf6e800')
+  shoulder.addColorStop(0.58, '#f4d5ba26')
+  shoulder.addColorStop(1, '#172b55a6')
+  panel(124, 0, 14, 175, 0, shoulder)
+  fill('M126 9L138 16V25L132 22Z M134 33L138 32V114L136 111Z', '#0816338c')
+  line('M131 15L138 19M135 29L138 29M136 105L138 106', '#d6eaff83')
+  c.restore()
+  fill('M122 18Q134 35 136 91V117L135 116Q131 41 122 18Z', '#ffdab477')
+  fill('M122 174L138 155V177L123 182H117Z', '#0b1629')
+  fill('M121 167Q130 156 136 140L138 140V165L119 174L111 173Z', steel)
+  line('M124 164L138 158M116 172L138 163', '#a3cfeb')
+  line('M136 128V138M136 144V165', '#313f637d')
+  line('M125 144L138 139M132 121L138 124', '#f5f7ffaa', 0.8)
   // Coupler, service hatch and the station's double chevron badge.
-  panel(43, 147, 50, 32, 3, '#26374a')
-  panel(45, 149, 46, 27, 2, '#0a1220')
+  panel(43, 147, 50, 32, 3, '#0c182c')
+  panel(44, 147.8, 48, 30, 2.5, '#364961')
+  panel(45, 149, 46, 27, 2, '#060e1d')
+  for (const x of [48, 88]) {
+    panel(x - 1.1, 155, 2.4, 13, 0.7, '#26334b')
+    for (const y of [153, 171]) round(x, y, 1, '#6f8ba2')
+  }
   panel(52, 156, 32, 13, 1.4, '#364d6c')
   panel(54, 157, 28, 6, 1, '#73869f')
   panel(60, 160, 16, 7, 1, '#19263b')
   panel(63, 162, 10, 2.4, 0.5, '#030b18')
-  fill('M57 126H64L69 131 59 137H53L63 131Z M68 126H75L80 131 70 137H64L74 131Z', '#b2faff')
+  for (const x of [56, 80]) round(x, 161, 1.3, '#253956')
+  fill('M57 126H64L69 131 59 137H53L63 131Z M68 126H75L80 131 70 137H64L74 131Z', '#bbfaff')
+  lamp(c, 68, 131, 21, '#55c3ff', 0.14, 0.55)
   return bitmap
+}
+
+// Warm window and doorway light falls on the polished platform. Project
+// the reflected windows at the same depths as their moving carriages.
+export function windowLight(c: Brush, route: CityRoute, t: number) {
+  const [vx, vy] = route.rail
+  const { front, rear, doors } = sampleTrain(t, vx)
+  const near = Math.max(front, side / vx)
+  const far = Math.min(rear, portal)
+  if (near >= far) return
+  c.save()
+  c.globalCompositeOperation = 'screen'
+  for (let i = 0; i < cars; i++) {
+    const d = front + i * coach
+    if (d + coach <= near || d >= far) continue
+    for (let j = 0; j < 8; j++) {
+      const start = d + 0.13 + j * 0.492
+      const a = Math.max(near, start)
+      const b = Math.min(far, start + 0.432)
+      if (a >= b) continue
+      const open = j === 1 || j === 5 ? doors : 0
+      const x = vx - side / a,
+        w = side / a - side / b
+      const y = vy + (100 - open * 18) / b
+      const length = 45 / a
+      if (y - length > 270) continue
+      const g = c.createLinearGradient(0, y - length, 0, y + length)
+      g.addColorStop(0, '#ffbd6700')
+      g.addColorStop(0.5, '#ffcd84')
+      g.addColorStop(1, '#ff9a3e00')
+      c.globalAlpha = (route.day ? 0.12 : 0.2) + open * 0.22
+      c.fillStyle = g
+      c.fillRect(x, y - length, w, 2 * length)
+    }
+  }
+  c.restore()
 }
 
 // The same depth function projects the cab, chassis, windows and door leaves.
@@ -190,12 +335,13 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
   }
   if (b > a) {
     const wall = c.createLinearGradient(0, y(a, 0), 0, y(a, 1))
-    const tones = ['#526d90', '#ccdef2', '#486383', '#22334e', '#c4d4e8', '#53658a', '#142440']
+    const tones = ['#455977', '#e4eafb', '#7998ba', '#263859', '#e4dce2', '#819bbe', '#152644']
     tones.forEach((v, i) => wall.addColorStop(i / (tones.length - 1), v))
     const interior = c.createLinearGradient(x(a), 0, x(b), 0)
-    interior.addColorStop(0, '#eca06e')
-    interior.addColorStop(0.32, '#ffe3a7')
-    interior.addColorStop(1, '#bddcee')
+    interior.addColorStop(0, '#efa177')
+    interior.addColorStop(0.24, '#ffe1ad')
+    interior.addColorStop(0.65, '#fda773')
+    interior.addColorStop(1, '#947a83')
     function quad(d: number, e: number, u: number, v: number, color: string | CanvasGradient) {
       d = Math.max(d, a)
       e = Math.min(e, b)
@@ -204,6 +350,8 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     }
     function stripe(d: number, e: number) {
       quad(d, e, 125 / 188, 139 / 188, route.band)
+      quad(d, e, 0.668, 0.674, '#ffd4b594')
+      quad(d, e, 0.734, 0.741, '#061d564f')
       quad(d, e, 0.746, 0.754, '#effbff')
     }
     function glass(d: number, e: number, attr: number, door = false) {
@@ -316,6 +464,7 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     quad(a, b, 0.065, 0.881, wall)
     quad(a, b, 0.072, 0.082, '#cee7ff')
     quad(a, b, 0.089, 0.13, '#274165')
+    quad(a, b, 0.139, 0.152, '#5c708a')
     quad(a, b, 0.159, 0.615, '#121f3c')
     quad(a, b, 0.618, 0.644, '#d5e8ff')
     stripe(a, b)
@@ -344,16 +493,30 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
       quad(d + 4.12, d + 4.24, 0.091, 0.896, '#071222')
       quad(d + 4.08, d + 4.104, 0.077, 0.87, '#d9f6ff')
     }
+    // Highlights at the same depths as the canopy lights. They remain fixed
+    // while the doors, passengers and frames move beneath them.
+    for (let i = 0; i < 12; i++) {
+      const d = 1.28 + i * 0.69
+      if (d > b || d + 0.5 < a) continue
+      quad(d, d + 0.43, 0.081, 0.09, '#c6edffc6')
+      quad(d, d + 0.47, 0.602, 0.621, '#ffe0bd75')
+      quad(d, d + 0.45, 0.776, 0.79, '#d7edff94')
+    }
     // City light across the near body and atmospheric falloff into the portal.
     const sheen = c.createLinearGradient(0, vy, vx, vy)
     sheen.addColorStop(0, '#abdbff0c')
-    sheen.addColorStop(0.36, '#ffe3a621')
-    sheen.addColorStop(0.63, '#628ac829')
-    sheen.addColorStop(1, '#01132c83')
+    sheen.addColorStop(0.36, '#ffe3a61b')
+    sheen.addColorStop(0.59, '#4856903f')
+    sheen.addColorStop(0.71, '#b9759726')
+    sheen.addColorStop(0.83, '#653c5b32')
+    sheen.addColorStop(1, '#01132cb9')
     quad(a, b, 0.066, 0.87, sheen)
     if (rear <= portal) {
       quad(rear - 0.1, rear, 0.084, 0.87, '#18233c')
       quad(rear - 0.1, rear - 0.04, 0.671, 0.721, '#ff563e')
+      quad(rear - 0.087, rear - 0.048, 0.676, 0.692, '#ffd4a5')
+      quad(rear - 0.087, rear - 0.048, 0.701, 0.715, '#ffd4a5')
+      quad(rear - 0.09, rear - 0.04, 0.121, 0.131, '#ff5a39')
       lamp(c, x(rear), y(rear, 0.7), (0.085 * h) / rear, '#ff4e33', 0.83 * smooth((rear - near) * 12))
     }
   }
@@ -375,8 +538,8 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     for (const u of [0.16, 0.84]) {
       const px = x(front) - u * width
       const light = (route.day ? 0.48 : 0.82) * smooth((front - near) * 8)
-      lamp(c, px, y(front, 0.636), height * 0.218, '#ffbc76', light)
-      lamp(c, px, y(front, 0.636), height * 0.45, '#ffeca8', light * 0.74, 0.026)
+      lamp(c, px, y(front, 0.636), height * 0.199, '#ffbc76', light * 0.67)
+      lamp(c, px, y(front, 0.636), height * 0.39, '#ffeca8', light * 0.46, 0.019)
       lamp(c, px, y(front, 1.076), height * 0.06, '#ffa359', light * 0.61, 2.76)
     }
   }

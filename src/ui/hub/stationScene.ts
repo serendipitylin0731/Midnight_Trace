@@ -1,11 +1,19 @@
 import { lamp, path } from './nightTrain'
-import { stationRail, portalDepth as mouth, type CityRoute } from './cityRoutes'
+import { drawHarbor, rng } from './harbor'
+import {
+  stationRail,
+  centerX,
+  deckHeight as deck,
+  quayWidth,
+  portalDepth as mouth,
+  type CityRoute,
+} from './cityRoutes'
 
 type Brush = CanvasRenderingContext2D
 const [vx, vy, , drop] = stationRail
-const lip = 74
-const deck = 40
-const edgeY = (x: number) => vy + ((vx - x) * deck) / lip
+export const lip = 74
+export const quayY = (x: number) => vy + ((x - vx) * deck) / quayWidth
+export const edgeY = (x: number) => vy + ((vx - x) * deck) / lip
 const X = (x: number, z: number) => vx + x / z
 const Y = (y: number, z: number) => vy + y / z
 type Tint = string | CanvasGradient
@@ -26,76 +34,19 @@ function line(c: Brush, t: Tint, w: number, ...v: number[]) {
 function strip(c: Brush, tint: Tint, a: number, b: number, x: number, y: number, u: number, v: number) {
   path(c, tint, X(x, a), Y(y, a), X(u, a), Y(v, a), X(u, b), Y(v, b), X(x, b), Y(y, b))
 }
-function rng(seed: number) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-}
 export interface StationArt {
-  city: HTMLImageElement
-  theme: HTMLImageElement | null
+  city: string
+  theme: string
   title: string
   index: number
   route: CityRoute
 }
-// Only the far side of the architectural illustrations is usable as scenery.
-// The entire track side is excluded at source, even behind the portal or when
-// a skin is worn. Existing trains end before x=184 (themes before x=224).
-const panoramaLeft = 186
-const themeLeft = 232
-export function sceneryStart(width: number, theme = false) {
-  return Math.ceil(((theme ? themeLeft : panoramaLeft) / 480) * width)
-}
-function panorama(c: Brush, img: HTMLImageElement, theme = false) {
-  const left = theme ? themeLeft : panoramaLeft
-  const sx = sceneryStart(img.naturalWidth, theme)
-  c.drawImage(img, sx, 0, img.naturalWidth - sx, img.naturalHeight, left, 0, 480 - left, 270)
-}
-// The skyline sits beyond the glass. This framing places the towers beneath
-// the canopy, clear of the profile and the foreground operator. Traffic and
-// building lights use exactly this camera too.
-const skyScale = 0.87
-const roofY = 30
-const mullion = 480 - skyScale * (480 - panoramaLeft)
-// The platform's X axis is measured west from the track-side wall.
-// Static rails and vehicles, scenery and its lights share this projection.
+const roof = -182
+const eave = 54
 export const stationMatrix = (w: number, h: number) => [-w / 480, 0, 0, h / 270, w, 0] as const
-export const skylineMatrix = [skyScale, 0, 0, skyScale, 480 * (1 - skyScale), roofY] as const
-function horizon(c: Brush, art: StationArt) {
-  c.fillStyle = '#081628'
-  c.fillRect(0, 0, 480, 270)
-  c.transform(...skylineMatrix)
-  panorama(c, art.city)
-  if (art.theme) {
-    // Fade the independent theme sky into the local horizon. Destination-in
-    // is confined to a scratch surface, leaving the underlying skyline intact.
-    const sky = document.createElement('canvas')
-    const w = 480 - panoramaLeft,
-      h = 123
-    sky.width = Math.ceil(w * Math.abs(c.getTransform().a))
-    sky.height = Math.ceil(h * c.getTransform().d)
-    const layer = sky.getContext('2d')
-    if (!layer) return
-    layer.setTransform(sky.width / (480 - themeLeft), 0, 0, sky.height / h, 0, 0)
-    layer.translate(-themeLeft, 0)
-    panorama(layer, art.theme, true)
-    layer.globalCompositeOperation = 'destination-in'
-    layer.fillStyle = palette(
-      layer,
-      0,
-      15,
-      0,
-      h,
-      '#ffffffee',
-      '#ffffffce',
-      '#ffffff87',
-      '#ffffff22',
-      '#ffffff00',
-    )
-    layer.fillRect(themeLeft, 0, 480 - themeLeft, h)
-    c.drawImage(sky, panoramaLeft, 0, w, h)
-  }
+function faceRiver(c: Brush) {
+  c.translate(480, 0)
+  c.scale(-1, 1)
 }
 function structure(c: Brush, art: StationArt) {
   const {
@@ -103,12 +54,10 @@ function structure(c: Brush, art: StationArt) {
   } = art
   const cold = day ? '#86d9ff' : '#4ab9ff'
   const fade = palette(c, 0, 0, 185, 55, day ? '#426384' : '#111c36', day ? '#93b8d2' : '#253559', '#0a152c')
-  c.fillStyle = fade
-  c.fillRect(0, 0, panoramaLeft, 160)
+
   // The glass shed above the railway. Long soffit panels and ribs are at
   // regular depth intervals so they contract in the distance.
-  const roof = -182,
-    side = -283
+  const side = -283
   const overhead = (t: Tint, x: number, u: number, a = 0.52, b = mouth) => strip(c, t, a, b, x, roof, u, roof)
   for (let i = 0; i < 11; i++) {
     const x = side + i * 27
@@ -122,11 +71,22 @@ function structure(c: Brush, art: StationArt) {
     overhead('#263958', x - 4, x + 4)
     overhead('#80a0d3', x - 3, x - 2)
   }
+  // A cantilevered skylight extends the track roof out over the platform.
+  // The runners, cross members and lit edge share the rails' vanishing point.
+  overhead(palette(c, 180, 0, 227, 100, '#16385f85', '#5983ac44', '#0d1834b6'), 12, eave)
+  for (const x of [13, 30, eave - 5]) {
+    overhead('#091329', x - 5, x + 4)
+    overhead('#30405c', x - 4, x + 2)
+    overhead('#92b1d9', x + 2, x + 3)
+    overhead('#bceaff48', x + 5, x + 10)
+  }
   // Recessed ribbed wall with light strips, glass clerestory and pillars.
   const wall = (t: Tint, y: number, v: number, a = 1, b = mouth) => strip(c, t, a, b, side, y, side, v)
-  wall(palette(c, 0, 50, 0, 192, '#29385d', '#112944', '#0a1931', '#38435d'), roof, drop)
-  wall('#040e22', -136, -24)
-  wall(palette(c, 0, 55, 0, 151, day ? '#e8f8ff' : '#453267', cold, '#18446a', '#112644'), -132, -28)
+  wall(fade, roof, -136)
+  wall(palette(c, 0, 90, 0, 192, '#29385d', '#112944', '#0a1931', '#38435d'), -25, drop)
+  // Continuous glass on the far side: the opposite bank remains visible
+  // through the opening, without a separately painted station wall.
+  wall(palette(c, 0, 48, 0, 150, '#02163190', '#49b6f64d', '#101d3890'), -136, -24)
   wall('#b8eeff', -27, -25)
   for (let y = -173; y < -136; y += 6) wall('#030d1d', y, y + 2)
   for (let y = 16; y < 65; y += 4) wall('#030c21', y, y + 1.5)
@@ -137,38 +97,35 @@ function structure(c: Brush, art: StationArt) {
     [10, '#041529'],
   ] as const)
     wall(col, y, y + 3)
-  const rand = rng(art.index * 41 + 43)
   for (let d = 8.98; d > 1; d -= 0.21) {
-    const h = -48 - rand() * 67
-    wall(rand() > 0.5 ? '#0817338a' : '#17284896', h, -28, d, d + 0.2)
-    for (let i = 0; i < 8; i++)
-      if (rand() > 0.62) wall(i % 2 ? '#ffc47b99' : '#9fceff99', h + i * 2, h + i * 2 + 1, d + 0.03, d + 0.16)
     wall('#071223', -132, -27, d, d + 0.032)
     wall('#85beee', -132, -27, d + 0.033, d + 0.041)
   }
   for (let i = 11; i >= 0; i--) {
     const z = 1.28 + i * 0.69
-    for (const x of [-219, -73]) {
+    for (const x of [-219, -73, 9]) {
       overhead('#070f20', x - 8, x + 8, z, z + 0.55)
       overhead('#294465', x - 6, x + 6, z + 0.015, z + 0.53)
       overhead('#90caff', x - 4, x + 4, z + 0.045, z + 0.49)
       overhead('#ffffff', x - 2, x + 2, z + 0.05, z + 0.49)
       lamp(c, X(x, z + 0.23), Y(roof, z + 0.23), 52 / z, cold, 0.52)
     }
-    overhead('#030c1e', side, 4, z, z + 0.063)
+    overhead('#030c1e', side, eave, z, z + 0.063)
     path(
       c,
       '#0a172d',
       X(side, z),
       Y(roof, z),
-      X(4, z),
+      X(eave, z),
       Y(roof, z),
-      X(4, z),
+      X(eave, z),
       Y(roof + 8, z),
       X(side, z),
       Y(roof + 8, z),
     )
-    line(c, '#7284ac', 0.85 / z, X(side, z), Y(roof + 2, z), X(4, z), Y(roof + 2, z))
+    line(c, '#7284ac', 0.85 / z, X(side, z), Y(roof + 2, z), X(eave, z), Y(roof + 2, z))
+    line(c, '#c5dfff', 1 / z, X(12, z), Y(roof + 8, z), X(eave, z), Y(roof + 8, z))
+    lamp(c, X(eave - 12, z), Y(roof + 6, z), 16 / z, '#ffb382', 0.65)
     if (z < 1.49) continue
     wall('#050f20', roof, drop, z, z + 0.082)
     const p = (x: number, y: number) => [X(x, z), Y(y, z)]
@@ -196,39 +153,31 @@ function structure(c: Brush, art: StationArt) {
     lamp(c, X(side + 8, z), Y(roof + 29, z), 14 / z, '#ffac6f', 0.8)
   }
   for (const x of [-173, -148, -123]) strip(c, '#09122b', 1, mouth, x, -144, x + 1.5, -144)
-  // Deep return of the canopy and glazed panels behind the platform.
-  const lintel = palette(c, 0, 0, 0, roofY + 2, '#051025', '#223651', '#08162c', '#081834')
-  c.fillStyle = lintel
-  c.fillRect(174, 0, 307, roofY + 2.5)
-  for (let i = 0; i < 42; i++) {
-    const x = 185 + i * 7.6
-    line(c, '#040f2385', 1, x - 12, 0, x, roofY)
-    line(c, '#7ac7ff33', 0.45, x - 11, 0, x + 1, roofY)
-  }
-  line(c, '#050b21', 9, 183, roofY - 2, 480, roofY - 2)
-  line(c, '#43719c', 0.8, 183, roofY - 5, 480, roofY - 5)
-  line(c, '#30567c', 2.2, 183, roofY, 480, roofY)
-  for (const x of [256, 346, 436]) {
-    line(c, '#acdcff', 0.8, x - 38, roofY, x + 37, roofY)
-    lamp(c, x, roofY, 74, cold, 0.22, 0.14)
-  }
-  const glass = palette(c, 188, 20, mullion, 140, '#162843', day ? '#6999b5' : '#24385d', '#0b1930')
-  c.fillStyle = glass
-  c.fillRect(183, 0, mullion - 181, 162)
-  for (let x = 188; x < mullion; x += 9) {
-    line(c, '#020715', 0.5, x + 1, 0, x + 1, 160)
-    line(c, '#6487aa', 0.6, x, 0, x, 160)
-    for (let y = 9; y < 160; y += 14) line(c, '#7693ae4c', 0.5, x + 1, y, x + 8, y + 1)
-  }
-  line(c, '#030d25', 3.5, mullion, 0, mullion, 161)
-  line(c, '#a6ddff', 0.8, mullion + 1.8, 0, mullion + 1.8, 161)
-  // Stanchion closes the seam with the open side of the platform.
-  const post = palette(c, 169, 0, 193, 0, '#293655', '#0d1934', '#192442', '#486582', '#0b1730')
-  path(c, post, 159, 0, 196, 0, 194, 8, 188, 18, 188, 151, 171, 151, 171, 30)
-  line(c, '#8fbce8', 0.64, 195, 0, 187.6, 18, 187.6, 150)
-  line(c, '#030d1b', 2.1, 168, 0, 178, 22, 178, 148)
-  for (let i = 0; i < 6; i++) line(c, '#050d29', 0.76, 178, i * 26, 187, i * 26 + 1.4)
-  path(c, '#061327', 168, 121, 183, 121, 183, 154, 148, 154, 148, 129, 154, 124)
+  strip(c, '#0d172c', 1, mouth, eave, roof, eave, roof + 10)
+  strip(c, '#52739c', 1, mouth, eave, roof + 6, eave, roof + 8)
+  strip(c, '#ffe5c2', 1, mouth, eave, roof + 9, eave, roof + 10)
+  // Cantilever and arch share the last truss at the tunnel entrance.
+  const tip = X(eave, mouth),
+    under = Y(roof + 10, mouth)
+  path(
+    c,
+    '#061327',
+    148,
+    154,
+    148,
+    under - 2,
+    tip,
+    under - 2,
+    tip,
+    under + 1,
+    184,
+    under + 2,
+    179,
+    134,
+    179,
+    154,
+  )
+  line(c, '#93abcb', 0.6, tip, under + 1, 184, under + 2, 179, 134, 179, 150)
   // Portal lines up with the train's depth cutoff.
   const l = X(-250, mouth),
     r = X(-77, mouth),
@@ -312,31 +261,66 @@ function tracks(c: Brush, art: StationArt) {
   }
 }
 
-export function skylineWindow(c: Brush, route: CityRoute) {
+// Both the quay railing and the train point to the same track horizon.
+// Posts stay on the outer lip even when the entire viewport is resized.
+function parapet(c: Brush, day: boolean) {
+  const bar = (col: Tint, top: number, low: number) =>
+    strip(c, col, 0.24, mouth, quayWidth, top, quayWidth, low)
+  const frame = day ? '#275779' : '#0c1835'
+  bar(palette(c, 0, 139, 0, 251, '#7fc5ff26', '#1036696b', '#85c9ff3b'), -3, deck)
+  bar(frame, deck - 2.4, deck + 0.36)
+  bar('#83ace6', deck - 2.55, deck - 2.15)
+  bar('#c1887e', deck - 1.7, deck - 1.32)
+  for (let i = 0; i < 28; i++) {
+    const z = 0.31 + i * 0.315
+    const west = X(quayWidth, z),
+      top = Y(-2, z),
+      end = Y(deck, z)
+    line(c, frame, 2.4 / z, west, top, west, end)
+    line(c, '#81b8de', 0.41 / z, west - 0.96 / z, top, west - 0.96 / z, end)
+    line(c, '#fff0cc', 0.24 / z, west + 0.82 / z, top, west + 0.82 / z, end)
+    for (const offset of [4, 32]) {
+      const level = Y(offset, z)
+      c.fillStyle = '#11253e'
+      c.fillRect(west - 2 / z, level, 4 / z, 1.45 / z)
+      c.fillStyle = '#b5e9ff'
+      c.fillRect(west - 0.35 / z, level + 0.44 / z, 0.68 / z, 0.44 / z)
+    }
+    if (i % 2 === 0) {
+      const light = Y(26, z)
+      line(c, '#ffbf76', 0.92 / z, west, light, west, end - 3 / z)
+      lamp(c, west, Y(31, z), 6 / z, '#ff9659', 0.77, 1.3)
+      lamp(c, west - 1, end + 2 / z, 3 / z, '#ffb375', 0.66, 2.1)
+    }
+  }
+  bar('#081937', -4, -1.22)
+  bar('#fff2da', -3.98, -3.54)
+  bar('#91b8e3', -2.08, -1.6)
+}
+export function skylineWindow(c: Brush) {
+  faceRiver(c)
+  const ridge = (y: number) => centerX - ((vy - y) * eave) / (-roof - 10)
   c.beginPath()
-  c.moveTo(mullion + 2, roofY + 3)
-  c.lineTo(480, roofY + 3)
-  c.lineTo(480, route.quay)
-  c.lineTo(mullion + 2, 149)
+  c.moveTo(0, 0)
+  c.lineTo(ridge(0), 0)
+  c.lineTo(ridge(Y(roof + 10, mouth)), Y(roof + 10, mouth))
+  c.lineTo(centerX - quayWidth / mouth, Y(deck, mouth))
+  c.lineTo(0, quayY(480))
   c.closePath()
   c.clip()
-  c.transform(...skylineMatrix)
 }
+
 function terrace(c: Brush, art: StationArt) {
-  const limit = art.route.quay,
-    end = Y(deck, mouth),
-    l = X(-lip, mouth)
+  // Cache the view above the horizon once, before tiling. At each depth
+  // the reflected ceiling crosses the deck along the same line as its truss.
+  const mirror = document.createElement('canvas')
+  mirror.width = c.canvas.width
+  mirror.height = Math.ceil((c.canvas.height * vy) / 270)
+  mirror.getContext('2d')!.drawImage(c.canvas, 0, 0)
   const rand = rng(101 + art.index)
   const day = art.route.day
   c.save()
-  c.beginPath()
-  c.moveTo(0, edgeY(0))
-  c.lineTo(l, end)
-  c.lineTo(188, end)
-  c.lineTo(480, limit)
-  c.lineTo(480, 270)
-  c.lineTo(0, 270)
-  c.clip()
+  deckWindow(c)
   const tiles = palette(
     c,
     0,
@@ -347,23 +331,26 @@ function terrace(c: Brush, art: StationArt) {
   )
   c.fillStyle = tiles
   c.fillRect(0, 144, 480, 128)
-  // Shallow-angle reflection. Reflected sky is broken up along the polished
-  // floor. Only sample the city window, never the station side of an image.
+  // Reflect the roof around the deck plane. Sample only the completed
+  // architecture. Each broken row has the same depth as its ceiling light.
   c.save()
-  c.globalCompositeOperation = 'screen'
-  c.globalAlpha = day ? 0.47 : 0.56
-  const sx = sceneryStart(art.city.naturalWidth)
-  for (let y = 150; y < 271; y += 0.75) {
+  const stride = mirror.width / 480
+  c.translate(480, 0)
+  c.scale(-1, 1)
+  for (let y = 150; y < 271; y += 0.52) {
+    const sourceY = vy + ((y - vy) * roof) / (deck * 2 - roof)
+    const scatter = (rand() - 0.5) * (y - vy) * 0.059
+    c.globalAlpha = 0.43 + rand() * 0.4
     c.drawImage(
-      art.city,
-      sx,
-      ((155 - (y - 150) * 0.48 + rand() * 2) * art.city.naturalHeight) / 270,
-      art.city.naturalWidth - sx,
-      art.city.naturalHeight / 270,
-      43 + rand() * 0.95,
+      mirror,
+      0,
+      ((sourceY + scatter) * mirror.height) / vy,
+      mirror.width,
+      1.71 * stride,
+      (rand() - 0.5) * 2,
       y,
-      446,
-      1.08,
+      480,
+      0.74,
     )
   }
   c.restore()
@@ -399,9 +386,6 @@ function terrace(c: Brush, art: StationArt) {
     [89, '#39d1ff'],
     [100, '#ffb956'],
     [221, '#fc8987'],
-    [293, '#c575d6'],
-    [324, '#60caff'],
-    [397, '#87ffef'],
   ] as const) {
     lamp(c, x, 228, 12, col, 0.24, 4.6)
   }
@@ -435,10 +419,17 @@ function terrace(c: Brush, art: StationArt) {
     lamp(c, X(-lip + 3, z + 0.03), Y(deck, z + 0.03), 6 / z, '#5efaff', 0.55, 0.6)
   }
   c.restore()
-  const tone = day ? '#d7ebff' : '#a6b7dc'
-  line(c, '#04102a', 3, 188, 149, 480, limit)
-  line(c, tone, 0.6, 188, 148, 480, limit - 1)
-  line(c, '#4d6086', 0.9, 188, 150, 480, limit + 1)
+}
+export function deckWindow(c: Brush) {
+  c.beginPath()
+  c.moveTo(0, edgeY(0))
+  c.lineTo(X(-lip, mouth), Y(deck, mouth))
+  c.lineTo(X(quayWidth, mouth), Y(deck, mouth))
+  c.lineTo(480, quayY(480))
+  c.lineTo(480, 270)
+  c.lineTo(0, 270)
+  c.closePath()
+  c.clip()
 }
 export function railWindow(c: Brush) {
   c.beginPath()
@@ -452,10 +443,12 @@ export function railWindow(c: Brush) {
 }
 export function drawStation(c: Brush, art: StationArt) {
   c.save()
-  horizon(c, art)
+  faceRiver(c)
+  drawHarbor(c, art.city, art.route, art.theme)
   c.restore()
   structure(c, art)
   wayfinding(c, art)
   tracks(c, art)
   terrace(c, art)
+  parapet(c, art.route.day)
 }

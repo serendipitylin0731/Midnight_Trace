@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { routeFor, stationRail } from '../src/ui/hub/cityRoutes'
-import { drawTrain, sampleTrain, TRAIN_PERIOD } from '../src/ui/hub/nightTrain'
+import { drawTrain, sampleTrain, TRAIN_PERIOD, windowLight } from '../src/ui/hub/nightTrain'
 
 test('one connected train brakes, opens its doors at rest and clears the near edge before returning', () => {
   const start = sampleTrain(0)
@@ -42,6 +42,9 @@ test('no drawing on a clear track or when the vehicle layer is disabled', () => 
   const route = routeFor('shanghai-full')
   for (let t = 0; t < TRAIN_PERIOD; t += 1 / 30) {
     drawTrain(untouched, route, t, null)
-    if (sampleTrain(t).phase === 'clear') drawTrain(untouched, route, t, cab)
+    if (sampleTrain(t).phase === 'clear') {
+      drawTrain(untouched, route, t, cab)
+      windowLight(untouched, route, t)
+    }
   }
 })

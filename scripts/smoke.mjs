@@ -360,7 +360,7 @@ async function blindPick(page, compact) {
     assert.equal(await first.getAttribute('aria-pressed'), 'true')
     assert.equal(await q('.rail-lens [data-track]').count(), cityBoard(id).lines.length)
     await q('.map-confirm').click()
-    assert.equal(await q('.city-art').getAttribute('data-city'), id)
+    assert.equal(await q('.station-setting').getAttribute('data-city'), id)
     await q('.launch-game').click()
     assert.equal(await q('[role=dialog]').count(), 0)
     await fits(page, '.launch-page footer button')
@@ -520,7 +520,7 @@ try {
       [storageKey(profileKey), profile],
     )
     await page.goto(url)
-    await page.locator('.terminal-art').evaluate((i) => i.decode())
+    await page.locator('.station-setting[data-built]').waitFor()
     await fits(page, '.terminal')
     await fits(page, '.launch-game')
     assert.ok(
