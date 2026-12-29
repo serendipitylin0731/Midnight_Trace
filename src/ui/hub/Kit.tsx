@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowLeft, ChevronRight, Star } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Star, CloudRain, CloudFog, Sun } from 'lucide-react'
+import { weatherFor } from './cityRoutes'
 import { asset } from '../assets'
 import { Face, pad } from '../shared'
 import { dieStyle } from '../Feedback'
@@ -8,7 +9,17 @@ import { levelOf, type Profile } from './progress'
 import type { Apply } from './useProfile'
 
 export type Tab =
-  'hall' | 'calendar' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins' | 'shop'
+  | 'hall'
+  | 'calendar'
+  | 'tasks'
+  | 'career'
+  | 'draw'
+  | 'closet'
+  | 'heroes'
+  | 'story'
+  | 'bag'
+  | 'skins'
+  | 'shop'
 export interface HubState {
   profile: Profile
   apply: Apply
@@ -57,6 +68,10 @@ export function Identity({ profile: p }: { profile: Profile }) {
   )
 }
 export function Preview({ art: t, portrait }: { art: Collectible; portrait?: string }) {
+  if (t.kind === 'scene') {
+    const Icon = { rain: CloudRain, mist: CloudFog, clear: Sun }[weatherFor(t.id)]
+    return <Icon size="64%" color={t.accent} aria-label={t.name} />
+  }
   if (t.kind === 'frame') return <Frame art={t} role={portrait} />
   if (t.kind === 'avatar') return <Face id={t.role!} variant="" className="id-portrait" />
   if (t.kind === 'die')

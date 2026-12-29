@@ -17,7 +17,7 @@ import {
 import { CostumeArt, FactionMark, useLook } from '../Look'
 import { cityBoard } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
-import { asset } from '../assets'
+import { SkyCover } from './CityMotion'
 import { Dialog, Face, teamName } from '../shared'
 import { displayDuration } from '../matchTime'
 import { badges } from '../passport'
@@ -27,7 +27,7 @@ import type { Session } from '../session'
 import { Titles, Report, grades } from './CareerDetails'
 import './details.css'
 import './careerAnalysis.css'
-import { byId } from './collection'
+import { useDaylight } from './Daylight'
 import { HubTitle, Identity, When, type HubState } from './Kit'
 import { currencies } from './store'
 
@@ -167,7 +167,16 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
   )
 }
 
-export function Career({ profile: p, go, show, apply, note, replays }: HubState & { replays: Session[] }) {
+export function Career({
+  profile: p,
+  go,
+  show,
+  apply,
+  note,
+  replays,
+  board,
+}: HubState & { replays: Session[]; board: string }) {
+  const { period: lighting } = useDaylight()
   const look = useLook(p.items.showcase, p.items.lobbyLook)
   const [titles, browse] = useState(false)
   const [detail, inspect] = useState<Entry>()
@@ -202,7 +211,7 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
       <div className="career-flow">
         <div className="career-main">
           <section className="pass-card">
-            <img className="pass-wall" src={asset(byId[p.items.equipped.scene].file!)} alt="" />
+            <SkyCover className="pass-wall" board={board} theme={p.items.equipped.scene} period={lighting} />
             <CostumeArt className="pass-hero" look={look} />
             <div>
               <div className="profile-line">

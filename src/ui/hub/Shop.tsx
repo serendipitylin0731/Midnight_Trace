@@ -1,6 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Scene } from './Concourse'
-import { cityBoard } from '../../maps/catalog'
+import { CityMotion, SkyCover } from './CityMotion'
+import { useDaylight, TimePicker } from './Daylight'
+import { times, type TimeSetting } from './cityRoutes'
+import { boards, cityBoard } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
 import { CostumeArt } from '../Look'
@@ -51,7 +53,6 @@ const sections = [
   ['materials', '每日补给'],
   ['scene', '大厅天幕'],
   ['die', '骰子'],
-  ['frame', '头像框'],
 ] as const
 type Section = (typeof sections)[number][0]
 const stock = collection.filter((t) => storePrice(t) > 0)
@@ -323,20 +324,30 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
   const [sky, choose] = useState(skies[0])
   const [original, showBase] = useState(false)
   const scene = original ? 'concourse' : sky.id
-  const sample = { ...profile, items: { ...profile.items, equipped: { ...profile.items.equipped, scene } } }
+  const lighting = useDaylight()
+  const [setting, preview] = useState<TimeSetting>(lighting.selected)
+  const period = setting === 'auto' ? lighting.local : setting
   return (
     <div className="sky-shop" style={tint(sky)}>
       <div className="sky-frame" data-preview={scene}>
-        <Scene board={board} profile={sample} front paused={paused} />
+        <CityMotion
+          board={board}
+          title={cityBoard(board).title}
+          index={1 + boards.findIndex((b) => b.id === board)}
+          theme={scene}
+          previewPeriod={period}
+          paused={paused}
+        />
         <div className="sky-caption">
-          {cityBoard(board).title}　/　{byId[scene].name}
+          {cityBoard(board).title}　/　{times[period]} · {byId[scene].name}
         </div>
+        <TimePicker preview value={setting} change={preview} />
         <div className="sky-comparison">
           <button aria-pressed={original} onClick={() => showBase(true)}>
-            城市原景
+            晴空对照
           </button>
           <button aria-pressed={!original} onClick={() => showBase(false)}>
-            天幕效果
+            {sky.name}
           </button>
         </div>
       </div>
@@ -344,7 +355,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
         <div className="sky-copy">
           <h2>{sky.name}</h2>
           <p>{sky.text}</p>
-          <small>仅改变大厅的天空和环境特效。所选地图、城市地标与实战棋盘保持不变。</small>
+          <small>时段仅供预览，可在大厅设置中固定或随设备时间切换。</small>
         </div>
         <div className="market-grid sky-samples" data-shelf="scene">
           {skies.map((item) => (
@@ -357,7 +368,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
                 showBase(false)
               }}
             >
-              <Preview art={item} />
+              <SkyCover board={board} theme={item.id} period={period} />
               <strong>{item.name}</strong>
             </button>
           ))}
@@ -473,7 +484,7 @@ export function Shop({
               ) : (
                 <>
                   <ShoppingBag />
-                  {currencies.coins}购买 · 已购外观可在个人收藏中更换
+                  另有 4 款骰子可通过生涯成就获得
                 </>
               )}
               <b>{offer ? offers.length : list.length} 款</b>

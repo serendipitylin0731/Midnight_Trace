@@ -1,6 +1,6 @@
 import { asset } from '../assets'
 import { currencies } from './store'
-import { useTicketTime } from './ticketTime'
+import { useTicketTime } from './localClock'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
 import {
   BookOpenText,

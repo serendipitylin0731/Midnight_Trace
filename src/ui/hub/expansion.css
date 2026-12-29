@@ -85,3 +85,24 @@
     min-width: 0;
   }
 }
+
+.terminal .quest-page .quest[data-target] {
+  box-shadow:
+    inset 0 0 0 2px #ffda6d,
+    inset 5px 0 #ffda6d;
+}
+.quest .quest-loot .quest-prize {
+  grid-column: 1/-1;
+  text-align: center;
+  font-size: 0.95em;
+  font-weight: 650;
+}
+.quest .quest-loot:has(.quest-prize) em {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+@media (min-width: 581px) {
+  .quest:has(.quest-prize) {
+    min-height: 6.85em;
+  }
+}

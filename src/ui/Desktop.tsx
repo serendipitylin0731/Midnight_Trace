@@ -19,7 +19,7 @@ function watchFullscreen(react: () => void) {
   document.addEventListener('fullscreenchange', react)
   return () => document.removeEventListener('fullscreenchange', react)
 }
-export function Fullscreen({ variant }: { variant: 'hall' | 'match' | 'cover' }) {
+export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover' }) {
   const active = useSyncExternalStore(watchFullscreen, () => !!document.fullscreenElement)
   const [failure, tell] = useState(false)
   const notice = useRef(0)
@@ -41,16 +41,13 @@ export function Fullscreen({ variant }: { variant: 'hall' | 'match' | 'cover' })
     <>
       <button
         type="button"
-        className={
-          'fullscreen-action ' +
-          (variant === 'hall' ? 'bare-control' : variant === 'match' ? 'icon-btn' : 'signal-btn')
-        }
+        className={'fullscreen-action ' + (variant === 'match' ? 'icon-btn' : 'signal-btn')}
         onClick={toggle}
         aria-label={label}
         title={label}
       >
         {active ? <Minimize size={19} /> : <Maximize size={19} />}
-        {variant === 'cover' && label}
+        {variant !== 'match' && label}
       </button>
       {failure &&
         createPortal(

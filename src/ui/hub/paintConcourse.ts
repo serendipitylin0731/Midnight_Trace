@@ -8,7 +8,8 @@ import {
   stationMatrix,
 } from './stationScene'
 import { facades, drawWaterfront, loadWaterfront, stationPoint, type Waterfront } from './landmarks'
-import { routeFor, type CityRoute } from './cityRoutes'
+import { stationRoute, type CityRoute, type TimeOfDay } from './cityRoutes'
+import { drawHarbor, drizzle } from './harbor'
 import { drawTrain, makeCab, lamp, path, windowLight } from './nightTrain'
 type Brush = CanvasRenderingContext2D
 const radians = Math.PI * 2
@@ -103,19 +104,23 @@ function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
 function skyline(c: Brush, city: string, route: CityRoute, t: number, waterfront: Waterfront) {
   c.save()
   skylineWindow(c)
-  const plane = flight(c, t, route)
-  if (city === 'changsha') fireworks(c, t)
+  const clear = route.weather === 'clear'
+  const plane = clear && flight(c, t, route)
+  const festival = city === 'changsha' && clear && route.period === 'night'
+  if (festival) fireworks(c, t)
   // Remove distant traffic inside the actual building silhouettes. The river,
   // bridge lamps and tower lights are on the near side of this mask.
-  c.save()
-  if (city !== 'changsha') {
-    c.beginPath()
-    c.rect(plane.x - 34, plane.y - 11, 68, 22)
-    c.clip()
+  if (plane) {
+    c.save()
+    if (!festival) {
+      c.beginPath()
+      c.rect(plane.x - 34, plane.y - 11, 68, 22)
+      c.clip()
+    }
+    c.globalCompositeOperation = 'destination-out'
+    drawWaterfront(c, city, route, waterfront, true)
+    c.restore()
   }
-  c.globalCompositeOperation = 'destination-out'
-  drawWaterfront(c, city, route, waterfront, true)
-  c.restore()
   const f = waterfront.shore && facades[city]
   if (f && f.road) bridge(c, t, [...stationPoint(f, f.road[0]), ...stationPoint(f, f.road[1])])
   if (route.river) ferry(c, t, route.river, city, route.day, waterfront.boat)
@@ -146,20 +151,22 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number, waterfront
       lamp(c, x, y + (top - y) * phase, 5, '#ff97ab', 0.64 * Math.sin(phase * Math.PI), 0.46)
     }
   }
+  if (route.weather === 'rain') drizzle(c, route, t)
   c.restore()
   // Small concentric ripples on wet platform tiles. Never cover the sky or glass.
   c.save()
   deckWindow(c)
-  for (let i = 0; i < 8; i++) {
-    const ring = (i * 0.31 + t * 0.56) % 1
-    const x = 150 + ((i * 124.37 + Math.floor(i * 0.31 + t * 0.56) * 49) % 276)
-    const y = 218 + ((i * 17.33 + Math.floor(i * 0.31 + t * 0.56) * 25) % 52)
-    c.strokeStyle = 'rgba(198,235,255,' + (1 - ring) * 0.32 + ')'
-    c.lineWidth = 0.29
-    c.beginPath()
-    c.ellipse(x, y, 1 + ring * 9, ring * 2, 0, 0, radians)
-    c.stroke()
-  }
+  if (route.weather === 'rain')
+    for (let i = 0; i < 8; i++) {
+      const ring = (i * 0.31 + t * 0.56) % 1
+      const x = 150 + ((i * 124.37 + Math.floor(i * 0.31 + t * 0.56) * 49) % 276)
+      const y = 218 + ((i * 17.33 + Math.floor(i * 0.31 + t * 0.56) * 25) % 52)
+      c.strokeStyle = 'rgba(198,235,255,' + (1 - ring) * 0.32 + ')'
+      c.lineWidth = 0.29
+      c.beginPath()
+      c.ellipse(x, y, 1 + ring * 9, ring * 2, 0, 0, radians)
+      c.stroke()
+    }
   windowLight(c, route, t)
   c.restore()
 }
@@ -174,8 +181,23 @@ function project(element: HTMLCanvasElement, ctx: Brush, w: number, h: number) {
   element.height = h
   ctx.setTransform(...stationMatrix(w, h))
 }
-export const prepareStation = (board: string, theme = 'concourse') =>
-  loadWaterfront(board.split('-')[0], routeFor(board), theme)
+export const prepareStation = (board: string, theme: string, period: TimeOfDay) =>
+  loadWaterfront(board.split('-')[0], stationRoute(board, theme, period))
+
+// Shop cards, collection and career use a small crop of the same waterfront pass.
+export function drawCover(canvas: HTMLCanvasElement, board: string, art: Waterfront) {
+  const buffer = document.createElement('canvas')
+  buffer.width = 576
+  buffer.height = 324
+  const ctx = buffer.getContext('2d')!
+  ctx.scale(1.2, 1.2)
+  drawHarbor(ctx, board.split('-')[0], art.route, art)
+  if (art.route.weather === 'rain') drizzle(ctx, art.route, 0)
+  canvas.getContext('2d')!.drawImage(buffer, 0, 0, 352, 206, 0, 0, canvas.width, canvas.height)
+  canvas.dataset.built = board
+  canvas.dataset.weather = art.route.weather
+  canvas.dataset.period = art.route.period
+}
 
 export function buildStation(
   element: HTMLCanvasElement,
@@ -184,24 +206,28 @@ export function buildStation(
   title: string,
   index: number,
   waterfront: Waterfront,
-  theme = 'concourse',
 ) {
   const ctx = element.getContext('2d', { alpha: false })
   const front = glass.getContext('2d')
   if (!ctx || !front) return
-  const route = routeFor(board)
+  const { route } = waterfront
+  let initialized = false
   const build = () => {
     const { w, h } = canvasScale(element)
     if (!w || !h) return
-    if (element.width === w && element.height === h && element.dataset.built === board) return
+    if (element.width === w && element.height === h && initialized) return
+    initialized = true
     project(element, ctx, w, h)
-    drawStation(ctx, { city: board.split('-')[0], theme, route, title, index, waterfront })
+    drawStation(ctx, { city: board.split('-')[0], route, title, index, waterfront })
     // The solid posts and tinted glass belong in front of every moving layer.
     // Render them once at exactly the same pixel dimensions as the station.
     project(glass, front, w, h)
     drawParapet(front, route.day)
     if (waterfront.shore) element.dataset.shore = board
+    element.hidden = false
     element.dataset.built = board
+    element.dataset.weather = route.weather
+    element.dataset.period = route.period
   }
   build()
   const observer = new ResizeObserver(build)
@@ -219,7 +245,7 @@ export function animateCity(
   const ctx = element.getContext('2d')
   if (!ctx) return
   const city = board.split('-')[0]
-  const route = routeFor(board)
+  const { route } = waterfront
   const cab = makeCab(route.band, index)
   let raf = 0,
     last = 0

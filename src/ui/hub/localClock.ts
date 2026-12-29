@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-// All ticket faces on a screen share a single minute boundary timer.
+// Tickets and local daylight share a single minute boundary timer.
 const listeners = new Set<() => void>()
 let timer: number | undefined
 
@@ -35,4 +35,9 @@ function localMinute() {
 }
 export function useTicketTime() {
   return useSyncExternalStore(subscribe, localMinute)
+}
+
+const localHour = () => new Date().getHours()
+export function useLocalHour() {
+  return useSyncExternalStore(subscribe, localHour)
 }

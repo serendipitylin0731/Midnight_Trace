@@ -110,7 +110,7 @@ button:is(.portrait-close, .model-prev, .model-next, .profile-edit, .reverse-rou
 .portrait-inspect > span,
 .dialog-head button.icon-btn,
 .game > header nav :is(.icon-btn, .guide-btn),
-.pocket-tools button.bare-control,
+button.hall-settings,
 .actor-label > button:not(:first-child) {
   color: var(--key-type);
   background: var(--key-glass);
@@ -123,7 +123,7 @@ button:is(.metal-btn, .secondary, .reader-return, .return-route, .return-grid, .
   font-weight: 720;
 }
 :is(.dialog-head, .game > header nav) :is(button.icon-btn, button.guide-btn),
-.pocket-tools .bare-control,
+.hall-settings,
 .coach-buttons button {
   box-shadow:
     inset 0 0 0 1px #9dcaff40,
@@ -467,7 +467,7 @@ button.station-go:not(.chosen),
   }
   .station-gates button:hover:not(:disabled),
   .launch-game:hover > .dash,
-  .pocket-tools .bare-control:last-child:hover svg {
+  .hall-settings:hover svg {
     transform: none;
   }
 }
@@ -580,7 +580,8 @@ button.blind-seat .face {
   padding: 0.6em 0.94em;
 }
 @media (hover: hover) {
-  .game > header button:is(.round, .city):hover, .game > header .home-brand:hover .back-symbol {
+  .game > header button:is(.round, .city):hover,
+  .game > header .home-brand:hover .back-symbol {
     color: #ffe579;
     background: #ffe96c12;
     box-shadow: inset 0 -2px #ffde54;
@@ -644,7 +645,7 @@ button.target-more > svg,
 .page-hall .pocket-tools button {
   min-height: 24px;
 }
-.page-hall .pocket-tools .bare-control {
+.page-hall .hall-settings {
   min-width: 24px;
 }
 @media (hover: hover) {

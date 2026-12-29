@@ -1,6 +1,6 @@
 import { vesselFor } from './ferries'
 import { asset } from '../assets'
-import { landmarkX, pearlX, shoreY, type CityRoute } from './cityRoutes'
+import { landmarkX, pearlX, shoreY, routes, type CityRoute } from './cityRoutes'
 import { lamp } from './nightTrain'
 
 type Brush = CanvasRenderingContext2D
@@ -131,16 +131,34 @@ async function texture(file: string) {
     return null
   }
 }
-export async function loadWaterfront(city: string, route: CityRoute, theme: string) {
-  const light = route.day ? 'day' : ['rose', 'gold'].includes(route.light) ? 'amber' : 'blue'
-  const sky = theme === 'petal' ? 'amber' : light
-  const [shore, district, clouds, boat] = await Promise.all([
+// Tint the actual cut-out once. The transparent skyline also remains the occlusion mask.
+function litShore(image: HTMLImageElement | null, city: string, route: CityRoute) {
+  if (!image || (routes[city]?.day === route.day && route.period !== 'dawn')) return image
+  const layer = document.createElement('canvas')
+  layer.width = image.naturalWidth
+  layer.height = image.naturalHeight
+  const c = layer.getContext('2d')!
+  c.filter = route.day ? 'brightness(1.3) saturate(.85)' : 'brightness(.78) saturate(.94)'
+  c.drawImage(image, 0, 0)
+  c.filter = 'none'
+  c.globalCompositeOperation = 'source-atop'
+  const glow = c.createLinearGradient(0, 0, 0, layer.height)
+  glow.addColorStop(0, route.period === 'dawn' ? '#ffac7070' : route.day ? '#b4e5ff3b' : '#162e6d56')
+  glow.addColorStop(1, route.day ? '#9cc4de31' : '#0a1c4d52')
+  c.fillStyle = glow
+  c.fillRect(0, 0, layer.width, layer.height)
+  return layer
+}
+export async function loadWaterfront(city: string, route: CityRoute) {
+  const light = route.day ? 'day' : route.period === 'dusk' ? 'amber' : 'blue'
+  const sky = route.period === 'dawn' ? 'amber' : light
+  const [image, district, clouds, boat] = await Promise.all([
     texture('shore-' + city),
     texture('district-' + light),
-    theme === 'tide' ? null : texture('clouds-' + sky),
+    texture('clouds-' + sky),
     route.river ? texture('ferry-' + vesselFor(city, route.day)) : null,
   ])
-  return { shore, district, clouds, boat }
+  return { route, shore: litShore(image, city, route), district, clouds, boat }
 }
 export type Waterfront = Awaited<ReturnType<typeof loadWaterfront>>
 
@@ -153,9 +171,11 @@ export function drawClouds(c: Brush, clouds: Waterfront['clouds'], route: CityRo
     c.scale(-1, 1)
   }
   // The upper bank catches the last direct light, the others recede into haze.
-  c.globalAlpha = 0.52
+  const strength =
+    route.weather === 'mist' ? 0.29 : route.weather === 'rain' ? 0.22 : route.period === 'night' ? 0.48 : 0.93
+  c.globalAlpha = strength * 0.57
   c.drawImage(clouds, -59, 52, 390, 66)
-  c.globalAlpha = 0.94
+  c.globalAlpha = strength
   c.drawImage(clouds, -117 + ((seed * 13) % 93), -35 + ((seed * 7) % 26), 391, 126)
   c.restore()
 }
@@ -185,8 +205,8 @@ export function drawWaterfront(
     c.globalAlpha = 1
   }
   if (shore) {
-    const height = shore.naturalHeight * f.scale
-    c.drawImage(shore, left, shoreY - height, shore.naturalWidth * f.scale, height)
+    const height = shore.height * f.scale
+    c.drawImage(shore, left, shoreY - height, shore.width * f.scale, height)
     if (!mask) {
       for (const point of f.beacons ?? []) lamp(c, ...stationPoint(f, point), 2.5, '#ff5b55', 0.62)
     }

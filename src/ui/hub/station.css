@@ -1574,3 +1574,10 @@
   clip-path: var(--gate-cut);
   border-radius: 0;
 }
+
+.quest-badge .id-face {
+  --side: 73%;
+}
+.quest-badge .display-die {
+  --dice-side: 1.54em;
+}

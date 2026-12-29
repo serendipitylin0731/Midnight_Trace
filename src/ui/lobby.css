@@ -38,7 +38,6 @@
 .concourse,
 .hub-vignette,
 .hub-fade,
-.hub-motes,
 .terminal-art {
   position: absolute;
   inset: 0;
@@ -81,43 +80,6 @@
     linear-gradient(0deg, #040c1bec, transparent clamp(150px, 27%, 360px)),
     linear-gradient(34deg, #04101fea 4%, transparent 36%), linear-gradient(-33deg, #031126dc, transparent 36%);
 }
-.hub-motes i {
-  position: absolute;
-  display: block;
-  width: 3px;
-  height: 3px;
-  background: #a3eeff;
-  box-shadow: 0 0 9px 2px #3adfffab;
-  border-radius: 50%;
-  animation: drift-lights 5s ease-out infinite;
-}
-.hub-motes i:nth-child(3n) {
-  background: #ffe39b;
-  box-shadow: 0 0 8px 1px #ffae3180;
-  width: 2.5px;
-  height: 2.5px;
-}
-.hub-motes i:nth-child(4n) {
-  height: 2px;
-  width: 13px;
-  filter: blur(0.9px);
-}
-.petal .hub-motes i {
-  width: 9px;
-  height: 6px;
-  background: #ffcada;
-  box-shadow: 0 0 4px #fff5;
-  border-radius: 0 60% 0 78%;
-  animation: petal-fall 7s ease-in-out infinite;
-}
-.tide .hub-motes i {
-  width: 6px;
-  height: 6px;
-  background: #b8fffe44;
-  border: 1px solid #cbfbffe0;
-  box-shadow: 0 0 8px 2px #62efff57;
-  animation: drift-lights 6s linear infinite;
-}
 @keyframes star-entrance {
   from {
     opacity: 0;
@@ -127,34 +89,6 @@
 @keyframes hub-light {
   from {
     opacity: 0.5;
-  }
-}
-@keyframes drift-lights {
-  0% {
-    opacity: 0;
-    transform: translate(0, 63px) rotate(-23deg);
-  }
-  27%,
-  75% {
-    opacity: 0.86;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(88px, -102px) rotate(-23deg);
-  }
-}
-@keyframes petal-fall {
-  0% {
-    opacity: 0;
-    transform: translate(70px, -105px) rotate(-40deg);
-  }
-  45% {
-    opacity: 0.85;
-    transform: translate(22px, 5px) rotate(45deg);
-  }
-  100% {
-    opacity: 0;
-    transform: translate(-130px, 174px) rotate(265deg);
   }
 }
 .reward-dot {
@@ -220,6 +154,8 @@
   left: 4%;
   background: var(--accent);
 }
+.rim-plain:before,
+.rim-plain i,
 .rim-platform i {
   display: none;
 }
@@ -361,7 +297,6 @@
   bottom: 8px;
   font-size: 12px;
 }
-.terminal.rest .hub-motes i,
 .terminal.rest .launch-game:after,
 .terminal.rest .wish-poster .wish-orbit i,
 .terminal.rest .fitting-art .display-die > span {

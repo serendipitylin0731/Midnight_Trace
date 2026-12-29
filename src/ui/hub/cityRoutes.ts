@@ -9,8 +9,20 @@ export const shoreY = horizonY + 5
 export const centerX = 480 - stationRail[0]
 export const landmarkX = 235
 export const pearlX = 253
-export type Light = 'dusk' | 'blue' | 'jade' | 'gold' | 'mist' | 'noon' | 'violet' | 'rose' | 'marine'
+export type Light =
+  | 'dusk'
+  | 'blue'
+  | 'jade'
+  | 'gold'
+  | 'mist'
+  | 'noon'
+  | 'violet'
+  | 'rose'
+  | 'morning'
+  | 'midnight'
 export interface CityRoute {
+  period?: TimeOfDay
+  weather?: Weather
   rail: typeof stationRail
   band: string
   day: boolean
@@ -31,7 +43,7 @@ const city = (seed: number, band: string, light: Light, sun?: [number, number]):
   river: [0, 202, shoreY + 3, 31],
 })
 export const routes: Record<string, CityRoute> = {
-  shanghai: city(1, '#f13553', 'dusk', [155, 115]),
+  shanghai: city(1, '#f13553', 'dusk', [82, 99]),
   guangzhou: city(2, '#fa4264', 'rose', [77, 116]),
   beijing: city(3, '#668dca', 'blue'),
   shenzhen: city(4, '#1ddac9', 'jade', [70, 99]),
@@ -54,3 +66,38 @@ export const routes: Record<string, CityRoute> = {
   nanchang: city(21, '#8748d1', 'rose', [166, 107]),
 }
 export const routeFor = (id: string) => routes[id.split('-')[0]] ?? routes.shanghai
+
+// Keep the original scene ids in the inventory so previously purchased weather stays equipped.
+export const weatherFor = (id: string) => (id === 'tide' ? 'rain' : id === 'petal' ? 'mist' : 'clear')
+export type Weather = ReturnType<typeof weatherFor>
+export const times = { auto: '同步', dawn: '清晨', day: '白天', dusk: '黄昏', night: '夜晚' } as const
+export type TimeSetting = keyof typeof times
+export type TimeOfDay = Exclude<TimeSetting, 'auto'>
+export function periodAt(hour: number): TimeOfDay {
+  if (hour < 5 || hour >= 19) return 'night'
+  if (hour < 7) return 'dawn'
+  if (hour < 17) return 'day'
+  return 'dusk'
+}
+
+// Keep each skyline's seed, sun position, river and route colours across lighting changes.
+export function stationRoute(board: string, scene: string, period: TimeOfDay): CityRoute {
+  const base = routeFor(board)
+  const weather = weatherFor(scene)
+  const { seed } = base
+  const day = period === 'day' || period === 'dawn'
+  const tint: Record<TimeOfDay, Light> = {
+    dawn: 'morning',
+    day: ['jade', 'noon'].includes(base.light) ? base.light : 'noon',
+    dusk: ['dusk', 'gold', 'rose'].includes(base.light) ? base.light : seed % 2 ? 'dusk' : 'gold',
+    night: base.light === 'violet' ? 'midnight' : 'blue',
+  }
+  const x = base.sun?.[0] ?? 48 + ((seed * 29) % 124)
+  const y =
+    period === 'day'
+      ? 31 + ((seed * 11) % 34)
+      : period === 'night'
+        ? 23 + ((seed * 7) % 38)
+        : Math.min(109, base.sun?.[1] ?? 93)
+  return { ...base, weather, period, light: tint[period], day, sun: [x, y] }
+}

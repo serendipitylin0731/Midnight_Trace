@@ -7,7 +7,16 @@ import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { checkedPassport, emptyPassport, type Passport } from '../passport'
 import { read, save } from '../session'
-import { basic, byId, collection, starter, ownLook, unlockPortraits } from './collection'
+import {
+  addItems,
+  milestoneItems,
+  basic,
+  byId,
+  collection,
+  starter,
+  ownLook,
+  unlockPortraits,
+} from './collection'
 import {
   newProfile,
   zero,
@@ -240,8 +249,9 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   if (raw.version < 4) p = mapCredits(p, (n) => (valid(credits(n)) ? credits(n) : 0))
   const src = raw.items
   const next = p.items
-  if (!src) return p
-  next.owned = [...new Set([...basic, ...checkedList(src.owned, item)])]
+  // A veteran may already have claimed the associated task before it awarded a cosmetic.
+  if (!src) return { ...p, items: addItems(next, milestoneItems(p.road)) }
+  next.owned = [...new Set([...basic, ...checkedList(src.owned, item), ...milestoneItems(p.road)])]
   for (const k of Object.keys(starter) as (keyof typeof starter)[]) {
     const id = src.equipped?.[k]
     next.equipped[k] = next.owned.includes(id) && byId[id].kind === k ? id : starter[k]

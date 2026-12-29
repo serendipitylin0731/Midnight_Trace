@@ -33,6 +33,8 @@ import {
   type Inventory,
   initialItems,
   addItems,
+  milestoneItems,
+  milestoneLoot,
   wearItem,
   ownLook,
   unlockPortraits,
@@ -177,6 +179,7 @@ export interface Quest {
   value: number
   goal: number
   rewardUnits: number
+  cosmetic?: string
   xp: number
   claimed: boolean
   action: 'play' | 'draw' | 'closet' | 'jobs' | 'career' | 'hunter' | 'runner' | 'heroes' | 'story'
@@ -202,6 +205,7 @@ export function quests(p: Profile, group: Group): Quest[] {
       value,
       goal,
       rewardUnits,
+      cosmetic: milestoneLoot[group + '-' + id],
       xp,
       action,
       claimed: claimed.includes(group + '-' + id),
@@ -292,8 +296,10 @@ function claim(p: Profile, g: Group, id?: string) {
   const ids = list.map((q) => q.id)
   const heroes = list.reduce((h, q) => supply(h, taskSupplies(q)), p.heroes)
   const result = { ...p, heroes, xp: p.xp + xp }
-  if (g === 'road') result.road = [...p.road, ...ids]
-  else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
+  if (g === 'road') {
+    result.road = [...p.road, ...ids]
+    result.items = addItems(p.items, milestoneItems(ids))
+  } else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
   return result
 }
 export function refresh(p: Profile, now: number): Profile {

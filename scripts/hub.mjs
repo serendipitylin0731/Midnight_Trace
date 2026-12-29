@@ -147,11 +147,19 @@ async function dimensions() {
     await viewport(size)
     await fits(
       page,
-      '.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
+      '.hall-settings,.hall-view,.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
       true,
     )
     const issues = await page.evaluate(() => {
-      const s = ['.hall-profile', '.station-gates', '.embark', '.actor-tag', '.pocket-tools']
+      const s = [
+        '.hall-profile',
+        '.station-gates',
+        '.embark',
+        '.actor-tag',
+        '.pocket-tools',
+        '.hall-settings',
+        '.hall-view',
+      ]
       const boxes = s.map((sel) => document.querySelector(sel).getBoundingClientRect())
       const hits = []
       const rect = (selector) => document.querySelector(selector).getBoundingClientRect()
@@ -515,11 +523,14 @@ async function wardrobe() {
 async function desktopViewport() {
   const page = await freshPage()
   const q = (s) => page.locator(s)
-  await q('.fullscreen-action').click()
+  assert.equal(await q('.fullscreen-action').count(), 0)
+  await q('.hall-settings').click()
+  await q('.mixer .fullscreen-action').click()
   await q('.fullscreen-action[aria-label=退出全屏]').waitFor()
   assert.equal(await page.evaluate(() => document.fullscreenElement === document.documentElement), true)
   await q('.fullscreen-action').click()
   await q('.fullscreen-action[aria-label=进入全屏]').waitFor()
+  await q('.dialog-head [aria-label=关闭]').click()
   await q('.map-setting').click()
   await q('[data-zone="' + zoneFor('guangzhou-night').id + '"]').click()
   await q('[data-map=guangzhou-night]').click()
@@ -726,10 +737,23 @@ async function liveTicketTime() {
     const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
     const click = (s) => (phone ? q(s).tap() : q(s).click())
     const check = async (time, count) => {
-      await q('.midnight-ticket[aria-label="零时车票 · ' + time + '"]').first().waitFor()
+      await q('.midnight-ticket[aria-label="零时车票 · ' + time + '"]')
+        .first()
+        .waitFor()
       assert.deepEqual(await q('.midnight-ticket text').allTextContents(), Array(count).fill(time))
     }
     await check('23:58', 1)
+    await q('.station-setting[data-period=night]').waitFor()
+    await click('.hall-settings')
+    await click('.mixer [data-time=day]')
+    await click('.dialog-head [aria-label=关闭]')
+    await q('.station-setting[data-period=day]').waitFor()
+    await page.reload()
+    await q('.station-setting[data-period=day]').waitFor()
+    await click('.hall-settings')
+    await click('.mixer [data-time=auto]')
+    await click('.dialog-head [aria-label=关闭]')
+    await q('.station-setting[data-period=night]').waitFor()
     assert.equal(await q('.pocket-balance[aria-label="行程币 0"] .journey-coin').count(), 1)
     const before = (await read(page)).heroes
     await click('[data-page=bag]')
@@ -744,6 +768,8 @@ async function liveTicketTime() {
     await check('08:05', 2)
     await click('.ticket-actions .signal-btn')
     await check('08:05', 2)
+    await click('.banner-page [data-page=hall]')
+    await q('.station-setting[data-period=day]').waitFor()
     assert.deepEqual((await read(page)).heroes, before)
     await page.close()
   }

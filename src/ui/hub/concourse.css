@@ -188,7 +188,7 @@
   margin: auto;
   font-size: 1em;
 }
-.pocket-tools .bare-control {
+.hall-settings {
   color: #f3fbff;
   width: 2.2em;
   height: 2.2em;
@@ -199,7 +199,7 @@
   height: 1.49em;
   transition: transform 0.27s;
 }
-.bare-control:last-child:hover svg {
+.hall-settings:hover svg {
   transform: rotate(46deg);
 }
 .standby-touch {
@@ -522,11 +522,11 @@
     height: 2.15em;
     min-width: 4.2em;
   }
-  .pocket-tools .bare-control {
+  .hall-settings {
     width: 2.66em;
     height: 2.66em;
   }
-  .pocket-tools .bare-control svg {
+  .hall-settings svg {
     width: 1.57em;
     height: 1.57em;
   }
@@ -693,22 +693,12 @@
     padding-right: 0.26em;
     font-size: 0.86em;
   }
-  .pocket-tools .bare-control {
+  .hall-settings {
     width: 2.3em;
   }
-  .pocket-tools .bare-control svg {
+  .hall-settings svg {
     width: 1.42em;
     height: 1.42em;
-  }
-  .pocket-tools .bare-control:not(:last-child) {
-    position: fixed;
-    top: 12.1dvh;
-    right: var(--edge-x);
-    border: 1px solid #a1d0eb50;
-    background: #0a1b2d91;
-    border-radius: 0.18em;
-    width: 3em;
-    height: 3em;
   }
   .standby-touch {
     left: 27%;

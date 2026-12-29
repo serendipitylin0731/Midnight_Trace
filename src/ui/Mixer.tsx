@@ -3,6 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import { read, save } from './session'
 import { Dialog } from './shared'
 import { asset } from './assets'
+import { Fullscreen } from './Desktop'
+import { setDaylight, useDaylight, TimePicker } from './hub/Daylight'
+import { times } from './hub/cityRoutes'
 import { switchCityMotion, useCityMotion } from './hub/CityMotion'
 import './mixer.css'
 
@@ -107,6 +110,7 @@ export function Mixer({
 }) {
   const { music, status, toggle, volume, setVolume } = theme
   const motion = useCityMotion()
+  const { selected, local } = useDaylight()
   const playing = status === 'playing'
   const label = {
     idle: '已暂停',
@@ -173,7 +177,7 @@ export function Mixer({
           <TrainFront size={17} />
           <div>
             <b>动态城市</b>
-            <small>大厅交通、灯光与水面倒影</small>
+            <small>大厅交通、灯光与天气动效</small>
           </div>
           <button
             className="fx-toggle city-toggle"
@@ -185,6 +189,16 @@ export function Mixer({
             <i />
           </button>
         </div>
+        <section className="daylight-setting">
+          <div>
+            <b>大厅时段</b>
+            <small>
+              {selected === 'auto' ? '随设备时间 · ' + times[local] : '已固定 · ' + times[selected]}
+            </small>
+            <Fullscreen variant="settings" />
+          </div>
+          <TimePicker value={selected} change={setDaylight} />
+        </section>
         <small>离开页面时自动暂停配乐。</small>
       </section>
     </Dialog>

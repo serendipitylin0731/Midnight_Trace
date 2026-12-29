@@ -30,7 +30,7 @@ export const exchange: Record<Grade, number> = { SSR: credits(24), SR: credits(1
 export const starter = {
   scene: 'concourse',
   die: 'taxi',
-  frame: 'platform',
+  frame: 'plain',
   avatar: 'portrait-swift',
 }
 const set: Collectible[] = []
@@ -49,7 +49,7 @@ function illustration(
     name,
     text,
     accent,
-    file: id + '.webp',
+    file: kind === 'star' ? id + '.webp' : undefined,
     high: '#ffffff',
     low: accent,
     ink: '#030d18',
@@ -73,7 +73,7 @@ illustration(
   '#ff677c',
   'hound',
 )
-illustration('scene', 'concourse', '基础', '城市原景', '走进各城的专属站台，城市随大厅地图切换。', '#65d5ff')
+illustration('scene', 'concourse', '基础', '晴空', '天光照进站台，城市轮廓清晰可见。', '#65d5ff')
 illustration(
   'star',
   'sunrise',
@@ -103,22 +103,8 @@ for (const [role, text] of Object.entries(skinNotes)) {
   const look = appearance(role, id)
   illustration('star', id, undefined, roles[role].name + ' · ' + look.name, text, look.accent, role)
 }
-illustration(
-  'scene',
-  'tide',
-  'SSR',
-  '深海环线',
-  '天空映出深海穹顶，气泡从站台缓缓浮起。',
-  '#49e4ff',
-)
-illustration(
-  'scene',
-  'petal',
-  'SSR',
-  '樱花始发站',
-  '樱色天空映在城市上方，花瓣飘过站台。',
-  '#ffb3d9',
-)
+illustration('scene', 'tide', 'SSR', '沿江细雨', '云层压低，斜雨掠过江面，站台倒映列车的灯光。', '#49e4ff')
+illustration('scene', 'petal', 'SSR', '临江薄雾', '薄雾沿水岸升起，远处的楼群渐隐在天光里。', '#c4dfff')
 
 function gear(
   kind: 'die' | 'frame',
@@ -133,7 +119,9 @@ function gear(
   const text =
     kind === 'die'
       ? '装备后改变对局中的掷骰外观，点数与概率保持不变。'
-      : '装备后显示在大厅和生涯的乘客头像周围。'
+      : id === 'plain'
+        ? '使用特员原始头像，隐藏装饰边框。'
+        : '装备后显示在大厅和生涯的乘客头像周围。'
   set.push({ kind, id, grade, name, text, accent, high, low, ink })
 }
 gear('die', 'taxi', '计程黄', '#ffda52', '#fff5ac', '#e99808')
@@ -145,6 +133,7 @@ gear('die', 'jade', '青柠汽水', '#97f355', '#eeff98', '#328943')
 gear('die', 'inkstone', '暗金墨印', '#252e42', '#495470', '#080f1e', '#ffd971')
 gear('die', 'porcelain', '白瓷青花', '#e2f8ff', '#fff', '#70bdff', '#1948a4')
 gear('die', 'candy', '莓果冰沙', '#fd84b6', '#ffd5dd', '#cc529e', '#5d143c')
+gear('frame', 'plain', '无边框', '#a0b8ca', '#aec8d7', '#2b4052')
 gear('frame', 'platform', '始发站', '#9bb2c9', '#eef9ff', '#374e68')
 gear('frame', 'afterglow', '晨曦之翼', '#ffcc50', '#fff2a7', '#ec6c12')
 gear('frame', 'prism', '棱镜折光', '#7af0ff', '#d7fbff', '#8754ee')
@@ -178,12 +167,30 @@ export const basic = set.filter((t) => t.grade === '基础').map((t) => t.id)
 export const costumesFor = (role: string) => set.filter((t) => t.kind === 'star' && t.role === role)
 export const skinPrice = 16
 export const storeCurrency = (item: Collectible) => (item.kind === 'star' ? 'tickets' : 'coins')
+// Permanent achievements share the same claim ledger as the original career tasks.
+export const milestoneLoot: Readonly<Record<string, string>> = {
+  'road-start': 'platform',
+  'road-academy': 'afterglow',
+  'road-trip': 'cotton',
+  'road-escape': 'bamboo',
+  'road-caught': 'scarlet',
+  'road-lock': 'spark',
+  'road-journey': 'prism',
+  'road-career': 'indigo',
+  'road-cities': 'ice',
+  'road-job': 'jade',
+  'road-court': 'dusk',
+  'road-master': 'inkstone',
+  'road-album': 'porcelain',
+}
+const earned = new Set(Object.values(milestoneLoot))
+export const milestoneItems = (ids: string[]) => ids.flatMap((id) => milestoneLoot[id] ?? [])
 export const storePrice = (item: Collectible) =>
   item.kind === 'star'
     ? skinPool(item.id)
       ? 0
       : skinPrice
-    : item.kind === 'avatar'
+    : item.kind === 'avatar' || item.kind === 'frame' || earned.has(item.id)
       ? 0
       : exchange[item.grade]
 export type Inventory = {

@@ -175,3 +175,51 @@
     gap: 6px;
   }
 }
+
+.daylight-setting {
+  border-top: 1px solid var(--rail);
+  padding: 14px 3px;
+  font-size: 13px;
+}
+.daylight-setting > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.daylight-setting .fullscreen-action {
+  margin-left: auto;
+  padding: 0 0.8em;
+  min-height: 34px;
+  gap: 0.45em;
+}
+.light-picker {
+  display: flex;
+  background: #051425e6;
+  border: 1px solid #92c9ff4a;
+  color: #e8f6ff;
+  padding: 3px;
+  gap: 2px;
+}
+.light-picker > button {
+  flex: 1;
+  padding: 0 0.35em;
+  min-height: 32px;
+  font-size: 1em;
+  font-weight: 680;
+  white-space: nowrap;
+  border-radius: 2px;
+}
+.light-picker > button:hover {
+  background: #42759c66;
+}
+.light-picker > button[aria-pressed='true'] {
+  background: #ffdb68;
+  color: #0c1a2d;
+}
+@media (max-height: 585px) {
+  .mixer :is(.music-volume, .fx-setting, .daylight-setting) {
+    margin: 5px 0;
+    padding: 7px 3px;
+  }
+}

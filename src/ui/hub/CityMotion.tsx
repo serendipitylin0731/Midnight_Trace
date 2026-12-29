@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useDaylight } from './Daylight'
+import type { TimeOfDay } from './cityRoutes'
 import type { Waterfront } from './landmarks'
 import { read, save } from '../session'
 
@@ -23,8 +25,17 @@ export function switchCityMotion(next: boolean) {
   listeners.forEach((change) => change())
 }
 
-type Props = { board: string; paused: boolean; title: string; index: number; theme?: string }
-export function CityMotion({ board, paused, title, index, theme }: Props) {
+type Props = {
+  board: string
+  paused: boolean
+  title: string
+  index: number
+  theme: string
+  previewPeriod?: TimeOfDay
+}
+export function CityMotion({ board, paused, title, index, theme, previewPeriod }: Props) {
+  const active = useDaylight()
+  const period = previewPeriod ?? active.period
   const base = useRef<HTMLCanvasElement>(null)
   const glass = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
@@ -40,9 +51,9 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
-        const waterfront = await scene.prepareStation(board, theme)
+        const waterfront = await scene.prepareStation(board, theme, period)
         if (cancelled) return
-        stop = scene.buildStation(element, front, board, title, index, waterfront, theme)
+        stop = scene.buildStation(element, front, board, title, index, waterfront)
         if (stop) ready({ scene, waterfront })
         else element.hidden = true
       })
@@ -53,7 +64,7 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
       cancelled = true
       stop?.()
     }
-  }, [board, index, title, theme])
+  }, [board, index, title, theme, period])
   useEffect(() => {
     if (!renderer || !enabled || paused || !ref.current) return
     return renderer.scene.animateCity(ref.current, board, time, index, renderer.waterfront)
@@ -65,4 +76,30 @@ export function CityMotion({ board, paused, title, index, theme }: Props) {
       <canvas ref={glass} aria-hidden className="station-glass" />
     </>
   )
+}
+
+export function SkyCover({
+  board,
+  theme,
+  period,
+  className = 'asset-scene',
+}: {
+  board: string
+  theme: string
+  period: TimeOfDay
+  className?: string
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let cancelled = false
+    import('./paintConcourse').then(async (scene) => {
+      if (cancelled) return
+      const art = await scene.prepareStation(board, theme, period)
+      if (!cancelled && canvas.current) scene.drawCover(canvas.current, board, art)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [board, period, theme])
+  return <canvas ref={canvas} width={352} height={206} className={className} aria-hidden="true" />
 }

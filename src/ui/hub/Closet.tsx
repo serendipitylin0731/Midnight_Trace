@@ -21,6 +21,9 @@ import { OutfitPins } from './OutfitPins'
 import { skinPool, bonusRate } from './banners'
 import { isHero } from './heroes'
 import { currencies, currencyUnit } from './store'
+import { SkyCover } from './CityMotion'
+import { useDaylight } from './Daylight'
+import { quests, ready } from './progress'
 import { TicketIcon } from './Resources'
 
 export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
@@ -49,6 +52,21 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
         </button>
       </div>
     )
+  if (!cost && t.kind !== 'avatar') {
+    const milestone = quests(hub.profile, 'road').find((q) => q.cosmetic === t.id)
+    if (!milestone) return null
+    return (
+      <div className="buy-item">
+        <small>
+          成就「{milestone.name}」 · {milestone.text}　{Math.min(milestone.value, milestone.goal)} /{' '}
+          {milestone.goal}
+        </small>
+        <button className="signal-btn" onClick={() => hub.go('tasks', milestone.id)}>
+          {ready(milestone) ? '前往领取' : '查看成就'}
+        </button>
+      </div>
+    )
+  }
   if (!cost)
     return (
       <button className="metal-btn" onClick={() => hub.go('heroes', t.role)}>
@@ -94,7 +112,13 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
 const tabs = ['scene', 'die', 'frame', 'avatar'] as const
 type Shelf = (typeof tabs)[number]
 const stock = collection.filter((t) => t.kind !== 'star')
-export function Closet({ start, fromCareer, ...hub }: HubState & { start?: string; fromCareer?: boolean }) {
+export function Closet({
+  start,
+  fromCareer,
+  board,
+  ...hub
+}: HubState & { start?: string; fromCareer?: boolean; board: string }) {
+  const { period } = useDaylight()
   const { profile: p, go, apply, note, soundOn } = hub
   const { items } = p
   const [id, select] = useState(start && stock.some((t) => t.id === start) ? start : items.equipped.scene)
@@ -162,7 +186,11 @@ export function Closet({ start, fromCareer, ...hub }: HubState & { start?: strin
                 onClick={() => select(i.id)}
               >
                 <div className="mini-art">
-                  <Preview art={i} portrait={role} />
+                  {i.kind === 'scene' ? (
+                    <SkyCover board={board} theme={i.id} period={period} />
+                  ) : (
+                    <Preview art={i} portrait={role} />
+                  )}
                 </div>
 
                 {wearing(items, i) ? (
@@ -184,7 +212,11 @@ export function Closet({ start, fromCareer, ...hub }: HubState & { start?: strin
 
         <div className={'fitting view-' + kind} style={tint(t)} key={id}>
           <div className="fitting-art">
-            <Preview art={t} portrait={role} />
+            {t.kind === 'scene' ? (
+              <SkyCover board={board} theme={t.id} period={period} />
+            ) : (
+              <Preview art={t} portrait={role} />
+            )}
           </div>
           <div className="fitting-label">
             <small>

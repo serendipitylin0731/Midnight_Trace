@@ -52,7 +52,16 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
         return quests(before, g).filter((q) => ready(q) && (rollover || claimed.includes(q.id)))
       })
       if (!tasks.length) return
-      title = rollover ? '任务奖励补发' : '任务奖励'
+      for (const id of next.items.owned) {
+        if (before.items.owned.includes(id)) continue
+        const cosmetic = byId[id]
+        items.push({ kind: 'item', id, name: cosmetic.name, detail: kinds[cosmetic.kind], amount: 1 })
+      }
+      title = rollover
+        ? '任务奖励补发'
+        : tasks.every((q) => q.id.startsWith('road-'))
+          ? '成就奖励'
+          : '任务奖励'
       source = rollover
         ? '上期已完成的任务 · ' + tasks.length + ' 项'
         : tasks.length === 1

@@ -125,3 +125,28 @@ test('兑换与合成收据包含具体物品和花费，余额不足与重复�
   assert.equal(receipt2.receipt?.items[0].id, 'intel-3')
   assert.equal(submit(receipt2.next, make).receipt, undefined)
 })
+
+test('achievement receipts include newly unlocked cosmetics from individual and bulk claims without duplicates', () => {
+  const p = newProfile(now)
+  p.stats.catches = 1
+  p.stats.escapes = 1
+  p.stats.locks = 1
+  p.record.tickets.push('shanghai-runner')
+  p.items.owned.push('spark')
+  const action = { type: 'claim', group: 'road', id: 'road-caught' } as const
+  const { next, receipt } = submit(p, action)
+  assert.equal(receipt?.title, '成就奖励')
+  assert.deepEqual(
+    receipt?.items.filter((t) => t.kind === 'item').map((t) => t.id),
+    ['scarlet'],
+  )
+  assert.ok(next.items.owned.includes('scarlet'))
+  assert.equal(submit(next, action).receipt, undefined)
+  const all = submit(next, { type: 'claim' })
+  assert.deepEqual(
+    all.receipt?.items.filter((t) => t.kind === 'item').map((t) => t.id),
+    ['bamboo', 'jade'],
+  )
+  assert.equal(all.next.items.owned.filter((id) => id === 'spark').length, 1)
+  assert.equal(submit(all.next, { type: 'claim' }).receipt, undefined)
+})

@@ -104,6 +104,11 @@ async function cityLife() {
     'The ferry passes behind opaque posts and tinted glass',
   )
   assert.equal(await q('.concourse .terminal-art').count(), 0)
+  const view = await q('.hall-view').boundingBox()
+  const settings = await q('.hall-settings').boundingBox()
+  assert.ok(view.x < 100 && view.y > defaults.height * 0.75)
+  assert.ok(settings.x > defaults.width * 0.85 && settings.y < 90)
+  assert.equal(await q('.pocket-tools button:not(.pocket-balance)').count(), 0)
   await click('[aria-label=隐藏大厅界面]')
   await click('[aria-label=仅看城市]')
   assert.equal(await q('.hub-cutout').isVisible(), false)
@@ -195,12 +200,35 @@ async function shopAndCollection(phone) {
   assert.ok(await q('.order-pack').isDisabled())
   await shelf('scene', 2)
   await click('[data-offer=petal]')
-  await q('[data-preview=petal] .station-setting[data-built]').waitFor()
+  await q('[data-preview=petal] .station-setting[data-weather=mist]').waitFor()
+  for (const time of ['dawn', 'day', 'dusk', 'night']) {
+    await click('.sky-frame [data-time=' + time + ']')
+    await q('.sky-frame .station-setting[data-period=' + time + ']').waitFor()
+    const samples = q('.sky-samples canvas[data-period=' + time + ']')
+    await samples.nth(1).waitFor()
+    assert.ok(
+      await samples.evaluateAll((list) =>
+        list.every(
+          (el) => el.dataset.built === document.querySelector('.sky-frame .station-setting').dataset.city,
+        ),
+      ),
+    )
+  }
   await click('.sky-comparison button:first-child')
-  await q('[data-preview=concourse] .station-setting[data-built]').waitFor()
+  await q('[data-preview=concourse] .station-setting[data-weather=clear]').waitFor()
   assert.equal((await read()).items.equipped.scene, 'concourse')
-  await shelf('frame', 8)
-  await shelf('die', 8)
+  assert.equal((await read()).heroes.coins, 480)
+  await click('[data-offer=tide]')
+  await q('.sky-frame .station-setting[data-weather=rain]').waitFor()
+  await click('.purchase')
+  await click('.confirm-swap .signal-btn')
+  await q('[data-reward=item]').waitFor()
+  await click('.reward-actions button')
+  await click('.bill-checkout .signal-btn')
+  assert.equal((await read()).items.equipped.scene, 'tide')
+  assert.equal((await read()).heroes.coins, 240)
+  assert.equal(await q('.store-tabs [data-section=frame]').count(), 0)
+  await shelf('die', 4)
   await click('[data-offer=lagoon]')
   const cube = await q('.bill-art .display-die').boundingBox()
   const small = await q('[data-offer=lagoon] .display-die').boundingBox()
@@ -213,7 +241,10 @@ async function shopAndCollection(phone) {
   await page.reload()
   await q('.hall-id').waitFor()
   await click('[data-page=bag]')
-  assert.equal(await q('[data-stock^=item-],[data-stock^=ticket-],[data-stock=coins],[data-stock=tickets]').count(), 0)
+  assert.equal(
+    await q('[data-stock^=item-],[data-stock^=ticket-],[data-stock=coins],[data-stock=tickets]').count(),
+    0,
+  )
   await click('.inventory-page .hub-heading button:last-child')
   assert.ok(await q('.order-pack').isDisabled())
   await click('.store-page [data-back]')
@@ -240,6 +271,27 @@ async function shopAndCollection(phone) {
   await q('.book-switch button').last().click()
   assert.equal(await q('.ticket-album [data-ticket]').count(), 42)
   await click('[data-ticket=shanghai-runner]')
+  await page.reload()
+  await q('.page-hall .station-setting[data-weather=rain]').waitFor()
+  await click('.hall-id')
+  await click('.collection-key')
+  await q('.fitting canvas[data-weather=rain]').waitFor()
+  await click('.wardrobe .switch-track button:nth-child(2)')
+  await click('[data-id=jade]')
+  assert.equal(await q('.purchase').count(), 0)
+  await click('.buy-item .signal-btn')
+  await q('.quest[data-quest=road-job][data-target]').waitFor()
+  await click('[data-quest=road-job] .signal-btn')
+  assert.match(await q('[data-reward=item]').innerText(), /青柠汽水/)
+  await click('.reward-actions button')
+  assert.equal((await read()).items.owned.filter((id) => id === 'jade').length, 1)
+  await click('[data-page=career]')
+  await click('.collection-key')
+  await click('.wardrobe .switch-track button:nth-child(3)')
+  await click('[data-id=afterglow]')
+  assert.equal(await q('.purchase').count(), 0)
+  await click('.buy-item .signal-btn')
+  await q('.quest[data-quest=road-academy][data-target] .metal-btn').waitFor()
   await page.close()
   console.log(
     'Verified purchases, restock persistence, collection and live lobby preview on ' +

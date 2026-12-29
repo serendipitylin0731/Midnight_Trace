@@ -1,4 +1,4 @@
-import { stationRail, portalDepth as portal, type CityRoute } from './cityRoutes'
+import { stationRail, deckHeight, portalDepth as portal, type CityRoute } from './cityRoutes'
 type Brush = CanvasRenderingContext2D
 export function path(c: Brush, fill: string | CanvasGradient, ...coords: number[]) {
   c.fillStyle = fill
@@ -275,6 +275,21 @@ export function makeCab(band: string, index = 1) {
   return bitmap
 }
 
+// Longitudinal edges in coach coordinates, shared by glass, door leaves and deck light.
+const windows = [
+  [0.13, 0.47],
+  [1.18, 1.55],
+  [1.62, 2.01],
+  [2.08, 2.44],
+  [3.15, 3.54],
+  [3.61, 4.02],
+]
+const entrances = [
+  [0.53, 1.12],
+  [2.5, 3.09],
+]
+const bays = [...windows, ...entrances]
+
 // Warm window and doorway light falls on the polished platform. Project
 // the reflected windows at the same depths as their moving carriages.
 export function windowLight(c: Brush, route: CityRoute, t: number) {
@@ -288,12 +303,11 @@ export function windowLight(c: Brush, route: CityRoute, t: number) {
   for (let i = 0; i < cars; i++) {
     const d = front + i * coach
     if (d + coach <= near || d >= far) continue
-    for (let j = 0; j < 8; j++) {
-      const start = d + 0.13 + j * 0.492
-      const a = Math.max(near, start)
-      const b = Math.min(far, start + 0.432)
+    for (const bay of bays) {
+      const a = Math.max(near, d + bay[0])
+      const b = Math.min(far, d + bay[1])
       if (a >= b) continue
-      const open = j === 1 || j === 5 ? doors : 0
+      const open = entrances.includes(bay) ? doors : 0
       const x = vx - side / a,
         w = side / a - side / b
       const y = vy + (100 - open * 18) / b
@@ -337,11 +351,6 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     const wall = c.createLinearGradient(0, y(a, 0), 0, y(a, 1))
     const tones = ['#455977', '#e4eafb', '#7998ba', '#263859', '#e4dce2', '#819bbe', '#152644']
     tones.forEach((v, i) => wall.addColorStop(i / (tones.length - 1), v))
-    const interior = c.createLinearGradient(x(a), 0, x(b), 0)
-    interior.addColorStop(0, '#efa177')
-    interior.addColorStop(0.24, '#ffe1ad')
-    interior.addColorStop(0.65, '#fda773')
-    interior.addColorStop(1, '#947a83')
     function quad(d: number, e: number, u: number, v: number, color: string | CanvasGradient) {
       d = Math.max(d, a)
       e = Math.min(e, b)
@@ -354,111 +363,87 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
       quad(d, e, 0.734, 0.741, '#061d564f')
       quad(d, e, 0.746, 0.754, '#effbff')
     }
-    function glass(d: number, e: number, attr: number, door = false) {
-      const left = Math.max(a, d),
-        right = Math.min(b, e)
+    // Reflections belong to each pane. Keep the entire moving train empty.
+    function glass(d: number, e: number, door = false) {
+      const left = Math.max(d, a),
+        right = Math.min(e, b)
       if (right <= left) return
-      const span = x(right) - x(left)
-      quad(d, e, door ? 0.223 : 0.195, 0.567, interior)
-      if (span < 1) return
-      quad(d, e, 0.243, 0.259, '#fffdeb')
-      quad(d, e, 0.508, 0.567, '#544964')
-      if (span < 3) return
       const rel = (k: number) => d + (e - d) * k
-      quad(rel(0.22), rel(0.237), 0.233, 0.51, '#78696a')
-      quad(d, e, 0.301, 0.315, '#96655eab')
-      quad(d, e, 0.456, 0.475, '#af714b')
-      quad(rel(0.78), rel(0.79), 0.245, 0.51, '#94707b96')
-      quad(d, e, 0.52, 0.533, '#f5c28176')
-      if (!door && span > 5) {
-        // Silhouettes and hand grips are clipped to the moving windows.
-        c.save()
-        c.beginPath()
-        c.moveTo(x(left), y(left, 0.233))
-        c.lineTo(x(right), y(right, 0.233))
-        c.lineTo(x(right), y(right, 0.56))
-        c.lineTo(x(left), y(left, 0.56))
-        c.clip()
-        // A grab strap hangs from the overhead bar on the far side.
-        const strap = rel(0.31)
-        const grip = (h / strap) * 0.012
-        c.strokeStyle = '#735d5f'
-        c.lineWidth = Math.max(0.22, grip * 0.26)
-        c.beginPath()
-        c.moveTo(x(strap), y(strap, 0.308))
-        c.lineTo(x(strap), y(strap, 0.336))
-        c.ellipse(x(strap), y(strap, 0.348), grip * 0.8, grip, 0, -Math.PI / 2, (3 * Math.PI) / 2)
-        c.stroke()
-        if (attr % 4 !== 1) {
-          const mid = rel(0.58 + ((attr % 3) - 0.5) * 0.053)
-          const r = h / mid
-          const w = Math.min((((e - d) * side) / (mid * mid)) * 0.155, r * 0.04)
-          // A small group of passengers faces alternating directions.
-          c.translate(x(mid), y(mid, attr % 3 === 0 ? 0.39 : 0.46))
-          c.scale((attr % 2 ? -1 : 1) * w, r * 0.045)
-          c.fillStyle = attr % 3 === 0 ? '#20243bda' : '#34314add'
-          c.beginPath()
-          c.moveTo(-0.91, 0.17)
-          c.bezierCurveTo(-1.51, -1.21, 0.84, -1.64, 0.98, -0.39)
-          c.lineTo(0.85, -0.27)
-          c.lineTo(1.06, 0.16)
-          c.lineTo(0.89, 0.23)
-          c.quadraticCurveTo(0.82, 0.77, 0.68, 0.77)
-          c.lineTo(0.34, 0.76)
-          c.lineTo(0.3, 1.11)
-          c.quadraticCurveTo(1.24, 1.18, 1.56, 1.56)
-          c.lineTo(2.03, 3.84)
-          c.lineTo(-2.27, 3.84)
-          c.lineTo(-1.83, 1.7)
-          c.lineTo(-0.53, 1.04)
-          if (attr % 3 === 0) c.lineTo(-0.57, 0.61)
-          else {
-            c.lineTo(-1.43, 1.47)
-            c.lineTo(-1.14, 0.87)
-          }
-          c.fill()
-          c.fillStyle = '#f6be917f'
-          c.beginPath()
-          c.ellipse(-0.17, -0.79, 0.47, 0.085, -0.12, 0, Math.PI * 2)
-          c.fill()
-        }
-        c.restore()
-      }
-      if (rel(0.46) > 0 && e < b) {
+      const upper = door ? 0.222 : 0.197
+      quad(d, e, upper, 0.567, route.day ? '#547896' : '#384869')
+      quad(d, e, upper, upper + 0.047, '#1d304d')
+      quad(d, e, upper + 0.048, upper + 0.065, '#fff1c9')
+      quad(d, e, 0.498, 0.563, '#233552')
+      if (x(right) - x(left) < 1.6) return
+      quad(d, e, upper + 0.066, 0.318, '#d7e4f1aa')
+      quad(d, e, 0.463, 0.49, '#b3d0e1ad')
+      quad(d, e, 0.507, 0.519, '#749dbf')
+      quad(rel(0.79), rel(0.82), upper + 0.055, 0.501, '#e9decc9f')
+      // Project only complete strips. Coordinates behind the camera are never divided.
+      if (left !== d || right !== e) return
+      for (const [k, w] of [
+        [0.4, 0.21],
+        [0.71, 0.045],
+      ]) {
         path(
           c,
-          '#c6f3ff58',
-          x(rel(0.74)),
-          y(rel(0.74), 0.25),
-          x(rel(0.95)),
-          y(rel(0.95), 0.25),
-          x(rel(0.55)),
-          y(rel(0.55), 0.54),
-          x(rel(0.46)),
-          y(rel(0.46), 0.54),
+          '#c2ebff4d',
+          x(rel(k)),
+          y(rel(k), upper),
+          x(rel(k + w)),
+          y(rel(k + w), upper),
+          x(rel(k + w - 0.34)),
+          y(rel(k + w - 0.34), 0.56),
+          x(rel(k - 0.34)),
+          y(rel(k - 0.34), 0.56),
         )
       }
     }
+    const sill = (top + deckHeight) / h
     function doorPair(d: number, e: number) {
-      quad(d - 0.018, e + 0.018, 0.137, 0.874, '#102137')
+      quad(d - 0.024, e + 0.024, 0.137, 0.873, '#102137')
+      // The vestibule stays fixed while the two leaves slide over the adjacent glazing.
+      // Its floor meets the platform at the sill. No exterior band crosses the opening.
       if (doors > 0) {
-        quad(d, e, 0.169, 0.868, interior)
-        quad(d, e, 0.582, 0.725, '#906143')
-        quad(d, e, 0.725, 0.811, '#5c6379')
-        quad(d, e, 0.811, 0.868, '#b7977f')
-        quad(d + 0.09, d + 0.102, 0.17, 0.812, '#6f5a4f')
+        const rel = (k: number) => d + (e - d) * k
+        const light = c.createLinearGradient(0, y(d, 0.17), 0, y(d, sill))
+        light.addColorStop(0, '#9ab1c7')
+        light.addColorStop(0.14, '#fff7dc')
+        light.addColorStop(0.66, '#dfdbcf')
+        light.addColorStop(1, '#708497')
+        quad(d, e, 0.166, sill, light)
+        quad(d, e, 0.183, 0.216, '#fffee9')
+        quad(d, e, 0.235, 0.25, '#869aaa')
+        // The oblique sight line crosses the aisle to the opposite bench.
+        quad(d, e, 0.268, 0.487, '#31425a')
+        quad(d, e, 0.29, 0.452, '#516b82')
+        quad(d, e, 0.29, 0.327, '#97afbe')
+        quad(d, e, 0.475, 0.499, '#ffe8ce')
+        quad(d, e, 0.532, 0.636, '#277195')
+        quad(d, e, 0.623, 0.66, '#69bad3')
+        quad(d, e, 0.66, 0.724, '#243555')
+        quad(d, e, 0.724, sill, '#77879c')
+        quad(d, e, 0.724, 0.742, '#394961')
+        quad(rel(0.65), rel(0.7), 0.228, 0.751, '#62778a')
+        quad(rel(0.7), rel(0.74), 0.228, 0.751, '#f9ffff')
+        quad(rel(0.1), rel(0.19), 0.166, sill, '#101e397d')
+        quad(d, e, sill - 0.04, sill - 0.022, '#ffcc60')
       }
-      const mid = (d + e) / 2,
-        offset = (e - d) * 0.36 * doors
+      const mid = (d + e) / 2
+      const offset = (e - d) * 0.41 * doors
       for (const start of [d - offset, mid + offset]) {
-        const end = start + (e - d) / 2 - 0.008
-        quad(start, end, 0.147, 0.859, wall)
-        stripe(start, end)
-        quad(start + 0.014, end - 0.019, 0.21, 0.58, '#152646')
-        glass(start + 0.024, end - 0.03, 0, true)
-        quad(start, start + 0.007, 0.149, 0.859, '#d6e8f9')
+        const end = start + (e - d) / 2
+        quad(start - 0.006, end + 0.006, 0.145, sill, '#0b1929')
+        quad(start + 0.008, end - 0.009, 0.15, sill - 0.012, wall)
+        stripe(start + 0.008, end - 0.009)
+        quad(start + 0.032, end - 0.032, 0.207, 0.58, '#152646')
+        glass(start + 0.047, end - 0.047, true)
+        quad(start + 0.012, start + 0.023, 0.15, sill - 0.019, '#daeaf5')
+        quad(end - 0.031, end - 0.012, 0.164, sill - 0.019, '#324563')
+        quad(start + 0.02, end - 0.02, 0.596, 0.606, '#adc0d1')
       }
-      quad(d + 0.115, e - 0.115, 0.11, 0.132, doors > 0 ? '#75ffdb' : '#ffe39f')
+      quad(d, e, sill, sill + 0.015, '#d6e3ec')
+      quad(d + 0.136, e - 0.136, 0.11, 0.131, doors > 0 ? '#63f8bb' : '#ffe2aa')
     }
     quad(a, b, 0.067, 0.943, '#080e20')
     quad(a, b, 0.065, 0.881, wall)
@@ -480,21 +465,12 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
         quad(u, u + 0.44, 0.905, 0.986, '#090e18')
         quad(u, u + 0.44, 0.94, 0.959, '#1e3253')
       }
-      for (let j = 0; j < 8; j++) {
-        const n = d + 0.13 + 0.492 * j
-        if (n >= b || n + 0.48 < a) continue
-        if (j !== 1 && j !== 5) glass(n, n + 0.432, i + j)
-      }
-      // Doors slide outside the adjacent glazing and must occlude it.
-      for (const j of [1, 5]) {
-        const n = d + 0.13 + 0.492 * j
-        if (n - 0.17 < b && n + 0.62 > a) doorPair(n, n + 0.446)
-      }
+      for (const [start, end] of windows) glass(d + start, d + end)
       quad(d + 4.12, d + 4.24, 0.091, 0.896, '#071222')
       quad(d + 4.08, d + 4.104, 0.077, 0.87, '#d9f6ff')
     }
     // Highlights at the same depths as the canopy lights. They remain fixed
-    // while the doors, passengers and frames move beneath them.
+    // while the window frames move beneath them.
     for (let i = 0; i < 12; i++) {
       const d = 1.28 + i * 0.69
       if (d > b || d + 0.5 < a) continue
@@ -511,6 +487,13 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     sheen.addColorStop(0.83, '#653c5b32')
     sheen.addColorStop(1, '#01132cb9')
     quad(a, b, 0.066, 0.87, sheen)
+    for (let i = 0; i < cars; i++) {
+      const d = front + i * coach
+      if (d + coach <= a || d >= b) continue
+      for (const [start, end] of entrances) {
+        if (d + start - 0.25 < b && d + end + 0.25 > a) doorPair(d + start, d + end)
+      }
+    }
     if (rear <= portal) {
       quad(rear - 0.1, rear, 0.084, 0.87, '#18233c')
       quad(rear - 0.1, rear - 0.04, 0.671, 0.721, '#ff563e')

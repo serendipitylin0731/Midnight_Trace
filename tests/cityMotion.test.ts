@@ -6,6 +6,8 @@ import { facades, stationPoint } from '../src/ui/hub/landmarks'
 import { boards } from '../src/maps/catalog'
 import {
   routeFor,
+  periodAt,
+  stationRoute,
   routes,
   stationRail,
   portalDepth,
@@ -94,4 +96,46 @@ test('all three vessel types embark off screen and pass fully behind the quay be
     assert.equal(resets, 1, id)
   }
   assert.equal(fleet.size, 3)
+})
+
+test('local light follows all four intervals and wraps at midnight', () => {
+  assert.deepEqual([0, 4, 5, 6, 7, 16, 17, 18, 19, 23].map(periodAt), [
+    'night',
+    'night',
+    'dawn',
+    'dawn',
+    'day',
+    'day',
+    'dusk',
+    'dusk',
+    'night',
+    'night',
+  ])
+})
+
+test('weather and daylight share the camera and preserve all 21 independent city routes', () => {
+  const combinations = new Set<string>()
+  for (const { id } of boards) {
+    const base = routeFor(id)
+    for (const period of ['dawn', 'day', 'dusk', 'night'] as const) {
+      for (const [scene, weather] of [
+        ['concourse', 'clear'],
+        ['tide', 'rain'],
+        ['petal', 'mist'],
+      ]) {
+        const sky = stationRoute(id, scene, period)
+        assert.equal(sky.weather, weather)
+        assert.equal(sky.period, period)
+        assert.equal(sky.day, period === 'day' || period === 'dawn')
+        assert.equal(sky.rail, base.rail)
+        assert.equal(sky.river, base.river)
+        assert.equal(sky.band, base.band)
+        assert.equal(sky.seed, base.seed)
+        assert.ok(sky.sun && sky.sun[0] < centerX && sky.sun[1] < shoreY)
+        combinations.add([sky.seed, sky.weather, sky.period].join('/'))
+      }
+    }
+    assert.equal(base.weather, undefined)
+  }
+  assert.equal(combinations.size, 21 * 3 * 4)
 })

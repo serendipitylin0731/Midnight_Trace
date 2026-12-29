@@ -156,7 +156,7 @@
   background: linear-gradient(transparent, #061426ed 68%, #09172b);
 }
 .hub-screen .bill-caption h2 {
-  font: 400 clamp(2em, 5.6dvh, 3.1em)/1.15 var(--title);
+  font: 400 clamp(2em, 5.6dvh, 3.1em) / 1.15 var(--title);
   text-shadow: 0 0.1em 0.24em #061529;
 }
 .bill-caption p {
@@ -412,7 +412,7 @@
 /* Six permanent skins share a single uninterrupted fitting rail. */
 .store-tabs {
   flex: none;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
 }
 .skin-collection,
 .skin-fit,
@@ -510,7 +510,7 @@
   height: 3px;
 }
 .rack-caption b {
-  font: 400 clamp(14px, 1.95vw, 48px)/1.23 var(--title);
+  font: 400 clamp(14px, 1.95vw, 48px) / 1.23 var(--title);
   white-space: nowrap;
   text-shadow: 0 2px 4px black;
 }
@@ -524,7 +524,7 @@
   background: #142b45;
   border-top: 1px solid #97d0ff44;
   padding: 0.68em 1.08vw;
-  font: 700 clamp(12px, 1.22vw, 28px)/1.15 var(--mono);
+  font: 700 clamp(12px, 1.22vw, 28px) / 1.15 var(--mono);
 }
 .rack-price[data-owned='true'] {
   color: #8efcdf;
@@ -600,7 +600,7 @@
 .fit-copy h2,
 .sky-copy h2 {
   color: #fff;
-  font: 400 min(4.1vw, 8dvh)/1.25 var(--title);
+  font: 400 min(4.1vw, 8dvh) / 1.25 var(--title);
   margin: 0.24em 0;
 }
 .fit-copy p,
@@ -646,11 +646,13 @@
   background: #041328;
   overflow: hidden;
 }
-.sky-frame .concourse {
-  z-index: 0;
-}
-.sky-frame :is(.hub-cutout, .hub-fade, .hub-vignette, .terminal-art) {
-  display: none;
+.sky-frame .light-picker {
+  position: absolute;
+  left: 50%;
+  bottom: 1em;
+  transform: translateX(-50%);
+  width: min(88%, 29em);
+  font-size: max(0.92em, 11px);
 }
 .sky-caption,
 .sky-comparison {
@@ -669,9 +671,8 @@
   font-weight: 700;
 }
 .sky-comparison {
-  bottom: 1.1em;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 1.1em;
+  right: 1em;
   padding: 0.22em;
 }
 .sky-comparison button {
@@ -708,14 +709,9 @@
   justify-content: flex-end;
   padding: 0;
 }
-.sky-samples img {
-  position: absolute;
-  bottom: 0;
-  right: 0;
-  width: 200%;
-  height: 120%;
-  object-fit: cover;
-  object-position: right top;
+.sky-samples .asset-scene {
+  inset: 0;
+  object-position: 70% center;
 }
 .sky-samples strong {
   position: relative;
@@ -774,4 +770,49 @@
     height: 80%;
     top: 9%;
   }
+}
+
+@media (max-width: 1040px), (max-height: 575px) {
+  .sky-frame .sky-caption,
+  .sky-frame .sky-comparison {
+    top: 0.8em;
+    font-size: 11px;
+  }
+  .sky-frame .sky-caption {
+    padding: 0.62em 0.6em;
+  }
+  .sky-frame .sky-comparison button {
+    padding: 0.62em 0.65em;
+  }
+}
+@media (max-width: 725px) {
+  .sky-frame .sky-comparison {
+    top: auto;
+    bottom: 5.25em;
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+
+.market-grid[data-shelf='die'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  flex: 1;
+}
+.market-grid[data-shelf='die'] button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.market-grid[data-shelf='die'] .shelf-product {
+  grid-column: span 2;
+  height: 100%;
+  width: 100%;
+}
+.market-grid[data-shelf='die'] .display-die {
+  --dice-side: min(4.4vw, 8dvh);
+}
+.market-grid[data-shelf='die'] .shelf-price {
+  margin-left: auto;
 }

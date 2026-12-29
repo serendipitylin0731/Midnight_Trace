@@ -44,8 +44,8 @@ function result(humans = ['runner1'], city = 'shanghai') {
 }
 
 test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {
-  assert.equal(collection.length, 79)
-  assert.equal(new Set(collection.map((t) => t.id)).size, 79)
+  assert.equal(collection.length, 80)
+  assert.equal(new Set(collection.map((t) => t.id)).size, 80)
   const base = initialItems()
   assert.ok(collection.filter((t) => t.kind === 'star').every((t) => !base.owned.includes(t.id)))
   for (const [kind, id] of Object.entries(base.equipped)) {
@@ -314,7 +314,7 @@ test('损坏的条目只重置相应字段，昵称和藏品引用不会破坏�
   assert.equal(fixed.items.owned.length, basic.length + 1)
   assert.equal(fixed.items.avatarLook, '')
   assert.equal(fixed.items.lobbyLook, '')
-  assert.equal(fixed.items.equipped.frame, 'platform')
+  assert.equal(fixed.items.equipped.frame, 'plain')
   assert.equal(fixed.items.equipped.die, 'lagoon')
   assert.equal(fixed.heroes.journal.length, 0)
   assert.deepEqual(fixed.stats.roles, [])
@@ -457,4 +457,37 @@ test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮�
   assert.equal(revised.heroes.manuals, old.heroes.manuals + 8)
   assert.equal(revised.heroes.chips, 2)
   assert.deepEqual(roundTrip(revised), revised)
+})
+
+test('four dice are for sale while every decorative frame and the other four dice require a permanent achievement', () => {
+  const p = newProfile(now)
+  const loot = quests(p, 'road').flatMap((q) => q.cosmetic ?? [])
+  const dice = collection.filter((t) => t.kind === 'die' && t.grade !== '基础')
+  const frames = collection.filter((t) => t.kind === 'frame' && t.grade !== '基础')
+  assert.equal(loot.length, 13)
+  assert.equal(new Set(loot).size, 13)
+  assert.equal(dice.filter((t) => storePrice(t) > 0).length, 4)
+  assert.equal(dice.filter((t) => loot.includes(t.id)).length, 4)
+  assert.equal(frames.length, 9)
+  assert.ok(frames.every((t) => loot.includes(t.id)))
+  p.heroes.coins = 1000000
+  for (const id of loot) {
+    assert.equal(storePrice(byId[id]), 0)
+    assert.equal(updateProfile(p, { type: 'swap', id }, now), p)
+    assert.equal(updateProfile(p, { type: 'wear', id }, now), p)
+  }
+  assert.equal(updateProfile(p, { type: 'claim', group: 'road' }, now), p)
+})
+test('previously claimed achievements are backfilled once without spending coins or removing equipped purchases', () => {
+  const p = newProfile(now)
+  p.road = quests(p, 'road').map((q) => q.id)
+  p.items.owned.push('platform', 'prism', 'jade', 'tide', 'petal')
+  Object.assign(p.items.equipped, { die: 'jade', frame: 'prism', scene: 'petal' })
+  p.heroes.coins = 210
+  const loaded = roundTrip(p)
+  for (const q of quests(p, 'road'))
+    if (q.cosmetic) assert.equal(loaded.items.owned.filter((id) => id === q.cosmetic).length, 1)
+  assert.deepEqual(loaded.items.equipped, p.items.equipped)
+  assert.deepEqual(loaded.heroes, p.heroes)
+  assert.deepEqual(roundTrip(loaded), loaded)
 })

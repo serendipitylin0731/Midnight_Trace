@@ -16,7 +16,6 @@ import { boards, cityBoard, modes } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { settingsFor } from '../session'
 import { asset } from '../assets'
-import { Fullscreen } from '../Desktop'
 import { MiniMap } from '../Setup'
 import { Gate } from './Gate'
 import { pad, teamName } from '../shared'
@@ -67,14 +66,14 @@ export function Scene({
   const look = useLook(preview?.id ?? profile.items.showcase, preview?.variant ?? profile.items.lobbyLook)
   return (
     <div
-      className={'concourse ' + scene.id + (front ? '' : ' quiet')}
+      className={'concourse' + (front ? '' : ' quiet')}
       style={{ '--eye-offset': (look.focus - 50) / 135 } as CSSProperties}
       aria-hidden="true"
     >
       {!front && <CityArt board={board} />}
       {front && (
         <CityMotion
-          key={board + scene.id}
+          key={board}
           board={board}
           paused={paused}
           title={cityBoard(board).title}
@@ -86,21 +85,6 @@ export function Scene({
       {front && (
         <>
           <CostumeArt className="hub-cutout" look={look} />
-          {scene.id !== 'concourse' && (
-            <div className="hub-motes">
-              {Array.from({ length: 21 }, (_, i) => (
-                <i
-                  key={i}
-                  style={{
-                    left: ((i * 37) % 100) + '%',
-                    top: ((i * 67) % 100) + '%',
-                    animationDelay: -i * 0.63 + 's',
-                    animationDuration: 4 + (i % 5) * 1.2 + 's',
-                  }}
-                />
-              ))}
-            </div>
-          )}
           <div className="hub-fade" />
         </>
       )}
@@ -147,8 +131,8 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
   )
 }
 
-function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
-  const { profile, show } = hub
+function Wallet({ hub }: { hub: HubState }) {
+  const { profile } = hub
   const balances: [Currency, React.ReactNode][] = [
     ['tickets', <TicketIcon />],
     ['coins', <Coin />],
@@ -172,13 +156,6 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
           </button>
         )
       })}
-      <Fullscreen variant="hall" />
-      <button className="bare-control" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
-        <Eye />
-      </button>
-      <button className="bare-control" onClick={() => show('sound')} aria-label="声音设置" title="声音与画面">
-        <Settings />
-      </button>
     </div>
   )
 }
@@ -295,7 +272,19 @@ export function Home({ hub, controls, hide }: { hub: HubState; controls: Control
           {signed ? '已签到' : '签到'}
         </button>
       </div>
-      <Wallet hub={hub} hide={hide} />
+      <Wallet hub={hub} />
+      <button
+        className="hall-settings bare-control"
+        onClick={() => show('sound')}
+        aria-label="声音设置"
+        title="设置 · 声音与画面"
+      >
+        <Settings />
+      </button>
+      <button className="hall-view" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
+        <Eye />
+        <span>纯净欣赏</span>
+      </button>
       <button
         className="standby-touch"
         aria-label={'更换大厅展示特员 · ' + who.name}

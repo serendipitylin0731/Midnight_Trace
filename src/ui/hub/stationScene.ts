@@ -38,7 +38,6 @@ function strip(c: Brush, tint: Tint, a: number, b: number, x: number, y: number,
 export interface StationArt {
   waterfront: Waterfront
   city: string
-  theme: string
   title: string
   index: number
   route: CityRoute
@@ -342,7 +341,7 @@ function terrace(c: Brush, art: StationArt) {
   for (let y = 150; y < 271; y += 0.52) {
     const sourceY = vy + ((y - vy) * roof) / (deck * 2 - roof)
     const scatter = (rand() - 0.5) * (y - vy) * 0.059
-    c.globalAlpha = 0.43 + rand() * 0.4
+    c.globalAlpha = (art.route.weather === 'rain' ? 0.56 : 0.28) + rand() * 0.39
     c.drawImage(
       mirror,
       0,
@@ -446,7 +445,7 @@ export function railWindow(c: Brush) {
 export function drawStation(c: Brush, art: StationArt) {
   c.save()
   faceRiver(c)
-  drawHarbor(c, art.city, art.route, art.theme, art.waterfront)
+  drawHarbor(c, art.city, art.route, art.waterfront)
   c.restore()
   structure(c, art)
   wayfinding(c, art)

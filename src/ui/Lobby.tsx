@@ -204,13 +204,19 @@ export function Lobby({
           ) : tab === 'skins' ? (
             <Skins {...hub} start={at} />
           ) : tab === 'tasks' ? (
-            <Missions {...hub} />
+            <Missions {...hub} start={at} />
           ) : tab === 'career' ? (
-            <Career {...hub} replays={replays} />
+            <Career board={controls.board} {...hub} replays={replays} />
           ) : tab === 'draw' ? (
             <PoolPage key={at} {...hub} start={at} />
           ) : (
-            <Closet key={at} {...hub} start={at} fromCareer={entrance.current === 'career'} />
+            <Closet
+              board={controls.board}
+              key={at}
+              {...hub}
+              start={at}
+              fromCareer={entrance.current === 'career'}
+            />
           )}
         </div>
       )}
