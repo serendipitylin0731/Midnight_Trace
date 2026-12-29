@@ -1,13 +1,36 @@
-import { useState } from 'react'
-import { TicketCheck } from 'lucide-react'
-import { meetingRule, needsStamp, needsMeeting, availableMeetings } from '../game/operations'
+import { useState, type CSSProperties } from 'react'
+import { meetingRule, needsStamp, needsMeeting, availableMeetings, meetingGoal } from '../game/operations'
 import { ArrowRight, MapPin } from 'lucide-react'
 import type { GameState, Player } from '../game/types'
 import { suggestions } from './advice'
-import { Dialog, ExitIcon } from './shared'
+import { Dialog } from './shared'
+import { nextRoute, RouteIcon, routeNames, routeColors, type RouteKind } from './RouteIcon'
 import { lineName } from '../maps/catalog'
 import { PersonalCommission } from './Commissions'
 import type { Footage } from './review'
+
+function routeAdvice(s: GameState, p: Player, kind: RouteKind) {
+  if (p.side === 'hunter') {
+    if (kind === 'stamp') return '夜渡盟经过任意验票站即可领证，你看不到谁已验票。'
+    if (kind === 'exit') return '拦截前往出口的夜渡盟特员。每个出口只允许一人撤离。'
+    return meetingRule(s) + '每个人的完成情况保密。'
+  }
+  if (kind === 'stamp') {
+    if (p.ticket) return '已验票，不必再次经过。'
+    return needsMeeting(s, p)
+      ? '验票后可以继续前进，停靠联络站。'
+      : '可以在同一次行动中先验票，再到出口撤离。'
+  }
+  if (kind === 'meeting') {
+    const visits = p.visits.length ? '已联络 ' + p.visits.join('、') + '。' : ''
+    if (!needsMeeting(s, p)) return visits + '联络已完成。'
+    const gap = meetingGoal(s) > 1 ? '两处至少相隔 ' + s.gap + ' 站。' : ''
+    return visits + gap + '下方只列出能完成联络的站点。'
+  }
+  if (needsMeeting(s, p)) return '出口仅供预览。完成联络后才能撤离。'
+  if (needsStamp(s, p)) return '可以在前往出口的途中验票。'
+  return '选定一站即可在地图上查看路线。'
+}
 
 export function Destinations({
   state: s,
@@ -24,15 +47,21 @@ export function Destinations({
   close: () => void
   choose: (name: string) => void
 }) {
-  const [area, setArea] = useState(
-    needsStamp(s, p)
-      ? '验票站'
-      : needsMeeting(s, p) || (s.meetings.length > 0 && p.side === 'hunter')
-        ? '联络站'
-        : '撤离点',
-  )
-  const tickets = area === '验票站',
-    meeting = area === '联络站'
+  const objective = nextRoute(s, p)
+  const [kind, select] = useState(objective)
+  const sections: RouteKind[] = []
+  if (s.ops.checkpoints.length) sections.push('stamp')
+  if (s.meetings.length) sections.push('meeting')
+  sections.push('exit')
+  const area = routeNames[kind]
+  const tickets = kind === 'stamp',
+    meeting = kind === 'meeting'
+  const brief =
+    objective === 'stamp'
+      ? '经过标有绿色车票的车站即可验票，无需停下。'
+      : objective === 'meeting'
+        ? '还需停靠 ' + (meetingGoal(s) - p.visits.length) + ' 处蓝色菱形联络站。经过不算。'
+        : '停在任意金色箭头处即可撤离。每处只能使用一次。'
   const targets = tickets
     ? s.ops.checkpoints
     : meeting
@@ -44,50 +73,43 @@ export function Destinations({
   return (
     <Dialog title="撤离路线" close={close}>
       <div className="scroll-inner">
-        {collected && (
-          <PersonalCommission s={s} p={p} history={history} tickets={collected} choose={choose} />
+        {p.side === 'runner' && !p.escaped && !p.captured && (
+          <div className="route-brief">
+            <RouteIcon kind={objective} size={23} />
+            <b>下一步　{brief}</b>
+          </div>
         )}
-        <div className="segments">
-          {[
-            ...(s.ops.checkpoints.length ? ['验票站'] : []),
-            ...(s.meetings.length ? ['联络站'] : []),
-            '撤离点',
-          ].map((n) => (
-            <button key={n} className={area === n ? 'on' : ''} onClick={() => setArea(n)}>
-              {n}
+        <div className="segments route-tabs">
+          {sections.map((key) => (
+            <button
+              key={key}
+              className={kind === key ? 'on' : ''}
+              style={{ '--route-color': routeColors[key] } as CSSProperties}
+              aria-pressed={kind === key}
+              onClick={() => select(key)}
+            >
+              <RouteIcon kind={key} />
+              {routeNames[key]}
             </button>
           ))}
         </div>
-        <p className="note">
-          {p.side === 'hunter'
-            ? meetingRule(s) + '每个人的完成情况保密。'
-            : (p.visits.length ? '已联络 ' + p.visits.join('、') + '。' : '') +
-              (needsMeeting(s, p)
-                ? meetingRule(s) + '路过无效。' + (meeting ? '已筛选可完成联络的站点。' : '出口仅供预览。')
-                : s.meetings.length
-                  ? '联络已完成。'
-                  : '本局无需联络。') +
-              (needsStamp(s, p) ? '还需途经一处验票站。' : '')}
-        </p>
+        <p className="note">{routeAdvice(s, p, kind)}</p>
+        {collected && (
+          <PersonalCommission s={s} p={p} history={history} tickets={collected} choose={choose} />
+        )}
         <div className="row origin">
           <MapPin size={16} />从 {p.station} 出发，共 {list.length} 个{area}
         </div>
         <p className="note">
           {p.side === 'runner' ? '优先绕开巡轨署，无法绕行的路线排在最后。' : '途经已知目标时会提前停下。'}
-          {needsStamp(s, p) && area === '撤离点' && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
+          {needsStamp(s, p) && kind === 'exit' && '撤离费用包含验票路程。'}按基础费用估算，不计临时效果。
           {!!p.prepaid && '起步换线已计入本站预付。'}
         </p>
         <div className="destinations">
           {list.map(({ to: name, trip, blocked, avoided, stamp, contact }) => {
             return (
               <button key={name} disabled={!trip || p.captured || p.escaped} onClick={() => choose(name)}>
-                {meeting ? (
-                  <b style={{ color: '#62dcff', fontSize: 20 }}>◆</b>
-                ) : tickets ? (
-                  <TicketCheck className="stamp-ticket" size={20} />
-                ) : (
-                  <ExitIcon size={20} />
-                )}
+                <RouteIcon kind={kind} size={22} />
                 <span>
                   <b>{name}</b>
                   {s.ops.shift?.closing.includes(name) && <em> · 第 {s.ops.shift.round} 轮关闭</em>}

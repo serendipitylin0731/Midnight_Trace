@@ -359,7 +359,9 @@ export function unavailable(s: GameState, e: Effect) {
   // A free pass received automatically is optional. It must not disable a
   // character's straight-line skill. Preserve explicit card/skill commitments.
   const committed =
-    (s.cast && abilities[p.ability]?.effect.pass) || (s.usedCard && cards[s.usedCard].effect.pass)
+    (s.cast && abilities[p.ability]?.effect.pass) ||
+    s.playedCards?.some((id) => cards[id].effect.pass) ||
+    (s.usedCard && cards[s.usedCard].effect.pass)
   if ((e.direct && committed) || (e.pass && s.mods.direct)) return '直行与换乘效果冲突'
   return ''
 }

@@ -184,6 +184,13 @@ export function validSave(match: Session, map: BoardMap) {
   )
     return false
   if (s.usedCard !== null && !Object.hasOwn(cards, s.usedCard)) return false
+  if (
+    s.playedCards !== undefined &&
+    (!Array.isArray(s.playedCards) ||
+      !s.playedCards.every((id) => typeof id === 'string' && Object.hasOwn(cards, id)) ||
+      s.playedCards.at(-1) !== s.usedCard)
+  )
+    return false
   if (s.phase === 'choice') {
     const p = s.pending
     if (!p || !humans.includes(active) || !Array.isArray(p.options) || p.options.length < 2) return false

@@ -305,8 +305,13 @@ async function play(index: number, game: Position) {
             line: a.line == null ? undefined : String(a.line),
           }
           if (!footprint(next, order) || scanBlock(next, order.kind, order.center)) return false
-          next = probe(next, order)
-          game.actions++
+          const scanned = probe(next, order)
+          if (scanned === next) return false
+          next = scanned
+          // A scan with points left leads directly to the same seat's route
+          // decision, including after a checkpoint resume. Count the turn once.
+          game.planned = next.phase === 'move' && next.turn === t.turn && !next.winner
+          if (!game.planned) game.actions++
         } else game.planned = true
         game.emissions += Math.max(0, next.intel.echoes.length - t.intel.echoes.length)
         game.state = next

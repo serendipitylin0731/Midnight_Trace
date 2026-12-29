@@ -1,7 +1,7 @@
 import { registerDialog } from './dialogs'
 import { useLayoutEffect, useRef } from 'react'
 import { asset } from './assets'
-import { LogOut, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { lineName } from '../maps/catalog'
 import { useLook, lookStyle } from './Look'
@@ -56,13 +56,6 @@ export function Lines({ state, name, active }: { state: GameState; name: string;
             {l.id}
           </span>
         ))}
-    </span>
-  )
-}
-export function ExitIcon({ size = 16 }: { size?: number }) {
-  return (
-    <span className="exit-icon" style={{ width: size, height: size }}>
-      <LogOut size={size * 0.74} strokeWidth={3} />
     </span>
   )
 }

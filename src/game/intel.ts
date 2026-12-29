@@ -3,6 +3,7 @@ import { centerBlock } from './sight'
 import { onBoard } from './score'
 import type { BoardMap, GameState, Line, Player, Side, Station } from './types'
 
+export const scanActionCost = 2
 export const sweeps = {
   focus: { name: '小圈扫描', price: 3, reach: 6 },
   district: { name: '区域扫描', price: 5, reach: 11 },
@@ -172,6 +173,12 @@ export function typicalScans(map: BoardMap) {
 export function price(s: GameState, kind: SweepKind) {
   return sweeps[kind].price + s.intel.noise
 }
+// Only one hunter can scan per round. The latest receipt identifies a
+// committed sweep even after leaving and reopening the route picker.
+export function turnSweep(s: GameState) {
+  const report = s.intel.reports.at(-1)
+  return report?.round === s.round && report.hunterId === s.players[s.turn].id ? report : undefined
+}
 export function scanBlock(s: GameState, kind: SweepKind = 'focus', center?: string) {
   const p = s.players[s.turn]
   if (p.side !== 'hunter' || !onBoard(p) || s.winner) return '仅巡轨署行动时可用'
@@ -180,6 +187,7 @@ export function scanBlock(s: GameState, kind: SweepKind = 'focus', center?: stri
   const ready = s.intel.ready[p.id] ?? 0
   if (ready > s.round) return '本人第 ' + ready + ' 轮可用'
   if (s.phase !== 'move') return '先掷骰，再选择探测'
+  if (s.points < scanActionCost) return '需要 ' + scanActionCost + ' 行动点'
   if (s.intel.energy < price(s, kind)) return '情报点不足'
   return center === undefined ? '' : centerBlock(s.map, p, center)
 }

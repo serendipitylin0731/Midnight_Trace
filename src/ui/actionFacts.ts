@@ -1,5 +1,5 @@
 import type { GameState, Modifiers } from '../game/types'
-import { scanBlock, price } from '../game/intel'
+import { scanActionCost, scanBlock, price, turnSweep } from '../game/intel'
 import { depositOnHold, travelRules } from '../game/planner'
 import { lineName } from '../game/rail'
 import { cards } from '../game/cards'
@@ -57,7 +57,10 @@ export function actionFacts(s: GameState, id: string) {
       '情报 ' +
         s.intel.energy +
         '/10 · ' +
-        (scanBlock(s) || '可消耗整次移动及至少 ' + price(s, 'focus') + ' 点情报进行扫描。'),
+        (turnSweep(s)
+          ? '已扫描，扣除 ' + scanActionCost + ' 行动点，余点可移动。'
+          : scanBlock(s) ||
+            '扫描需要 ' + scanActionCost + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报。'),
     )
   if (p.shield) status.push('已有护盾，可挡一次负面效果。')
   if (s.lost) status.push('本次已扣除 ' + s.lost + ' 点减速。')
@@ -74,6 +77,7 @@ export function actionFacts(s: GameState, id: string) {
     status,
     triggers: s.triggers.slice(),
     card: s.usedCard,
+    played: s.playedCards ?? (s.usedCard ? [s.usedCard] : []),
     skill: s.cast ? abilities[p.ability] : undefined,
     notice: active ? { id: active.id, ...bulletin(s, active) } : null,
   }
@@ -84,7 +88,7 @@ export function actionFacts(s: GameState, id: string) {
 export function acknowledge(prev: GameState, next: GameState, id: string): Alert | null {
   const p = prev.players[prev.turn]
   if (p.id !== id || prev === next || next.phase !== 'move' || prev.turn !== next.turn) return null
-  const card = next.usedCard !== prev.usedCard ? next.usedCard : null
+  const card = next.playedCards !== prev.playedCards || next.usedCard !== prev.usedCard ? next.usedCard : null
   const cast = next.cast && !prev.cast
   if (!cast && !card) return null
   const name = card ? cards[card].name : abilities[p.ability].name

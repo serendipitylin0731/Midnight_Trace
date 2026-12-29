@@ -1,8 +1,8 @@
 import type { GameState, Move } from '../game/types'
 import { scanBreakdown } from '../game/intel'
 
-// One small itinerary per completed action, kept in the local game
-// save. AI players only receive their own view of the board.
+// A sweep gets a separate frame before any movement, so the replay can
+// show the covered area and the route without cropping either one.
 export interface Footage {
   origins: string[]
   retired?: number[]
@@ -33,7 +33,21 @@ export function recordTrip(
     arrived = next.players[i]
   let steps = history.steps
   let step: TravelStep
+  let report: TravelStep | undefined
+  if (next.intel.reports.length > s.intel.reports.length) {
+    const scan = s.intel.reports.length
+    report = {
+      turn: i,
+      round: s.round,
+      stops: [p.station],
+      lines: [],
+      scan,
+      debrief: scanBreakdown(s, next.intel.reports[scan]),
+    }
+  }
   if (move) {
+    // Automated seats commit their scan and route in one transition.
+    if (report) steps = [...steps, report]
     const visit = arrived.stats.stops - p.stats.stops
     const lines: string[] = []
     let distance = 0
@@ -47,17 +61,8 @@ export function recordTrip(
     if (arrived.visits.length > p.visits.length) step.meeting = true
     if (move.deposit) step.deposit = move.deposit
     if (out >= 0) step.out = out
-  } else if (next.intel.reports.length > s.intel.reports.length) {
-    const scan = s.intel.reports.length
-    step = {
-      turn: i,
-      round: s.round,
-      stops: [p.station],
-      lines: [],
-      scan,
-      debrief: scanBreakdown(s, next.intel.reports[scan]),
-    }
-  } else {
+  } else if (report) step = report
+  else {
     // An encounter choice completes the previous movement; it isn't a turn.
     const previous = steps.at(-1)
     if (s.phase !== 'choice' || previous?.turn !== i || previous.round !== s.round) return history
@@ -92,7 +97,7 @@ export function usableFootage(history: Footage | undefined, s: GameState): histo
     !locations(history.origins) ||
     history.origins.length !== count ||
     !Array.isArray(history.steps) ||
-    history.steps.length > count * s.settings.rounds
+    history.steps.length > count * s.settings.rounds + s.intel.reports.length
   )
     return false
   const positions = history.origins.slice()

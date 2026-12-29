@@ -12,7 +12,7 @@ import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { transmissions } from '../src/ui/hub/transmissions.ts'
-import { stages, tutorialParts, availableCrew, dailyRepeatLimit, lessonDrop } from '../src/ui/hub/campaign.ts'
+import { stages, tutorialParts, availableCrew, dailyRepeatLimit, lessonDrop, lessonRecruit, trainingPrize } from '../src/ui/hub/campaign.ts'
 import { materialById } from '../src/ui/hub/materials.ts'
 import { startStage } from '../src/ui/hub/endgame.ts'
 import { skillChoices } from '../src/game/abilities.ts'
@@ -1177,7 +1177,7 @@ async function ticketScreen() {
 
 async function chapterBrowser(phone) {
   const profile = newProfile(Date.now())
-  profile.story = { lesson: 4, flags: Object.fromEntries(stages.map((t) => [t.id, 7])) }
+  profile.story = { course: 2, lesson: tutorialParts, flags: Object.fromEntries(stages.map((t) => [t.id, 7])) }
   const viewport = phone ? { width: 844, height: 390 } : defaults
   const { page, q, click, read } = await open({ phone, viewport, init: [[key, profile]] })
   await click('[data-page=story]')
@@ -1187,7 +1187,7 @@ async function chapterBrowser(phone) {
   for (let n = 0; n < 8; n++) {
     await click('[data-chapter="' + n + '"]')
     const ops = stages.filter((t) => t.chapter === n)
-    const count = ops.length || 4
+    const count = ops.length || tutorialParts
     assert.equal(await q('.station-path button').count(), count)
     assert.equal(await q('.station-path .passed').count(), count)
     for (let i = 0; i < count; i++) {
@@ -1254,10 +1254,12 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     if (action === 'done') {
       stages.push(part)
       assert.equal((await read()).story.lesson, part + 1)
-      if (start !== 3) {
-        assert.match(await q('.reward-body').innerText(), new RegExp(roles[lessonHeroes[part]].name))
-        for (const [kind, n] of Object.entries({ chips: 1, manuals: 3, tickets: 1, coins: 40 }))
-          assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + n)
+      if (start === 0) {
+        const hero = lessonRecruit(part)
+        if (hero) assert.match(await q('.reward-body').innerText(), new RegExp(roles[hero].name))
+        const prize = trainingPrize(part)
+        for (const kind of ['chips', 'manuals', 'tickets', 'coins'])
+          if (prize[kind]) assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + prize[kind])
       } else {
         const received = (await read()).day.replayDrops ?? 0
         assert.ok(received === 0 || received === 1)
@@ -1270,16 +1272,16 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         }
       }
       await click('.reward-actions button')
-      if (part === 3) {
+      if (part === tutorialParts - 1) {
         assert.match(await q('.final-pass').innerText(), /多数突围/)
         assert.match(await q('.arrival-count strong').innerText(), /2\s*\/\s*3/)
-        assert.equal(await q('.lesson-prize').count(), start === 3 ? 0 : 1)
+        assert.equal(await q('.lesson-prize').count(), start > 0 ? 0 : 1)
         assert.ok(await q('.lesson-result').evaluate((el) => el.scrollHeight <= el.clientHeight + 2))
+        await click('.finish-lesson')
       }
-      await click('.finish-lesson')
       // The previous result stays painted until the next network is ready.
       await q('.academy[data-part="' + part + '"]').waitFor({ state: 'detached' })
-      if (part === 3) break
+      if (part === tutorialParts - 1) break
       await q('.academy[data-part="' + (part + 1) + '"]').waitFor()
       continue
     }
@@ -1410,8 +1412,8 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         }
       }
     }
-    if (action === 'move' && part === 0) assert.match(await q('.leg-summary').innerText(), /南京东路/)
-    if (action === 'route' && part === 0) {
+    if (action === 'move' && part === 2) assert.match(await q('.leg-summary').innerText(), /南京东路/)
+    if (action === 'route' && part === 2) {
       if (!phone && (await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches))) {
         // Drag the destination entirely out of the drawing margin, then
         // return via the real coach control. The original hint must follow.
@@ -1457,16 +1459,12 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     await click('[data-coached]')
     await q('.academy[data-step="' + action + '"][data-part="' + part + '"]').waitFor({ state: 'detached' })
   }
-  assert.deepEqual(stages, [0, 1, 2, 3].slice(start))
+  assert.deepEqual(stages, Array.from({length:tutorialParts}, (_,i)=>i).slice(start))
   if (start === 0) {
     for (const required of [
-      'seat',
-      'equip',
-      'deploy',
       'use',
       'cast',
       'route',
-      'market',
       'scan',
       'receipt',
       'move',
@@ -1488,12 +1486,12 @@ async function touchLessons() {
   await finishLessons(ctx, true)
   const before = await read()
   await click('[data-chapter="0"]')
-  await click('[data-lesson="3"]')
+  await click('[data-lesson="7"]')
   await click('.begin-stage')
-  await finishLessons(ctx, true, 3)
+  await finishLessons(ctx, true, tutorialParts - 1)
   const after = await read()
   const stock = { ...before.heroes.stock }
-  const { id } = lessonDrop(3)
+  const { id } = lessonDrop(tutorialParts - 1)
   if (after.day.replayDrops) stock[id] = (stock[id] ?? 0) + 1
   assert.deepEqual(after.heroes, { ...before.heroes, coins: before.heroes.coins + 10, stock })
   assert.equal((await read(current)).runId, resume.runId)
@@ -1519,13 +1517,10 @@ async function tutorial() {
   assert.equal(await q('[data-chapter="1"] b').textContent(), '未解锁')
   assert.equal(await q('[data-lesson="0"]').getAttribute('aria-pressed'), 'true')
   await click('.begin-stage')
-  assert.ok(await q('.blind-seat[data-seat="runner2"]').isDisabled())
-  assert.equal(await q('.academy').getAttribute('data-step'), 'seat')
-  await page.keyboard.press('Enter')
-  await q('[data-coached="specialist"]').waitFor()
+  await q('[data-coached="roll"]').waitFor()
+  await click('.start-practice')
   await click('[aria-label="重新练习本节"]')
-  await q('[data-coached="seat"]').waitFor()
-  await click('[data-coached]')
+  await q('[data-coached="roll"]').waitFor()
   await page.keyboard.press('Escape')
   await q('.story-page').waitFor()
   assert.equal((await read()).story.lesson, 0)
@@ -1559,7 +1554,7 @@ async function tutorial() {
   assert.equal(await q('.story-hud,.continue-trip').count(), 0)
   assert.equal((await read()).heroes.units.swift.copies, 0)
   await page.close()
-  console.log('Verified all four guided lessons, handoff to the first chapter and in-game objectives')
+  console.log('Verified all eight guided lessons, handoff to the first chapter and in-game objectives')
 }
 
 async function finishStage(runId, usedDrops) {
@@ -1684,15 +1679,13 @@ async function landscape(short, long, full) {
   assert.ok(area.bottom <= 1 && area.overflow <= 1, JSON.stringify(area))
   await click('[data-page=story]')
   await click('[data-lesson="2"]')
-  assert.match(await q('.operation-title').innerText(), /追查信号/)
+  assert.match(await q('.operation-title').innerText(), /途中换线/)
   await click('[data-lesson="0"]')
   await click('.read-scene')
   await click('.advance-line')
   assert.match(await q('.transcript-line').innerText(), /飞影/)
   await click('.comm-actions button:first-child')
   await click('.begin-stage')
-  for (const action of ['seat', 'specialist', 'equip', 'confirm', 'lock', 'deploy', 'assign', 'depart'])
-    await click('[data-coached="' + action + '"]')
   await q('[data-coached="roll"]').waitFor()
   assert.ok(
     (await q('.board .mini-overview').textContent()).includes(
@@ -1829,6 +1822,7 @@ async function touchScan() {
   game.s.turn = game.s.settings.runners
   game.s.players[game.s.turn].station = '陆家嘴'
   game.s.intel.energy = 7
+  game.s.seed = 1
   const { page, q, click, read, shot } = await open({
     phone: true,
     viewport: { width: 844, height: 390 },

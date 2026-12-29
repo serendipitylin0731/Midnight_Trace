@@ -106,7 +106,7 @@ test('全城事件的费用、雷达、护盾、刷新及到站奖励都进实�
   assert.equal(make('wash').devices.length, 0)
   assert.equal(make('wash').lost, 0)
   assert.equal(make('power').players[0].ready, 4)
-  assert.equal(make('gift').players[0].hand.length, 3)
+  assert.equal(make('gift').players[0].hand.length, 1)
   assert.equal(make('banner').players[0].shield, true)
   assert.ok(make('festival').afters.includes('loot'))
   assert.ok(make('snack').afters.includes('junction'))

@@ -123,7 +123,7 @@ test('达到重玩上限仍可获得教程和主线首通材料以及自由对�
     const next = updateProfile(p, { type: 'lesson', part }, now)
     assert.equal(
       Object.values(next.heroes.stock).reduce((sum, n) => sum + n, 0),
-      2 * (part + 1),
+      part + 1,
     )
     p = next
   }
@@ -529,6 +529,7 @@ test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮�
   const load = () => checkedProfile(legacy, emptyPassport(), now)
   assert.deepEqual(load(), old)
   legacy.xp = 20
+  delete legacy.story.course
   legacy.story.lesson = 4
   legacy.items.skins.swift = 'courier'
   legacy.items.pity = 21

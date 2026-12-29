@@ -1,14 +1,15 @@
 import type { Collectible } from './hub/collection'
 import { dieStyle } from './Feedback'
 import { reachLabel } from '../game/sight'
-import { price, scanBlock } from '../game/intel'
+import { price, scanActionCost, scanBlock } from '../game/intel'
 import { sightSummary, TurnDetails } from './TurnDetails'
 import { FactionMark } from './Look'
 import { Departures, noteForMove } from './Departures'
-import { meetingGoal, needsStamp, needsMeeting } from '../game/operations'
+import { meetingGoal } from '../game/operations'
+import { nextRoute, RouteIcon, routeColors } from './RouteIcon'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, type CSSProperties } from 'react'
 import './actionBar.css'
 import { phoneViewport } from './phone'
 import {
@@ -16,12 +17,12 @@ import {
   Radar,
   MapPin,
   Dices,
+  Trash2,
   ArrowRight,
   Activity,
   Layers2,
   Info,
   ChevronUp,
-  Target,
   TriangleAlert,
   Pause,
   Play,
@@ -53,6 +54,7 @@ interface Props {
   show: (tab: string) => void
   rolling: boolean
   card: (id: CardId) => void
+  discard?: (id: CardId) => void
   scan: () => void
   cast: () => void
   watch: boolean
@@ -76,6 +78,7 @@ export function Panel({
   show,
   rolling,
   card,
+  discard,
   scan,
   cast,
   watch,
@@ -89,6 +92,9 @@ export function Panel({
     escape = p.side === 'runner',
     end = s.phase === 'end'
   const [detail, setDetail] = useState<CardId | null>(null)
+  const [dropping, askDiscard] = useState(false)
+  const canDiscard =
+    discard && human && active.id === p.id && !rolling && (s.phase === 'move' || s.phase === 'roll')
   const [all, setAll] = useState(false)
   const [itemsOpen, showItems] = useState(false)
   const [skillOpen, showSkill] = useState(false)
@@ -104,15 +110,16 @@ export function Panel({
   const reasons = human && detail ? cardBlock(s, detail) : '等待你的回合'
   const location = p.captured ? '已被抓获' : p.escaped ? '已撤离' : p.station
   const turn = end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待行动'
-  const handHint = human && s.usedCard ? '本次已使用' : '每次限用 1 张'
+  const handHint = s.phase === 'roll' ? '掷骰后可用' : '可连续使用'
   const fullSight = reachLabel(p.role, s.map) + ' · ' + nearby + ' 站有信号'
+  const objective = nextRoute(s, p)
   const task = !escape
     ? '阻止多数人撤离'
-    : needsStamp(s, p)
-      ? '先经过验票站'
-      : needsMeeting(s, p)
-        ? '联络 ' + p.visits.length + '/' + meetingGoal(s)
-        : '出口 · ' + result.majority + ' 人获胜'
+    : objective === 'stamp'
+      ? '经过验票站'
+      : objective === 'meeting'
+        ? '停靠联络 ' + p.visits.length + '/' + meetingGoal(s)
+        : '停靠撤离点'
   const tip =
     human && !!p.prepaid
       ? '本站已预付 ' + p.prepaid + ' 点 · 起步换线可抵扣'
@@ -262,7 +269,10 @@ export function Panel({
                   className={'item' + (human && canUseCard(s, id) ? ' ready' : '')}
                   aria-label={cards[id].name + ' · ' + handHint}
                   title={cards[id].name + ' · ' + cards[id].desc}
-                  onClick={() => setDetail(id)}
+                  onClick={() => {
+                    askDiscard(false)
+                    setDetail(id)
+                  }}
                 >
                   <ItemArt id={id} />
                   <strong className={cards[id].name.length > 4 ? 'long-title' : undefined}>
@@ -284,20 +294,24 @@ export function Panel({
             <button
               className="probe"
               onClick={scan}
-              title={reason || '放弃移动，消耗至少 ' + price(s, 'focus') + ' 点情报'}
+              title={
+                reason ||
+                '消耗 ' + scanActionCost + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报，余点可移动'
+              }
             >
               <Radar size={20} />
               <b>{reason ? '扫描记录' : '区域扫描'}</b>
-              <small>{reason || '情报 ' + s.intel.energy + '/10 · ' + price(s, 'focus') + ' 起'}</small>
+              <small>{reason || scanActionCost + ' 行动点 · 情报 ' + s.intel.energy + '/10'}</small>
             </button>
           </div>
         ) : (
           <button
             className="mission"
+            style={{ '--key-color': routeColors[objective] } as CSSProperties}
             onClick={() => show('destinations')}
             title={'目标 · ' + task + ' · 撤离 ' + result.majority + ' 人获胜'}
           >
-            <Target size={20} />
+            <RouteIcon kind={objective} size={24} />
             <b>
               撤离 {result.escaped}/{result.total}
             </b>
@@ -421,18 +435,42 @@ export function Panel({
           <div className="item-detail">
             <ItemArt id={detail} />
             <p>{cards[detail].desc}</p>
-            <small>{handHint}</small>
-            <button
-              className="primary"
-              disabled={!human || !canUseCard(s, detail)}
-              onClick={() => {
-                card(detail)
-                showItems(false)
-                setDetail(null)
-              }}
-            >
-              {human && canUseCard(s, detail) ? '使用道具' : reasons}
-            </button>
+            <small aria-live="polite">{dropping ? '丢弃后无法找回，不消耗行动点。' : handHint}</small>
+            <div className="item-actions">
+              {canDiscard && (
+                <button
+                  className="secondary discard-card"
+                  data-confirm={dropping}
+                  onClick={() => {
+                    if (!dropping) return askDiscard(true)
+                    discard(detail)
+                    askDiscard(false)
+                    setDetail(null)
+                    if (p.hand.length === 1) showItems(false)
+                  }}
+                >
+                  <Trash2 size={15} />
+                  {dropping ? '确认丢弃' : '丢弃'}
+                </button>
+              )}
+              {dropping ? (
+                <button className="secondary" onClick={() => askDiscard(false)}>
+                  取消
+                </button>
+              ) : (
+                <button
+                  className="primary"
+                  disabled={!human || !canUseCard(s, detail)}
+                  onClick={() => {
+                    card(detail)
+                    showItems(false)
+                    setDetail(null)
+                  }}
+                >
+                  {human && canUseCard(s, detail) ? '使用道具' : reasons}
+                </button>
+              )}
+            </div>
           </div>
         </Dialog>
       )}

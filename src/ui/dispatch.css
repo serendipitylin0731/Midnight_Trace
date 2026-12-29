@@ -98,14 +98,7 @@
   padding: 13px;
 }
 .stamp-ticket {
-  color: #7adeff;
-}
-.checkpoint path {
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.hud .stamp-ticket {
-  font-size: 11px;
+  color: #66ffbe;
 }
 .map .work-light {
   stroke-dasharray: 12 10;
@@ -118,13 +111,12 @@
 }
 .hud .station-tag {
   display: inline-flex;
+  align-items: center;
+  gap: 3px;
   margin-left: auto;
   font-size: 11px;
   padding: 0;
   color: #ffdf83;
-}
-.hud .station-tag.ticket {
-  color: #70d2f4;
 }
 @media (max-width: 680px) {
   .dispatch-button {

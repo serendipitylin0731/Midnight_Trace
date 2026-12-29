@@ -26,10 +26,11 @@ interface Props {
   award: Award
   close: () => void
   confirm?: string
+  advance?: () => void
   saved?: boolean
 }
 
-export function RewardDialog({ award, close, confirm = '确认', saved = true }: Props) {
+export function RewardDialog({ award, close, advance, confirm = '确认', saved = true }: Props) {
   const button = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
     const frame = requestAnimationFrame(() => button.current?.focus({ preventScroll: true }))
@@ -98,7 +99,7 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
           <Check size={17} />
           {saved ? '已到账' : '已到账 · 仅本次打开有效'}
         </span>
-        <button ref={button} className="primary" onClick={close}>
+        <button ref={button} className="primary" onClick={advance ?? close}>
           {confirm}
           <ChevronsRight size={17} />
         </button>

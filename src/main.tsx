@@ -34,7 +34,7 @@ import { CurrentEffects } from './ui/TurnDetails'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronRight, ArrowRight, LockKeyhole } from 'lucide-react'
-import { probe, legalMoves, move, roll, useCard, castSkill, visiblePlayers } from './game/engine'
+import { probe, legalMoves, move, roll, useCard, discardCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
 import { network } from './game/rail'
 import { clearLayout } from './ui/layout'
@@ -267,7 +267,13 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     if (next === s) return
     close()
     setReceipt(next.intel.reports.at(-1)!)
-    transition(next)
+    if (next.phase === 'move') {
+      // Keep the current camera. A selected route used the pre-scan budget.
+      select(null)
+      spot(false)
+      tell(null)
+      setSession({ ...session, s: next, history: recordTrip(session.history, s, next) })
+    } else transition(next)
     sound('scan', enabled)
   }
   function confirm(m: Move) {
@@ -390,7 +396,8 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         }}
       />
     )
-  if (receipt) return <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
+  const scanReport = receipt && <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
+  if (scanReport && s.phase !== 'move') return scanReport
   if (!home && pass)
     return (
       <div className="handover">
@@ -437,7 +444,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           goal={goal}
           setGoal={setGoal}
           clip={clip}
-          suspended={overlay || away}
+          suspended={overlay || away || !!receipt}
           spotlight={spotlight}
           notice={notice}
           speed={speed}
@@ -458,11 +465,24 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           rolling={rolling}
           show={show}
           card={(id) => activate(useCard(s, id))}
+          discard={(id) => {
+            if (!human || pass || rolling || active.id !== viewer) return
+            const next = discardCard(s, id)
+            if (next === s) return
+            setSession({ ...session, s: next })
+            tell({
+              kind: 'card',
+              card: id,
+              text: '已丢弃 · 手牌 ' + next.players[next.turn].hand.length + '/3',
+            })
+            sound('select', enabled)
+          }}
           cast={() => activate(castSkill(s))}
           paused={paused}
           toggle={() => setPaused(!paused)}
         />
       )}
+      {scanReport}
       {setupPage}
       {practice &&
         !home &&
@@ -642,7 +662,9 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
                       : visible.some((p) => p.id === info.id)
                         ? info.station + (info.line ? ' · ' + lineName(info.line, s.map) : ' · 尚未选线')
                         : s.sightings[info.id]
-                          ? '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
+                          ? s.sightings[info.id].origin
+                            ? '从' + s.sightings[info.id].station + '出发 · 当前位置未知'
+                            : '第 ' + s.sightings[info.id].round + ' 回合曾在' + s.sightings[info.id].station
                           : '位置未知'}
                 </p>
               </div>

@@ -34,9 +34,6 @@ export function diceTrait(s: GameState, p: Player, die = s.die): Effect {
     case 'swift':
       if (r % 3 === 0 && (die >= 2 || isInterchange(s.map, p.station))) return { points: 1 }
       break
-    case 'guide':
-      if (odd && die === 1 && !isInterchange(s.map, p.station)) return { points: 1 }
-      break
     case 'lucky':
       if (!odd && die === 1) return { points: 1 }
       break
@@ -109,7 +106,7 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (last?.found) return { gift: { bonus: 1 } }
       break
     case 'mint':
-      if (p.bonus < 0 || r === 3) return { clean: true, card: r === 3 ? 'reroll' : undefined }
+      if (p.bonus < 0) return { clean: true }
       break
     case 'bandage':
       if (odd && !p.shield) return { shield: true }
@@ -145,7 +142,6 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (r % 3 === 2 && !isInterchange(s.map, p.station)) return { points: 1 }
       break
     case 'vanguard':
-      if (r === 2) return { points: 1 }
       if (r % 4 === 0) return { pass: 1 }
       break
     case 'falcon':
@@ -191,7 +187,6 @@ export function passive(s: GameState, p: Player): Effect | undefined {
       if (d === 1) return { radar: 2, gift: { signal: 1 } }
       break
     case 'lens':
-      if (r === 1) return { radar: 1 }
       if (last?.locked) return { points: 1 }
       break
   }

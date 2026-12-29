@@ -3,8 +3,7 @@ import test from 'node:test'
 import { cityBoard } from '../src/maps/catalog'
 import { fresh } from '../src/ui/session'
 import { startStage } from '../src/ui/hub/endgame'
-import { lessonHeroes } from '../src/ui/hub/heroes'
-import { stages, prizeFor } from '../src/ui/hub/campaign'
+import { lessonRecruit, tutorialParts, stages, prizeFor } from '../src/ui/hub/campaign'
 import { newProfile, updateProfile, type Action, type Profile } from '../src/ui/hub/progress'
 import { awardFor } from '../src/ui/hub/rewards'
 
@@ -64,24 +63,24 @@ test('周一补发不包含永久任务和已领过的任务，读档不会重�
 
 test('教学每一节都发放单独的首通收据，满级特员也发放同名卡', () => {
   let p = newProfile(now)
-  for (let i = 0; i < 4; i++) {
-    const id = lessonHeroes[i]
-    if (i === 3) p.heroes.units[id] = { level: 5, copies: 0, ability: id }
+  for (let i = 0; i < tutorialParts; i++) {
+    const id = lessonRecruit(i)
+    if (id && i === 3) p.heroes.units[id] = { level: 5, copies: 0, ability: id }
     const action = { type: 'lesson', part: i } as const
     const { next, receipt, items } = submit(p, action)
     assert.equal(receipt?.title, '实操首通奖励')
     const hero = receipt?.items.find((k) => k.kind === 'hero')
     assert.equal(hero?.id, id)
-    assert.equal(hero?.amount, 1)
+    assert.equal(hero?.amount, id ? 1 : undefined)
     if (i === 3) {
       assert.match(hero!.name, /同名卡$/)
       assert.equal(hero?.total, 1)
     }
-    assert.equal(items.chips, 1)
-    assert.equal(items.manuals, 3)
-    assert.equal(items.coins, 40)
-    assert.equal(items.tickets, 1)
-    assert.equal(items.material, 2)
+    assert.equal(items.chips ?? 0, i % 2)
+    assert.equal(items.manuals, 1 + (i % 2))
+    assert.equal(items.coins, 20)
+    assert.equal(items.tickets ?? 0, i % 2)
+    assert.equal(items.material, 1)
     assert.equal(submit(next, action).receipt, undefined)
     const replay = submit(next, { ...action, replay: true }, now, () => 0.99)
     assert.deepEqual(replay.items, { coins: 10 })
@@ -112,7 +111,7 @@ test('特员调货收据列明使用的同名卡与实际到账物资，重复�
 test('主线首通、重玩、失败的奖励区分，发放按真实增量核算', () => {
   const p = newProfile(now),
     t = stages[0]
-  p.story.lesson = 4
+  p.story.lesson = tutorialParts
   function finish(escaped: boolean) {
     const match = startStage(t, t.options[0], p.heroes.units, 513)
     match.s.phase = 'end'

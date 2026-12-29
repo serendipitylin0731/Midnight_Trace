@@ -164,7 +164,7 @@ export function think(s: GameState, prefer: Preference) {
   function afterCard(t: GameState, existing = best(t)) {
     let value = existing.value,
       card: CardId | null = null
-    if (t.usedCard || value >= 400) return { value, card }
+    if (value >= 400) return { value, card }
     for (const id of new Set(t.players[t.turn].hand)) {
       if (!canUseCard(t, id)) continue
       const e = cards[id].effect
@@ -191,10 +191,10 @@ export function think(s: GameState, prefer: Preference) {
     joint += joint >= 400 ? -0.12 : utility(s, skill.effect, null)
   }
   // Save intel when movement can intercept or gives substantially better
-  // coverage. A sensor card may accompany a paid scan, never a movement card.
-  const sensor = s.usedCard && cards[s.usedCard].effect.scanFilter
+  // coverage. A fitted sensor remains available across other card uses.
+  const sensor = p.filter
   const scan =
-    chase && (sensor || (!s.usedCard && !s.cast && Math.max(single.value, joint) - base.value < 1.65))
+    chase && (sensor || Math.max(single.value, joint) - base.value < 1.65)
       ? chase.scan()
       : null
   if (scan) {

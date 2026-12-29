@@ -150,10 +150,10 @@ test('强化探测必须在探测前使用，满级也不会看穿隐身。对�
   assert.equal(radiusFor(enhanced, 'line'), 5)
   assert.ok(radiusFor(enhanced, 'focus') > radiusFor(t, 'focus'))
   enhanced.players.filter((p) => p.side === 'runner').forEach((p) => (p.hidden = true))
-  const sensed = probe(enhanced, { kind: 'focus', center: '人民广场' })
+  const sensed = probe({ ...enhanced, points: 4 }, { kind: 'focus', center: '人民广场' })
   assert.equal(sensed.intel.reports[0].count, 0)
-  assert.equal(sensed.turn, t.turn + 1)
-  assert.equal(sensed.phase, 'roll')
+  assert.equal(sensed.turn, t.turn)
+  assert.equal(sensed.phase, 'move')
   const v = visiblePlayers(enhanced, 'runner').find((p) => p.id === hunter.id)!
   assert.equal(v.ready, 0)
   assert.equal(v.previous, null)
@@ -231,13 +231,16 @@ test('投递只给下家加速，封存可以在已有两张牌时发动', () =>
   assert.equal(opened.players[0].ready, 5)
 })
 
-test('远哨本次就获得行动点，需在本人探测前使用', () => {
-  const start = roll({ ...state('outpost'), round: 2 })
+test('远哨可在扫描前强化范围，也可在扫描后补充行动点', () => {
+  const start = { ...roll({ ...state('outpost'), round: 2 }), points: 4 }
   const ally = start.players[start.turn + 1]
   ally.ready = 5
   const sent = castSkill(start)
   assert.equal(sent.points, start.points + 1)
   assert.equal(sent.players[start.turn + 1].ready, 4)
   assert.equal(radiusFor(sent, 'line'), radiusFor(start, 'line') + 1)
-  assert.equal(canCast(probe(start, { kind: 'focus', center: start.players[start.turn].station })), false)
+  const scanned = probe(start, { kind: 'focus', center: start.players[start.turn].station })
+  const follow = castSkill(scanned)
+  assert.equal(follow.points, 3)
+  assert.deepEqual(follow.intel.reports, scanned.intel.reports)
 })

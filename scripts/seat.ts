@@ -9,7 +9,16 @@ import { roles, organizations, roleIds } from '../src/game/roles'
 import { meetingRule, objectives, needsMeeting, needsStamp, willEscape } from '../src/game/operations'
 import { destinations, plan } from '../src/game/planner'
 import { network, distance, bearingNames, bearing } from '../src/game/rail'
-import { coverage, footprint, price, radiusFor, reportText, scanBlock, sweepKinds } from '../src/game/intel'
+import {
+  coverage,
+  footprint,
+  price,
+  radiusFor,
+  reportText,
+  scanActionCost,
+  scanBlock,
+  sweepKinds,
+} from '../src/game/intel'
 import { sites } from '../src/game/stories'
 import { score } from '../src/game/score'
 import { pursuit } from '../src/game/threat'
@@ -79,7 +88,7 @@ export function draftQuestion(map: BoardMap, s: Settings, side: Side, index: num
       o.meetings.join('/') +
       '。队友已选' +
       (team.join('/') || '暂无') +
-      '。独立选择本席角色及技能。每人有被动和1个可选主动。扫描消耗整次行动与全队情报，只有匿名数量，隐身免扫，假人算信号。',
+      `。独立选择本席角色及技能。每人有被动和1个可选主动。扫描需${scanActionCost}行动点及全队情报，剩余点可移动。只报告信号数，隐身免扫，假人算信号。`,
     '主动按每人的列表从编号0开始。组织技见下表。本局没有激活搭档特性。',
     '组织技 ' + orgs.map((o) => organizations[o].name + '=' + ability(o)).join('|'),
     ...available.map(
@@ -114,7 +123,7 @@ export function placementQuestion(
   const available = (side === 'runner' ? o.runners : o.hunters).filter((n) => !taken.includes(n))
   const prompt = [
     objective(map, s, side, index),
-    '盲选出生点。你是' +
+    '盲选出生点。开局后追方会获知部分逃方的出发站，之后不会跟踪更新。你是' +
       roles[team[index]].name +
       '，' +
       ability(s.abilities?.[side + (index + 1)] ?? team[index]) +
@@ -214,10 +223,10 @@ export function situation(s: GameState) {
       )
   } else {
     context.push(
-      '尝试拦截，不要和队友扎堆。过去目击 ' +
+      '尝试拦截，不要和队友扎堆。历史线索（不随移动更新） ' +
         Object.entries(s.sightings)
           .filter(([id]) => id.startsWith('runner'))
-          .map(([, x]) => x.station + 'R' + x.round)
+          .map(([, x]) => x.station + (x.origin ? '（出发站）' : '（R' + x.round + '目击）'))
           .join('/'),
     )
     for (const r of s.intel.reports.slice(-2)) context.push(reportText(r, s.map))
@@ -260,8 +269,8 @@ export function tacticsQuestion(s: GameState, previous?: string) {
   const skill = canCast(s)
   const fallback = runner
     ? '本次选一处作目标，下次可继续，也能改道。'
-    : '你可围堵公开联络站或出口，扫描牺牲整次移动，团队隔轮可再扫，信号含假人，隐身不计。'
-  context.push('先做战术决策，随后另问怎么移动。' + fallback + (previous ? ' 上轮本人目标 ' + previous : ''))
+    : `你可围堵公开联络站或出口。扫描扣${scanActionCost}行动点和团队情报，剩余点可移动，点数用尽则结束。团队隔轮可再扫，信号含假人，隐身不计。`
+  context.push('先做战术决策，剩余行动点可用于后续移动。' + fallback + (previous ? ' 上轮本人目标 ' + previous : ''))
   context.push(
     '目标 编号=站名(基础费用)' +
       (modes.length ? '@横纵坐标/交路' + (listening ? '#可监听站数' : '') : '') +
@@ -305,7 +314,7 @@ export function tacticsQuestion(s: GameState, previous?: string) {
                 k +
                 '耗' +
                 price(s, k) +
-                '点，' +
+                '情报，' +
                 (k === 'line' ? '线路两边各至多' : '图上半径') +
                 radiusFor(s, k),
             )
@@ -361,7 +370,7 @@ export function tacticsQuestion(s: GameState, previous?: string) {
       (skill ? ability(p.ability) : '冷却中') +
       '。可用卡 ' +
       (usable.map((id, i) => i + '=' + cards[id].name + cards[id].desc).join('；') || '无') +
-      '。技能和一张道具可同用，技能先发动，均不占移动。',
+      '。技能先发动。手牌可连续使用，按此计划选择最优先的一张。',
   )
   context.push(
     '返回 JSON。aim 必填目标编号；skill 填 true 发动或 false；card 填 0 起可用卡编号或 -1 保留手牌。' +
@@ -388,6 +397,12 @@ export function decisionQuestion(s: GameState, aim?: string) {
     }
   const contacts = localSignals(s, p)
   const moves = legalMoves(s)
+  const scan = !runner && s.intel.reports.at(-1)
+  if (scan && scan.hunterId === p.id && scan.round === s.round) {
+    const reachable = new Set(moves.flatMap((m) => m.path))
+    const covered = coverage(map, scan).filter((n) => reachable.has(n))
+    context.push('本次扫描可经过的覆盖站 ' + (covered.join('/') || '无') + '。可按报告调整目标。')
+  }
   const danger = runner ? pursuit(s) : null,
     chances = visibleChances(s, p.side)
   const avoid = runner ? new Set(foes) : undefined

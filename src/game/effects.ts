@@ -1,4 +1,4 @@
-import { emitEcho } from './intel'
+import { emitEcho, scanActionCost, turnSweep } from './intel'
 import { random } from './random'
 import { cards } from './cards'
 import { diceTrait, dieSize } from './passives'
@@ -137,7 +137,10 @@ export function applyEffect(s: GameState, p: Player, e: Effect) {
     const target = following(s, p.side === 'hunter' ? 'runner' : 'hunter')
     if (target) interfere(s, target, e.delay ?? 0, e.fatigue ?? 0)
   }
-  s.points = Math.min(12, Math.max(1, s.points))
+  // Rerolls adjust the remaining balance by the die delta above. A boost
+  // after scanning must respect the same per-turn cap as one used before.
+  const limit = 12 - (turnSweep(s) ? scanActionCost : 0)
+  s.points = Math.min(limit, Math.max(1, s.points))
 }
 export function arrival(s: GameState, p: Player, spent: number) {
   const m = p.previous!

@@ -4,7 +4,6 @@ import {
   supply,
   todayChips,
   newHeroes,
-  lessonHeroes,
   trained,
   type Heroes,
   type HeroAction,
@@ -15,6 +14,7 @@ import {
   dailyRepeatLimit,
   settleStage,
   trainingPrize,
+  lessonRecruit,
   tutorialParts,
   passed,
   type Story,
@@ -520,9 +520,14 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       }
       if (action.part !== p.story.lesson) return p
       const lesson = action.part + 1
-      const id = lessonHeroes[action.part]
-      const heroes = grantHero(supply(p.heroes, trainingPrize(action.part)), id).next
-      return { ...p, story: { ...p.story, lesson }, heroes, items: unlockPortraits(p.items, [id]) }
+      const id = lessonRecruit(action.part)
+      const supplies = supply(p.heroes, trainingPrize(action.part))
+      return {
+        ...p,
+        story: { ...p.story, lesson, course: 2 },
+        heroes: id ? grantHero(supplies, id).next : supplies,
+        items: id ? unlockPortraits(p.items, [id]) : p.items,
+      }
     }
     case 'title':
       return action.title !== p.title && titleUnlocked(p, action.title) ? { ...p, title: action.title } : p

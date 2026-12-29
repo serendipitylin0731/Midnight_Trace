@@ -58,6 +58,17 @@ export function parseBackup(text: string) {
     // balance gets the initial value; keep validating the rest of the file.
     const original = data.profile
     if (!prior && original.heroes && !Object.hasOwn(original.heroes, 'vouchers')) original.heroes.vouchers = 0
+    if (
+      !prior &&
+      original.story &&
+      !Object.hasOwn(original.story, 'course') &&
+      Number.isInteger(original.story.lesson) &&
+      original.story.lesson >= 0 &&
+      original.story.lesson <= 4
+    ) {
+      original.story.course = 2
+      original.story.lesson *= 2
+    }
     if (canonical(comparable) !== canonical(original)) return null
     return { at: Number(data.at), profile }
   } catch {

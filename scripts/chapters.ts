@@ -7,13 +7,14 @@ import {
   dailyRepeatLimit,
   lessonDrop,
   lessons,
+  lessonMentor,
+  lessonRecruit,
   prizeFor,
   repeatDrops,
   stages,
   trainingPrize,
 } from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
-import { lessonHeroes } from '../src/ui/hub/heroes'
 import {
   loot,
   materialById,
@@ -51,8 +52,8 @@ const table = [
   '',
   '## 第零章 · ' + chapters[0][0],
   '',
-  '每节首通得 ' +
-    summary(rewards[0]) +
+  '每两节合计获得 ' +
+    summary(supply(rewards[0], rewards[1])) +
     '，另得表中的材料和一名 A 级特员。已拥有时获得同名卡，可在背包中用于特员调货。重玩每节通关得 ' +
     trainingPrize(0, false).coins +
     ' 枚行程币。',
@@ -64,7 +65,7 @@ const table = [
       '',
       '0-' + (1 + i) + ' ' + name,
       focus,
-      mission(lessonHeroes[i]) + '（' + teamName[roles[lessonHeroes[i]].side] + '）',
+      lessonRecruit(i) ? mission(lessonMentor(i)) + '（' + teamName[roles[lessonMentor(i)].side] + '）' : '—',
       materials(rewards[i]),
       dropLabel(lessonDrop(i)),
       '',

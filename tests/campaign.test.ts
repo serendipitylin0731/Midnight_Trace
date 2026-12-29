@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 import { cityBoard, boards, scaleOf } from '../src/maps/catalog'
-import { castSkill, roll, useCard, move, decide, probe, visiblePlayers } from '../src/game/engine'
+import { castSkill, roll, useCard, move, probe, visiblePlayers } from '../src/game/engine'
 import { roles } from '../src/game/roles'
 import { score } from '../src/game/score'
 import { scanBlock, footprint, scanBreakdown } from '../src/game/intel'
@@ -38,52 +38,36 @@ import { materials, stockEntries, supply } from '../src/ui/hub/materials'
 import { newHeroes, todayChips, heroIds, lessonHeroes } from '../src/ui/hub/heroes'
 const now = Date.now()
 
-test('教学局面使用正式换乘费，打出换乘卡后合法到站完成联络', () => {
-  const s = roll(trainingBoard(0))
-  assert.equal(s.die, 2)
-  assert.equal(itinerary(s, 0), undefined)
-  assert.equal(itinerary({ ...s, points: 3 }, 0)?.cost, 3)
-  const paid = useCard(s, 'transfer')
-  const route = itinerary(paid, 0)!
-  assert.equal(route.cost, 2)
-  assert.equal(route.legs.length, 2)
-  const end = move(paid, route)
-  assert.deepEqual(end.players[0].visits, ['豫园'])
-  assert.equal(end.players[0].stats.changes, 1)
-})
-test('教学的隐身、假人、机会站、探测和隐身拦截共用对局规则', () => {
-  const s = useCard(castSkill(roll(trainingBoard(1))), 'decoy')
-  assert.ok(s.cast)
-  assert.equal(s.players[0].ready, 6)
-  const stop = move(s, itinerary(s, 1)!)
-  assert.equal(stop.phase, 'choice')
-  assert.equal(stop.pending?.options.length, 3)
-  for (let i = 0; i < 3; i++) {
-    const end = decide(stop, i)
-    assert.ok(end.players[0].hidden)
-    assert.equal(end.intel.echoes[0].station, '南京东路')
-    assert.equal(end.players[0].station, '豫园')
+test('八个短练习分别用正式行动结算，验票只需经过，联络必须停站', () => {
+  for (let part = 0; part < tutorialParts; part++) {
+    let s = roll(trainingBoard(part))
+    if (part === 3) s = castSkill(s)
+    if (part === 4) s = useCard(s, 'decoy')
+    if (part === 5) {
+      assert.ok(!visiblePlayers(s, 'hunter').some((p) => p.side === 'runner'))
+      assert.equal(s.sightings.runner1.station, '豫园')
+      s = probe(s, { kind: 'focus', center: '南京东路' })
+      assert.equal(s.intel.reports[0].count, 1)
+      assert.equal(s.intel.energy, 3)
+      assert.equal(s.points, 1)
+    }
+    const route = itinerary(s, part)
+    assert.ok(route, '0-' + (part + 1))
+    const end = move(s, route)
+    const actor = end.players[s.turn]
+    assert.equal(actor.station, route.to)
+    if (part === 0) assert.equal(route.cost, 1)
+    if (part === 1) assert.deepEqual(actor.visits, ['豫园'])
+    if (part === 2) assert.deepEqual([route.cost, actor.stats.changes], [3, 1])
+    if (part === 3) assert.ok(actor.hidden && s.cast)
+    if (part === 4) assert.equal(end.intel.echoes[0].station, '南京东路')
+    if (part === 5) assert.ok(end.players[0].captured && actor.stats.catches === 1)
+    if (part === 6) assert.ok(actor.ticket && !end.ops.checkpoints.includes(actor.station))
   }
-  const prior = roll(trainingBoard(2))
-  assert.equal(
-    visiblePlayers(prior, 'hunter').some((p) => p.side === 'runner'),
-    false,
-  )
-  const report = probe(prior, { kind: 'focus', center: '南京东路' })
-  assert.equal(report.intel.reports[0].count, 1)
-  assert.equal(report.intel.energy, 3)
-  assert.equal(report.intel.next, 4)
-  assert.equal(report.intel.ready.hunter1, 5)
-  const follow = roll({ ...report, seed: 1 })
-  const route = itinerary(follow, 2)!
-  assert.equal(route.to, '南京东路')
-  const captured = move(follow, route)
-  assert.ok(captured.players[0].captured)
-  assert.equal(captured.players[follow.turn].station, '豫园')
 })
-test('教学末段以 2/3 多数撤离结算，每节分别赠送一名 A 级特员及补给，按顺序开关', () => {
-  const last = roll(trainingBoard(3))
-  const finish = move(last, itinerary(last, 3)!)
+test('教学末段以 2/3 多数撤离结算，奖励总量延续旧版并迁移进度', () => {
+  const last = roll(trainingBoard(7))
+  const finish = move(last, itinerary(last, 7)!)
   assert.equal(finish.winner, 'runner')
   assert.equal(score(finish).grade, '多数突围')
   assert.equal(finish.exits.includes('花桥'), false)
@@ -112,6 +96,11 @@ test('教学末段以 2/3 多数撤离结算，每节分别赠送一名 A 级特
   for (const id of lessonHeroes) assert.equal(p.heroes.units[id]?.level, 1)
   assert.equal(lessonHeroes.filter((id) => roles[id].side === 'runner').length, 2)
   assert.deepEqual(parseBackup(backupData(p, now))?.profile, p)
+  const old = JSON.parse(backupData(p, now))
+  old.profile.story = { lesson: 4, flags: { '1-1': 1 } }
+  assert.equal(parseBackup(JSON.stringify(old))?.profile.story.flags['1-1'], 1)
+  assert.equal(checkedStory({ lesson: 2, flags: {} }).lesson, 4)
+  assert.equal(checkedStory({ lesson: 2, flags: {}, course: 2 }).lesson, 2)
 })
 test('七章五十六个残局覆盖全地图及全部特员，每章两种视角，章末为大型战场', () => {
   assert.equal(chapters.length, 8)
@@ -170,7 +159,7 @@ test('每个残局从独立部署的接管回合开始，所有推荐人选及�
       if (t.contract === 'escort') assert.ok(available.length >= 2, t.id)
       if (t.scene === 'trace') {
         const center = layout(t).clue
-        assert.equal(scanBlock({ ...s, phase: 'move' }, 'focus', center), '', t.id + ' ' + id)
+        assert.equal(scanBlock({ ...s, phase: 'move', points: 2 }, 'focus', center), '', t.id + ' ' + id)
         const area = footprint(s, { kind: 'focus', center })
         assert.ok(area)
         assert.equal(scanBreakdown(s, area).decoys, 1)
@@ -246,7 +235,7 @@ test('重访奖励与公示概率逐点一致，覆盖四十种材料，每次�
 test('首通发券、币和材料，补星和重访按对局标识掉落，未达主目标或锁定关卡不发', () => {
   const t = stages[0],
     h = newHeroes(),
-    story = { lesson: 4, flags: {} }
+    story = { lesson: tutorialParts, flags: {} }
   const game = startStage(t, t.options[0], h.units, 15)
   const ending = { ...game.s, phase: 'end' as const, winner: 'hunter' as const }
   game.s = ending
@@ -377,7 +366,11 @@ test('所有关卡的推荐、自由替换和专属组织都执行持有检查�
     other.s.winner = t.side
     other.s.phase = 'end'
     assert.equal(
-      settleStage({ lesson: 4, flags: Object.fromEntries(stages.map((s) => [s.id, 1])) }, free, other).report,
+      settleStage(
+        { lesson: tutorialParts, flags: Object.fromEntries(stages.map((s) => [s.id, 1])) },
+        free,
+        other,
+      ).report,
       undefined,
     )
   }
@@ -387,7 +380,7 @@ test('逐章检查前序通关，旧版的孤立通关标志不能泄露后续�
   const s = { lesson: 3, flags: { '1-8': 1, '2-1': 1, '2-8': 1, '7-8': 1 } as Record<string, number> }
   assert.ok(chapterOpen(s, 0))
   assert.ok(!chapterOpen(s, 1))
-  s.lesson = 4
+  s.lesson = tutorialParts
   assert.ok(chapterOpen(s, 1))
   assert.ok(!chapterOpen(s, 2))
   assert.ok(!unlocked(s, stages[8]))

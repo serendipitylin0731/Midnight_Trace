@@ -16,7 +16,7 @@ export function practiceBoard() {
       hunters: 3,
       chances: 0,
       runners: 2,
-      runnerRoles: ['swift', 'guide'],
+      runnerRoles: ['guide', 'swift'],
       hunterRoles: ['hound', 'dispatch', 'ace'],
       radius: 2,
       interval: 0,

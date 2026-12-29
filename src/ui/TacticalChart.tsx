@@ -5,6 +5,7 @@ import { coverage, type Footprint } from '../game/intel'
 import { network } from '../game/rail'
 import { trackPath } from './layout'
 import { bound } from './camera'
+import { RouteGlyph } from './RouteIcon'
 import './tactical.css'
 
 type Pointer = { x: number; y: number }
@@ -222,6 +223,7 @@ export function TacticalChart({
     ...(path ? zone : []),
     ...pins.map((p) => p.station),
     ...meetings,
+    ...tickets,
     ...exits,
     ...(showNames ? options : []),
   ])
@@ -230,7 +232,14 @@ export function TacticalChart({
     const [x0, y0] = map.stations[n]
     const w = (n.length * 12 + 4) * textUnit
     const x = bound(x0, w / 2, 1000 - w / 2)
-    const marker = target === n ? 17 : (path && inZone.has(n)) || pins.some((p) => p.station === n) ? 12 : 7
+    const marker =
+      target === n
+        ? 17
+        : (path && inZone.has(n)) || pins.some((p) => p.station === n)
+          ? 12
+          : marks.has(n)
+            ? 10
+            : 7
     const below = y0 + marker * size + 13 * textUnit,
       above = y0 - marker * size - 5 * textUnit
     const order = y0 > 700 ? [above, below] : [below, above]
@@ -308,7 +317,7 @@ export function TacticalChart({
         onPointerCancel={(e) => active.current.delete(e.pointerId)}
         onLostPointerCapture={(e) => active.current.delete(e.pointerId)}
       >
-        <g strokeWidth={5 * size} opacity=".56" fill="none" strokeLinejoin="round">
+        <g strokeWidth={5 * size} opacity=".43" fill="none" strokeLinejoin="round">
           {paths}
         </g>
         {area?.kind === 'line' && zone.length > 1 && (
@@ -392,12 +401,11 @@ export function TacticalChart({
                 strokeWidth="1.5"
               />
               {marks.has(n) && (
-                <path
-                  d={exits.includes(n) ? 'M-6 -6h12v12h-12Z' : 'M0 -8L8 0 0 8 -8 0Z'}
-                  fill={exits.includes(n) ? '#ffcf4e' : meetings.includes(n) ? '#54cfff' : '#b4a4ff'}
-                  stroke="#091726"
-                  strokeWidth="2"
-                />
+                <g transform="scale(.55)" pointerEvents="none">
+                  <RouteGlyph
+                    kind={exits.includes(n) ? 'exit' : meetings.includes(n) ? 'meeting' : 'stamp'}
+                  />
+                </g>
               )}
               {(inside || target === n) && (
                 <circle

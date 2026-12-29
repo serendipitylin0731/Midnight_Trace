@@ -3,6 +3,7 @@ import type { GameState, Move, Player } from '../game/types'
 import { abilities } from '../game/abilities'
 import { cards } from '../game/cards'
 import { watchedBy, localSignals, reachFor } from '../game/sight'
+import { turnSweep } from '../game/intel'
 import { onBoard } from '../game/score'
 import { actionFacts } from './actionFacts'
 import { Dialog, ItemArt } from './shared'
@@ -56,7 +57,12 @@ export function CurrentEffects({ s, p }: { s: GameState; p: Player }) {
   }
   if (p.filter) status.push(p.filter === 'heat' ? '热成像待用' : '信号鉴别待用')
   if (facts) {
-    if (s.mods.radar) status.push('本次扫描增幅 +' + Math.min(5, s.mods.radar))
+    if (s.mods.radar)
+      status.push(
+        turnSweep(s)
+          ? '下次保留扫描增幅 +' + Math.min(3, p.signal + s.mods.radar)
+          : '本次扫描增幅 +' + Math.min(5, s.mods.radar),
+      )
     if (s.mods.double) status.push('到站后投放假信号')
   } else {
     if (p.shield) status.push('护盾可抵挡一次负面效果')
@@ -89,7 +95,7 @@ export function CurrentEffects({ s, p }: { s: GameState; p: Player }) {
 }
 
 function Effects({ facts }: { facts: Facts }) {
-  const { triggers, card, skill, status, after, notice } = facts
+  const { triggers, played, skill, status, after, notice } = facts
   return (
     <>
       {triggers.length > 0 && (
@@ -109,15 +115,15 @@ function Effects({ facts }: { facts: Facts }) {
           </div>
         </div>
       )}
-      {card && (
-        <div className="ticket-fact">
+      {played.map((card, index) => (
+        <div className="ticket-fact" key={index}>
           <ItemArt id={card} />
           <div>
             <b>{cards[card].name} · 已使用</b>
             <p>{cards[card].desc}</p>
           </div>
         </div>
-      )}
+      ))}
       {notice && (
         <div className="ticket-fact">
           <IncidentArt id={notice.id} />

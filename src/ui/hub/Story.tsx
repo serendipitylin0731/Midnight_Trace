@@ -19,7 +19,6 @@ import { practices } from './FieldLesson'
 import { organizations } from '../../game/roles'
 import { StoryChannel, Tracks, tracks } from './ChapterScene'
 import { cityBoard, modes } from '../../maps/catalog'
-import { lessonHeroes } from './heroes'
 import { abilities } from '../../game/abilities'
 import { knownSkills, permittedSkill } from '../../game/availability'
 import { conditions, layout } from './endgame'
@@ -35,6 +34,8 @@ import {
   dailyRepeatLimit,
   lessonDrop,
   lessons,
+  lessonMentor,
+  lessonRecruit,
   frontier,
   objectives,
   passed,
@@ -169,7 +170,7 @@ export function StoryPage({
   const section = stages.filter((s) => s.chapter === chapter)
   const enabled = choice ? unlocked(story, choice) : part <= story.lesson
   const mask = choice ? (story.flags[choice.id] ?? 0) : 0
-  const reward = lessonHeroes[part]
+  const reward = lessonMentor(part)
   const [slot, pickSlot] = useState<{ stage: string; role: string; skill?: string }>()
   const [swapping, swap] = useState(false)
   const units = hub.profile.heroes.units
@@ -288,7 +289,7 @@ export function StoryPage({
               </span>
             </div>
             <div
-              className={'station-path' + (chapter ? ' broad-route' : '')}
+              className="station-path broad-route"
               key={chapter}
               role="group"
               aria-label={'第 ' + chapter + ' 章站点'}
@@ -372,8 +373,8 @@ export function StoryPage({
                 {choice ? (
                   <>
                     <TrainFront size={18} />
-                    <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　
-                    夜渡 {board.settings.runners} · 巡轨 {board.settings.hunters}　·　余 {choice.rounds} 轮
+                    <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　 夜渡{' '}
+                    {board.settings.runners} · 巡轨 {board.settings.hunters}　·　余 {choice.rounds} 轮
                   </>
                 ) : (
                   <>
@@ -401,7 +402,9 @@ export function StoryPage({
                 <TransitGoals stage={choice} mask={mask} />
               ) : (
                 <div className="lesson-overview">
-                  <b>在棋盘上完成操作，逐步解锁下一节。</b>每节首通会有一名 A 级特员加入队伍。
+                  <b>跟着亮起的位置操作</b>
+                  {lessonRecruit(part) ? '本节首通可获得 A 级特员' : '再完成下一节可获得 A 级特员'}
+                  {roles[reward].name}。
                 </div>
               )}
               {choice && stations && (
@@ -480,17 +483,19 @@ export function StoryPage({
                 </div>
               ) : (
                 <>
-                  <button className="access-pass" onClick={() => hub.go('heroes', reward)}>
-                    <Face id={reward} />
-                    <span>
-                      <small>
-                        <Ticket size={14} />
-                        {claimed ? '已领取' : '首通 · A 级特员'}
-                      </small>
-                      <b>{roles[reward].name} × 1</b>
-                    </span>
-                    <ChevronRight size={17} />
-                  </button>
+                  {lessonRecruit(part) && (
+                    <button className="access-pass" onClick={() => hub.go('heroes', reward)}>
+                      <Face id={reward} />
+                      <span>
+                        <small>
+                          <Ticket size={14} />
+                          {claimed ? '已领取' : '首通 · A 级特员'}
+                        </small>
+                        <b>{roles[reward].name} × 1</b>
+                      </span>
+                      <ChevronRight size={17} />
+                    </button>
+                  )}
                   <Loot value={trainingPrize(part, !claimed)} />
                 </>
               )}
@@ -522,8 +527,9 @@ export function StoryPage({
           <div className="scroll-inner crew-picker">
             <p>
               <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>
-              {choice.organization ? '仅限' + organizations[choice.organization].name : '所有组织'}　·　可出战{' '}
-              {crew.length} 人
+              {choice.organization
+                ? '仅限' + organizations[choice.organization].name
+                : '所有组织'}　·　可出战 {crew.length} 人
             </p>
             <div className="crew-options">
               {crew.map((id) => (
@@ -587,10 +593,9 @@ export function StoryPage({
       {help && (
         <Dialog title="主线行动规则" close={() => explain(false)}>
           <div className="scroll-inner pull-notes">
-            <h3>第零章 · 四节实操</h3>
+            <h3>第零章 · 八节实操</h3>
             <p>
-              跟随高亮提示完成操作。每节结束自动保存进度，随时可以重练。完成四节开启第 1
-              章。自由对局随时开放。
+              每节只练一个动作。先读提示，再点亮起的位置。每节单独记录进度，随时可以重练。每两节有一名 A 级特员加入队伍。完成八节后开启第 1 章。自由对局随时开放。
             </p>
             <h3>七章 · 五十六个残局</h3>
             <p>
@@ -602,9 +607,9 @@ export function StoryPage({
             </p>
             <h3>行动补给</h3>
             <p>
-              首通领取{currencies.tickets}、材料与{currencies.coins}。重访通关必得{currencies.coins}，另有机会获得一件材料。
-              每天通过重访最多获得 {dailyRepeatLimit} 件材料，教学关和普通关共用，零点刷新。首通不占额度。
-              章节开场与尾声的通信可重听，不影响奖励。
+              首通领取{currencies.tickets}、材料与{currencies.coins}。重访通关必得{currencies.coins}
+              ，另有机会获得一件材料。 每天通过重访最多获得 {dailyRepeatLimit}{' '}
+              件材料，教学关和普通关共用，零点刷新。首通不占额度。 章节开场与尾声的通信可重听，不影响奖励。
             </p>
           </div>
         </Dialog>

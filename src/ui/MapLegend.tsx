@@ -1,9 +1,10 @@
-import { typicalScans, scanRadius } from '../game/intel'
+import { typicalScans, scanRadius, scanActionCost } from '../game/intel'
 import { tariffs, lineName } from '../game/rail'
 import { sites } from '../game/stories'
 import type { GameState } from '../game/types'
-import { Dialog, ExitIcon } from './shared'
-import { ChevronDown, TicketCheck } from 'lucide-react'
+import { Dialog } from './shared'
+import { RouteIcon } from './RouteIcon'
+import { ChevronDown } from 'lucide-react'
 import './guide.css'
 
 export function MapLegend({ state, close }: { state: GameState; close: () => void }) {
@@ -38,14 +39,15 @@ function Atlas({ s }: { s: GuideInfo }) {
           换乘站
         </span>
         <span>
-          <i style={{ color: '#62dcff' }}>◆</i>联络站 · 停靠
+          <RouteIcon kind="meeting" />
+          联络站 · 停靠
         </span>
         <span>
-          <ExitIcon />
+          <RouteIcon kind="exit" />
           撤离点 · 停靠
         </span>
         <span>
-          <TicketCheck size={15} />
+          <RouteIcon kind="stamp" />
           验票站 · 经过
         </span>
         <span>
@@ -69,6 +71,9 @@ function Atlas({ s }: { s: GuideInfo }) {
       </p>
       <h3>个人视野</h3>
       <p>
+        双方锁定落点后，巡轨署能看到部分夜渡盟特员的「出发站」。夜渡盟有 2 人时显示 1 人，3 或 4 人时显示 2 人。出发站标记留在原地，只有新的公开目击才会替换它。
+      </p>
+      <p>
         沿轨道计算最少站数，换乘不额外加站。蓝色虚环代表你的视野，橙色感叹号表示站内有敌方信号。点特员下方的视野按钮查看附近各站。视野自动更新，只属于本人，不消耗情报，也不留下目击历史。
       </p>
       <p>
@@ -80,7 +85,10 @@ function Atlas({ s }: { s: GuideInfo }) {
         2 站，投放距离随地图规模缩放，数值见盲选面板。
       </p>
       <p>
-        巡轨署共享 6 点初始情报，每轮补 1 点，最多 10 点。第 2 轮起，可放弃本次移动，在投放范围内选站放圈。小圈
+        第 2 轮起，掷骰后可花 {scanActionCost} 行动点扫描或监听。还有余点就能继续出牌、发动技能和移动。行动点刚好用完就结束本次行动。
+      </p>
+      <p>
+        扫描还需团队情报。巡轨署共享 6 点初始情报，每轮补 1 点，最多 10 点。小圈
         3 点、区域 5 点、广域 7 点。线路监听 6 点，只覆盖选定站附近的一段线路。电磁干扰使下一次多耗 2 点。
       </p>
       <p>
@@ -144,12 +152,12 @@ function Atlas({ s }: { s: GuideInfo }) {
         </p>
       ))}
       <p>
-        手牌上限 3 张，额外补给一般转为下次行动点
+        普通开局只有天赋指定的道具。轮到自己时，点一张牌可选择丢弃，掷骰后可连续使用符合条件的道具。手牌上限 3 张，额外补给一般转为下次行动点
         +1。下家指下一位在场队友，只剩自己时给自己。护盾挡一次负面事件或干扰，无法抵消抓捕。
       </p>
       {s.map.mode === 'relay' && (
         <p className="stamp-ticket">
-          <TicketCheck size={15} /> 蓝票是验票站，夜渡盟经过即可领证，进度保密。
+          <RouteIcon kind="stamp" /> 绿色车票是验票站，夜渡盟经过即可领证，进度保密。
         </p>
       )}
       <h3>当前线网</h3>

@@ -2,11 +2,10 @@ import { calendar } from './calendar'
 import { organizations, roles } from '../../game/roles'
 import { linkDetail, pairingByOrg } from '../../game/links'
 import { contracts } from '../contracts'
-import { stageById, stars, tutorialParts } from './campaign'
+import { stageById, stars, tutorialParts, lessonRecruit } from './campaign'
 import { currencies, currencyUnit } from './store'
 import { byId, kinds, storeCurrency } from './collection'
 import { materials, materialById, recipeFor, stockEntries } from './materials'
-import { lessonHeroes } from './heroes'
 import { groups, levelOf, quests, ready, type Action, type Profile, type Quest } from './progress'
 
 export type RewardKind =
@@ -80,7 +79,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       if (before.story.lesson >= tutorialParts || next.story.lesson !== before.story.lesson + 1) return
       title = '实操首通奖励'
       source = '第零章 · 第 ' + next.story.lesson + ' 节'
-      hero = lessonHeroes[action.part]
+      hero = lessonRecruit(action.part)
       break
     case 'settle': {
       const match = next.matches[0]

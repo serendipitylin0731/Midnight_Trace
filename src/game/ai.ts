@@ -159,6 +159,7 @@ export function observe(game: GameState, id: string): GameState {
     points: game.points,
     die: game.die,
     usedCard: game.usedCard,
+    playedCards: game.playedCards?.slice(),
     mods: game.mods,
     cast: game.cast,
     triggers: game.triggers,
@@ -218,15 +219,23 @@ export function chooseMove(state: GameState) {
 export function takeTurn(state: GameState, agent: Agent) {
   let s = roll(state)
   if (agent.chooseSkill(s)) s = castSkill(s)
-  const card = agent.chooseCard(s)
-  if (card) {
-    s = useCard(s, card)
+  // Reassess after each use. Avoid chasing a draw chain back to the same card.
+  const spent = new Set(s.playedCards)
+  while (s.players[s.turn].hand.length) {
+    const card = agent.chooseCard(s)
+    if (!card || spent.has(card)) break
+    const next = useCard(s, card)
+    if (next === s) break
+    spent.add(card)
+    s = next
     if (cards[card].effect.charge && !s.cast && agent.chooseSkill(s)) s = castSkill(s)
   }
   const order = agent.chooseScan(s)
   if (order) {
     const next = probe(s, order)
-    if (next !== s) return { next, step: undefined }
+    if (next.phase !== 'move') return { next, step: undefined }
+    // Replan once with the anonymous report and the remaining action budget.
+    s = next
   }
   const step = agent.chooseMove(s)
   let next = move(s, step)

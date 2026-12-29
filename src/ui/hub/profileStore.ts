@@ -162,7 +162,7 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
     p.heroes = checkedHeroes(raw.heroes)
     p.story = checkedStory(raw.story)
     // A completed lesson must always supply its specialist on older accounts.
-    for (const id of lessonHeroes.slice(0, p.story.lesson)) p.heroes.units[id] ??= baseUnit(id)
+    for (const id of lessonHeroes.slice(0, Math.floor(p.story.lesson / 2))) p.heroes.units[id] ??= baseUnit(id)
   }
   if (typeof raw.name === 'string' && validName(raw.name)) p.name = raw.name.trim()
   if (valid(raw.xp)) p.xp = raw.xp

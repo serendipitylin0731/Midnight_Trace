@@ -19,8 +19,18 @@ import { hasBond, type Roster } from './availability'
 import { passive, diceTrait, dieSize } from './passives'
 import { applyEffect, arrival, log } from './effects'
 import { random, shuffled } from './random'
-import { newIntel, tickIntel, scanBlock, footprint, resolveSweep, reportText, type ScanOrder } from './intel'
-import { deployment, type Positions } from './setup'
+import {
+  newIntel,
+  tickIntel,
+  scanActionCost,
+  scanBlock,
+  turnSweep,
+  footprint,
+  resolveSweep,
+  reportText,
+  type ScanOrder,
+} from './intel'
+import { departureCount, deployment, type Positions } from './setup'
 import { score, onBoard } from './score'
 import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
 import { sameLine, isInterchange, network, lineName } from './rail'
@@ -100,14 +110,18 @@ export function visibleChances(s: GameState, side: Side) {
   return s.chances.filter((stop) => !s.claimed[side].includes(stop))
 }
 
-// A paid scan is an alternative to the entire movement. Resolve and finish
-// atomically so neither a card nor a move can be played after seeing the count.
+// Commit the sweep before revealing the count. Remaining points can pay
+// for a route, including transfers, using any already active modifiers.
 export function probe(state: GameState, order: ScanOrder): GameState {
   const area = footprint(state, order)
   if (!area || scanBlock(state, area.kind, area.center)) return state
   const s = copyState(state)
   const actor = s.players[s.turn]
   const report = resolveSweep(s, area)
+  delete s.mods.radar
+  s.points -= scanActionCost
+  log(s, 'system', actor.name + ' · ' + reportText(report, s.map), 'hunter', 'hunter')
+  if (s.points > 0) return s
   actor.previous = {
     stops: 0,
     changed: false,
@@ -117,7 +131,6 @@ export function probe(state: GameState, order: ScanOrder): GameState {
     scanned: true,
     locked: report.count > 0,
   }
-  log(s, 'system', actor.name + ' · ' + reportText(report, s.map), 'hunter', 'hunter')
   return complete(s)
 }
 
@@ -188,12 +201,7 @@ export function createGame(
           : (defaults.find(
               (id) => !players.some((p) => p.role === id) && !lineup?.slice(i + 1, count).includes(id),
             ) ?? defaults[i % defaults.length])
-      const hand: CardId[] = escape
-        ? [
-            role === 'guide' ? 'reroll' : 'transfer',
-            i === 0 ? 'decoy' : i === 2 ? 'ghost' : role === 'scout' ? 'boost' : 'cloak',
-          ]
-        : ['transfer', i === 0 ? 'audit' : i === 1 ? 'thermal' : 'flash']
+      const openingCard = roles[role].openingCard
       players.push({
         id: side + (i + 1),
         name: count === 1 ? label : label + ' ' + String(i + 1).padStart(2, '0'),
@@ -210,7 +218,7 @@ export function createGame(
         previous: null,
         station,
         line: null,
-        hand,
+        hand: openingCard ? [openingCard] : [],
         captured: false,
         escaped: false,
         retiredAt: 0,
@@ -267,6 +275,23 @@ export function createGame(
   remember(s)
   log(s, 'system', map.title + ' · 追逃开始，夜渡盟先行动')
   for (const p of players) log(s, 'system', p.name + ' 从' + p.station + '出发', p.side, p.side)
+  // Use an independent stream so sampling the locked seats cannot alter dice or events.
+  const departures = shuffled({ seed: seed ^ 0x4d3c53f1 }, players.slice(0, runners)).slice(
+    0,
+    departureCount(runners),
+  )
+  for (const p of departures) {
+    s.sightings[p.id] = { station: p.station, round: 1, line: null, origin: true }
+  }
+  if (departures.length)
+    log(
+      s,
+      'system',
+      '出发站记录 · ' +
+        departures.map((p) => roles[p.role].name + '从' + p.station + '出发').join('、') +
+        '。位置不会跟随移动。',
+      'hunter',
+    )
   return s
 }
 
@@ -317,7 +342,6 @@ export function cardBlock(s: GameState, id: CardId) {
   const p = s.players[s.turn],
     c = cards[id]
   if (s.phase !== 'move') return '掷骰后可使用'
-  if (s.usedCard) return '本次已用过道具'
   if (!c || !p.hand.includes(id) || (c.side !== 'both' && c.side !== p.side)) return '未持有这张道具'
   const effect = c.effect
   if (effect.scanFilter && p.filter) return '已有待用的信号鉴别设备'
@@ -354,11 +378,24 @@ export function castSkill(state: GameState): GameState {
   return s
 }
 
+// Free a slot before a resupply or before moving. Discarding never plays the effect.
+export function discardCard(state: GameState, id: CardId): GameState {
+  if (state.phase !== 'roll' && state.phase !== 'move') return state
+  const index = state.players[state.turn].hand.indexOf(id)
+  if (index < 0) return state
+  const s = copyState(state)
+  const actor = s.players[s.turn]
+  actor.hand.splice(index, 1)
+  log(s, 'system', actor.name + ' 丢弃了' + cards[id].name, actor.side, actor.side)
+  return s
+}
+
 export function useCard(state: GameState, id: CardId): GameState {
   if (!canUseCard(state, id)) return state
   const s = copyState(state)
   const p = s.players[s.turn]
   p.hand.splice(p.hand.indexOf(id), 1)
+  s.playedCards = [...(state.playedCards ?? (state.usedCard ? [state.usedCard] : [])), id]
   s.usedCard = id
   p.stats.cards++
   log(s, 'card', p.name + ' 使用了' + cards[id].name, p.side, p.side)
@@ -404,6 +441,7 @@ function nextTurn(s: GameState) {
     }
   } while (!onBoard(s.players[s.turn]))
   s.usedCard = null
+  s.playedCards = undefined
   s.mods = {}
   s.triggers = []
   s.afters = []
@@ -451,14 +489,15 @@ export function move(state: GameState, choice: Move): GameState {
   if (s.mods.double)
     s.intel.echoes = [...s.intel.echoes, { kind: 'double', station: p.station, through: s.round, path: [] }]
   p.stats.stops += index
+  const sweep = turnSweep(s)
   p.previous = {
     stops: index,
     changed: p.stats.changes > changes,
     played: !!s.usedCard,
     die: s.die,
     found: index > 0 && s.chances.includes(p.station) && !s.claimed[p.side].includes(p.station),
-    scanned: false,
-    locked: false,
+    scanned: !!sweep,
+    locked: !!sweep?.count,
   }
   routeBonus(s, p, route, p.stats.changes - changes)
   arrival(s, p, fareThrough(state, route, index))

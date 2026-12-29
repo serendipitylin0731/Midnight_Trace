@@ -249,6 +249,7 @@ export interface Sighting {
   station: string
   round: number
   line: string | null
+  origin?: true
 }
 export interface GameLog {
   eventId?: string
@@ -290,6 +291,8 @@ export interface GameState {
   die: number
   points: number
   usedCard: CardId | null
+  /** All uses this turn, in order. Older saves only have the last card. */
+  playedCards?: CardId[]
   cast: boolean
   mods: Modifiers
   triggers: string[]

@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { RotateCcw, X, LocateFixed, ChevronRight, ChevronsDown, ChevronsUp } from 'lucide-react'
 import { afterAction } from './sequence'
 import { pad } from '../shared'
-import type { Instruction } from './training'
+import { lessonMarks, type Instruction } from './training'
+import { RouteIcon } from '../RouteIcon'
 
 type Props = {
   summary: readonly string[]
@@ -11,6 +12,7 @@ type Props = {
   index: number
   total: number
   busy: boolean
+  wrongStop?: string
   close: () => void
   repeat: () => void
   proceed: () => void
@@ -99,10 +101,13 @@ function place(node: Element, hole: HTMLDivElement, note: HTMLDivElement) {
 
 // The overlay has no proxy for the highlighted button. A permitted pointer or
 // keyboard interaction goes directly to the live component under the window.
-export function Coach({ summary, step, part, index, total, busy, close, repeat, proceed }: Props) {
+export function Coach({ summary, step, part, index, total, busy, wrongStop, close, repeat, proceed }: Props) {
   const [explained, begin] = useState(false)
   const [compact, fold] = useState(false)
   const intro = !explained && !index
+  const mark = lessonMarks[part]
+  const guidance =
+    wrongStop && step.station ? '这里是' + wrongStop + '，本节请点亮起的' + step.station + '。' : step.detail
   const browse = step.action === 'route' || step.action === 'move'
   function center() {
     mask.current?.parentElement?.querySelector('.board')?.dispatchEvent(new Event('tutorial-center'))
@@ -304,7 +309,7 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
     const layer = mask.current!
     const el = layer.parentElement!.querySelector('[data-coached]')
     if (el && !busy) place(el, ring.current!, card.current!)
-  }, [intro, compact, busy])
+  }, [intro, compact, busy, wrongStop])
   return (
     <div
       ref={mask}
@@ -316,7 +321,9 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
       <div ref={ring} className={'coach-hole' + (step.station ? ' round-hole' : '')} aria-hidden />
       <div className="coach-card" ref={card}>
         <div className="coach-top">
-          <span>实操　0-{part + 1}</span>
+          <span>
+            0-{part + 1}　{summary[1].split(' · ')[1]}
+          </span>
           <small>
             {pad(index + 1)} / {pad(total)}
           </small>
@@ -340,7 +347,10 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
           </div>
         </div>
         <div id="coach-copy" role="status" aria-live="polite" aria-atomic="true">
-          <strong>{intro ? summary[0] : step.title}</strong>
+          <strong>
+            {mark && (intro || browse) && <RouteIcon kind={mark} size={21} />}
+            {intro ? summary[0] : step.title}
+          </strong>
           {intro ? (
             <>
               <p>{summary[2]}</p>
@@ -353,11 +363,11 @@ export function Coach({ summary, step, part, index, total, busy, close, repeat, 
                     ?.focus({ preventScroll: true })
                 }}
               >
-                开始实操 <ChevronRight size={16} />
+                开始练习 <ChevronRight size={16} />
               </button>
             </>
           ) : (
-            !compact && <p>{step.detail}</p>
+            !compact && <p>{guidance}</p>
           )}
         </div>
         <div className="coach-progress" aria-hidden>

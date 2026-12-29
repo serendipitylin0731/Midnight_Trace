@@ -10,6 +10,7 @@ import {
   type Footprint,
   price,
   reportText,
+  scanActionCost,
   scanBlock,
   sweepKinds,
   sweeps,
@@ -155,7 +156,7 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
       actions={
         <span className="signal-meter">
           <Radio size={16} />
-          全队 {intel.energy}/10
+          全队情报 {intel.energy}/10
           <span className="reserve-cells" aria-hidden>
             {Array.from({ length: 10 }, (_, i) => (
               <i
@@ -208,7 +209,7 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
               {old.kind === 'line' && <ListeningSection map={map} area={old} stations={stations} />}
               <p>
                 由{roles[s.players.find((x) => x.id === old.hunterId)!.role].name}发起，消耗 {old.cost}{' '}
-                点。历史信号只反映扫描当时的区域。
+                点情报。历史信号只反映扫描当时的区域。
               </p>
               <button
                 className="secondary"
@@ -364,7 +365,7 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
                 ) : (
                   <>
                     <Radar size={16} />
-                    {block || '核对消耗 · ' + cost + ' 点情报和本次移动'}
+                    {block || '核对消耗 · ' + scanActionCost + ' 行动点 + ' + cost + ' 情报'}
                   </>
                 )}
               </button>
@@ -392,7 +393,12 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
                   </span>
                 )}
                 <span>
-                  放弃本次 {s.points} 点移动　情报 {intel.energy} → {intel.energy - cost}
+                  行动点 {s.points} → {s.points - scanActionCost}　情报 {intel.energy} → {intel.energy - cost}
+                </span>
+                <span>
+                  {s.points > scanActionCost
+                    ? '扫描后可继续出牌、发动技能和移动。'
+                    : '确认后行动点用尽，本回合结束。'}
                 </span>
                 <span>
                   下次扫描　全队第 {s.round + 2} 轮 · 本人第 {s.round + 3} 轮
@@ -409,8 +415,18 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
 export function Receipt({ report, s, close }: { report: ScanReport; s: GameState; close: () => void }) {
   const stops = coverage(s.map, report)
   const n = stops.length
+  const continueMove = s.phase === 'move' && s.players[s.turn].id === report.hunterId
   return (
-    <div className="handover scan-receipt">
+    <div
+      className="handover scan-receipt"
+      role="dialog"
+      aria-modal="true"
+      aria-label="扫描报告"
+      onKeyDown={(e) => {
+        if (e.key === 'Tab') e.preventDefault()
+        if (e.key === 'Escape') close()
+      }}
+    >
       <div className="pulse-stamp">
         <Radar size={46} />
       </div>
@@ -438,10 +454,11 @@ export function Receipt({ report, s, close }: { report: ScanReport; s: GameState
             : ''}
         隐身者不会发出信号，假人可以误导扫描。
         <br />
-        本次消耗 {report.cost} 点情报，已放弃移动。
+        消耗 {scanActionCost} 行动点、{report.cost} 情报。
+        {continueMove ? '还有 ' + s.points + ' 行动点可用。' : '行动点已用完。'}
       </p>
       <button className="primary" autoFocus onClick={close}>
-        收起报告并继续 <ChevronRight size={17} />
+        {continueMove ? '继续选站移动' : '收起报告并继续'} <ChevronRight size={17} />
       </button>
     </div>
   )

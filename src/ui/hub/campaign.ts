@@ -19,15 +19,22 @@ export const chapters = [
   ['最后一班车', '循着两处联络信号返回「浦江纵横」，送出唯一正确的时刻表。'],
 ] as const
 export const lessons = [
-  ['初次进站', '部署 · 掷骰 · 换乘', '在人民广场上车，经南京东路换乘，前往豫园与接头人会合。'],
-  ['亦真亦假', '技能 · 隐身 · 假人', '利用隐身和假信号，让同一块区域的探测结果产生歧义。'],
-  ['追查信号', '视野 · 放圈 · 抓捕', '换到巡轨署视角，选择扫描区域，判断报告里的数字意味着什么。'],
-  ['最后一班', '联络 · 撤离 · 胜负', '沿 11 号线前往花桥，帮助队伍取得多数撤离。'],
+  ['先走一站', '夜渡盟 · 移动', '你是飞影。先从人民广场坐一站，到南京东路。'],
+  ['停站联络', '夜渡盟 · 联络', '蓝色菱形是联络站。让飞影停在豫园，和接头人见面。'],
+  ['途中换线', '夜渡盟 · 换乘', '从人民广场去豫园，途中要换一次线。看看这趟车要用几点。'],
+  ['藏起行踪', '夜渡盟 · 隐身', '夜猫要躲开巡轨署的探测。用「夜行衣」隐藏到站后的信号。'],
+  ['留下假人', '夜渡盟 · 道具', '暗潮的天赋让他带着全息假人出发。把假信号留在南京东路。'],
+  ['放圈追查', '巡轨署 · 扫描', '现在你是猎犬。出发站只记录起点。扫一下南京东路，再用剩下的点数追过去。'],
+  ['途经验票', '夜渡盟 · 验票', '有些地图需要验票。让飞影经过绿色车票标出的兆丰路，坐到下一站。'],
+  ['到站撤离', '夜渡盟 · 撤离', '飞影已完成联络。停在金色出口花桥，帮队伍拿下第二个撤离名额。'],
 ] as const
 
 export const tutorialParts = lessons.length
-export type Story = { lesson: number; flags: Record<string, number> }
-export const initialStory = (): Story => ({ lesson: 0, flags: {} })
+// Two short exercises share one recruit and the old lesson's total supplies.
+export const lessonMentor = (part: number) => lessonHeroes[Math.floor(part / 2)]
+export const lessonRecruit = (part: number) => (part % 2 === 1 ? lessonMentor(part) : undefined)
+export type Story = { lesson: number; flags: Record<string, number>; course?: 2 }
+export const initialStory = (): Story => ({ lesson: 0, flags: {}, course: 2 })
 type Objective = { text: string; target: number; count: (p: Player, g: Session) => number }
 function test(text: string, check: (p: Player, g: Session) => boolean): Objective {
   return { text, target: 1, count: (p, g) => Number(check(p, g)) }
@@ -138,7 +145,8 @@ export function availableCrew(t: Stage, units: Roster) {
 export function checkedStory(raw: Story | undefined) {
   const s = initialStory()
   if (!raw) return s
-  if (Number.isInteger(raw.lesson) && raw.lesson >= 0 && raw.lesson <= tutorialParts) s.lesson = raw.lesson
+  if (Number.isInteger(raw.lesson) && raw.lesson >= 0 && raw.lesson <= tutorialParts)
+    s.lesson = raw.course === undefined && raw.lesson <= lessonHeroes.length ? raw.lesson * 2 : raw.lesson
   // Older campaigns had three nodes per chapter. Keep legitimate islands of
   // progress without pre-clearing the additional five missions in each file.
   if (s.lesson === tutorialParts)
@@ -187,7 +195,7 @@ export interface StoryReport {
 export const dailyRepeatLimit = 8
 export const lessonDropChance = 35
 export const lessonDrop = (part: number) => ({
-  id: materialKey(roles[lessonHeroes[part]].style, 1),
+  id: materialKey(roles[lessonMentor(part)].style, 1),
   chance: lessonDropChance,
 })
 
@@ -247,11 +255,11 @@ export const trainingPrize = (part: number, first = true, roll = 100) =>
         stock: roll >= 0 && roll < lessonDropChance ? { [lessonDrop(part).id]: 1 } : {},
       })
     : loot({
-        tickets: 1,
-        coins: credits(4),
-        manuals: 3,
-        chips: 1,
-        stock: components(lessonHeroes[part], 1, 2),
+        tickets: part % 2,
+        coins: credits(2),
+        manuals: 1 + (part % 2),
+        chips: part % 2,
+        stock: components(lessonMentor(part), 1, 1),
       })
 export function settleStage(
   story: Story,

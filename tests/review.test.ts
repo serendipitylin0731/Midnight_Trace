@@ -18,7 +18,7 @@ test('五种赛制记录真实的扫描、截停和出口轮换，不播放未�
     actor.line = '2'
     raw.players[0].station = '南京东路'
     g.history!.origins = raw.players.map((p) => p.station)
-    const s = roll(raw)
+    const s = { ...roll(raw), points: 6 }
     const next = probe(s, { kind: 'focus', center: '人民广场' })
     const recorded = recordTrip(g.history, s, next)!
     assert.equal(recorded.steps[0].scan, 0)
@@ -31,14 +31,15 @@ test('五种赛制记录真实的扫描、截停和出口轮换，不播放未�
     assert.deepEqual(frameAt(recorded, s.initialExits, 0).gates, next.exits)
     assert.ok(usableFootage(JSON.parse(JSON.stringify(recorded)), next))
     assert.ok(!usableFootage(recorded, s))
-    const turn = { ...s, points: 4 }
-    const route = legalMoves(turn).find((x) => x.to === '陆家嘴' && x.path.includes('南京东路'))!
-    const stopped = move(turn, route)
-    const trip = recordTrip(g.history, turn, stopped, route)!
-    assert.deepEqual(trip.steps[0].stops, ['人民广场', '南京东路'])
-    assert.equal(trip.steps[0].out, 0)
+    const route = legalMoves(next).find((x) => x.to === '陆家嘴' && x.path.includes('南京东路'))!
+    const stopped = move(next, route)
+    const trip = recordTrip(recorded, next, stopped, route)!
+    assert.deepEqual(trip, recordTrip(g.history, s, stopped, route))
+    assert.ok(usableFootage(trip, stopped))
+    assert.deepEqual(trip.steps[1].stops, ['人民广场', '南京东路'])
+    assert.equal(trip.steps[1].out, 0)
     assert.deepEqual(
-      frameAt(trip, raw.initialExits, 0).positions,
+      frameAt(trip, raw.initialExits, 1).positions,
       stopped.players.map((p) => (onBoard(p) ? p.station : null)),
     )
     assert.ok(!usableFootage({ ...trip, origins: ['未知'] }, stopped))

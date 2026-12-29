@@ -17,7 +17,7 @@ function scanStage() {
   s.players[1].hidden = true
   s.players[2].station = '花桥'
   Object.assign(s.players[3], { station: '江苏路', role: 'hound', ability: 'hound' })
-  return roll(s)
+  return { ...roll(s), points: 2 }
 }
 test('扫描只返回匿名总数，隐身不计，假人计入。投放范围内可自由落圈', () => {
   const s = scanStage()
@@ -75,6 +75,7 @@ test('第一轮、重复扫描、共享与个人冷却、余额不足和非法�
     { ...s, round: 1 },
     { ...s, phase: 'roll' as const },
     { ...s, turn: 1 },
+    { ...s, points: 1 },
     { ...s, intel: { ...s.intel, energy: 4 } },
   ])
     assert.equal(probe(forbidden, order), forbidden)
@@ -82,13 +83,44 @@ test('第一轮、重复扫描、共享与个人冷却、余额不足和非法�
   assert.equal(probe(s, { ...order, kind: 'line', line: '11B' }), s)
   const first = probe(s, order)
   assert.equal(probe(first, order), first)
-  const next = roll(first)
+  const next = { ...roll(first), points: 2 }
   next.intel.energy = 10
   assert.ok(scanBlock(next))
   assert.ok(scanBlock({ ...next, round: 3 }))
   assert.equal(scanBlock({ ...next, round: 4 }), '')
   assert.ok(scanBlock({ ...next, round: 4, turn: 3 }))
   assert.equal(scanBlock({ ...next, round: 5, turn: 3 }), '')
+})
+test('扫描花 2 行动点，余点可出牌、选路与抓获，重掷不退还扫描费用', () => {
+  const s = scanStage()
+  s.points = 4
+  s.die = 1
+  s.chances = []
+  const hunter = s.players[s.turn]
+  hunter.station = '静安寺'
+  hunter.line = '2'
+  hunter.hand = ['boost', 'reroll']
+  const previous = legalMoves(s).find((m) => m.to === '南京东路')!
+  const scanned = probe(s, order)
+  assert.equal(scanned.turn, s.turn)
+  assert.equal(scanned.phase, 'move')
+  assert.equal(scanned.points, 2)
+  assert.equal(probe(scanned, order), scanned)
+  assert.equal(move(scanned, previous), scanned)
+  const rerolled = useCard(scanned, 'reroll')
+  assert.equal(rerolled.usedCard, 'reroll')
+  assert.equal(rerolled.points, s.points + (rerolled.die - s.die) - 2)
+  const boosted = useCard(scanned, 'boost')
+  assert.equal(boosted.points, 4)
+  assert.equal(useCard(probe({ ...s, points: 12 }, order), 'boost').points, 10)
+  const end = move(boosted, previous)
+  assert.ok(end.players[0].captured)
+  const actor = end.players[s.turn]
+  assert.equal(actor.station, '人民广场')
+  assert.equal(actor.stats.probes, 1)
+  assert.equal(actor.previous?.scanned, true)
+  assert.equal(actor.previous?.locked, true)
+  assert.equal(actor.previous?.stops, 2)
 })
 test('追方可直接移动，路径经过隐藏目标仍会抓获，假人不会被抓', () => {
   const s = scanStage()

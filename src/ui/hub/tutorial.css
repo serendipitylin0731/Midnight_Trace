@@ -1,13 +1,6 @@
 .academy {
   --coach-ink: #9cf9df;
 }
-.academy .measure-pane {
-  position: absolute;
-  inset: 0;
-  visibility: hidden;
-  pointer-events: none;
-  contain: strict;
-}
 .coach-mask {
   position: fixed;
   inset: 0;
@@ -267,7 +260,9 @@
   height: 17px;
 }
 #coach-copy strong {
-  display: block;
+  display: flex;
+  gap: 7px;
+  align-items: center;
   font-size: 20px;
   line-height: 1.35;
   letter-spacing: 0.025em;
@@ -290,6 +285,14 @@
   display: block;
   height: 100%;
   background: var(--coach-ink);
+}
+.academy .reward-source {
+  white-space: normal;
+  line-height: 1.55;
+  font-size: clamp(13px, 1.1vw, 17px);
+}
+.academy .reward-source svg {
+  flex-shrink: 0;
 }
 .lesson-result {
   padding: 4px 24px 12px;

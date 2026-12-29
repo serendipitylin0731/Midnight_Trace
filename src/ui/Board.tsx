@@ -17,7 +17,7 @@ import {
 } from '../game/operations'
 import { coverage } from '../game/intel'
 import { DispatchButton } from './Dispatch'
-import { TicketCheck } from 'lucide-react'
+import { RouteGlyph, RouteIcon, routeColors, routeNames, type RouteKind } from './RouteIcon'
 import { sites } from '../game/stories'
 import { localSignals, nearStations, watchedBy } from '../game/sight'
 import { devices, visibleDevices } from '../game/devices'
@@ -40,7 +40,6 @@ import {
   Maximize,
   ChevronDown,
   X,
-  LogOut,
   ArrowRight,
   Eye,
   UserRound,
@@ -50,7 +49,7 @@ import {
 import { visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
-import { teamColor, usePortrait, Lines, ExitIcon, teamName } from './shared'
+import { teamColor, usePortrait, Lines, teamName } from './shared'
 import { boardFrame, getLayout, pawnTags, trackPath, type Point } from './layout'
 import { City, CityFront, useDistrict } from './City'
 import { matchMove } from '../game/planner'
@@ -257,10 +256,14 @@ export function Board({
   const pointers = useRef(new Map<number, Point>())
   const z = view.z
   const units = useMemo(() => visiblePlayers(s, side), [s, side])
-  const stopsToFind = useMemo(
-    () => [...s.meetings, ...s.ops.checkpoints, ...s.exits],
-    [s.meetings, s.ops.checkpoints, s.exits],
-  )
+  const markers = useMemo(() => {
+    const lookup = new Map<string, RouteKind>()
+    for (const n of s.meetings) lookup.set(n, 'meeting')
+    for (const n of s.ops.checkpoints) lookup.set(n, 'stamp')
+    for (const n of s.exits) lookup.set(n, 'exit')
+    return lookup
+  }, [s.meetings, s.ops.checkpoints, s.exits])
+  const stopsToFind = useMemo(() => [...markers.keys()], [markers])
   const chances = useMemo(() => visibleChances(s, side), [s, side])
   const occupiedKey = units.map((u) => u.station).join('|')
   const chanceKey = chances.join('|')
@@ -547,7 +550,12 @@ export function Board({
       pick(item?.getAttribute('data-stop') || '')
     }
   }
-  const stationNames = Object.keys(map.stations)
+  // Draw the destination badges last so adjacent regular stops cannot cover
+  // the ticket or arrow at the full-network zoom level.
+  const stationNames = useMemo(
+    () => [...Object.keys(map.stations).filter((n) => !markers.has(n)), ...markers.keys()],
+    [map, markers],
+  )
   const results = (query.trim() ? findStops(map, query) : stopsToFind).slice(0, 60)
   const modelScale =
     Math.min(1.26, k * z) *
@@ -585,17 +593,15 @@ export function Board({
   const observers = side === 'runner' && hit ? watchedBy(s, hit) : []
   const feature = chances.includes(hit) ? sites[s.sites[hit]] : undefined
   const installed = installations.filter((d) => d.station === hit)
-  const type = s.exits.includes(hit)
-    ? '撤离点'
-    : s.meetings.includes(hit)
-      ? '联络站'
-      : s.ops.checkpoints.includes(hit)
-        ? '验票站'
-        : chances.includes(hit)
-          ? (feature?.name ?? '机会站')
-          : interchange.has(hit)
-            ? '换乘站'
-            : '普通站'
+  const marker = markers.get(hit)
+  const trackedKind = markers.get(tracked)
+  const type = marker
+    ? routeNames[marker]
+    : chances.includes(hit)
+      ? (feature?.name ?? '机会站')
+      : interchange.has(hit)
+        ? '换乘站'
+        : '普通站'
   if (!measured) return <main className="board" ref={root} />
   return (
     <main
@@ -629,14 +635,19 @@ export function Board({
                 frozen={suspended || canMove}
               />
               <defs>
-                <linearGradient id="objective-metal" x2="0" y2="1">
-                  <stop stopColor="#fff8a4" />
-                  <stop offset=".62" stopColor="#ffd650" />
-                  <stop offset="1" stopColor="#ffaf25" />
+                <linearGradient id="route-exit" x2="0" y2="1">
+                  <stop stopColor="#fffcc6" />
+                  <stop offset=".48" stopColor={routeColors.exit} />
+                  <stop offset="1" stopColor="#ffac1b" />
                 </linearGradient>
-                <linearGradient id="relay-metal" x2=".6" y2="1">
+                <linearGradient id="route-meeting" x2=".6" y2="1">
                   <stop stopColor="#b4faff" />
                   <stop offset="1" stopColor="#41caff" />
+                </linearGradient>
+                <linearGradient id="route-stamp" x2="0" y2="1">
+                  <stop stopColor="#ccffef" />
+                  <stop offset=".49" stopColor={routeColors.stamp} />
+                  <stop offset="1" stopColor="#16d58f" />
                 </linearGradient>
                 <radialGradient id="landing-ring">
                   <stop stopColor="#ffda49" stopOpacity=".82" />
@@ -679,7 +690,7 @@ export function Board({
                     d={l.d}
                     transform={'translate(0 ' + 3 * trackK + ')'}
                     stroke={l.color}
-                    opacity=".56"
+                    opacity={line === l.id ? 0.56 : 0.36}
                     strokeWidth={7.7 * trackK}
                   />
                   {s.ops.now?.line === l.id && (
@@ -695,16 +706,21 @@ export function Board({
                       d={l.d}
                       stroke={l.color}
                       strokeWidth={(line === l.id ? 18 : 13) * trackK}
-                      opacity={line === l.id ? 0.33 : 0.13}
+                      opacity={line === l.id ? 0.33 : 0.07}
                     />
                   )}
                   <path d={l.d} stroke="#04101f" strokeWidth={8 * trackK} />
-                  <path d={l.d} stroke={l.color} strokeWidth={(line === l.id ? 8.1 : 5.7) * trackK} />
+                  <path
+                    d={l.d}
+                    stroke={l.color}
+                    strokeOpacity={line === l.id ? 1 : 0.68}
+                    strokeWidth={(line === l.id ? 8.1 : 5.7) * trackK}
+                  />
                   <path
                     d={l.d}
                     transform={'translate(0 ' + -1.45 * trackK + ')'}
                     stroke="#fff"
-                    opacity=".50"
+                    opacity={line === l.id ? 0.5 : 0.22}
                     strokeWidth={1.06 * trackK}
                   />
                 </g>
@@ -721,7 +737,7 @@ export function Board({
                       stroke="#ffcf48"
                       strokeWidth={2.4 * trackK}
                       strokeDasharray={8 * trackK + ' ' + 5 * trackK}
-                      opacity={line === '4' ? 0.18 : 1}
+                      opacity={line === '4' ? 0.18 : line === '3' ? 1 : 0.68}
                     />
                   )
                 })()}
@@ -783,19 +799,20 @@ export function Board({
                   </text>
                 </g>
               ))}
-              {canMove &&
-                moves
-                  .filter((m) => m.path.length > 0)
-                  .map((m, i) => (
-                    <path
-                      d={trackPath([focus.station, ...m.path].map((n) => pos[n]))}
-                      stroke={map.lines.find((l) => l.id === m.line)?.color}
-                      key={i}
-                      strokeWidth={5 * k}
-                      fill="none"
-                      opacity=".92"
-                    />
-                  ))}
+              {canMove && (
+                // Fade the group once so shared sections don't brighten with every possible journey.
+                <g fill="none" strokeWidth={5 * k} opacity={routePath ? 0.55 : 0.78}>
+                  {moves
+                    .filter((m) => m.path.length > 0)
+                    .map((m, i) => (
+                      <path
+                        d={trackPath([focus.station, ...m.path].map((n) => pos[n]))}
+                        stroke={map.lines.find((l) => l.id === m.line)?.color}
+                        key={i}
+                      />
+                    ))}
+                </g>
+              )}
               {routePath && (
                 <g fill="none" strokeLinejoin="round" pointerEvents="none">
                   <path d={routePath} stroke="#ffd34b" strokeWidth={15 * k} opacity=".33" />
@@ -847,9 +864,9 @@ export function Board({
                   return null
                 const pt = pos[n],
                   selected = hit === n || chosen?.to === n,
-                  exit = s.exits.includes(n),
-                  stamp = s.ops.checkpoints.includes(n),
-                  meeting = s.meetings.includes(n),
+                  kind = markers.get(n),
+                  exit = kind === 'exit',
+                  meeting = kind === 'meeting',
                   echo = echoes.find((e) => e.station === n),
                   retiring = s.ops.shift?.closing.includes(n),
                   chance = chances.includes(n),
@@ -873,13 +890,11 @@ export function Board({
                     ? '#ffdd5f'
                     : player
                       ? teamColor[player.side]
-                      : exit
-                        ? '#ffdf76'
-                        : stamp || meeting
-                          ? '#84deff'
-                          : large
-                            ? '#e3ecf7'
-                            : '#adbecf'
+                      : kind
+                        ? routeColors[kind]
+                        : large
+                          ? '#e3ecf7'
+                          : '#adbecf'
                 const opacity =
                   selectedLine && !selectedLine.stops.includes(n) && !player && !reach && !contact ? 0.28 : 1
                 return (
@@ -892,7 +907,7 @@ export function Board({
                     role="button"
                     aria-label={
                       n +
-                      (meeting ? ' 联络站' : exit ? ' 撤离点' : stamp ? ' 验票站' : '') +
+                      (kind ? ' ' + routeNames[kind] : '') +
                       (reach ? ' 可达' : '') +
                       (inSight ? (contact ? ' 近距有信号' : ' 近距无信号') : '')
                     }
@@ -931,7 +946,7 @@ export function Board({
                       {inSight && (
                         <circle
                           className="sight-ring"
-                          r={contact ? 18 : 15}
+                          r={kind || contact ? 18 : 15}
                           stroke={contact ? '#ffb64b' : '#87bdff'}
                           fill={contact ? '#ffae3a26' : '#478df51f'}
                           strokeWidth={contact ? 2.8 : 1.85}
@@ -957,7 +972,13 @@ export function Board({
                         </g>
                       )}
                       {tracked === n && (
-                        <circle r="19" fill="none" stroke="#fff7d3" strokeWidth="2.8" strokeDasharray="4 2" />
+                        <circle
+                          r={kind ? 22 : 19}
+                          fill="none"
+                          stroke="#fff7d3"
+                          strokeWidth="2.8"
+                          strokeDasharray="4 2"
+                        />
                       )}
                       {lastZone.has(n) && (
                         <circle
@@ -977,7 +998,7 @@ export function Board({
                         />
                       )}
                       {reach && <circle r="15" fill="#ffda44" opacity=".22" stroke="#ffe878" />}
-                      {!chance && !exit && !stamp && !meeting && (
+                      {!chance && !kind && (
                         <g>
                           <ellipse rx={large ? 9 : 5.2} ry={large ? 6.7 : 3.6} cy="5" fill="#060d18" />
                           <ellipse
@@ -988,69 +1009,28 @@ export function Board({
                           />
                         </g>
                       )}
-                      {exit ? (
-                        <g className="exit-mark">
+                      {kind ? (
+                        <g
+                          className={
+                            'route-plate ' + (exit ? 'exit-mark' : meeting ? 'meeting-mark' : 'checkpoint')
+                          }
+                          color={routeColors[kind]}
+                          opacity={meeting && side === 'runner' && !meetings.has(n) ? 0.56 : 1}
+                        >
                           {retiring && (
-                            <circle
-                              r="17"
+                            <path
+                              d="M-17 -17H17V19H-17Z"
                               stroke="#ff916a"
                               strokeWidth="2"
                               fill="none"
-                              strokeDasharray="3 3"
+                              strokeDasharray="4 2"
                             />
                           )}
-                          <rect
-                            x="-12.5"
-                            y="-9"
-                            width="25"
-                            height="25"
-                            rx="5"
-                            fill="#984611"
-                            stroke="#29130c"
-                            strokeWidth="2"
+                          <RouteGlyph
+                            kind={kind}
+                            checked={meeting && side === 'runner' && focus.visits.includes(n)}
+                            raised
                           />
-                          <rect
-                            x="-12.5"
-                            y="-12.5"
-                            width="25"
-                            height="25"
-                            rx="6"
-                            fill="url(#objective-metal)"
-                            stroke="#211d12"
-                            strokeWidth="2"
-                          />
-                          <LogOut x="-8" y="-8" width="16" height="16" color="#1a201f" strokeWidth={3} />
-                        </g>
-                      ) : meeting ? (
-                        <g
-                          className="meeting-mark"
-                          opacity={side === 'runner' && !meetings.has(n) ? 0.56 : 1}
-                        >
-                          <path d="M0 -10L14 3 0 18 -14 3Z" fill="#066488" stroke="#051722" strokeWidth="2" />
-                          <path
-                            d="M0 -15L14 0 0 15 -14 0Z"
-                            fill="url(#relay-metal)"
-                            stroke="#062435"
-                            strokeWidth="2.3"
-                          />
-                          {side === 'runner' && focus.visits.includes(n) ? (
-                            <path d="M-6 0L-2 4 6 -5" stroke="#084054" strokeWidth="3" fill="none" />
-                          ) : (
-                            <>
-                              <circle r="5.3" fill="none" stroke="#083242" strokeWidth="2.3" />
-                              <circle r="2" fill="#083242" />
-                            </>
-                          )}
-                        </g>
-                      ) : stamp ? (
-                        <g className="checkpoint">
-                          <path
-                            d="M-12 -10 H12 V-4 Q6 0 12 4 V10 H-12 V4 Q-6 0 -12 -4 Z"
-                            fill="#74dcff"
-                            strokeWidth="2"
-                            stroke="#112e45"
-                          />
-                          <path d="M-4 0 -1 3 5 -4" fill="none" strokeWidth="2.5" stroke="#0d3241" />
                         </g>
                       ) : chance ? (
                         <g className="chance-mark">
@@ -1105,7 +1085,7 @@ export function Board({
                       )}
                       {reach && (
                         <circle
-                          r={chance || exit || stamp || meeting ? 14 : 9}
+                          r={kind ? 21 : chance ? 14 : 9}
                           stroke="#ffdf58"
                           strokeWidth="2.7"
                           fill="none"
@@ -1126,19 +1106,10 @@ export function Board({
                       />
                     </g>
                     {label &&
-                      (names ||
-                        exit ||
-                        stamp ||
-                        meeting ||
-                        reach ||
-                        contact ||
-                        player ||
-                        selectedLine?.stops.includes(n)) && (
+                      (names || kind || reach || contact || player || selectedLine?.stops.includes(n)) && (
                         <text
                           className="stop-label"
-                          data-important={
-                            !!(player || exit || meeting || stamp || selected || selectedLine) || undefined
-                          }
+                          data-important={!!(player || kind || selected || selectedLine) || undefined}
                           x={label.x + label.w / 2}
                           y={label.y + label.h * 0.5}
                           dy=".34em"
@@ -1179,7 +1150,7 @@ export function Board({
                       fontSize="11"
                       fontWeight="bold"
                     >
-                      R{last.round} 目击
+                      {last.origin ? '出发站' : 'R' + last.round + ' 目击'}
                     </text>
                   </g>
                 )
@@ -1341,6 +1312,7 @@ export function Board({
             </button>
           </div>
           <div className="stop-meta">
+            {marker && <RouteIcon kind={marker} size={16} />}
             {type}
             {target && <span style={{ color: teamColor[target.side] }}> · {roles[target.role].name}</span>}
             {interchange.has(hit) && <Passages map={map} station={hit} modifier={modifier} />}
@@ -1445,7 +1417,7 @@ export function Board({
               <span>
                 {meetings.has(m.to) && m.path.length > 0 && '联络 '}
                 {needsStamp(s, focus) && m.path.some((n) => s.ops.checkpoints.includes(n)) && (
-                  <TicketCheck size={14} />
+                  <RouteIcon kind="stamp" size={15} />
                 )}
                 {m.cost} 点 <ArrowRight size={13} />
               </span>
@@ -1456,7 +1428,9 @@ export function Board({
       {advice && (
         <div className="trip hud">
           <div className="row">
-            <b>前往 {tracked}</b>
+            <b>
+              {trackedKind && <RouteIcon kind={trackedKind} />} 前往 {tracked}
+            </b>
             <button className="mini close" title="取消规划" onClick={() => setGoal('')}>
               <X size={15} />
             </button>
@@ -1557,15 +1531,21 @@ export function Board({
                   s.exits.length +
                   (s.ops.checkpoints.length ? ' · 验票站 ' + s.ops.checkpoints.length : '')}
             </small>
-            {results.map((n) => (
-              <button key={n} onClick={() => jump(n)}>
-                {n}
-                <Lines state={s} name={n} />
-                {s.meetings.includes(n) && <small className="station-tag ticket">联络</small>}
-                {s.exits.includes(n) && <small className="station-tag">撤离</small>}
-                {s.ops.checkpoints.includes(n) && <small className="station-tag ticket">验票</small>}
-              </button>
-            ))}
+            {results.map((n) => {
+              const kind = markers.get(n)
+              return (
+                <button key={n} onClick={() => jump(n)}>
+                  {n}
+                  <Lines state={s} name={n} />
+                  {kind && (
+                    <small className="station-tag" style={{ color: routeColors[kind] }}>
+                      <RouteIcon kind={kind} size={15} />
+                      {routeNames[kind]}
+                    </small>
+                  )}
+                </button>
+              )
+            })}
             {!results.length && <p>未找到此站</p>}
           </div>
         )}
@@ -1666,7 +1646,7 @@ export function Board({
                   fill="none"
                   strokeWidth="8"
                   stroke={l.color}
-                  opacity=".58"
+                  opacity=".45"
                   d={trackPath(
                     l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] })),
                     l.loop,
@@ -1684,26 +1664,13 @@ export function Board({
               {[...lastZone].map((n) => (
                 <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
               ))}
-              {s.meetings.map((n) => (
-                <path
+              {Array.from(markers, ([n, kind]) => (
+                <g
                   key={n}
-                  d="M0 -12L12 0 0 12 -12 0Z"
-                  fill="#62dcff"
-                  transform={'translate(' + map.stations[n][0] + ' ' + map.stations[n][1] + ')'}
-                />
-              ))}
-              {s.ops.checkpoints.map((n) => (
-                <rect
-                  key={n}
-                  x={map.stations[n][0] - 9}
-                  y={map.stations[n][1] - 9}
-                  width="18"
-                  height="18"
-                  fill="#75deff"
-                />
-              ))}
-              {s.exits.map((n) => (
-                <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="10" fill="#ffda4c" />
+                  transform={'translate(' + map.stations[n][0] + ' ' + map.stations[n][1] + ') scale(1.25)'}
+                >
+                  <RouteGlyph kind={kind} />
+                </g>
               ))}
             </g>
             <rect
@@ -1772,13 +1739,18 @@ export function Board({
         </span>
         <b />
         <span>
-          <ExitIcon />
+          <RouteIcon kind="exit" />
           撤离点
         </span>
-        {!!s.meetings.length && <span style={{ color: '#62dcff' }}>◆ 联络站</span>}
+        {!!s.meetings.length && (
+          <span>
+            <RouteIcon kind="meeting" />
+            联络站
+          </span>
+        )}
         {s.ops.checkpoints.length > 0 && (
-          <span className="stamp-ticket">
-            <TicketCheck size={16} />
+          <span>
+            <RouteIcon kind="stamp" />
             验票站
           </span>
         )}
@@ -1814,7 +1786,12 @@ export function Board({
       {!report && history.length > 0 && (
         <div className="history hud">
           <ScanLine size={15} />
-          {history.map((p) => roles[p.role].name + ' 上次目击 · ' + s.sightings[p.id].station).join(' / ')}
+          {history
+            .map((p) => {
+              const last = s.sightings[p.id]
+              return roles[p.role].name + (last.origin ? ' 出发站 · ' : ' 上次目击 · ') + last.station
+            })
+            .join(' / ')}
         </div>
       )}
       {directory && (

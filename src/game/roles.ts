@@ -1,4 +1,5 @@
-import type { Side } from './types'
+import { cards } from './cards'
+import type { CardId, Side } from './types'
 
 export const teamName = { runner: '夜渡盟', hunter: '巡轨署' } as const
 
@@ -55,6 +56,7 @@ export interface Role {
   org: Organization
   skill: string
   desc: string
+  openingCard?: CardId
   style: 'speed' | 'routes' | 'supply' | 'support' | 'intel'
 }
 export const organizations = {
@@ -74,10 +76,10 @@ export const teams: Record<Side, Organization[]> = {
   runner: ['rush', 'chart', 'luck', 'care', 'veil'],
   hunter: ['chase', 'tower', 'law', 'wall', 'wave'],
 }
-type Entry = [id: string, name: string, skill: string, desc: string]
+type Entry = [id: string, name: string, skill: string, desc: string, openingCard?: CardId]
 const runners: Entry[] = [
   ['swift', '飞影', '疾行', '每 3 轮，从换乘站出发或掷出至少 2 时，行动点 +1。'],
-  ['guide', '引路人', '抄近道', '奇数轮在普通站掷出 1 时行动点 +1，偶数轮每次换乘少付 1 点。'],
+  ['guide', '引路人', '抄近道', '偶数轮每次换乘少付 1 点。', 'transfer'],
   ['lucky', '锦鲤', '好运', '偶数轮最终骰面为 1 时行动点 +1。'],
   ['medic', '白鸽', '急救', '开局自带护盾。每 4 轮，有护盾时行动点 +1。'],
   ['scout', '夜猫', '潜行', '第 2 轮不使用道具就能在行动结束后自动隐身。'],
@@ -94,7 +96,7 @@ const runners: Entry[] = [
 
   ['amber', '琥珀', '收藏家', '掷骰时有 3 张手牌，行动点 +1。第 3 轮抽一张道具。'],
   ['lark', '百灵', '点歌', '上次领取了机会，本次让下一名队友下次行动点 +1。'],
-  ['mint', '薄荷', '清醒', '掷骰时若受到减速，清除减速。第 3 轮获得一张重掷卡。'],
+  ['mint', '薄荷', '清醒', '掷骰时若受到减速，清除减速。', 'reroll'],
   ['dealer', '骰师', '双六', '连续两轮最终骰面相同时行动点 +1，重掷也可触发。'],
 
   ['bandage', '绷带', '止疼', '每逢奇数轮，若没有护盾就获得护盾。若已有护盾且掷出 1，行动点 +1。'],
@@ -105,7 +107,7 @@ const runners: Entry[] = [
   ['moon', '月相', '朔望', '第 2、6、10… 轮移动后隐身。第 4、8、12… 轮换乘减 1 点。'],
   ['rime', '雾凇', '凝霜', '上次不超过 1 站时，本次行动点 +1 且到站后隐身。'],
   ['crane', '纸鸢', '折影', '掷出 1 时本次行动结束后隐身，并让主动技能提前 1 轮就绪。'],
-  ['tide', '暗潮', '逆流', '若上一次行动后位置已暴露，本次行动点 +1。'],
+  ['tide', '暗潮', '逆流', '若上一次行动后位置已暴露，本次行动点 +1。', 'decoy'],
 ]
 const hunters: Entry[] = [
   ['hound', '猎犬', '追击', '每 3 轮行动点 +1。'],
@@ -116,7 +118,7 @@ const hunters: Entry[] = [
 
   ['lynx', '猞猁', '突袭', '第 2、5、8… 轮从普通站出发时行动点 +1。'],
   ['ram', '赤角', '撞钟', '上次行动换过线，且本次掷出 1，额外获得 2 点行动点。'],
-  ['vanguard', '先锋', '突进', '第 2 轮行动点 +1，之后每 4 轮首次付费换乘免费。'],
+  ['vanguard', '先锋', '突进', '第 4、8、12… 轮首次付费换乘免费。', 'escalator'],
   ['falcon', '游隼', '俯冲', '奇数轮掷出最大点数时行动点 +1，否则第 4、8… 轮扫描增幅 +1。'],
 
   ['matrix', '矩阵', '并网', '在三线及以上枢纽掷骰时，扫描增幅 +1 且换乘减 1 点。'],
@@ -127,7 +129,7 @@ const hunters: Entry[] = [
   ['judge', '法官', '裁决', '场上已有队友抓获目标时，每逢偶数轮行动点 +1。'],
   ['fox', '赤狐', '狐踪', '上次触发机会站，本次额外抽一张道具且扫描增幅 +1。'],
   ['doctor', '博士', '实验', '每 3 轮抽一张道具。手牌满时改为下次主动技能提前 1 轮。'],
-  ['heart', '红桃', '暗牌', '上次用过道具，且掷出 1 或 2 时行动点 +1。'],
+  ['heart', '红桃', '暗牌', '上次用过道具，且掷出 1 或 2 时行动点 +1。', 'mirror'],
 
   ['bastion', '堡垒', '装甲', '第 1、4、7… 轮获得护盾和一次免费换乘。'],
   ['copper', '铜墙', '屏障', '开局下一名队友获得护盾。每 4 轮给自己和下家补盾。'],
@@ -137,16 +139,17 @@ const hunters: Entry[] = [
   ['infra', '红外', '热像', '上一次扫描没有信号，本次扫描增幅 +1。'],
   ['nova', '群星', '星图', '本轮或上轮扫到过信号时，每次换乘少付 1 点。'],
   ['sonar', '声呐', '余音', '掷出 1 时扫描增幅 +2，且让下一名队友下次扫描增幅 +1。'],
-  ['lens', '摄影师', '连拍', '上次行动扫到信号，本次行动点 +1。第 1 轮扫描增幅 +1。'],
+  ['lens', '摄影师', '连拍', '上次行动扫到信号，本次行动点 +1。', 'audit'],
 ]
 export const roles: Record<string, Role> = {}
 for (const side of ['runner', 'hunter'] as const) {
   const list = side === 'runner' ? runners : hunters
-  for (const [i, [id, name, skill, desc]] of list.entries()) {
+  for (const [i, [id, name, skill, trait, openingCard]] of list.entries()) {
     const org = teams[side][i < 5 ? i : Math.floor((i - 5) / 4)]
     const rank = ranks.find((k) => ranked[k].includes(id))
     if (!rank) throw Error('缺少特员职级 ' + id)
-    roles[id] = { rank, side, name, org, skill, desc, style: organizations[org].style }
+    const desc = openingCard ? '开局获得 1 张' + cards[openingCard].name + '。' + trait : trait
+    roles[id] = { rank, side, name, org, skill, desc, openingCard, style: organizations[org].style }
   }
 }
 export function roleIds(side: Side) {

@@ -56,8 +56,10 @@ test('探测通知以实际返回结果为准，隐身者的车站和距离不�
   for (const p of g.players) if (p.side === 'runner') p.hidden = true
   const s = roll(g)
   const p = s.players[s.turn]
+  s.points = 4
   const next = probe(s, { kind: 'district', center: '人民广场' })
   assert.equal(next.intel.reports[0].count, 0)
+  assert.ok(actionFacts(next, p.id)?.status.some((v) => v.includes('已扫描')))
   assert.equal(acknowledge(s, next, p.id), null)
   assert.equal(acknowledge(s, next, 'runner3'), null)
   const details = actionFacts(s, p.id)!

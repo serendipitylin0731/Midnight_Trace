@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   canUseCard,
+  discardCard,
   createGame,
   legalMoves,
   move,
@@ -67,6 +68,23 @@ function play(s: GameState, station?: string) {
   return move(rolled, choice)
 }
 
+test('掷骰前后可以丢牌，不触发效果、扣点或记为使用', () => {
+  const s = start()
+  s.players[0].hand = ['boost', 'cloak']
+  const first = discardCard(s, 'boost')
+  assert.deepEqual(s.players[0].hand, ['boost', 'cloak'])
+  assert.deepEqual(first.players[0].hand, ['cloak'])
+  assert.equal(discardCard(first, 'boost'), first)
+  const rolled = roll(first)
+  const last = discardCard(rolled, 'cloak')
+  assert.deepEqual(last.players[0].hand, [])
+  assert.equal(last.points, rolled.points)
+  assert.equal(last.players[0].stats.cards, 0)
+  assert.equal(last.mods.cloak, undefined)
+  assert.equal(last.usedCard, null)
+  assert.equal(last.turn, s.turn)
+})
+
 test('同种子可复现，JSON 存档可继续，旧状态和非法操作均无副作用', () => {
   const s = start({ chances: 3 })
   const before = JSON.stringify(s)
@@ -74,12 +92,17 @@ test('同种子可复现，JSON 存档可继续，旧状态和非法操作均无
   assert.deepEqual(legalMoves(s), [])
   const rolled = roll(s)
   assert.equal(roll(rolled), rolled)
-  assert.deepEqual(rolled.players[0].hand, ['transfer', 'decoy'])
+  assert.deepEqual(rolled.players[0].hand, [])
   rolled.players[0].hand = ['boost', 'cloak']
   const boosted = useCard(rolled, 'boost')
   assert.equal(boosted.points, rolled.points + 2)
   assert.deepEqual(rolled.players[0].hand, ['boost', 'cloak'])
-  assert.equal(useCard(boosted, 'cloak'), boosted)
+  const cloaked = useCard(boosted, 'cloak')
+  assert.ok(cloaked.mods.cloak)
+  assert.deepEqual(cloaked.playedCards, ['boost', 'cloak'])
+  assert.equal(cloaked.players[0].stats.cards, 2)
+  assert.equal(useCard(cloaked, 'cloak'), cloaked)
+  assert.equal(play(cloaked).playedCards, undefined)
   const fake = { legs: [], to: 'G', path: ['G'], line: '2', cost: 1, transfer: 0 }
   assert.equal(move(boosted, fake), boosted)
   const result = roll(play(boosted, 'B'))
@@ -147,6 +170,7 @@ test('可只换线不移动，换线费刚好时仍能执行，不会重复领�
     legalMoves({ ...s, points: 1 }).some((m) => m.line === '2'),
     false,
   )
+  s.players[0].hand = ['transfer']
   const free = useCard({ ...s, points: 1 }, 'transfer')
   assert.equal(legalMoves(free).find((m) => m.line === '2' && !m.path.length)?.cost, 0)
   const switched = move(s, choices[1])
@@ -217,7 +241,7 @@ test('未探测时即便相邻也不会看见目标，机会和手牌保密', ()
   const s = start()
   const next = play({ ...roll(s), points: 2 }, 'E')
   assert.equal(visiblePlayers(next, 'hunter').length, 1)
-  const after = probe(roll({ ...next, round: 2 }), { center: 'E', kind: 'focus' })
+  const after = probe({ ...roll({ ...next, round: 2 }), points: 2 }, { center: 'E', kind: 'focus' })
   assert.equal(after.intel.reports[0].count, 1)
   assert.ok(!visiblePlayers(after, 'hunter').some((p) => p.side === 'runner'))
   assert.ok(!visibleLogs(after, 'hunter').some((l) => l.type === 'roll' && l.side === 'runner'))
@@ -284,17 +308,12 @@ test('双阵营有多种角色，首发及指定角色的行动、换乘和视�
   assert.equal(visiblePlayers({ ...radar, round: 2 }, 'hunter').length, 1)
 })
 
-test('飞影和引路人区分换乘站、普通站，夜猫首次避开定位需要留牌', () => {
+test('飞影区分换乘站、普通站，夜猫第二轮不用道具可自动隐身', () => {
   const swift = start({ runnerDie: 1 })
   swift.round = 3
   assert.equal(roll(swift).points, 2)
   swift.players[0].station = 'D'
   assert.equal(roll(swift).points, 1)
-  const guide = start({ runnerDie: 1, runnerRoles: ['guide'] })
-  assert.equal(roll(guide).points, 1)
-  guide.players[0].station = 'D'
-  assert.equal(roll(guide).points, 2)
-  assert.equal(roll({ ...guide, round: 2 }).points, 1)
   const scout = start({ runnerRoles: ['scout'] })
   scout.round = 2
   scout.players[0].hand = ['shield']
@@ -302,9 +321,26 @@ test('飞影和引路人区分换乘站、普通站，夜猫首次避开定位�
   assert.equal(play(scout).players[0].hidden, true)
 })
 
-test('角色起手卡与白鸽的第四轮护盾被动', () => {
-  assert.deepEqual(start({ runnerRoles: ['guide'] }).players[0].hand, ['reroll', 'decoy'])
-  assert.deepEqual(start({ runnerRoles: ['scout'] }).players[0].hand, ['transfer', 'decoy'])
+test('起手牌只由天赋发放，飞影、猎犬和夜猫默认空手', () => {
+  assert.deepEqual(
+    start().players.map((p) => p.hand),
+    [[], []],
+  )
+  assert.deepEqual(start({ runnerRoles: ['scout'] }).players[0].hand, [])
+  for (const [runner, hunter, first, second] of [
+    ['guide', 'vanguard', 'transfer', 'escalator'],
+    ['mint', 'heart', 'reroll', 'mirror'],
+    ['tide', 'lens', 'decoy', 'audit'],
+  ]) {
+    const s = start({ runnerRoles: [runner], hunterRoles: [hunter] })
+    assert.deepEqual(
+      s.players.map((p) => p.hand),
+      [[first], [second]],
+    )
+  }
+})
+
+test('白鸽的第四轮护盾被动', () => {
   const medic = start({ runnerRoles: ['medic'] })
   assert.equal(medic.players[0].shield, true)
   for (const round of [1, 3, 4, 5, 8]) {
@@ -328,6 +364,7 @@ test('A/B 交路可免费换向，公共段只列一次，独有路段保留，�
   const s = { ...roll(createGame(branches, branches.settings, 78)), points: 3 }
   const p = s.players[0]
   p.line = '11B'
+  p.hand = ['transfer']
   assert.equal(transferCost(s, p, '11A'), 0)
   assert.equal(canUseCard(s, 'transfer'), true) // 经过 D 可换乘 10A
   const moves = legalMoves(s)

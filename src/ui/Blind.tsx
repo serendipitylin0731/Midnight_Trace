@@ -1,4 +1,5 @@
 import { meetingRule } from '../game/operations'
+import { RouteIcon, routeColors } from './RouteIcon'
 import { Illustration } from './Illustrations'
 import { useMemo, useState, type CSSProperties } from 'react'
 import {
@@ -20,10 +21,10 @@ import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
 import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
-import { deployment, opening, type Positions } from '../game/setup'
+import { departureCount, deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
-import type { GameState, Side, Settings } from '../game/types'
+import type { Side, Settings } from '../game/types'
 import { asset } from './assets'
 import { cityScene } from './hub/cities'
 import { FactionMark } from './Look'
@@ -56,14 +57,11 @@ export function spectate(t: Preparation, roster: Roster) {
   return fresh(t.map, settings, [], t.seed, positions, roster)
 }
 export function Blind({
-  scenario,
   ticket,
   units,
   start,
   cancel,
 }: {
-  /** Optional opening position with the computer seats already assigned. */
-  scenario?: GameState
   ticket: Preparation
   units: Roster
   start: (g: Session) => void
@@ -74,18 +72,9 @@ export function Blind({
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
   // Both teams draft against one snapshot, even if another tab upgrades a hero.
   const [roster] = useState(() => units)
-  const [initial] = useState(() => {
-    if (!scenario) return privateDraft(ticket, roster)
-    const locations = (side: Side) =>
-      scenario.players.filter((p) => p.side === side).map((p) => (humans.includes(p.id) ? '' : p.station))
-    return {
-      settings: allowedLineup(scenario.settings, roster, humans),
-      positions: { runners: locations('runner'), hunters: locations('hunter') },
-    }
-  })
+  const [initial] = useState(() => privateDraft(ticket, roster))
   const [settings, set] = useState(initial.settings)
   const [positions, update] = useState<Positions>(() => {
-    if (scenario) return initial.positions
     const copy = { ...initial.positions }
     for (const side of teams) copy[field(side)] = Array(settings[field(side)]).fill('')
     return copy
@@ -97,11 +86,8 @@ export function Blind({
   const [seat, activate] = useState(0)
   const [target, select] = useState('')
   const [restarting, restart] = useState(false)
-  const preview = useMemo(() => scenario ?? createGame(map, ticket.settings, seed), [ticket, scenario])
-  const zones = useMemo(() => {
-    const zones = opening(map, ticket.settings, seed)
-    return scenario ? { ...zones, meetings: scenario.meetings, exits: scenario.exits } : zones
-  }, [ticket, scenario])
+  const preview = useMemo(() => createGame(map, ticket.settings, seed), [ticket])
+  const zones = useMemo(() => opening(map, ticket.settings, seed), [ticket])
   const side = teams[step % teams.length],
     runner = side === 'runner'
   const deploying = step >= teams.length
@@ -246,9 +232,19 @@ export function Blind({
             <span style={{ color: accent }}>
               ● {runner ? '中心' : '外围'}候选 {options.length}
             </span>
-            {!!zones.meetings.length && <span>◆ 联络站</span>}
-            <span>■ 出口 {zones.exits.length}</span>
-            {preview.ops.checkpoints.length > 0 && <span>◇ 验票</span>}
+            {!!zones.meetings.length && (
+              <span style={{ color: routeColors.meeting }}>
+                <RouteIcon kind="meeting" size={15} /> 联络站
+              </span>
+            )}
+            <span style={{ color: routeColors.exit }}>
+              <RouteIcon kind="exit" size={15} /> 出口 {zones.exits.length}
+            </span>
+            {preview.ops.checkpoints.length > 0 && (
+              <span style={{ color: routeColors.stamp }}>
+                <RouteIcon kind="stamp" size={15} /> 验票
+              </span>
+            )}
             <span>· 机会</span>
           </div>
           <TacticalChart
@@ -263,7 +259,6 @@ export function Blind({
             pick={select}
             accent={accent}
             focus={deploying && runner ? options : undefined}
-            closeUp={deploying ? scenario?.players[0].station : undefined}
             pins={chosen.flatMap((station, i) =>
               station ? [{ station, color: i === seat ? '#ffdc7e' : accent, label: String(i + 1) }] : [],
             )}
@@ -272,10 +267,11 @@ export function Blind({
             <ShieldCheck size={19} />
             <span>
               {stage && <b className="blind-stage-goal">主目标 · {stage.goals[0].text}　</b>}
+              {meetingRule(preview)}
               {runner
-                ? meetingRule(preview) + '每个出口限用一次。你能看见巡轨署全员。'
-                : meetingRule(preview) +
-                  '个人视野内能看见匿名信号。经过对手所在站即可抓获。第 2 轮起可放弃移动进行区域扫描。'}
+                ? '每个出口限用一次。你能看见巡轨署全员。'
+                : '经过对手所在站即可抓获。第 2 轮起扫描后有余点还能移动。'}
+              开局巡轨署会收到 {departureCount(settings.runners)} 名夜渡盟特员的出发站，之后不跟踪。
               {map.mode === 'relay' && ' 夜渡盟还需途经验票站。'}
             </span>
           </div>

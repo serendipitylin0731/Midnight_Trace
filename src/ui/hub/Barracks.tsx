@@ -64,7 +64,7 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         <h3>招募与赠送</h3>
         <p>
           单抽消耗 {fares[1]} 张{currencies.tickets}，十连消耗 {fares[10]} 张，至多 {guarantee} 抽获得
-          SR。第零章每节首通分别赠送一名 A 级特员。
+          SR。第零章每完成两节赠送一名 A 级特员，共四名。
         </p>
         <h3>材料与{currencies.coins}</h3>
         <p>
@@ -119,7 +119,7 @@ function RecordCard({
   const can = readyUpgrade(h, id)
   const price = unit && level < maxLevel ? priceAt(id, level) : undefined
   const nextSkill = abilities[options[levels.indexOf(level + 1)]]
-  const lesson = lessonHeroes.indexOf(id)
+  const lesson = lessonHeroes.indexOf(id) * 2 + 1
   const cardSource = lesson >= hub.profile.story.lesson ? '第零章第 ' + (lesson + 1) + ' 节' : ''
   function promote() {
     if (!confirm) return

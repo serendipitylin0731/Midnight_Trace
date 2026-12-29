@@ -1,30 +1,33 @@
-import { coverage, footprint, price, scanBlock, sweepKinds, type ScanOrder } from '../intel'
+import { coverage, footprint, price, scanActionCost, scanBlock, sweepKinds, type ScanOrder } from '../intel'
 import { distance, network } from '../rail'
 import { projection, reachFor, withinStops } from '../sight'
 import type { GameState, Move } from '../types'
 import { routeField } from './railCost'
 import { inferSignals, type Signals } from './signals'
 
-// Forecast what the next teammate could do with a result, not just how
-// many stations fit under a circle. One scan costs the whole move.
+// Estimate who could act on the result before the runners move again.
 function survey(s: GameState, signals: Signals, top: number): ScanOrder | null {
   const p = s.players[s.turn]
-  if (scanBlock(s) || s.points > 3 || signals.identified.size || signals.local.size) return null
+  if (scanBlock(s) || signals.identified.size || signals.local.size) return null
   const later = s.players.slice(s.turn + 1).filter((q) => q.side === 'hunter')
-  if (!later.length || s.round === s.settings.rounds || (s.points > 2 && s.intel.energy < 8)) return null
+  const remaining = s.points - scanActionCost
+  if (!later.length && !remaining) return null
   const { map } = s
   const graph = network(map)
   const weights = new Map<string, number>()
   let total = 0
   for (const [at, mass] of signals.current) {
-    const closest = Math.min(...later.map((q) => distance(map, q.station, at)))
-    const help = 1 / (1 + Math.max(0, closest - s.settings.hunterDie - 1) * 0.65)
+    const gap = Math.min(
+      remaining ? distance(map, p.station, at) - remaining : Infinity,
+      ...later.map((q) => distance(map, q.station, at) - s.settings.hunterDie),
+    )
+    const help = 1 / (1 + Math.max(0, gap - 1) * 0.65)
     weights.set(at, mass * help)
     total += mass
   }
   if (total < 0.01) return null
   let best: ScanOrder | null = null
-  let score = 0.048 + s.points * 0.032 + (s.intel.energy < 6 ? 0.06 : 0) + (top > 6 ? 0.12 : 0)
+  let score = 0.048 + scanActionCost * 0.032 + (s.intel.energy < 6 ? 0.06 : 0) + (top > 6 ? 0.12 : 0)
   const consider = (order: ScanOrder) => {
     const area = footprint(s, order)
     if (!area) return

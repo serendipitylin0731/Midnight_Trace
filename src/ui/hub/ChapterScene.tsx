@@ -147,21 +147,10 @@ export function StoryChannel({
   )
 }
 
-// Waypoints are in percent of the scene. The short tutorial route includes
-// four stops. Each subsequent chapter takes a different elevated alignment.
-export const tracks = [
-  [
-    [13, 51],
-    [38, 21],
-    [63, 51],
-    [87, 21],
-  ],
-  ...chapters
-    .slice(1)
-    .map((_, n) =>
-      [12, 37, 63, 88, 88, 63, 37, 12].map((x, i) => [x, (i < 4 ? 13 : 64) + (((i + n) % 3) - 1) * 6]),
-    ),
-]
+// Waypoints are in percent of the scene.
+export const tracks = chapters.map((_, n) =>
+  [12, 37, 63, 88, 88, 63, 37, 12].map((x, i) => [x, (i < 4 ? 13 : 64) + (((i + n + 2) % 3) - 1) * 6]),
+)
 
 export function Tracks({ chapter, completed }: { chapter: number; completed: number }) {
   const stops = tracks[chapter]

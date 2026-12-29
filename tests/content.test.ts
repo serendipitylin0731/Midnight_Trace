@@ -63,7 +63,7 @@ function go(state: GameState, to: string) {
   assert.ok(path)
   return move(s, path)
 }
-test('62 张道具均可合法使用，阵营限制、技能条件和每次一张独立检查', () => {
+test('62 张道具均可合法使用，连续用牌仍检查阵营与发动条件', () => {
   const ids = Object.keys(cards) as CardId[]
   assert.equal(ids.length, 62)
   assert.equal(new Set(ids.map((k) => cards[k].name)).size, ids.length)
@@ -93,7 +93,7 @@ test('62 张道具均可合法使用，阵营限制、技能条件和每次一�
     const t = useCard(s, id)
     assert.equal(t.usedCard, id)
     assert.equal(t.players[t.turn].stats.cards, 1)
-    assert.ok(!canUseCard(t, 'jam'))
+    assert.equal(canUseCard(t, 'jam'), t.players[t.turn].hand.includes('jam'))
     assert.ok(t.players.every((p) => p.hand.length <= 3))
     assert.ok(legalMoves(t).length > 0)
     if (card.side !== 'both') {
@@ -120,7 +120,7 @@ test('各类装置只对指定阵营生效。陷阱不会在主人侧暴露目�
   place(friend, friend.players[0], 'store')
   friend.devices[0].station = 'B'
   const picked = go({ ...roll(friend), points: 3 }, 'C')
-  assert.ok(picked.players[0].shield && picked.players[0].hand.length === 3)
+  assert.ok(picked.players[0].shield && picked.players[0].hand.length === 1)
   assert.equal(picked.devices.length, 0)
   const tick = go({ ...t, round: 3, turn: t.players.length - 1 }, t.players.at(-1)!.station)
   assert.equal(tick.devices.length, 0)

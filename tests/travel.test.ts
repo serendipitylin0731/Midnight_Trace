@@ -80,6 +80,7 @@ test('市域、市内城际、磁浮、接驳与站外换乘按连续乘车段�
 })
 test('单次行动可以换两次线，换乘卡只免第一段非零换乘费', () => {
   const s = { ...roll(createGame(map, map.settings, 12)), points: 9 }
+  s.players[0].hand = ['transfer']
   assert.ok(!legalMoves(s).some((m) => m.to === 'G'))
   const cheaper = useCard(s, 'transfer')
   const end = legalMoves(cheaper).find((m) => m.to === 'G')!
@@ -225,6 +226,7 @@ test('指定途经站可以在相同首末线路间绕行，续乘和换乘按�
   assert.equal(move(s, { ...trip, via: 'X' }), s)
   s.points = 7
   assert.equal(move(s, trip), s)
+  s.players[0].hand = ['transfer']
   assert.equal(legalMoves(useCard(s, 'transfer'), 'F').find((m) => m.to === 'E')?.cost, 7)
   s.players[1].station = 'F'
   assert.deepEqual(legalMoves(s, 'F'), [])

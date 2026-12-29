@@ -16,7 +16,7 @@ export const practices: Partial<Record<string, Practice>> = {
   '1-5': {
     title: '途经验票',
     question: '联络已完成，怎样才能补票？',
-    answers: ['经过橙色验票站', '停在任意换乘站'],
+    answers: ['经过绿色车票标记', '停在任意换乘站'],
     correct: 0,
     tip: '路线经过验票站就会自动补票，不必停下。先在列表选一站作导航目标，再掷骰规划行程。',
     action: '选择验票站',
@@ -27,7 +27,7 @@ export const practices: Partial<Record<string, Practice>> = {
     question: '在一条长线上布设监听，哪些站会有回报？',
     answers: ['整条交路', '选中站附近的一段'],
     correct: 1,
-    tip: '选蓝环内的中心，再看高亮的连续站段。终点外的范围不能挪到另一头。预览免费，确认会扣情报并放弃本次移动。',
+    tip: '选蓝环内的中心，再看高亮的连续站段。终点外的范围不能挪到另一头。预览免费。确认要花 2 点行动点和团队情报，剩余点数仍能用来移动。',
     action: '预览监听区间',
     panel: 'listen',
   },

@@ -4,7 +4,7 @@ import { boards, cityBoard, scaleOf } from '../src/maps/catalog'
 import { roles } from '../src/game/roles'
 import { opening } from '../src/game/setup'
 import { observe } from '../src/game/ai'
-import { createGame, probe, roll, visiblePlayers } from '../src/game/engine'
+import { createGame, probe, roll, remember, visiblePlayers } from '../src/game/engine'
 import { visibleDevices } from '../src/game/devices'
 import { footprint, scanBlock, coverage } from '../src/game/intel'
 import { distance } from '../src/game/rail'
@@ -20,6 +20,20 @@ import {
 import { decisionQuestion, tacticsQuestion } from '../scripts/seat'
 import { fresh, resumeSession, packSession } from '../src/ui/session'
 const map = cityBoard('浦江纵横')
+test('巡轨署只获得锁定时的部分出发站，真实坐标移动不会更新记录', () => {
+  for (const runners of [2, 3, 4]) {
+    const s = createGame(map, { ...map.settings, runners }, 381)
+    const clues = s.players.filter((p) => p.side === 'runner' && s.sightings[p.id]?.origin)
+    assert.equal(clues.length, runners === 2 ? 1 : 2)
+    for (const p of clues) {
+      const station = p.station
+      p.station = station === '豫园' ? '南京东路' : '豫园'
+      remember(s)
+      assert.deepEqual(s.sightings[p.id], { round: 1, station, origin: true, line: null })
+      assert.ok(!visiblePlayers(s, 'hunter').some((other) => other.id === p.id))
+    }
+  }
+})
 function frame() {
   const s = createGame(map, map.settings, 381)
   s.round = 3
@@ -147,6 +161,7 @@ test('双方只识别近处的敌方陷阱，侦察不改变追方全图可见�
 test('四种主动探测均限制中心，范围增幅不延长投放，越界不花情报、不结束行动', () => {
   const s = frame(),
     p = s.players[s.turn]
+  s.points = 4
   s.mods.radar = 5
   const cast = projection(map, p)
   const line = map.lines.find((l) => l.id === '2')!
@@ -169,7 +184,9 @@ test('四种主动探测均限制中心，范围增幅不延长投放，越界�
     assert.equal(scanBlock(s, kind, edge), '')
     const t = probe(s, { ...options, center: edge })
     assert.equal(t.intel.reports[0]?.center, edge)
-    assert.equal(t.turn, s.turn + 1)
+    assert.equal(t.turn, s.turn)
+    assert.equal(t.points, 2)
+    assert.equal(t.mods.radar, undefined)
     assert.equal(t.intel.next, s.round + 2)
     if (kind === 'line') assert.ok(coverage(map, t.intel.reports[0]).includes(far))
   }

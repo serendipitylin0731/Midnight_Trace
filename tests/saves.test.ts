@@ -23,7 +23,7 @@ test('probed turns, choice screens and completed games survive reload', () => {
     const g = fresh(m, m.settings, [], 14140)
     g.s.round = 2
     g.s.turn = g.s.settings.runners
-    g.s = probe(roll(g.s), { kind: 'focus', center: g.s.players[g.s.turn].station })
+    g.s = probe({ ...roll(g.s), points: 4 }, { kind: 'focus', center: g.s.players[g.s.turn].station })
     assert.ok(validSave(persisted(g), m))
     const broken = persisted(g)
     broken.s.intel.reports[0].center = '不存在'
