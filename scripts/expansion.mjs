@@ -104,9 +104,10 @@ async function cityLife() {
     'The ferry passes behind opaque posts and tinted glass',
   )
   assert.equal(await q('.concourse .terminal-art').count(), 0)
-  const view = await q('.hall-view').boundingBox()
+  const view = q('.actor-switch + .hall-view')
   const settings = await q('.hall-settings').boundingBox()
-  assert.ok(view.x < 100 && view.y > defaults.height * 0.75)
+  assert.equal(await view.textContent(), '')
+  assert.ok(await view.locator('svg').isVisible())
   assert.ok(settings.x > defaults.width * 0.85 && settings.y < 90)
   assert.equal(await q('.pocket-tools button:not(.pocket-balance)').count(), 0)
   await click('[aria-label=隐藏大厅界面]')
@@ -166,6 +167,27 @@ async function shopAndCollection(phone) {
   }
   await click('[data-page=shop]')
   await shelf('star', 6)
+  const checkOwned = async (ids) => {
+    const owned = await q('.skin-rack button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        if (button.dataset.owned !== 'true') return null
+        const price = button.querySelector('.rack-price')
+        return price.textContent === '已拥有' &&
+          price.scrollWidth <= price.clientWidth &&
+          getComputedStyle(button).filter.includes('grayscale(1)')
+          ? button.dataset.offer
+          : 'invalid owned card'
+      }),
+    )
+    assert.deepEqual(owned, [...Array(6 - ids.length).fill(null), ...ids])
+  }
+  await checkOwned(['tracker'])
+  assert.equal(
+    await q('.rack-art')
+      .allTextContents()
+      .then((labels) => labels.join('')),
+    '',
+  )
   const rack = await q('.skin-rack button').evaluateAll((all) =>
     all.map((el) => {
       const r = el.getBoundingClientRect()
@@ -185,6 +207,13 @@ async function shopAndCollection(phone) {
   await click('.reward-actions button')
   assert.equal((await read()).heroes.tickets, 0)
   assert.equal((await read()).heroes.coins, 540)
+  assert.equal(await q('.bill-checkout .purchase').count(), 0)
+  assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'sunrise')
+  assert.equal(await q('.bill-checkout span').first().textContent(), '已拥有')
+  await click('.fit-back')
+  await checkOwned(['tracker', 'sunrise'])
+  await click('[data-offer=tracker]')
+  assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'tracker')
   assert.equal(await q('.bill-checkout .purchase').count(), 0)
   await shelf('materials', 22)
   await click('[data-offer=manuals]')

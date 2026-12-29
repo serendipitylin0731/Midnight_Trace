@@ -173,8 +173,8 @@ function Destinations({ hub }: { hub: HubState }) {
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
   return (
     <div className="station-gates">
-      <Gate page="shop" go={go} detail="外观与补给" />
       <Gate page="draw" go={go} detail={!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'} />
+      <Gate page="shop" go={go} detail="外观与补给" />
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
         <img
           className="story-paint"
@@ -219,8 +219,8 @@ export function ActorTag({
   id,
   variant,
   go,
-  preview = false,
-}: PreviewLook & Pick<HubState, 'go'> & { preview?: boolean }) {
+  hide,
+}: PreviewLook & Pick<HubState, 'go'> & { hide?: () => void }) {
   const who = roles[id]
   const look = useLook(id, variant)
   return (
@@ -237,10 +237,20 @@ export function ActorTag({
           <strong>{who.name}</strong>
           <b>{look.name}</b>
         </button>
-        {!preview && (
-          <button onClick={() => go('hall', 'standby')} title="切换展示特员" aria-label="切换展示特员">
-            <RefreshCw />
-          </button>
+        {hide && (
+          <>
+            <button
+              className="actor-switch"
+              onClick={() => go('hall', 'standby')}
+              title="切换展示特员"
+              aria-label="切换展示特员"
+            >
+              <RefreshCw aria-hidden="true" />
+            </button>
+            <button className="hall-view" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
+              <Eye aria-hidden="true" />
+            </button>
+          </>
         )}
       </div>
       <p>“{profiles[id][1]}”</p>
@@ -283,16 +293,12 @@ export function Home({ hub, controls, hide }: { hub: HubState; controls: Control
           <Settings />
         </button>
       </div>
-      <button className="hall-view" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
-        <Eye />
-        <span>纯净欣赏</span>
-      </button>
       <button
         className="standby-touch"
         aria-label={'更换大厅展示特员 · ' + who.name}
         onClick={() => go('hall', 'standby')}
       />
-      <ActorTag id={id} variant={p.items.lobbyLook} go={go} />
+      <ActorTag id={id} variant={p.items.lobbyLook} go={go} hide={hide} />
       <div className="timetable">
         <Destinations hub={hub} />
         <Departure {...controls} show={show} />

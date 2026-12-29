@@ -11,10 +11,10 @@
   isolation: isolate;
   filter: drop-shadow(0 0.45em 0.68em #040c2196);
 }
-.station-gates .gate-shop {
+.station-gates .gate-draw {
   grid-column: 2;
 }
-.station-gates .gate-draw {
+.station-gates .gate-shop {
   grid-column: 3;
 }
 .station-gates .field-tools {

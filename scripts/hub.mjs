@@ -113,6 +113,10 @@ async function checkHallTools(surface) {
     }
   })
   assert.deepEqual(row, { count: 3, topRight: true, aligned: true })
+  const change = await surface.locator('.actor-label .actor-switch').boundingBox()
+  const eye = await surface.locator('.actor-label .hall-view').boundingBox()
+  const gap = eye.x - (change.x + change.width)
+  assert.ok(gap >= 0 && gap < change.width && Math.abs(eye.y - change.y) < 1, 'Eye beside operator switch')
 }
 async function dimensions() {
   const page = await freshPage()
@@ -164,7 +168,7 @@ async function dimensions() {
     await checkHallTools(page)
     await fits(
       page,
-      '.hall-settings,.hall-view,.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
+      '.hall-settings,.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
       true,
     )
     const issues = await page.evaluate(() => {
@@ -175,7 +179,6 @@ async function dimensions() {
         '.actor-tag',
         '.pocket-tools',
         '.hall-settings',
-        '.hall-view',
       ]
       const boxes = s.map((sel) => document.querySelector(sel).getBoundingClientRect())
       const hits = []
@@ -184,14 +187,14 @@ async function dimensions() {
       const tools = rect('.field-tools')
       const entrances = Array.from(document.querySelectorAll('.station-gates button'))
       const pages = entrances.map((button) => button.dataset.page)
-      if (pages.join() !== 'shop,draw,story,heroes,bag,tasks') hits.push(['order', ...pages])
-      const [store, draw, , heroes, bag, tasks] = entrances.map((button) => button.getBoundingClientRect())
+      if (pages.join() !== 'draw,shop,story,heroes,bag,tasks') hits.push(['order', ...pages])
+      const [draw, store, , heroes, bag, tasks] = entrances.map((button) => button.getBoundingClientRect())
       if (
-        store.right > draw.left ||
+        draw.right > store.left ||
         heroes.right > bag.left ||
         bag.right > tasks.left ||
         Math.abs(story.right - tools.right) > 1 ||
-        Math.abs(story.right - draw.right) > 1
+        Math.abs(story.right - store.right) > 1
       )
         hits.push(['alignment', 'gates'])
       const portrait = rect('.hub-cutout')

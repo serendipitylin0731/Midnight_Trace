@@ -64,7 +64,7 @@ export function Standby({ hub, preview, setPreview, close }: Props) {
         <ArrowLeft />
         <b>返回</b>
       </button>
-      <ActorTag {...preview} go={go} preview />
+      <ActorTag {...preview} go={go} />
       <section className="standby-drawer" aria-label="更换大厅展示">
         <div className="standby-heading">
           <h1>大厅展示</h1>

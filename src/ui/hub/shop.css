@@ -467,13 +467,12 @@
     radial-gradient(ellipse 120% 82% at 45% 41%, color-mix(in srgb, var(--accent) 64%, #192d50), #06162a 91%);
   border-top: 0.26em solid var(--accent);
 }
-.rack-no {
-  position: absolute;
-  top: 0;
-  left: 0.12em;
-  color: #ffffff31;
-  font: italic 900 5.1vw/1 var(--mono);
-  letter-spacing: -0.09em;
+.skin-rack button[data-owned='true'],
+.fit-strip button[data-owned='true'] .face {
+  filter: grayscale(1);
+}
+.skin-rack button[data-owned='true'] .rack-art {
+  opacity: 0.66;
 }
 .rack-art .costume-art {
   position: absolute;
@@ -526,8 +525,10 @@
   padding: 0.68em 1.08vw;
   font: 700 clamp(12px, 1.22vw, 28px) / 1.15 var(--mono);
 }
-.rack-price[data-owned='true'] {
-  color: #8efcdf;
+.skin-rack button[data-owned='true'] .rack-price {
+  color: #f0f0f0;
+  background: #30343a;
+  white-space: nowrap;
 }
 .rack-price img,
 .rack-price svg {
@@ -538,8 +539,7 @@
   margin-left: auto;
   color: #cedff3;
 }
-.skin-rack button:hover .rack-price,
-.skin-rack button:focus-visible .rack-price {
+.skin-rack button[data-owned='false']:is(:hover, :focus-visible) .rack-price {
   background: var(--accent);
   color: #06172b;
 }
@@ -786,6 +786,9 @@
   }
 }
 @media (max-width: 725px) {
+  .skin-rack button[data-owned='true'] .rack-price svg:last-child {
+    display: none;
+  }
   .sky-frame .sky-comparison {
     top: auto;
     bottom: 5.25em;

@@ -211,11 +211,14 @@ function AppearanceActions({ t, hub }: { t: Collectible; hub: HubState }) {
   )
 }
 const skins = stock.filter((item) => item.kind === 'star')
+type ShopSkin = (typeof skins)[number]
 function SkinRack({ hub }: { hub: HubState }) {
-  const [selected, select] = useState<number>()
+  const { items, heroes } = hub.profile
+  const ownedSkins = skins.filter((skin) => items.owned.includes(skin.id))
+  const rack = [...skins.filter((skin) => !items.owned.includes(skin.id)), ...ownedSkins]
+  const [t, select] = useState<ShopSkin>()
   const [original, compare] = useState(false)
-  const t = selected === undefined ? undefined : skins[selected]
-  const open = (next?: number) => {
+  const open = (next?: ShopSkin) => {
     select(next)
     compare(false)
   }
@@ -230,8 +233,7 @@ function SkinRack({ hub }: { hub: HubState }) {
     window.addEventListener('keydown', keys, true)
     return () => window.removeEventListener('keydown', keys, true)
   }, [t])
-  const { items, heroes } = hub.profile
-  if (t && selected !== undefined) {
+  if (t) {
     const own = items.owned.includes(t.id)
     const look = appearance(t.role, original ? '' : t.id)
     return (
@@ -256,19 +258,20 @@ function SkinRack({ hub }: { hub: HubState }) {
             <p>{original ? '当前为原装预览，兑换的是「' + t.name.split(' · ').at(-1) + '」。' : t.text}</p>
           </div>
           <div className="fit-strip">
-            {skins.map((skin, n) => (
+            {rack.map((skin) => (
               <button
                 key={skin.id}
-                aria-pressed={n === selected}
+                aria-pressed={skin.id === t.id}
+                data-owned={items.owned.includes(skin.id)}
                 aria-label={skin.name}
-                onClick={() => open(n)}
+                onClick={() => open(skin)}
               >
                 <Face id={skin.role} variant={skin.id} />
               </button>
             ))}
           </div>
           <div className="bill-checkout">
-            <span>{own ? '已收藏' : !heroes.units[t.role] ? '仅含皮肤 · 未持有特员' : '仅含皮肤'}</span>
+            <span>{own ? '已拥有' : !heroes.units[t.role] ? '仅含皮肤 · 未持有特员' : '仅含皮肤'}</span>
             <AppearanceActions key={t.id} t={t} hub={hub} />
           </div>
         </div>
@@ -281,27 +284,32 @@ function SkinRack({ hub }: { hub: HubState }) {
         <Shirt />
         {currencies.tickets}兑换　·　点按立绘试穿，兑换后在特员衣橱中换装
         <b>
-          已收藏 {skins.filter((s) => items.owned.includes(s.id)).length} / {skins.length}
+          已拥有 {ownedSkins.length} / {skins.length}
         </b>
       </div>
       <div className="market-grid skin-rack" data-shelf="star">
-        {skins.map((skin, i) => {
+        {rack.map((skin) => {
           const owned = items.owned.includes(skin.id)
           return (
-            <button key={skin.id} style={tint(skin)} data-offer={skin.id} onClick={() => open(i)}>
+            <button
+              key={skin.id}
+              style={tint(skin)}
+              data-offer={skin.id}
+              data-owned={owned}
+              onClick={() => open(skin)}
+            >
               <div className="rack-art">
-                <span className="rack-no">{String(i + 1).padStart(2, '0')}</span>
                 <CostumeArt look={appearance(skin.role, skin.id)} />
               </div>
               <div className="rack-caption">
                 <span>{roles[skin.role].name}</span>
                 <b>{skin.name.split(' · ').at(-1)}</b>
               </div>
-              <div className="rack-price" data-owned={owned}>
+              <div className="rack-price">
                 {owned ? (
                   <>
                     <Check size={16} />
-                    已兑换
+                    已拥有
                   </>
                 ) : (
                   <>

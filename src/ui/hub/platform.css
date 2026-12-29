@@ -61,7 +61,7 @@
   align-items: center;
 }
 .page-hall .actor-tag {
-  bottom: calc(var(--edge-y) + clamp(32px, 5.4dvh, 48px) + 1.6dvh);
+  bottom: var(--edge-y);
 }
 .page-hall .timetable {
   top: max(21dvh, calc(var(--edge-y) + 3.45em));
