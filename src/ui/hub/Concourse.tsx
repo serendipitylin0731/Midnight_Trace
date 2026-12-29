@@ -18,7 +18,8 @@ import { settingsFor } from '../session'
 import { asset } from '../assets'
 import { Fullscreen } from '../Desktop'
 import { MiniMap } from '../Setup'
-import { Face, pad, teamName } from '../shared'
+import { Gate } from './Gate'
+import { pad, teamName } from '../shared'
 import { CostumeArt, Insignia, lookStyle, useLook } from '../Look'
 import { byId } from './collection'
 import { Coin, Identity, type HubState } from './Kit'
@@ -177,91 +178,6 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   )
 }
 
-function Duty({ hub: { profile, go } }: { hub: HubState }) {
-  const pending = unclaimed(profile).length
-  return (
-    <div className="field-tools">
-      <button
-        data-page="tasks"
-        aria-label={'任务' + (pending ? ' · ' + pending + ' 个奖励待领' : '')}
-        onClick={() => go('tasks')}
-      >
-        <strong>任务</strong>
-        <svg viewBox="0 0 72 64" aria-hidden>
-          <g transform="rotate(11 38 35)">
-            <path d="M13 9h42v52H13z" fill="#214b79" stroke="#96e5ff" strokeWidth="2" />
-            <path d="M18 14h32v42H18z" fill="#e3f7ff" />
-            <path d="M20 17h28v35H20z" fill="#d2e9ff" />
-            <path d="M23 27h21m-21 7h15m-15 7h10" fill="none" stroke="#37689b" strokeWidth="3.4" />
-            <path d="M23 6h7a5 5 0 0 1 10 0h7v13H23z" fill="#45bbff" stroke="#13335b" strokeWidth="2" />
-            <path d="M28 12h14" stroke="white" strokeWidth="3" />
-          </g>
-          <path d="M36 43 49 56 69 33" stroke="#163a68" strokeWidth="12" fill="none" />
-          <path d="M36 43 49 56 69 33" stroke="#ffda73" strokeWidth="7" fill="none" />
-        </svg>
-        {pending > 0 && <i className="reward-dot" />}
-      </button>
-      <button data-page="bag" onClick={() => go('bag')}>
-        <strong>背包</strong>
-        <svg viewBox="0 0 72 64" aria-hidden>
-          <g transform="rotate(9 35 35)">
-            <path
-              d="M27 14V6h15v8M16 25 7 42l1 13 9 2m38-32 9 17-1 13-9 2"
-              stroke="#a4edff"
-              strokeWidth="5"
-              fill="#193961"
-            />
-            <path
-              d="M14 54V20L24 10h22l10 10v34l-5 6H19Z"
-              fill="#265c88"
-              stroke="#c4fbff"
-              strokeWidth="2.5"
-            />
-            <path d="M14 20h42l-4 13H19Z" fill="#89daf3" />
-            <path d="M21 27v11m28-11v11" stroke="#f6db76" strokeWidth="6" />
-            <path d="M21 43h29v11H21Z" fill="#0f2744" stroke="#72c9d9" strokeWidth="2" />
-            <path d="M30 46h10m-10 4h7" stroke="#d5fbff" strokeWidth="2" />
-          </g>
-        </svg>
-      </button>
-      <button data-page="shop" onClick={() => go('shop')}>
-        <strong>商城</strong>
-        <svg viewBox="0 0 72 64" aria-hidden>
-          <g transform="rotate(9 36 32)" stroke="#173252" strokeWidth="2.5" strokeLinejoin="round">
-            <path fill="#f9e9ae" d="M11 25h50v34H11z" />
-            <path fill="#276486" d="M17 35h18v16H17zm24 0h13v24H41z" />
-            <path stroke="#a2edff" d="m19 44 7-7m-3 11 10-10" />
-            <path fill="#ffd578" d="M7 23 15 8h42l8 15v4q-7 8-14 0-7 8-15 0-7 8-15 0-7 8-14 0Z" />
-            <path fill="#f57144" d="M25 8h11v19q-7 8-15 0v-4zm21 0h11l8 15v4q-7 8-14 0v-4z" />
-            <path d="M8 23h56M7 59h58" />
-          </g>
-        </svg>
-      </button>
-    </div>
-  )
-}
-function GateCards({ specialist }: { specialist: string }) {
-  const next = specialist === 'lucky' ? 'guide' : 'lucky'
-  return (
-    <span className="gate-files" aria-hidden>
-      <i>
-        <Face id={specialist} />
-      </i>
-      <i>
-        <Face id={next} />
-      </i>
-    </span>
-  )
-}
-function RecruitmentCoins() {
-  return (
-    <span className="gate-tickets" aria-hidden>
-      <PassIcon />
-      <PassIcon />
-      <PassIcon />
-    </span>
-  )
-}
 function Destinations({ hub }: { hub: HubState }) {
   const { profile: p, go } = hub
   const chapter = frontier(p.story)
@@ -271,20 +187,12 @@ function Destinations({ hub }: { hub: HubState }) {
   const cleared = chapter
     ? stages.filter((s) => s.chapter === chapter.chapter && p.story.flags[s.id]).length
     : p.story.lesson
+  const pending = unclaimed(p).length
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
   return (
     <div className="station-gates">
-      <button className="gate-dossier" data-page="heroes" onClick={() => go('heroes')}>
-        <GateCards specialist={p.items.showcase} />
-        <strong>特员档案</strong>
-        <small>{training ? training + ' 人可升级' : ownedCount(p.heroes) + ' / ' + heroIds.length}</small>
-        {training > 0 && <i className="reward-dot green" />}
-      </button>
-      <button className="gate-recruit" data-page="draw" onClick={() => go('draw')}>
-        <RecruitmentCoins />
-        <strong>特员招募</strong>
-        <small>{!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'}</small>
-      </button>
+      <Gate page="shop" go={go} detail="外观与补给" />
+      <Gate page="draw" go={go} detail={!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'} />
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
         <img
           className="story-paint"
@@ -306,7 +214,21 @@ function Destinations({ hub }: { hub: HubState }) {
         </span>
         <ChevronsRight />
       </button>
-      <Duty hub={hub} />
+      <div className="field-tools">
+        <Gate
+          page="heroes"
+          go={go}
+          detail={training ? training + ' 人可升级' : ownedCount(p.heroes) + ' / ' + heroIds.length}
+          notice={training ? 'training' : undefined}
+        />
+        <Gate page="bag" go={go} detail="材料与合成" />
+        <Gate
+          page="tasks"
+          go={go}
+          detail={pending ? pending + ' 个奖励待领' : '任务进度'}
+          notice={pending ? 'reward' : undefined}
+        />
+      </div>
     </div>
   )
 }

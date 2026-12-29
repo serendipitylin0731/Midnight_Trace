@@ -28,8 +28,7 @@
 .hall-profile .calendar-key.available {
   color: #ffe674;
 }
-.calendar-key span,
-.field-tools span {
+.calendar-key span {
   position: relative;
   display: flex;
   align-items: center;
@@ -51,8 +50,7 @@
 .calendar-key:hover {
   filter: brightness(1.35);
 }
-.calendar-key .reward-dot,
-.field-tools .reward-dot {
+.calendar-key .reward-dot {
   top: -0.2em;
   right: -0.35em;
   width: 0.7em;
@@ -65,56 +63,9 @@
 .page-hall .actor-tag {
   bottom: var(--edge-y);
 }
-.page-hall .station-gates {
-  grid-template-rows: min(17.5dvh, 11em) min(11.5dvh, 7.4em) min(7.5dvh, 4.5em);
-}
 .page-hall .timetable {
   top: max(21dvh, calc(var(--edge-y) + 3.45em));
   bottom: max(var(--edge-y), 9dvh);
-}
-.field-tools {
-  grid-column: 1/-1;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  position: relative;
-  background: linear-gradient(103deg, #142a47f2, #0a1e38de);
-  border: 1px solid #afdcff61;
-  border-radius: 0.24em;
-  box-shadow: inset 0 -3px #00102447;
-}
-.field-tools:before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 21%;
-  height: 58%;
-  width: 1px;
-  background: #a6c0e274;
-  transform: skew(-12deg);
-}
-.station-gates .field-tools button {
-  background: transparent;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.8em;
-  letter-spacing: 0.13em;
-  padding: 0;
-  box-shadow: none;
-  overflow: visible;
-  font: 800 1.21em/1 var(--display);
-}
-.station-gates .field-tools button:before,
-.station-gates .field-tools button:after {
-  display: none;
-}
-.station-gates .field-tools button:hover {
-  transform: none;
-  background: #9cc7ff1c;
-}
-.field-tools svg {
-  height: 1.43em;
-  width: 1.43em;
-  color: #b7e4ff;
 }
 .page-hall .embark {
   display: grid;
@@ -184,9 +135,6 @@
     top: 17%;
     bottom: var(--edge-y);
   }
-  .page-hall .station-gates {
-    grid-template-rows: 18dvh 13.8dvh max(34px, 10.5dvh);
-  }
   .page-hall .embark {
     height: max(43px, 12dvh);
   }
@@ -215,9 +163,6 @@
     height: 1.62em;
     width: 1.62em;
   }
-  .station-gates .field-tools button {
-    font-size: 1.16em;
-  }
 }
 @media (max-aspect-ratio: 1.42), (max-width: 700px) {
   .page-hall .launch-game .run-emblem {
@@ -241,14 +186,6 @@
     top: 50dvh;
     bottom: max(var(--edge-y), 3dvh);
     gap: 1.5dvh;
-  }
-  .page-hall .station-gates {
-    grid-template-rows: 12dvh 10dvh 7dvh;
-    gap: 1.3dvh 0.68em;
-  }
-  .page-hall .station-gates .hall-story {
-    grid-column: 1/-1;
-    padding-left: 1.25em;
   }
   .page-hall .embark {
     height: 8.6dvh;

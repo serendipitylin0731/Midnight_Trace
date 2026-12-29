@@ -10,6 +10,7 @@ import { fresh, packSession, storageKey } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { emptyPassport } from '../src/ui/passport.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
+import { stages, tutorialParts } from '../src/ui/hub/campaign.ts'
 import { baseUnit } from '../src/ui/hub/heroes.ts'
 import { byId, storePrice } from '../src/ui/hub/collection.ts'
 
@@ -156,6 +157,18 @@ async function dimensions() {
       const rect = (selector) => document.querySelector(selector).getBoundingClientRect()
       const story = rect('.hall-story')
       const tools = rect('.field-tools')
+      const entrances = Array.from(document.querySelectorAll('.station-gates button'))
+      const pages = entrances.map((button) => button.dataset.page)
+      if (pages.join() !== 'shop,draw,story,heroes,bag,tasks') hits.push(['order', ...pages])
+      const [store, draw, , heroes, bag, tasks] = entrances.map((button) => button.getBoundingClientRect())
+      if (
+        store.right > draw.left ||
+        heroes.right > bag.left ||
+        bag.right > tasks.left ||
+        Math.abs(story.right - tools.right) > 1 ||
+        Math.abs(story.right - draw.right) > 1
+      )
+        hits.push(['alignment', 'gates'])
       const portrait = rect('.hub-cutout')
       const target = rect('.standby-touch')
       const center = portrait.left + portrait.width / 2
@@ -245,7 +258,7 @@ async function lifecycle(width, height, motion = false) {
   const start = await profile()
   assert.equal(start.heroes.tickets, 3)
   assert.equal(start.heroes.coins, 0)
-  assert.match(await q('.gate-recruit').textContent(), /新手十连半价/)
+  assert.match(await q('.station-gates [data-page=draw]').textContent(), /新手十连半价/)
   assert.equal(Object.keys(start.heroes.units).length, 2)
   assert.equal(start.record.played, 0)
   await click('[aria-label="隐藏大厅界面"]')
@@ -345,6 +358,31 @@ async function lifecycle(width, height, motion = false) {
     'Verified check-in, map drawer, full page setup, tasks, commissions, rename, recruitment and passport at',
     width,
   )
+}
+async function compactStorySign() {
+  const profile = newProfile(Date.now())
+  const longest = stages.reduce((a, b) => (a.title.length > b.title.length ? a : b))
+  const cleared = stages.slice(0, stages.indexOf(longest))
+  profile.story = { lesson: tutorialParts, flags: Object.fromEntries(cleared.map((stage) => [stage.id, 7])) }
+  for (const [w, h] of [
+    [568, 320],
+    [844, 390],
+  ]) {
+    const page = await freshPage(
+      w,
+      h,
+      (p) => p.addInitScript(([id, data]) => localStorage.setItem(id, JSON.stringify(data)), [key, profile]),
+      true,
+    )
+    const story = page.frameLocator('#phone-game').locator('.hall-story')
+    assert.ok((await story.innerText()).includes(longest.title))
+    const gap = await story.evaluate((el) => {
+      const box = (selector) => el.querySelector(selector).getBoundingClientRect()
+      return box('.chapter-track').left - box('.next-stop').right
+    })
+    assert.ok(gap >= 2, w + 'px · stage title overlaps progress lights')
+    await page.close()
+  }
 }
 async function skaterInHall() {
   const profile = newProfile(Date.now())
@@ -828,6 +866,7 @@ try {
   } else {
     await desktopViewport()
     await dimensions()
+    await compactStorySign()
     await calendarClaims()
     await rolloverReceipt()
     await skaterInHall()

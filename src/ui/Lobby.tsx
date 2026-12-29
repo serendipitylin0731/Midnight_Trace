@@ -33,6 +33,7 @@ import './hub/inventory.css'
 import './hub/platform.css'
 import './hub/station.css'
 import './hub/nightfall.css'
+import './hub/gates.css'
 import './hub/shop.css'
 interface LobbyProps extends Controls {
   hidden: boolean

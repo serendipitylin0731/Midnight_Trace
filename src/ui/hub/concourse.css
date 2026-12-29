@@ -214,18 +214,6 @@
 .bare-control:last-child:hover svg {
   transform: rotate(46deg);
 }
-.gate-dossier .reward-dot {
-  top: -4%;
-  right: -5%;
-  width: 0.62em;
-  height: 0.62em;
-}
-.gate-dossier .reward-dot.green {
-  top: 12%;
-  right: 8%;
-  background: #4ff5ba;
-  box-shadow: 0 0 10px #05dc96;
-}
 .standby-touch {
   position: absolute;
   top: 8%;
@@ -328,185 +316,6 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 1em;
-}
-.station-gates {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: min(17dvh, 11em) min(11dvh, 7.4em) min(10.5dvh, 7em);
-  gap: clamp(0.5em, 1.34dvh, 1em) 0.72em;
-  isolation: isolate;
-  filter: drop-shadow(0 0.6em 1.12em #020c216b);
-}
-.station-gates button {
-  text-align: left;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-width: 0;
-  justify-content: center;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.48em;
-  padding: 0 0 0 1.62em;
-  border-radius: 0.22em;
-  box-shadow:
-    inset 0 1px #e5f4ff99,
-    inset 0 0 0 1px #c1e3ff52;
-  text-shadow: 0 0.1em 0.34em #010b215e;
-  background-color: #0e233e;
-  transition:
-    transform 0.2s ease,
-    filter 0.23s ease;
-}
-.station-gates button:hover:not(:disabled) {
-  transform: translateX(-0.3em);
-  filter: brightness(1.08);
-}
-.station-gates button > strong {
-  font: 900 italic 1.5em/1.15 var(--display);
-  letter-spacing: 0.04em;
-}
-.station-gates button > small {
-  font-size: 0.84em;
-  font-weight: 700;
-}
-.station-gates .hall-story {
-  grid-column: 1/-1;
-  clip-path: polygon(var(--slant) 0, 100% 0, 100% 100%, 0 100%, 0 var(--slant));
-  gap: 0.5em;
-  background: linear-gradient(108deg, #1b3250, #285079);
-  color: white;
-}
-.story-paint,
-.station-gates button:before,
-.station-gates button:after {
-  z-index: -1;
-  position: absolute;
-  pointer-events: none;
-}
-.story-paint {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 72% 53%;
-  transition: transform 0.5s;
-}
-.hall-story:hover .story-paint {
-  transform: scale(1.07);
-}
-.hall-story:before {
-  content: '';
-  inset: 0;
-  background:
-    linear-gradient(104deg, #07172d 4%, #0a1e37ec 25%, #0a253b80 47%, transparent 86%),
-    linear-gradient(360deg, #0c192a9c, transparent 64%);
-  z-index: 0 !important;
-}
-.hall-story > *:not(img) {
-  position: relative;
-}
-.station-gates .hall-story:after {
-  content: '';
-  top: 0;
-  left: 10%;
-  right: 5%;
-  height: 1px;
-  background: linear-gradient(90deg, #8fbeffbb, transparent);
-}
-.hall-story .journey-legend {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  font-size: 0.76em;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  padding: 0.27em 0.8em;
-  color: #1a2638;
-  background: var(--rail-gold);
-  transform: skew(-9deg);
-}
-.station-gates .hall-story strong {
-  font-size: 2.16em;
-  letter-spacing: 0.05em;
-  text-shadow: 0 4px 9px #0004;
-}
-.next-stop {
-  font-size: 0.92em;
-  font-weight: 600;
-  display: flex;
-  gap: 0.7em;
-  align-items: center;
-  color: #ecf6ff;
-}
-.next-stop span {
-  border-right: 1px solid #cbd6e977;
-  padding-right: 0.62em;
-  font: bold italic 1.08em/1 Arial;
-  letter-spacing: 0.08em;
-  color: #ffdb48;
-}
-.station-gates .hall-story > svg {
-  position: absolute;
-  right: 1.12em;
-  bottom: 0.95em;
-  width: 1.66em;
-  height: 1.66em;
-  stroke-width: 3;
-  filter: drop-shadow(0 2px 7px #030d28);
-}
-.station-gates .gate-dossier,
-.station-gates .gate-recruit {
-  padding-left: 1.2em;
-  color: white;
-  gap: 0.66em;
-}
-.station-gates .gate-dossier {
-  background:
-    linear-gradient(115deg, #a7e4ff0a 0 16%, transparent 16.5% 70%, #fff2 71%),
-    radial-gradient(ellipse at 80% 40%, #4089d7, transparent 64%),
-    linear-gradient(110deg, #103560, #1d4b85 65%, #3961ac);
-  --beam: #9bdcff;
-}
-.station-gates .gate-recruit {
-  background:
-    linear-gradient(115deg, #adffed0b 0 16%, transparent 16.5% 70%, #fff2 71%),
-    radial-gradient(ellipse at 80% 40%, #11bda4, transparent 64%),
-    linear-gradient(110deg, #05665d, #067c77 65%, #13837d);
-  --beam: #86ffdc;
-}
-
-.station-gates .gate-dossier:before,
-.station-gates .gate-recruit:before {
-  content: '';
-  inset: 0;
-  background: repeating-linear-gradient(112deg, #ffffff1a 0 1px, transparent 1px 6px);
-  mask-image: linear-gradient(112deg, transparent 45%, #000);
-}
-.station-gates .gate-dossier:after,
-.station-gates .gate-recruit:after {
-  content: '';
-  height: 38%;
-  width: 0.22em;
-  left: 0;
-  top: 31%;
-  background: var(--beam);
-  box-shadow: 0 0 0.75em var(--beam);
-}
-.gate-dossier small,
-.gate-recruit small {
-  font: italic bold 1em/1 Arial;
-  color: #e6f5ff;
-  letter-spacing: 0.08em;
-  display: flex;
-  align-items: center;
-  gap: 0.34em;
-  height: 1em;
-}
-.gate-recruit small .pass-symbol {
-  width: 1.3em;
-  height: 1.3em;
-  transform: rotate(-15deg);
 }
 .embark {
   width: 100%;
@@ -680,9 +489,6 @@
     --dock-width: 38.5vw;
     --edge-y: 3.7dvh;
   }
-  .station-gates {
-    gap: 1.35dvh 0.6em;
-  }
   .actor-label strong {
     font-size: 3.5em;
   }
@@ -763,38 +569,6 @@
   }
   .actor-tag p {
     display: none;
-  }
-  .station-gates {
-    grid-template-rows: 17.5dvh 12.55dvh 11.6dvh;
-    gap: 1.5dvh 0.62em;
-  }
-  .station-gates .hall-story {
-    gap: 0.32em;
-    padding-left: 1.22em;
-  }
-  .station-gates .hall-story strong {
-    font-size: 1.7em;
-  }
-  .hall-story .journey-legend {
-    font-size: 0.82em;
-    line-height: 1;
-    padding: 0.28em 0.56em;
-  }
-  .next-stop {
-    font-size: 0.89em;
-  }
-  .station-gates .gate-dossier,
-  .station-gates .gate-recruit {
-    gap: 0.42em;
-    padding-left: 0.95em;
-  }
-  .gate-dossier small,
-  .gate-recruit small {
-    font-size: 0.92em;
-  }
-
-  .station-gates button > strong {
-    font-size: 1.32em;
   }
   .embark {
     gap: 1.2dvh;
@@ -983,48 +757,6 @@
     gap: 0.7dvh;
     justify-content: flex-end;
   }
-  .station-gates {
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: 11dvh 8dvh;
-    gap: 0.79em;
-  }
-  .station-gates .hall-story {
-    grid-column: auto;
-    padding-left: 0.94em;
-  }
-  .station-gates .hall-story {
-    gap: 0.35em;
-  }
-  .station-gates .hall-story strong {
-    font-size: 1.5em;
-  }
-  .hall-story .journey-legend {
-    font-size: 0.83em;
-  }
-  .station-gates .hall-story > svg {
-    display: none;
-  }
-  .next-stop {
-    max-width: 91%;
-    font-size: 0.86em;
-    white-space: nowrap;
-  }
-  .gate-dossier small,
-  .gate-recruit small {
-    font-size: 0.93em;
-  }
-  .station-gates .gate-dossier,
-  .station-gates .gate-recruit {
-    gap: 0.34em;
-    padding-left: 0.96em;
-  }
-  .station-gates button > strong {
-    font-size: 1.34em;
-  }
-
-  .station-gates {
-    margin-bottom: auto;
-  }
   .embark {
     gap: 0.8dvh;
   }
@@ -1065,13 +797,6 @@
   .page-hall .concourse .hub-cutout {
     top: 9dvh;
   }
-
-  .station-gates .hall-story {
-    gap: 0.22em;
-  }
-  .station-gates {
-    gap: 0.64em;
-  }
   .station-preview b {
     font-size: 1.11em;
   }
@@ -1088,95 +813,8 @@
   .terminal .launch-game:after {
     animation: none;
   }
-  .terminal .hub-cutout,
-  .story-paint {
+  .terminal .hub-cutout {
     transition: none;
-  }
-}
-.gate-files {
-  position: absolute;
-  right: 3%;
-  top: 7%;
-  height: 118%;
-  width: 41%;
-  z-index: -1;
-  transform: rotate(8deg);
-  transition: transform 0.3s;
-}
-.gate-files i {
-  position: absolute;
-  top: 17%;
-  right: 6%;
-  width: 71%;
-  aspect-ratio: 0.79;
-  box-shadow: -0.36em 0.12em 0.5em #02153688;
-  padding: 3%;
-  background: #edf7ff;
-  border-radius: 0.23em;
-  overflow: hidden;
-}
-.gate-files i:first-child {
-  transform: translate(-43%, -7%) rotate(-22deg);
-  background: #8ea8bd;
-  filter: brightness(0.79);
-}
-.gate-files i + i {
-  transform: translateY(-12%) rotate(5deg);
-}
-.gate-files i:after {
-  content: '';
-  display: block;
-  width: 69%;
-  height: 5%;
-  background: #142941;
-  margin: 0.19em 0.12em;
-}
-.gate-files .face {
-  width: 100%;
-  height: auto;
-  display: block;
-  aspect-ratio: 1;
-  border-radius: 0.14em;
-}
-.gate-dossier:hover .gate-files {
-  transform: rotate(3deg) translateY(-4%);
-}
-.gate-tickets {
-  position: absolute;
-  right: 1%;
-  top: 7%;
-  height: 106%;
-  width: 46%;
-  filter: drop-shadow(-0.36em 0.24em 0.41em #001f2b88);
-  z-index: -1;
-  transition: transform 0.25s;
-}
-.gate-recruit:hover .gate-tickets {
-  transform: rotate(-5deg) translateY(-4%);
-}
-@media (max-aspect-ratio: 9/10) {
-  .gate-files {
-    width: 39%;
-    top: 9%;
-  }
-  .station-gates .hall-story:before {
-    background: linear-gradient(100deg, #08162be8, #07162a85 60%, #0d173447);
-  }
-}
-@media (max-height: 550px) and (orientation: landscape) {
-  .gate-files {
-    width: 37%;
-    right: 3%;
-  }
-  .gate-tickets {
-    width: 41%;
-  }
-}
-@media (max-width: 675px) and (orientation: landscape) {
-  .gate-files,
-  .gate-tickets {
-    width: 36%;
-    opacity: 0.94;
   }
 }
 
