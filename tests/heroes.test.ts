@@ -3,7 +3,7 @@ import test from 'node:test'
 import { roles, ranks } from '../src/game/roles'
 import { badgeCode, profiles } from '../src/ui/hub/profiles'
 import { skillChoices, unlockLevels } from '../src/game/abilities'
-import { allowedLineup, knownSkills, pool, fitHumans } from '../src/game/availability'
+import { allowedLineup, knownSkills, pool, fitHumans, ownedFirst } from '../src/game/availability'
 import { draftLineup } from '../src/game/lineup'
 import { boards } from '../src/maps/catalog'
 import { teamOptions } from '../src/teamSizes'
@@ -34,6 +34,14 @@ import { banners, guarantee, highGuarantee, fares, heroIds as cast, rates, roll 
 import { materials, craft, payable, stockEntries, loot } from '../src/ui/hub/materials'
 const draw = (h: Heroes, banner = banners[0].id, count: 1 | 10 = 1, n = 0.99) =>
   handleHero(h, { type: 'recruit', banner, count, expectedTotal: h.total }, at, () => n)
+test('持有状态一律优先，组内按给定条件排列，同值保留原顺序', () => {
+  const units = newHeroes().units
+  const ids = ['bastion', 'hound', 'moon', 'swift']
+  assert.deepEqual(ids.slice().sort(ownedFirst(units)), ['hound', 'swift', 'bastion', 'moon'])
+  const score = (id: string) => ({ swift: 1, hound: 0, moon: 8, bastion: 6 })[id] ?? 0
+  assert.deepEqual(ids.slice().sort(ownedFirst(units, score)), ['swift', 'hound', 'moon', 'bastion'])
+  assert.deepEqual(ids.slice().sort(ownedFirst({}, score)), ['moon', 'bastion', 'swift', 'hound'])
+})
 test('新档案含两名 B 级起始特员，所有地图和人数选项的私密阵容都能填满', () => {
   const h = newHeroes()
   assert.equal(ownedCount(h), 2)

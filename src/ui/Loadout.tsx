@@ -1,5 +1,5 @@
 import { reachLabel } from '../game/sight'
-import { knownSkills, permittedSkill, pool, type Roster } from '../game/availability'
+import { knownSkills, permittedSkill, pool, ownedFirst, type Roster } from '../game/availability'
 import { Showcase } from './Showcase'
 import { packages } from '../game/supplies'
 import { cards } from '../game/cards'
@@ -128,7 +128,7 @@ export function Loadout({
   const available = pool(side, units)
   const known = knownSkills(role, units)
   const team = teams[side]
-  const byOrg = team.flatMap((k) => roster.filter((id) => roles[id].org === k))
+  const byOrg = team.flatMap((k) => roster.filter((id) => roles[id].org === k)).sort(ownedFirst(units))
   const after = list.map((p) => (p.id === seat.id ? role : p.id === other?.id ? seat.role : p.role))
   const partner = after[(index + 1) % list.length]
   const bond = pairing(role, partner)!

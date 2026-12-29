@@ -95,6 +95,7 @@ const FileCard = memo(function FileCard({
 })
 
 interface RosterProps {
+  sortBy: string
   ids: string[]
   heroes: Heroes
   picked: string
@@ -102,12 +103,12 @@ interface RosterProps {
   opened: boolean
 }
 
-export function Roster({ ids, heroes, picked, visit, opened }: RosterProps) {
+export function Roster({ sortBy, ids, heroes, picked, visit, opened }: RosterProps) {
   const shelf = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; left: number; pointer: number } | null>(null)
   const moved = useRef(false)
   const wasOpen = useRef(opened)
-  const filter = ids.join(',')
+  const filter = sortBy + ':' + ids.join(',')
   const [range, report] = useState({ start: 1, end: 0, max: 0, left: 0 })
   const dimensions = useRef({ step: 0, count: 0 })
   const previous = useRef(0)

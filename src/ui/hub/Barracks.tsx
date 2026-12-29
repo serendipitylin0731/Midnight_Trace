@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { roles, organizations, teams, ranks, rankColor } from '../../game/roles'
 import { abilities, skillChoices, skillType, unlockLevels } from '../../game/abilities'
-import { knownSkills, maxLevel } from '../../game/availability'
+import { knownSkills, maxLevel, ownedFirst } from '../../game/availability'
 import { Dialog, Face, teamName, pad } from '../shared'
 import { CostumeArt, FactionMark, Insignia, useLook } from '../Look'
 import { appearance } from '../appearance'
@@ -452,7 +452,7 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
   const [org, group] = useState('all')
   const [text, search] = useState('')
   const [help, show] = useState(false)
-  const [order, sortBy] = useState('owned')
+  const [order, sortBy] = useState('rank')
   const members = heroIds.filter((id) => roles[id].side === side)
   const groups = teams[side]
   const owned = members.filter((id) => h.units[id]).length
@@ -486,10 +486,10 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
     const unit = h.units[id]
     if (order === 'rank') return ranks.indexOf(roles[id].rank)
     if (order === 'level') return unit?.level ?? 0
-    if (order === 'copies') return unit?.copies ?? -1
-    return Number(!!unit)
+    if (order === 'copies') return unit?.copies ?? 0
+    return 0
   }
-  if (order !== 'code') list.sort((a, b) => priority(b) - priority(a))
+  list.sort(ownedFirst(h.units, priority))
   const visit = useCallback(
     (id: string) => {
       if (roles[id].side !== side) {
@@ -568,7 +568,6 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
                 value={order}
                 onChange={(e) => filtering(() => sortBy(e.target.value))}
               >
-                <option value="owned">已拥有优先</option>
                 <option value="rank">稀有度优先</option>
                 <option value="code">档案编号</option>
                 <option value="level">等级优先</option>
@@ -599,7 +598,7 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
             </div>
           </div>
           {list.length ? (
-            <Roster ids={list} heroes={h} picked={picked} visit={visit} opened={opened} />
+            <Roster sortBy={order} ids={list} heroes={h} picked={picked} visit={visit} opened={opened} />
           ) : (
             <div className="empty-log">
               <Search />

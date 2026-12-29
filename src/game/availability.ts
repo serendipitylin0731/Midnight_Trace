@@ -12,6 +12,12 @@ export interface Member {
 export type Roster = Partial<Record<string, Member>>
 export const maxLevel = 5
 export const pool = (side: Side, roster?: Roster) => roleIds(side).filter((id) => !roster || !!roster[id])
+// Ownership is fixed across the dossier and draft. Stable ties preserve
+// badge order in the former and organization order in the latter.
+export function ownedFirst(roster: Roster, priority?: (id: string) => number) {
+  return (a: string, b: string) =>
+    Number(!!roster[b]) - Number(!!roster[a]) || (priority ? priority(b) - priority(a) : 0)
+}
 export function knownSkills(id: string, roster?: Roster) {
   const levels = unlockLevels(id)
   return skillChoices(id).filter((_, i) => levels[i] <= (roster ? (roster[id]?.level ?? 0) : maxLevel))
