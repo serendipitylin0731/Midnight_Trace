@@ -161,6 +161,7 @@ function Atlas({ s }: { s: GuideInfo }) {
         </p>
       )}
       <h3>当前线网</h3>
+      <p>撤离点只设在只能原路折返的线网尽头。能换线继续前进的终点站不参与抽签。</p>
       <p>
         {s.map.title} · {Object.keys(s.map.stations).length} 站，{s.map.lines.length} 条交路。
         {s.map.description} 站点位置、方向和费用按棋盘抽象，实际出行请以运营方公告为准。

@@ -147,6 +147,7 @@ export function layout(stage: Brief) {
 function arrange(t: Brief) {
   const map = cityBoard(t.city),
     { runners, hunters, gates } = map.settings
+  if (!map.exits.includes(t.gate)) throw Error(t.title + ' · 无效撤离点 ' + t.gate)
   const stream = { seed: daySeed(t.title + t.gate) }
   const stations = shuffled(stream, Object.keys(map.stations))
   const pool = [

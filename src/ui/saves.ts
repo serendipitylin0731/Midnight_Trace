@@ -136,7 +136,15 @@ export function validSave(match: Session, map: BoardMap) {
     return false
   for (const n of [s.ops.next, s.ops.now])
     if (n && (!Object.hasOwn(incidents, n.id) || (n.line && !line(n.line)))) return false
-  if (s.ops.shift && (!stations(s.ops.shift.closing) || !stations(s.ops.shift.opening))) return false
+  const shift = s.ops.shift
+  if (
+    shift &&
+    (!stations(shift.closing) ||
+      !stations(shift.opening) ||
+      !shift.closing.every((n) => s.exits.includes(n)) ||
+      !shift.opening.every((n) => candidates.includes(n)))
+  )
+    return false
   if (
     !Array.isArray(s.logs) ||
     s.logs.some((l) => !l || typeof l.text !== 'string') ||

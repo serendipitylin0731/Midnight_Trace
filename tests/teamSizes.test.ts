@@ -68,7 +68,11 @@ test('大城自由配队，紧凑线网不增加虚构出口', () => {
   const sh = cityBoard('上海')
   assert.equal(teamOptions(sh).length, 12)
   assert.deepEqual(teamOptions(cityBoard('石家庄')), [{ runners: 2, hunters: 3 }])
-  assert.equal(teamOptions(cityBoard('徐州')).length, 2)
+  assert.deepEqual(teamOptions(cityBoard('徐州')), [{ runners: 2, hunters: 3 }])
+  assert.deepEqual(teamOptions(cityBoard('无锡')), [
+    { runners: 2, hunters: 3 },
+    { runners: 2, hunters: 4 },
+  ])
   assert.deepEqual(resizeTeams(sh, { ...sh.settings, runners: 2, hunters: 3 }, { runners: 4 }), {
     ...sh.settings,
     runners: 4,

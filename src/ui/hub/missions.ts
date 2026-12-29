@@ -145,7 +145,7 @@ export const files: Brief[][] = [
     run(
       '深圳',
       '灯阵以外',
-      '赤湾',
+      '左炮台东',
       'convoy',
       10,
       'swift skater moon bridge',
@@ -157,7 +157,7 @@ export const files: Brief[][] = [
     hunt(
       '无锡',
       '岔道风声',
-      '堰桥',
+      '江阴外滩',
       'pursuit',
       5,
       'hound engineer vanguard',
@@ -289,7 +289,7 @@ export const files: Brief[][] = [
     hunt(
       '重庆',
       '倒影朝北',
-      '鱼洞',
+      '跳磴南',
       'ambush',
       6,
       'helm guard engineer',
@@ -299,7 +299,7 @@ export const files: Brief[][] = [
     hunt(
       '武汉',
       '浅滩的亮点',
-      '佛祖岭',
+      '光谷植物园',
       'duel',
       6,
       'sonar radar ram',
@@ -391,7 +391,7 @@ export const files: Brief[][] = [
     hunt(
       '北京',
       '北纬四十度',
-      '苹果园',
+      '模式口',
       'siege',
       11,
       'nova matrix dispatch falcon',
@@ -443,7 +443,7 @@ export const files: Brief[][] = [
     run(
       '武汉',
       '同一站两次',
-      '沌阳大道',
+      '红霞',
       'switch',
       7,
       'compass guide pilot',
@@ -463,7 +463,7 @@ export const files: Brief[][] = [
     hunt(
       '重庆',
       '悬空站台',
-      '礼嘉',
+      '沙河坝',
       'duel',
       6,
       'ace flame radar',
@@ -525,7 +525,7 @@ export const files: Brief[][] = [
     run(
       '广州',
       '退潮窗口',
-      '海傍',
+      '南沙客运港',
       'duel',
       6,
       'mint skater comet',
@@ -535,7 +535,7 @@ export const files: Brief[][] = [
     hunt(
       '苏州',
       '仓门编号',
-      '唯亭',
+      '花桥',
       'pursuit',
       6,
       'judge lynx vanguard',
@@ -545,7 +545,7 @@ export const files: Brief[][] = [
     run(
       '深圳',
       '信号浮标',
-      '松岗',
+      '李松蓢',
       'blackout',
       7,
       'moon rime tide',
@@ -617,7 +617,7 @@ export const files: Brief[][] = [
     hunt(
       '广州',
       '终止广播',
-      '香雪',
+      '开源大道东',
       'siege',
       7,
       'bastion guard helm',

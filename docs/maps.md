@@ -49,8 +49,8 @@
 五张小图共有 436 个站点、21 条交路。分别以各城的站序快照生成，逐条对照了站名、顺序和首末站。同名枢纽在单城内合并，单条线路的原始站数包含换乘站。玩家可以从[逐线表](full-regions.md#石家庄)查看每一站。
 
 - 石家庄保留 [1 号线两端延伸](https://www.hebtv.com/0/0rmhlm/qy/hbxwlb/lbhj/12664603.shtml)，三条线路共有 6 个末端。
-- 徐州收录 [6 号线](https://www.xzdtjt.com/wap/1/54/timetable?1=&line=6)。[徐州东站](https://www.xzdtjt.com/wap/1/52/station?1=&station=18)同时是两条线路的终点，抽签时只有一张签。
-- 无锡收录[锡澄市域 S1](https://www.wuxi.gov.cn/doc/2024/01/31/4190309.shtml)与[4 号线二期](https://www.zgjssw.gov.cn/shixianchuanzhen/wuxi/202612/t20261215_8601110.shtml)。在棋盘上 S1 与 1 号线分开计价，堰桥相接。刘潭距中心太近，仍可乘车和换线，不参与出口抽签。
+- 徐州收录 [6 号线](https://www.xzdtjt.com/wap/1/54/timetable?1=&line=6)。[徐州东站](https://www.xzdtjt.com/wap/1/52/station?1=&station=18)连接 1 号线和 6 号线，仍可换线继续前进，不能撤离。
+- 无锡收录[锡澄市域 S1](https://www.wuxi.gov.cn/doc/2024/01/31/4190309.shtml)与[4 号线二期](https://www.zgjssw.gov.cn/shixianchuanzhen/wuxi/202612/t20261215_8601110.shtml)。在棋盘上 S1 与 1 号线分开计价，堰桥相接，堰桥不参与出口抽签，往北可在江阴外滩撤离（以当局开放为准）。刘潭距中心太近，仍可乘车和换线，不参与出口抽签。
 - 南宁按[全网站序](https://amap-pc-ssr.amap.com/ssr/subway/nanning-4501)收录，1、2 号线有[连续的两处换乘站](https://www.ngzb.com.cn/news/21394.html)。
 - 南昌收录本地四条线，方向和站名参照[南昌轨道交通集团](https://www.ncmtr.com/dtxl/2.html)及上表站序。
 

@@ -172,8 +172,8 @@ export function checkPositions(options: Opening, settings: Settings, picked: Pos
   }
 }
 
-// The eligible gate list is built from actual line ends, not arbitrary
-// peripheral stops. Short branches and downtown termini are discarded first.
+// Distance thresholds use all line ends, so excluding a junction never
+// promotes a nearer stop just to refill the draw.
 export function termini(map: BoardMap) {
   const all = [
     ...new Set(
@@ -199,7 +199,11 @@ export function termini(map: BoardMap) {
     .filter((n) => gap(n) >= (map.compact ? 5 : 6) && !short.has(n))
     .sort((a, b) => gap(b) - gap(a))
   const threshold = Math.min(9, gap(byDistance[15] ?? byDistance.at(-1)!))
-  return byDistance.filter((n) => gap(n) >= threshold)
+  // A service may end where another starts or runs through. Count distinct
+  // neighbours, so routes sharing a final stretch can still have a common
+  // dead end. A walk or shuttle can also provide an onward connection.
+  const { adjacent } = network(map)
+  return byDistance.filter((n) => gap(n) >= threshold && adjacent.get(n)?.size === 1)
 }
 
 // Rejection sampling keeps a lone endpoint in a sparse sector from being

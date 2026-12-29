@@ -30,6 +30,9 @@ test('地图按系统划分，上海与苏州均到花桥但不会跨网', () =>
   assert.equal(sh.stations['唯亭'], undefined)
   assert.equal(su.stations['安亭'], undefined)
   assert.ok(sh.exits.includes('花桥'))
+  assert.ok(su.exits.includes('花桥'))
+  assert.ok(!su.exits.includes('唯亭'))
+  assert.ok(plan(su, '唯亭', '3', '花桥', 0))
   assert.ok(!sh.stations['南京站'] && !sh.stations['苏州站'] && !sh.stations['杭州东站'])
   assert.ok(!sz.stations['东莞西站'] && !gz.stations['佛山西站'] && !bj.stations['天津站'])
   assert.deepEqual(sh.lines.find((l) => l.id === '机场')!.stops, [
@@ -57,7 +60,10 @@ for (const map of fullMaps)
       assert.ok(line.stops.every((n) => map.stations[n]))
     }
     const ends = new Set(map.lines.filter((l) => !l.loop).flatMap((l) => [l.stops[0], l.stops.at(-1)]))
-    assert.ok(map.exits.every((s) => ends.has(s)))
+    for (const n of map.exits) {
+      assert.ok(ends.has(n))
+      assert.equal(network(map).adjacent.get(n)?.size, 1, map.name + ' · ' + n + ' 仍可换向续行')
+    }
     assert.ok(map.exits.length > map.settings.gates)
     const choices = new Set<string>()
     for (const seed of [0, 32, 874, 0xffffffff]) {
@@ -148,6 +154,19 @@ test('贯通交路按停靠站计费，越行站和暂缓站不能落脚', () =>
   assert.ok(stops('武汉', '光L1').includes('华夏学院'))
   assert.ok(!stops('武汉', '光L2').includes('光谷大道'))
   assert.equal(plan(cityBoard('成都'), '龙泉驿火车站', '2', '龙泉驿火车站南', 0)?.cost, 2)
+})
+
+test('接续站不可撤离，共用最后一段轨道的实际尽头可撤离', () => {
+  const wx = cityBoard('无锡')
+  assert.ok(!wx.exits.includes('堰桥'))
+  assert.ok(wx.exits.includes('江阴外滩'))
+  assert.ok(!cityBoard('徐州').exits.includes('徐州东站'))
+  assert.ok(!cityBoard('上海').exits.includes('沈杜公路'))
+  assert.ok(!cityBoard('天津').exits.includes('东海路'))
+  assert.ok(!cityBoard('广州').exits.includes('海傍'))
+  const su = cityBoard('苏州')
+  assert.ok(network(su).hubs.has('桑田岛'))
+  assert.ok(su.exits.includes('桑田岛'))
 })
 
 test('快速线的中途站也是其他线路终点，不能当作三点直达的开局出口', () => {

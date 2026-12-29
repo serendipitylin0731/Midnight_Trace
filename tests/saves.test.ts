@@ -18,6 +18,13 @@ test('all city presets and randomized seats are valid after serialization', () =
     assert.ok(validSave(persisted(g), m), m.id)
   }
 })
+test('旧版改道预告不能把接续站重新加入撤离点', () => {
+  const map = cityBoard('广州')
+  const game = persisted(fresh(map, map.settings, [], 19))
+  assert.ok(validSave(game, map))
+  game.s.ops.shift!.opening[0] = '海傍'
+  assert.ok(!validSave(game, map))
+})
 test('probed turns, choice screens and completed games survive reload', () => {
   for (const { board: m } of boards.slice(0, 5)) {
     const g = fresh(m, m.settings, [], 14140)
