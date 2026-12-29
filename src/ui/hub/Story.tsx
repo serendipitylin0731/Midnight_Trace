@@ -8,12 +8,15 @@ import {
   Flag,
   LockKeyhole,
   MapPin,
+  UsersRound,
   Play,
   RotateCcw,
   Star,
   Ticket,
   TrainFront,
 } from 'lucide-react'
+import { practices } from './FieldLesson'
+import { organizations } from '../../game/roles'
 import { StoryChannel, Tracks, tracks } from './ChapterScene'
 import { cityBoard, modes } from '../../maps/catalog'
 import { lessonHeroes } from './heroes'
@@ -27,6 +30,8 @@ import type { Session } from '../session'
 import { HubTitle, type HubState } from './Kit'
 import {
   chapters,
+  availableCrew,
+  chapterOpen,
   lessons,
   frontier,
   objectives,
@@ -144,7 +149,14 @@ export function StoryPage({
 }) {
   const story = hub.profile.story
   const current = frontier(story)
-  const [choice, choose] = useState(() => (start === '0' ? undefined : (stageById(start) ?? current)))
+  const [choice, choose] = useState(() => {
+    const requested = stageById(start)
+    return start === '0'
+      ? undefined
+      : requested && chapterOpen(story, requested.chapter)
+        ? requested
+        : current
+  })
   const [part, select] = useState(Math.min(story.lesson, tutorialParts - 1))
   const [help, explain] = useState(false)
   const [tech, brief] = useState(false)
@@ -154,10 +166,15 @@ export function StoryPage({
   const mask = choice ? (story.flags[choice.id] ?? 0) : 0
   const reward = lessonHeroes[part]
   const [slot, pickSlot] = useState<{ stage: string; role: string; skill?: string }>()
-  const who = choice ? (slot?.stage === choice.id ? slot.role : choice.options[0]) : reward
+  const [swapping, swap] = useState(false)
   const units = hub.profile.heroes.units
+  const crew = choice ? availableCrew(choice, units) : []
+  const who = choice ? (slot?.stage === choice.id && crew.includes(slot.role) ? slot.role : crew[0]) : reward
+  const pins = crew.slice(0, 3)
+  if (who && crew.length > 3 && !pins.includes(who)) pins[2] = who
+  const practice = choice && practices[choice.id]
   const equipped = permittedSkill(units, who, choice && slot?.stage === choice.id ? slot.skill : undefined)
-  const choices = units[who] ? knownSkills(who, units) : [who]
+  const choices = knownSkills(who, units)
   const stations = choice ? layout(choice) : undefined
   const claimed = choice ? !!mask : part < story.lesson
   const completed = chapter ? section.filter((t) => story.flags[t.id]).length : story.lesson
@@ -179,10 +196,12 @@ export function StoryPage({
     if (playlist.current) playlist.current.scrollTop = 0
   }, [choice, part])
   function jump(n: number) {
+    if (!chapterOpen(story, n)) return
     choose(stages.find((t) => t.chapter === n && !story.flags[t.id]) ?? stages.find((t) => t.chapter === n))
     select(Math.min(story.lesson, tutorialParts - 1))
   }
   function advance() {
+    if (choice && !crew.includes(who)) return
     if (!enabled) {
       choose(current)
       select(Math.min(story.lesson, tutorialParts - 1))
@@ -209,22 +228,30 @@ export function StoryPage({
         <div className="chapters" aria-label="选择章节" role="group">
           {chapters.map(([title], index) => {
             const group = stages.filter((s) => s.chapter === index)
-            const locked = index > 0 && !unlocked(story, group[0])
+            const locked = !chapterOpen(story, index)
             const count = index ? group.filter((t) => story.flags[t.id]).length : story.lesson
             const total = index ? group.length : tutorialParts
             return (
               <button
                 key={index}
                 data-chapter={index}
+                disabled={locked}
+                title={locked ? (index === 1 ? '请先完成第零章' : '请先通关上一章') : title}
                 aria-pressed={index === chapter}
                 ref={index === chapter ? active : undefined}
                 onClick={() => jump(index)}
               >
                 <i>{pad(index)}</i>
                 <span>
-                  <b>{title}</b>
+                  <b>{locked ? '未解锁' : title}</b>
                   <small>
-                    {index ? '第 ' + index + ' 章' : '新手教学'}　{count}/{total}
+                    {locked ? (
+                      '第 ' + index + ' 章'
+                    ) : (
+                      <>
+                        {index ? '第 ' + index + ' 章' : '新手教学'}　{count}/{total}
+                      </>
+                    )}
                   </small>
                 </span>
                 {locked ? (
@@ -270,6 +297,7 @@ export function StoryPage({
                     key={code}
                     data-lesson={t ? undefined : i}
                     data-stage={t?.id}
+                    data-practice={t && practices[t.id] ? true : undefined}
                     data-final={t?.finale || undefined}
                     data-side={t?.side}
                     aria-label={code + ' ' + (t?.title ?? lessons[i][0])}
@@ -290,7 +318,10 @@ export function StoryPage({
                       )}
                     </i>
                     <span>
-                      <b>{code}</b>
+                      <b>
+                        {code}
+                        {t && practices[t.id] && <i className="field-mark">实训</i>}
+                      </b>
                       {t ? <em>{t.finale ? '章末' : t.title}</em> : lessons[i][0]}
                       <small>
                         {t ? (
@@ -348,6 +379,14 @@ export function StoryPage({
                   {choice ? (firstMission ? '主线 ' + firstMission : '第零章') : '第零章第 ' + part + ' 节'}
                 </p>
               )}
+
+              {choice?.organization && (
+                <div className="crew-limit">
+                  <LockKeyhole size={13} />
+                  {organizations[choice.organization].name} 专属行动
+                </div>
+              )}
+              {practice && <div className="crew-limit lesson-tag">随行实训 · {practice.title}</div>}
               <p>{choice?.text ?? lessons[part][2]}</p>
               {choice ? (
                 <TransitGoals stage={choice} mask={mask} />
@@ -377,7 +416,7 @@ export function StoryPage({
               {choice ? (
                 <div className="mission-squad">
                   <div className="mission-roster" aria-label="选择本关特员">
-                    {choice.options.map((id) => (
+                    {pins.map((id) => (
                       <button
                         key={id}
                         className="mission-seat"
@@ -389,15 +428,24 @@ export function StoryPage({
                         <Face id={id} />
                         <b style={{ color: rankColor[roles[id].rank] }}>{roles[id].rank}</b>
                         <span>{roles[id].name}</span>
+                        {choice.options.includes(id) && <em>荐</em>}
                       </button>
                     ))}
+                    <button
+                      className="mission-seat crew-swap"
+                      aria-label="更换出战特员"
+                      onClick={() => swap(true)}
+                    >
+                      <UsersRound />
+                      <span>换人</span>
+                    </button>
                   </div>
                   <button
                     className="mission-skill"
                     aria-label="查看和选择携带技能"
                     onClick={() => brief(true)}
                   >
-                    <span>{units[who] ? 'Lv.' + units[who]!.level : '本关试用'}</span>
+                    <span>Lv.{units[who]!.level}</span>
                     <b>
                       {abilities[equipped].name}
                       <ChevronRight size={14} />
@@ -443,12 +491,50 @@ export function StoryPage({
           </div>
         </div>
       </div>
+      {swapping && choice && (
+        <Dialog title="更换出战特员" close={() => swap(false)} wide>
+          <div className="scroll-inner crew-picker">
+            <p>
+              <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　
+              {choice.organization ? '仅限' + organizations[choice.organization].name : '所有组织'}　·　可出战{' '}
+              {crew.length} 人
+            </p>
+            <div className="crew-options">
+              {crew.map((id) => (
+                <button
+                  key={id}
+                  data-replace={id}
+                  aria-pressed={id === who}
+                  onClick={() => {
+                    pickSlot({ stage: choice.id, role: id })
+                    swap(false)
+                  }}
+                >
+                  <Face id={id} />
+                  <span>
+                    <b>
+                      {roles[id].name} <i style={{ color: rankColor[roles[id].rank] }}>{roles[id].rank}</i>
+                    </b>
+                    <small>{organizations[roles[id].org].name}</small>
+                    <small>
+                      Lv.{units[id]?.level} · {abilities[permittedSkill(units, id)].name}
+                    </small>
+                  </span>
+                  {choice.options.includes(id) && <em>推荐</em>}
+                  {id === who && <Check size={16} />}
+                </button>
+              ))}
+            </div>
+            <p>只能接管自己拥有的特员。换人保留本席的位置、手牌和任务进度。带「荐」的是本关推荐人选。</p>
+          </div>
+        </Dialog>
+      )}
       {tech && choice && (
         <Dialog title={roles[who].name + ' · 出战技能'} close={() => brief(false)}>
           <div className="scroll-inner pull-notes">
             <h3>被动 · {roles[who].skill}</h3>
             <p>{roles[who].desc}</p>
-            <h3>{units[who] ? '主动 · 选择一项带入本关' : '本关试用 · 基础技能'}</h3>
+            <h3>主动 · 选择一项带入本关</h3>
             <div className="case-abilities">
               {choices.map((id) => (
                 <button
@@ -482,7 +568,7 @@ export function StoryPage({
             </p>
             <h3>七章 · 五十六个残局</h3>
             <p>
-              从本关指定的特员中选择一人，直接接管正在进行的战斗。未获得的特员可在本关试用基础技能，已获得的可选已解锁技能。每章最后一关在大型地图上展开。
+              第零章有指定教学特员。之后只可使用已拥有的特员。点「换人」选同阵营队员，专属行动还有组织限制。带「实训」的关卡会在棋盘上讲解新规则。通关本章全部八关，才能查看下一章。
             </p>
             <h3>通关与补星</h3>
             <p>

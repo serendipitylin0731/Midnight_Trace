@@ -104,7 +104,7 @@ out.push(
   '',
   '## 推荐阵容和技能',
   '',
-  '以下为首次游玩时的默认阵容，包含补足席位的 B 级支援特员。初始特员均为 1 级，携带个人主动。招募新特员、升级和调整默认技能后，盲选时会按现有阵容和技能重排。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[旧版五局实测](playtest.md)。',
+  '以下示例每方仅第一席为玩家，其他席位由电脑补齐。真人只能派遣已拥有的特员。初始特员均为 1 级，携带个人主动。招募新特员、升级和调整默认技能后，盲选时会按现有阵容和技能重排。详见[随车图鉴](handbook.md)、[共同规则](rules.md)和[旧版五局实测](playtest.md)。',
   '',
   '|地图|逃方|追方|',
   '|---|---|---|',
@@ -123,7 +123,7 @@ function line(s: Settings, side: Side) {
 }
 const roster = newHeroes().units
 for (const { board: m } of boards) {
-  const settings = allowedLineup({ ...m.settings, abilities: {} }, roster)
+  const settings = allowedLineup({ ...m.settings, abilities: {} }, roster, ['runner1', 'hunter1'])
   out.push('|' + m.title + '|' + line(settings, 'runner') + '|' + line(settings, 'hunter') + '|')
 }
 out.push('', '本页由游戏配置生成。修改规则、特员或技能后运行 `npm run formats`。', '')

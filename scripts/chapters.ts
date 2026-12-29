@@ -1,5 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
-import { roles } from '../src/game/roles'
+import { practices } from '../src/ui/hub/FieldLesson'
+import { roles, organizations } from '../src/game/roles'
 import { cityBoard } from '../src/maps/catalog'
 import { chapters, lessons, prizeFor, stages, trainingPrize } from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
@@ -48,7 +49,7 @@ const table = [
     ].join('|'),
   ),
   '',
-  '从第一章起，每关选择一名指定特员接管残局。未拥有的特员在该关可以试用初始主动。首个目标决定是否过关，两个附加目标可在后续通关时分别补齐。表中轮数含接管当轮。',
+  '通关前一章后才开放下一章。第一章起只可派遣自己拥有的同阵营特员。表中列出推荐人选，可点「换人」选择其他已拥有的特员。组织专属行动只能使用该组织成员。首个目标决定是否过关，两个附加目标可在后续通关时分别补齐。表中轮数含接管当轮。',
 ]
 for (const [n, [title, tag]] of chapters.entries()) {
   if (!n) continue
@@ -71,7 +72,7 @@ for (const [n, [title, tag]] of chapters.entries()) {
       prizeFor(end, false).coins +
       ' 行程币。',
     '',
-    '|关卡|地图 · 剩余轮数|阵营 · 局势|任选一人|过关目标|附加目标|首通材料|',
+    '|关卡|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|首通材料|',
     '|---|---|---|---|---|---|---|',
   )
   for (const t of part) {
@@ -81,7 +82,11 @@ for (const [n, [title, tag]] of chapters.entries()) {
         '',
         t.finale ? '**' + code + '**' : code,
         cityBoard(t.city).title + ' · ' + t.rounds + ' 轮',
-        names[t.side] + ' · ' + conditions[t.scene].title,
+        names[t.side] +
+          ' · ' +
+          conditions[t.scene].title +
+          (t.organization ? '<br>限定 · ' + organizations[t.organization].name : '') +
+          (practices[t.id] ? '<br>实训 · ' + practices[t.id]!.title : ''),
         t.options.map(mission).join('、'),
         t.goals[0].text,
         t.goals

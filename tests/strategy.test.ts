@@ -8,6 +8,7 @@ import { routeField, targets } from '../src/game/strategy/railCost'
 import { nearStations } from '../src/game/sight'
 import { network } from '../src/game/rail'
 import { stages } from '../src/ui/hub/campaign'
+import { baseUnit } from '../src/ui/hub/heroes'
 import { startStage } from '../src/ui/hub/endgame'
 import { boards, cityBoard } from '../src/maps/catalog'
 import type { BoardMap, GameState, Move } from '../src/game/types'
@@ -202,7 +203,7 @@ test('策略 · 所有地图双阵营和全部主线可选特员分别检查一�
   }
   for (const t of stages)
     for (const id of t.options) {
-      const { s } = startStage(t, id, {}, 189)
+      const { s } = startStage(t, id, { [id]: baseUnit(id) }, 189)
       check(s, s.turn, 2)
     }
 })

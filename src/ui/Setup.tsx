@@ -15,6 +15,7 @@ import {
   Waypoints,
 } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
+import { fitHumans, pool, type Roster } from '../game/availability'
 import { teamName, teamColor } from './shared'
 import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
 import { boards, entry, cityBoard, modes, scaleOf, lineName } from '../maps/catalog'
@@ -185,6 +186,7 @@ export function MapDrawer({
   )
 }
 export function Setup({
+  owned,
   session,
   initialCity,
   initialSide,
@@ -193,6 +195,7 @@ export function Setup({
   request,
   tickets,
 }: {
+  owned: Roster
   session: Session
   initialCity?: string
   initialSide?: 'hunter' | 'runner'
@@ -230,16 +233,25 @@ export function Setup({
   const [humans, setHumans] = useState(() => {
     const preferred = request?.side ?? initialSide
     if (preferred) return [preferred + '1']
-    if (session.humans.length === session.s.players.length) return list.map((p) => p.id)
-    const valid = session.humans.filter((id) => list.some((p) => p.id === id))
-    if (session.humans.length && !valid.length)
-      return [session.humans[0].startsWith('runner') ? 'runner1' : 'hunter1']
-    return valid
+    return ['runner1']
   })
   const [touched, setTouched] = useState<string[]>([])
-  const valid = list.filter((p) => humans.includes(p.id)).map((p) => p.id)
+  const valid = fitHumans(settings, humans, owned)
+  const shared = fitHumans(
+    settings,
+    list.map((p) => p.id),
+    owned,
+  )
+  const allLocal = valid.length > 1 && valid.length === shared.length
   function adjust(next: Settings) {
-    if (valid.length === list.length) setHumans(seats(next).map((p) => p.id))
+    if (allLocal)
+      setHumans(
+        fitHumans(
+          next,
+          seats(next).map((p) => p.id),
+          owned,
+        ),
+      )
     else if (valid.length && !seats(next).some((p) => humans.includes(p.id)))
       setHumans([valid[0].startsWith('runner') ? 'runner1' : 'hunter1'])
   }
@@ -307,12 +319,12 @@ export function Setup({
                   key={mode}
                   className={
                     (i < 2 && valid.length === 1 && valid[0].startsWith(mode)) ||
-                    (i === 2 && valid.length === list.length) ||
+                    (i === 2 && allLocal) ||
                     (i === 3 && valid.length === 0)
                       ? 'on'
                       : ''
                   }
-                  onClick={() => setHumans(i === 3 ? [] : i === 2 ? list.map((p) => p.id) : [mode + '1'])}
+                  onClick={() => setHumans(i === 3 ? [] : i === 2 ? shared : [mode + '1'])}
                 >
                   {['我来逃', '我来追', '同屏轮流', '全 AI'][i]}
                 </button>
@@ -390,12 +402,13 @@ export function Setup({
               </button>
             </div>
           )}
-          <p className="note">点席位切换玩家和电脑。双方分别盲选特员、技能和落脚点。缺员时可使用本局支援。</p>
+          <p className="note">真人席位上限为本阵营已拥有的特员数。点席位切换，空位由电脑补齐。</p>
           <div className="public-seats">
             {(['runner', 'hunter'] as const).map((side) => (
               <section key={side}>
                 <h4 style={{ color: teamColor[side] }}>
-                  {teamName[side]} · {side === 'runner' ? '中心区' : '外围区'}
+                  {teamName[side]} · {side === 'runner' ? '中心区' : '外围区'} · 已有{' '}
+                  {pool(side, owned).length} 人
                 </h4>
                 {list
                   .filter((p) => p.side === side)
@@ -405,9 +418,11 @@ export function Setup({
                       <button
                         key={p.id}
                         aria-pressed={manual}
-                        onClick={() =>
-                          setHumans(manual ? humans.filter((n) => n !== p.id) : [...humans, p.id])
+                        disabled={
+                          !manual &&
+                          valid.filter((id) => id.startsWith(side)).length >= pool(side, owned).length
                         }
+                        onClick={() => setHumans(manual ? valid.filter((n) => n !== p.id) : [...valid, p.id])}
                       >
                         <span>
                           {teamName[side]} {p.index + 1}

@@ -1,6 +1,6 @@
 import { shuffled, random } from './random'
 import { roleIds } from './roles'
-import { knownSkills, matchRoster, pool, type Roster } from './availability'
+import { knownSkills, allowedLineup, pool, type Roster } from './availability'
 import type { Settings } from './types'
 
 // A separate stream keeps spawns, chances and rolls comparable across rosters.
@@ -9,22 +9,28 @@ export function draftLineup(
   seed: number,
   fixed?: 'runner' | 'hunter',
   roster?: Roster,
+  humans: readonly string[] = [],
 ): Settings {
-  if (roster) roster = matchRoster(settings, roster)
   const stream = { seed: (seed ^ 0x7632b741) >>> 0 }
   const out = { ...settings, abilities: { ...settings.abilities } }
   for (const side of ['runner', 'hunter'] as const) {
     if (side === fixed) continue
     const list = shuffled(stream, pool(side, roster))
-    for (const id of roleIds(side)) if (!list.includes(id)) list.push(id)
+    if (roster)
+      list.push(
+        ...shuffled(
+          stream,
+          roleIds(side).filter((id) => !list.includes(id)),
+        ),
+      )
     out[side === 'runner' ? 'runnerRoles' : 'hunterRoles'] = list
     const count = side === 'runner' ? settings.runners : settings.hunters
     for (let i = 0; i < count; i++) {
-      const skills = knownSkills(list[i], roster)
+      const skills = knownSkills(list[i], roster?.[list[i]] ? roster : undefined)
       out.abilities[side + (i + 1)] = skills[random(stream, skills.length)]
     }
   }
-  return out
+  return roster ? allowedLineup(out, roster, humans) : out
 }
 
 // In the formation editor humans own seats. A character's equipped ability

@@ -96,6 +96,7 @@ function Proximity({ s, p, locate }: { s: GameState; p: Player; locate: (n: stri
 }
 
 interface Control {
+  initialKind?: SweepKind
   closeUp?: string
   s: GameState
   p: Player
@@ -103,12 +104,12 @@ interface Control {
   choose: (n: string) => void
   send: (order: ScanOrder) => void
 }
-export function Scan({ s, p, close, choose, send, closeUp }: Control) {
+export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Control) {
   const { map, intel } = s
   const active = p.id === s.players[s.turn].id
   const [history, show] = useState<number | null>(null)
   const [center, select] = useState(p.station)
-  const [kind, set] = useState<SweepKind>('focus')
+  const [kind, set] = useState<SweepKind>(initialKind ?? 'focus')
   const [line, follow] = useState('')
   const [verify, arm] = useState(false)
   const lines = network(map).lines.get(center) ?? []

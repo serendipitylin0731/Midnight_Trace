@@ -2,6 +2,7 @@
 // Only an explicit --duel option assigns the opposite team to the game AI.
 import { EnvHttpProxyAgent, fetch } from 'undici'
 import { stageById } from '../src/ui/hub/campaign'
+import { baseUnit } from '../src/ui/hub/heroes'
 import { startStage } from '../src/ui/hub/endgame'
 import { cityBoard } from '../src/maps/catalog'
 import { parseArgs } from 'node:util'
@@ -207,7 +208,12 @@ async function play(index: number, game: Position) {
   const seed = stage ? base : (base + Math.imul(index, 0x9e3779b1)) >>> 0
   const cpu = stage ? (index === 0 ? 'runner' : 'hunter') : undefined
   if (stage) {
-    game.state ??= startStage(stage, stage.options[0], {}, seed).s
+    game.state ??= startStage(
+      stage,
+      stage.options[0],
+      { [stage.options[0]]: baseUnit(stage.options[0]) },
+      seed,
+    ).s
     console.error(
       stage.id + ' · 电脑控制' + (cpu === 'runner' ? '逃方' : '追方') + '，其他席位由 DeepSeek 控制',
     )

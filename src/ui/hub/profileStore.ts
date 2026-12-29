@@ -107,7 +107,6 @@ function convertPrior(p: Profile, raw: Previous) {
     p.heroes.manuals += excess * bonus.manuals
     p.heroes.chips += excess * bonus.chips
   }
-  for (const id of lessonHeroes.slice(0, p.story.lesson)) p.heroes.units[id] ??= baseUnit(id)
   return true
 }
 function challenge(r?: StoryReport): StoryReport | undefined {
@@ -145,6 +144,8 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   if (raw.version !== 1) {
     p.heroes = checkedHeroes(raw.heroes)
     p.story = checkedStory(raw.story)
+    // A completed lesson must always supply its specialist on older accounts.
+    for (const id of lessonHeroes.slice(0, p.story.lesson)) p.heroes.units[id] ??= baseUnit(id)
   }
   if (typeof raw.name === 'string' && validName(raw.name)) p.name = raw.name.trim()
   if (valid(raw.xp)) p.xp = raw.xp

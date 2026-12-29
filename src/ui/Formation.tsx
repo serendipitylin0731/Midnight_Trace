@@ -14,13 +14,14 @@ import { Dialog, Face, teamColor, teamName } from './shared'
 import './formation.css'
 
 interface Props {
+  humans: string[]
   roster: Roster
   settings: Settings
   initial: Side
   close: () => void
   apply: (s: Settings) => void
 }
-export function Formation({ roster, settings, initial, close, apply }: Props) {
+export function Formation({ humans, roster, settings, initial, close, apply }: Props) {
   const [s, change] = useState(settings)
   const [book, browse] = useState(false)
   const side = initial
@@ -43,6 +44,14 @@ export function Formation({ roster, settings, initial, close, apply }: Props) {
       choose(pick === null ? i : null)
       return
     }
+    if (
+      (humans.includes(team[i].id) && !roster[team[pick].role]) ||
+      (humans.includes(team[pick].id) && !roster[team[i].role])
+    ) {
+      say('玩家席位只能使用已拥有的特员')
+      choose(null)
+      return
+    }
     change(switchSeats(s, side, pick, i))
     say(pairs[pick].role.name + ' 与 ' + pairs[i].role.name + ' 已换位')
     choose(null)
@@ -55,7 +64,7 @@ export function Formation({ roster, settings, initial, close, apply }: Props) {
         side={side}
         back={() => browse(false)}
         load={(card) => {
-          change(allowedLineup(stageFormation(s, card), roster))
+          change(allowedLineup(stageFormation(s, card), roster, humans))
           choose(null)
           say('已载入「' + card.name + '」，确认编排后应用')
           browse(false)
@@ -79,6 +88,7 @@ export function Formation({ roster, settings, initial, close, apply }: Props) {
                 Math.floor(Math.random() * 4294967296),
                 side === 'runner' ? 'hunter' : 'runner',
                 roster,
+                humans,
               ),
             )
             choose(null)

@@ -1,3 +1,4 @@
+import { fitHumans } from './game/availability'
 import { MatchClock } from './ui/matchTime'
 import { turnDelay } from './pace'
 import { acknowledge } from './ui/actionFacts'
@@ -21,9 +22,10 @@ import { Lobby } from './ui/Lobby'
 import type { ScanOrder, ScanReport } from './game/intel'
 import { Dispatch } from './ui/Dispatch'
 import { startStage } from './ui/hub/endgame'
+import { FieldLesson, practices } from './ui/hub/FieldLesson'
 import { StageTracker } from './ui/hub/Story'
 import { Tutorial } from './ui/hub/Tutorial'
-import { unlocked, validStage, tutorialParts, type Stage } from './ui/hub/campaign'
+import { canDeploy, unlocked, validStage, tutorialParts, type Stage } from './ui/hub/campaign'
 import { boards, cityBoard } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
@@ -84,6 +86,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   const [lesson, setLesson] = useState<number>()
   const [earned, markEarned] = useState<{ id?: string; award: Award }>()
   const challenge = validStage(session)
+  const [practice, train] = useState(false)
   const [landing, land] = useState<'hall' | 'tasks' | 'story'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
   const [receipt, setReceipt] = useState<ScanReport | null>(null)
@@ -175,7 +178,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     setRecentSaved(saveRecent(entries))
   }
   function beginStage(t: Stage, role: string, skill: string) {
-    if (!unlocked(profile.story, t)) return
+    if (!unlocked(profile.story, t) || !canDeploy(t, role, profile.heroes.units)) return
     land('story')
     start(startStage(t, role, profile.heroes.units, newSeed(), skill))
   }
@@ -184,7 +187,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
       start(spectate(t, profile.heroes.units))
       return
     }
-    setBrief(t)
+    setBrief({ ...t, humans: fitHumans(t.settings, t.humans, profile.heroes.units) })
     close()
     setRolling(false)
   }
@@ -207,6 +210,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
     playClip(null)
     setGoals({})
     setSession(next)
+    train(!!next.stage && !!practices[next.stage] && !profile.story.flags[next.stage])
     select(null)
     show(next.s.pending ? 'event' : '')
     setPaused(false)
@@ -375,6 +379,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
   const setupPage =
     modal === 'setup' || modal.startsWith('setup:') || modal.startsWith('contract:') ? (
       <Setup
+        owned={profile.heroes.units}
         session={session}
         initialCity={home ? nextCity : undefined}
         initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
@@ -502,8 +507,21 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
         />
       )}
       {setupPage}
-      {modal === 'intel' && player.side === 'hunter' && (
+      {practice &&
+        !home &&
+        !modal &&
+        !rolling &&
+        human &&
+        !clip &&
+        s.phase === 'roll' &&
+        challenge &&
+        practices[challenge.id] &&
+        s.round === s.settings.rounds - challenge.rounds + 1 && (
+          <FieldLesson key={session.runId} session={session} show={show} close={() => train(false)} />
+        )}
+      {(modal === 'intel' || modal === 'listen') && player.side === 'hunter' && (
         <Scan
+          initialKind={modal === 'listen' ? 'line' : 'focus'}
           send={scan}
           s={s}
           p={player}

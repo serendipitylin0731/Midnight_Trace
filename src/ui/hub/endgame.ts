@@ -9,7 +9,7 @@ import { roleIds } from '../../game/roles'
 import { permittedSkill, type Roster } from '../../game/availability'
 import { type Brief, type Scene } from './missions'
 import { fresh, type Session } from '../session'
-import type { Stage } from './campaign'
+import { canDeploy, type Stage } from './campaign'
 
 export const conditions: Record<Scene, { title: string; event: IncidentId; hand: CardId[]; note: string }> = {
   sprint: {
@@ -247,12 +247,16 @@ function arrange(t: Brief) {
 }
 function deployment(t: Stage, who: string, roster: Roster, skill?: string): Settings {
   const map = cityBoard(t.city)
-  if (!t.options.includes(who)) throw Error('特员不在本关名单中')
+  if (!canDeploy(t, who, roster)) throw Error('必须拥有符合本关阵营和组织要求的特员')
   const stream = { seed: daySeed(t.title) }
   const order = (side: Side) => {
     const all = shuffled(stream, roleIds(side))
     return side === t.side
-      ? [who, ...all.filter((id) => !t.options.includes(id)), ...t.options.filter((id) => id !== who)]
+      ? [
+          who,
+          ...all.filter((id) => id !== who && !t.options.includes(id)),
+          ...t.options.filter((id) => id !== who),
+        ]
       : all
   }
   return {

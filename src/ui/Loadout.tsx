@@ -179,13 +179,7 @@ export function Loadout({
                     data-cast={id}
                     className={id === role ? 'on' : ''}
                     disabled={!units[id]}
-                    title={
-                      units[id]?.loan
-                        ? '本局支援 · 不计入持有'
-                        : units[id]
-                          ? 'Lv.' + units[id]!.level
-                          : '前往特员池招募'
-                    }
+                    title={units[id] ? 'Lv.' + units[id]!.level : '前往特员池招募'}
                     aria-label={(units[id] ? '选择' : '未招募') + roles[id].name}
                     onClick={() => choose(id)}
                     aria-pressed={id === role}
@@ -222,7 +216,7 @@ export function Loadout({
             <Face id={role} />
             <div>
               <small>
-                {hero.rank} · {org.name} · {units[role]?.loan ? '本局支援' : 'Lv.' + units[role]?.level}
+                {hero.rank} · {org.name} · Lv.{units[role]?.level}
               </small>
               <h2>{hero.name}</h2>
               <span>{org.motto}</span>

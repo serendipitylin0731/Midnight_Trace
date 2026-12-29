@@ -1,4 +1,6 @@
 import { cityBoard } from '../../maps/catalog'
+import { roles, roleIds, type Organization } from '../../game/roles'
+import { knownSkills, type Roster } from '../../game/availability'
 import type { Player } from '../../game/types'
 import type { Session } from '../session'
 import { files, type Brief, type Contract } from './missions'
@@ -52,7 +54,17 @@ const trap = test('追方获胜', (_, g) => g.s.winner === 'hunter')
 const lock = total('locks', 1, '亲自探测到信号')
 const catchOne = total('catches', 1, '亲自抓获一人')
 export const chapterSize = 8
+// The six detachments each include an initial or chapter-zero recruit.
+const assignments: Record<string, Organization> = {
+  '2-5': 'veil',
+  '3-2': 'chase',
+  '4-2': 'rush',
+  '5-4': 'tower',
+  '6-1': 'wall',
+  '7-1': 'chart',
+}
 export interface Stage extends Brief {
+  organization?: Organization
   id: string
   chapter: number
   index: number
@@ -85,6 +97,7 @@ export const stages: Stage[] = files.flatMap((section, i) =>
     return {
       ...f,
       id: chapter + '-' + index,
+      organization: assignments[chapter + '-' + index],
       chapter,
       index,
       finale,
@@ -98,9 +111,28 @@ export const storyStars = (s: Story) => Object.values(s.flags).reduce((a, x) => 
 export const passed = (s: Story) => Object.keys(s.flags).length
 export const frontier = (s: Story) =>
   s.lesson < tutorialParts ? undefined : (stages.find((t) => !s.flags[t.id]) ?? stages.at(-1))
+export function chapterOpen(s: Story, n: number) {
+  if (n === 0) return true
+  return (
+    Number.isInteger(n) &&
+    n > 0 &&
+    n < chapters.length &&
+    s.lesson === tutorialParts &&
+    stages.every((t) => t.chapter >= n || !!(s.flags[t.id] & 1))
+  )
+}
 export function unlocked(s: Story, t: Stage) {
   const i = stages.findIndex((q) => q.id === t.id)
-  return i >= 0 && s.lesson === tutorialParts && (i === 0 || !!s.flags[t.id] || !!s.flags[stages[i - 1].id])
+  return i >= 0 && s.lesson === tutorialParts && stages.slice(0, i).every((q) => !!(s.flags[q.id] & 1))
+}
+export function onDuty(t: Stage, id: string) {
+  return roles[id]?.side === t.side && (!t.organization || t.organization === roles[id].org)
+}
+export function canDeploy(t: Stage, id: string, units: Roster) {
+  return onDuty(t, id) && !!units[id]
+}
+export function availableCrew(t: Stage, units: Roster) {
+  return [...new Set([...t.options, ...roleIds(t.side)])].filter((id) => canDeploy(t, id, units))
 }
 export function checkedStory(raw: Story | undefined) {
   const s = initialStory()
@@ -127,7 +159,8 @@ export function validStage(g: Session) {
     g.humans.length === 1 &&
     g.humans[0] === id &&
     actor &&
-    t.options.includes(actor.role) &&
+    onDuty(t, actor.role) &&
+    actor.side === t.side &&
     g.s.settings.runners === map.settings.runners &&
     g.s.settings.hunters === map.settings.hunters &&
     g.s.round > map.settings.rounds - t.rounds
@@ -172,6 +205,12 @@ export function settleStage(
 ): { story: Story; heroes: Heroes; report?: StoryReport } {
   const stage = validStage(g)
   if (!g.s.winner || g.s.phase !== 'end' || !stage || !unlocked(story, stage)) return { story, heroes }
+  const player = g.s.players.find((v) => v.id === g.humans[0])!
+  if (
+    !canDeploy(stage, player.role, heroes.units) ||
+    !knownSkills(player.role, heroes.units).includes(player.ability)
+  )
+    return { story, heroes }
   const goals = objectives(g)
   const earned = goals[0].done ? 1 + (goals[1].done ? 2 : 0) + (goals[2].done ? 4 : 0) : 0
   const previous = story.flags[stage.id] ?? 0

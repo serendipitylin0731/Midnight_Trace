@@ -3,7 +3,7 @@ import test from 'node:test'
 import { roles, ranks } from '../src/game/roles'
 import { badgeCode, profiles } from '../src/ui/hub/profiles'
 import { skillChoices, unlockLevels } from '../src/game/abilities'
-import { allowedLineup, knownSkills, pool, matchRoster } from '../src/game/availability'
+import { allowedLineup, knownSkills, pool, fitHumans } from '../src/game/availability'
 import { draftLineup } from '../src/game/lineup'
 import { boards } from '../src/maps/catalog'
 import { teamOptions } from '../src/teamSizes'
@@ -42,15 +42,26 @@ test('新档案含两名 B 级起始特员，所有地图和人数选项的私�
   for (const { board } of boards)
     for (const team of teamOptions(board)) {
       const options = { ...board.settings, ...team }
-      for (const legal of [allowedLineup(options, h.units), draftLineup(options, 2741, undefined, h.units)]) {
-        const players = seats(legal)
-        assert.equal(new Set(players.map((v) => v.role)).size, team.runners + team.hunters)
-        for (const p of players) {
-          assert.equal(roles[p.role].side, p.side)
-          assert.equal(roles[p.role].rank, 'B')
-          if (!h.units[p.role]) assert.equal(matchRoster(options, h.units)[p.role]?.loan, true)
-          assert.equal(ownedCount(h), 2)
-          assert.equal(legal.abilities?.[p.id], p.role)
+      const requests = seats(options).map((q) => q.id)
+      const humans = fitHumans(options, requests, h.units)
+      assert.deepEqual(humans, ['runner1', 'hunter1'])
+      assert.throws(() => allowedLineup(options, h.units, requests))
+      for (const people of [humans, ['runner' + team.runners, 'hunter' + team.hunters]]) {
+        for (const legal of [
+          allowedLineup(options, h.units, people),
+          draftLineup(options, 2741, undefined, h.units, people),
+        ]) {
+          const players = seats(legal)
+          assert.equal(new Set(players.map((v) => v.role)).size, team.runners + team.hunters)
+          for (const p of players) {
+            assert.equal(roles[p.role].side, p.side)
+            if (people.includes(p.id)) {
+              assert.ok(h.units[p.role])
+              assert.equal(roles[p.role].rank, 'B')
+              assert.equal(legal.abilities?.[p.id], p.role)
+            }
+            assert.equal(ownedCount(h), 2)
+          }
         }
       }
     }

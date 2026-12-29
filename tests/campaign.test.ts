@@ -25,6 +25,7 @@ import {
   tutorialParts,
 } from '../src/ui/hub/campaign'
 import { validSave } from '../src/ui/saves'
+import { baseUnit } from '../src/ui/hub/heroes'
 import { startStage, layout, conditions } from '../src/ui/hub/endgame'
 import { distance } from '../src/game/rail'
 import { cards } from '../src/game/cards'
@@ -126,7 +127,7 @@ test('七章五十六个残局覆盖全地图及全部特员，每章两种视�
     assert.ok(chapter.slice(0, 7).every((t) => t.rounds < boss.rounds))
   }
 })
-test('每个残局从独立部署的接管回合开始，所有可选试用席位及回放均有效', () => {
+test('每个残局从独立部署的接管回合开始，所有推荐人选及回放均有效', () => {
   let count = 0
   for (const t of stages) {
     const map = cityBoard(t.city)
@@ -135,7 +136,7 @@ test('每个残局从独立部署的接管回合开始，所有可选试用席�
     assert.ok(t.options.length >= 3 && new Set(t.options).size === t.options.length)
     assert.equal(new Set(t.goals.map((g) => g.text)).size, 3)
     for (const id of t.options) {
-      const session = startStage(t, id, {}, 27123)
+      const session = startStage(t, id, { [id]: baseUnit(id) }, 27123)
       const { s } = session
       const actor = s.players[s.turn]
       assert.equal(s.round, s.settings.rounds - t.rounds + 1)
@@ -182,7 +183,7 @@ test('每个残局从独立部署的接管回合开始，所有可选试用席�
       )
       count++
     }
-    const second = startStage(t, t.options[1], {}, 14)
+    const second = startStage(t, t.options[1], { [t.options[1]]: baseUnit(t.options[1]) }, 14)
     const a = layout(t)
     assert.equal(a.routes.length, map.settings.runners)
     for (const [i, r] of a.routes.entries()) {
@@ -208,7 +209,7 @@ test('首通发券、币和材料，补星和重访只发币，未达主目标�
   const t = stages[0],
     h = newHeroes(),
     story = { lesson: 4, flags: {} }
-  const game = startStage(t, t.options[1], {}, 15)
+  const game = startStage(t, t.options[0], h.units, 15)
   const ending = { ...game.s, phase: 'end' as const, winner: 'hunter' as const }
   game.s = ending
   const fail = settleStage(story, h, game)
@@ -303,4 +304,51 @@ test('每章具有不同的开场和尾声，通信使用现有特员，文字�
         false,
       )
   }
+})
+
+import { availableCrew, chapterOpen, onDuty } from '../src/ui/hub/campaign'
+test('所有关卡的推荐、自由替换和专属组织都执行持有检查，赠送的六人可完成所有出战要求', () => {
+  const free = newHeroes(lessonHeroes)
+  const all = newHeroes(heroIds)
+  let restricted = 0
+  for (const t of stages) {
+    if (t.organization) restricted++
+    const options = availableCrew(t, free.units)
+    assert.ok(options.length > 0, t.id)
+    assert.ok(t.options.every((id) => onDuty(t, id)))
+    assert.ok(availableCrew(t, all.units).length === (t.organization ? 5 : 25))
+    const custom = availableCrew(t, all.units).find((id) => !t.options.includes(id))!
+    assert.ok(custom)
+    const game = startStage(t, custom, all.units, 46)
+    assert.equal(validStage(game), t)
+    assert.equal(game.s.players[game.s.turn].role, custom)
+    assert.equal(new Set(game.s.players.map((p) => p.role)).size, game.s.players.length)
+    assert.throws(() => startStage(t, custom, {}, 46))
+    assert.throws(() => startStage(t, t.options[0], {}, 46))
+    for (const id of heroIds.filter((id) => !onDuty(t, id)))
+      assert.throws(() => startStage(t, id, all.units, 46))
+    const tooNew = availableCrew(t, all.units).find((id) => !free.units[id])!
+    const other = startStage(t, tooNew, all.units, 46)
+    other.s.winner = t.side
+    other.s.phase = 'end'
+    assert.equal(
+      settleStage({ lesson: 4, flags: Object.fromEntries(stages.map((s) => [s.id, 1])) }, free, other).report,
+      undefined,
+    )
+  }
+  assert.equal(restricted, 6)
+})
+test('逐章检查前序通关，旧版的孤立通关标志不能泄露后续剧情', () => {
+  const s = { lesson: 3, flags: { '1-8': 1, '2-1': 1, '2-8': 1, '7-8': 1 } as Record<string, number> }
+  assert.ok(chapterOpen(s, 0))
+  assert.ok(!chapterOpen(s, 1))
+  s.lesson = 4
+  assert.ok(chapterOpen(s, 1))
+  assert.ok(!chapterOpen(s, 2))
+  assert.ok(!unlocked(s, stages[8]))
+  for (const stage of stages.filter((t) => t.chapter === 1)) s.flags[stage.id] = 1
+  assert.ok(chapterOpen(s, 2))
+  assert.ok(unlocked(s, stages[8]))
+  assert.ok(!chapterOpen(s, 3))
+  assert.ok(!chapterOpen(s, 7))
 })

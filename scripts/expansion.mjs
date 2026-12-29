@@ -827,7 +827,7 @@ async function tutorial() {
 async function stageResult() {
   const t = stages[0],
     m = cityBoard(t.city)
-  const fixture = startStage(t, t.options[0], {}, 42)
+  const fixture = startStage(t, t.options[0], newProfile(Date.now()).heroes.units, 42)
   const { s } = fixture
   const [actor, mate] = s.players
   const [goal, used] = s.exits

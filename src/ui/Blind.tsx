@@ -18,7 +18,7 @@ import {
 import { abilities, equipped } from '../game/abilities'
 import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
-import { allowedLineup, matchRoster, maxLevel, type Roster } from '../game/availability'
+import { allowedLineup, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
 import { deployment, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
@@ -39,10 +39,9 @@ const field = (side: Side) => (side === 'runner' ? 'runners' : 'hunters')
 const other = (side: Side) => (side === 'runner' ? 'hunter' : 'runner')
 
 function privateDraft(t: Preparation, roster: Roster) {
-  let settings = allowedLineup({ ...t.settings, abilities: {} }, roster)
+  let settings = allowedLineup({ ...t.settings, abilities: {} }, roster, t.humans)
   for (const side of sides)
-    if (!t.humans.some((id) => id.startsWith(side)))
-      settings = draftLineup(settings, newSeed(), other(side), roster)
+    if (!t.humans.some((id) => id.startsWith(side))) settings = draftLineup(settings, newSeed(), other(side))
   // A public seed fixes the options only. Auto-deployment doesn't use the
   // opponent's picks and cannot be recovered from the public random stream.
   const layout = deployment(t.map, settings, t.seed, undefined, newSeed())
@@ -71,19 +70,13 @@ export function Blind({
   const stage = stageById(ticket.stage)
   const teams = sides.filter((side) => humans.some((id) => id.startsWith(side)))
   // Both teams draft against one snapshot, even if another tab upgrades a hero.
-  const [roster] = useState(() => {
-    const ready = matchRoster(ticket.settings, units)
-    for (const [id, r] of Object.entries(roles)) {
-      if (!teams.includes(r.side)) ready[id] = { level: maxLevel, ability: id, copies: 0 }
-    }
-    return ready
-  })
+  const [roster] = useState(() => units)
   const [initial] = useState(() => {
     if (!scenario) return privateDraft(ticket, roster)
     const locations = (side: Side) =>
       scenario.players.filter((p) => p.side === side).map((p) => (humans.includes(p.id) ? '' : p.station))
     return {
-      settings: allowedLineup(scenario.settings, roster),
+      settings: allowedLineup(scenario.settings, roster, humans),
       positions: { runners: locations('runner'), hunters: locations('hunter') },
     }
   })
@@ -120,12 +113,15 @@ export function Blind({
   const phase = deploying ? '选择出生站' : '阵容盲选'
   const done = chosen.every(Boolean)
   function change(patch: Partial<Settings>) {
-    set(allowedLineup({ ...settings, ...patch }, roster))
+    set(allowedLineup({ ...settings, ...patch }, roster, humans))
     pick('')
   }
   function confirm() {
     if (final) {
-      start({ ...fresh(map, allowedLineup(settings, roster), humans, seed, positions), stage: ticket.stage })
+      start({
+        ...fresh(map, allowedLineup(settings, roster, humans), humans, seed, positions),
+        stage: ticket.stage,
+      })
       return
     }
     advance(step + 1)
@@ -189,7 +185,14 @@ export function Blind({
     )
   if (edit === 'formation')
     return (
-      <Formation roster={roster} initial={side} settings={settings} close={() => pick('')} apply={change} />
+      <Formation
+        humans={humans}
+        roster={roster}
+        initial={side}
+        settings={settings}
+        close={() => pick('')}
+        apply={change}
+      />
     )
   if (current)
     return (
@@ -288,7 +291,7 @@ export function Blind({
             <button
               onClick={() => {
                 if (!deploying) {
-                  set(draftLineup(settings, newSeed(), other(side), roster))
+                  set(draftLineup(settings, newSeed(), other(side), roster, humans))
                   return
                 }
                 const next = deployment(map, settings, seed, undefined, newSeed())[key]
@@ -304,7 +307,7 @@ export function Blind({
           <p>
             {deploying
               ? '选中席位，再点地图上的彩色圆点或搜索站名。每站限一人。'
-              : '从已拥有的特员和技能中选配，电脑遵循相同限制。相邻席位触发组织联动。'}
+              : '玩家只能选用已拥有的特员和技能。电脑自动补位，相邻席位可以触发联动。'}
           </p>
           <div className="blind-list">
             {team.map((p, i) => {
@@ -316,6 +319,7 @@ export function Blind({
                 <button
                   key={p.id}
                   data-seat={p.id}
+                  disabled={!deploying && !roster[p.role]}
                   className={'blind-seat' + (deploying && seat === i ? ' active' : '')}
                   aria-label={p.id + ' · ' + (deploying ? '选择出生站' : '配置' + role.name)}
                   onClick={() => (deploying ? focus(i) : pick(p.id))}
@@ -325,8 +329,7 @@ export function Blind({
                     <strong>
                       {role.name}
                       <small>
-                        {pad(i + 1)} · {role.rank}{' '}
-                        {roster[p.role]?.loan ? '支援' : 'Lv.' + roster[p.role]?.level} ·{' '}
+                        {pad(i + 1)} · {role.rank} {roster[p.role] ? 'Lv.' + roster[p.role]?.level : '系统'} ·{' '}
                         {humans.includes(p.id) ? '玩家' : '电脑'}
                       </small>
                     </strong>
