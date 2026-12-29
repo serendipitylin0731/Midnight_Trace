@@ -1,0 +1,429 @@
+.inventory-page .open-recipes svg,
+.drop-guide > div svg {
+  color: var(--station);
+}
+.drop-guide > div,
+.drop-guide ul,
+.drop-guide li,
+.assembly-hero,
+.assembly-title,
+.craft-recipe button small,
+.assembly-outputs button {
+  display: flex;
+  gap: 0.42em;
+  align-items: center;
+}
+.drop-guide > div {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.drop-guide > div small {
+  margin-left: auto;
+  font-weight: 500;
+}
+.drop-guide ul {
+  margin: 0.6em 0 0;
+  padding: 0;
+}
+.drop-guide li {
+  flex: 1;
+  list-style: none;
+  background: linear-gradient(105deg, #324f6b80, #1a354e73);
+  justify-content: space-between;
+  padding: 0.68em 0.76em;
+  font-size: 0.95em;
+  white-space: nowrap;
+}
+.drop-guide strong {
+  font-family: var(--mono);
+  color: #8eeaff;
+  font-weight: 800;
+}
+.recipe-page .no-drops {
+  margin: 0;
+  color: #aac3da;
+}
+.inventory-detail[data-material] {
+  gap: 0.8em;
+}
+.inventory-detail[data-material] .bag-object {
+  font-size: 1.5em;
+}
+.inventory-detail .part-users {
+  font-size: 0.92em;
+}
+.inventory-detail .drop-guide {
+  margin-top: 0.43em;
+}
+.inventory-detail .drop-guide li {
+  flex-direction: column;
+  padding: 0.65em 0.2em;
+  gap: 0.22em;
+}
+.inventory-page .inventory-detail .link-btn {
+  font-size: 1em;
+  min-height: 3.2em;
+  width: 100%;
+  border: 1px solid #8ad6ff63;
+  background: linear-gradient(110deg, #224d69, #143354);
+  margin-top: 0.52em;
+  color: #d7f6ff;
+  flex-shrink: 0;
+}
+.inventory-page .inventory-detail .link-btn:hover {
+  border-color: #8ad6ff;
+}
+.assembly-floor {
+  display: grid;
+  grid-template-columns: 0.88fr 1.12fr;
+  flex: 1;
+  min-height: 0;
+  gap: 1.3em;
+}
+.assembly-index,
+.assembly-detail {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--glass);
+  border: 1px solid var(--panel-edge);
+  box-shadow: 0 0.5em 1.3em #02142a54;
+  padding: 1.26em;
+  gap: 1.1em;
+}
+.assembly-index .switch-track {
+  width: 100%;
+  gap: 0;
+}
+.assembly-index .switch-track button {
+  flex: 1;
+  padding: 0.85em 0;
+  font-weight: 800;
+}
+.assembly-grid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  gap: 0.65em;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(4.14em, 1fr);
+  padding: 0 0.14em 0 0;
+}
+.assembly-grid button {
+  background: linear-gradient(124deg, color-mix(in srgb, var(--part) 10%, #13283f), #0e1e33 78%);
+  padding: 0 0.92em;
+  gap: 1.3em;
+  justify-content: flex-start;
+  box-shadow: inset 0 0 0 1px #a1c5e033;
+  text-align: left;
+  position: relative;
+}
+.assembly-grid button[aria-pressed='true'] {
+  background: linear-gradient(124deg, color-mix(in srgb, var(--part) 26%, #102745), #102944);
+  box-shadow: inset 0 0 0 2px var(--part);
+}
+.assembly-grid button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  border-width: 0 1em 1em 0;
+  border-style: solid;
+  border-color: transparent var(--part) transparent transparent;
+  top: 0;
+  right: 0;
+}
+.assembly-grid .material-pict {
+  font-size: 1.89em;
+  transform: rotate(-6deg);
+}
+.assembly-grid button > span:last-child {
+  display: grid;
+  gap: 0.4em;
+}
+.assembly-grid button small {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.assembly-grid button small:has(svg) {
+  color: var(--lit);
+}
+.assembly-grid button small svg,
+.craft-recipe button small svg {
+  width: 1.08em;
+  height: 1.08em;
+}
+.assembly-detail {
+  overflow-y: auto;
+  gap: 0.95em;
+}
+.assembly-hero {
+  flex: 1;
+  min-height: 7.55em;
+  padding: 0.78em 1.72em;
+  gap: 2em;
+  background:
+    repeating-linear-gradient(120deg, transparent 0 11px, #ffffff0a 11px 12px),
+    linear-gradient(
+      110deg,
+      transparent 68%,
+      #d4ebff0a 68% 72%,
+      transparent 72% 74%,
+      #d4ebff0a 74% 84%,
+      transparent 84%
+    ),
+    radial-gradient(ellipse at 12% 20%, color-mix(in srgb, var(--part) 38%, #123158), #142f4a 86%);
+  border-left: 0.25em solid var(--part);
+}
+.assembly-hero .material-pict {
+  font-size: 3.54em;
+  transform: rotate(-9deg);
+  box-shadow:
+    0 0.17em 0.25em #06102470,
+    inset 0 -0.08em #0003;
+}
+.assembly-hero small {
+  font-weight: 650;
+  color: var(--part);
+  font-size: 1em;
+  white-space: nowrap;
+}
+.recipe-page .assembly-hero h2 {
+  font: 400 2.18em/1.19 var(--title);
+  margin: 0.16em 0 0;
+  white-space: nowrap;
+}
+.assembly-hero strong {
+  margin-left: auto;
+  white-space: nowrap;
+  padding: 0.45em 0.9em;
+  background: #05172ea8;
+}
+.assembly-title {
+  justify-content: space-between;
+  border-top: 1px solid #91acca50;
+  padding-top: 0.95em;
+}
+.craft-recipe,
+.assembly-outputs {
+  display: flex;
+  gap: 0.8em;
+}
+.craft-recipe {
+  flex: 1;
+  min-height: 8.6em;
+}
+.craft-recipe button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  gap: 0.64em;
+  background: linear-gradient(144deg, #22415eaa, #0e2138);
+  box-shadow: inset 0 0 0 1px #92bee249;
+}
+.craft-recipe button > svg {
+  position: absolute;
+  right: 0.47em;
+  top: 0.6em;
+  width: 1.15em;
+  height: 1.15em;
+  color: #add8f7;
+}
+.craft-recipe button > .material-pict {
+  font-size: 2.08em;
+  margin-bottom: 0.24em;
+}
+.craft-recipe button small {
+  color: #8af8d6;
+  gap: 0.55em;
+}
+.craft-recipe button small b {
+  color: #ffb1a2;
+}
+.assembly-outputs {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  flex: 1;
+  min-height: 8.5em;
+}
+.assembly-outputs button {
+  background: #213b57;
+  padding: 0.83em 0.92em;
+  gap: 0.78em;
+}
+.assembly-outputs button > svg {
+  height: 1.14em;
+  width: 1.14em;
+}
+:is(.assembly-grid, .craft-recipe, .assembly-outputs) button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 2px #90deff;
+}
+.assembly-detail .craft-actions {
+  align-items: center;
+  margin-top: auto;
+  display: flex;
+  gap: 0.54em;
+}
+.assembly-detail .craft-actions button:not(.signal-btn) {
+  height: 2.9em;
+  min-width: 3em;
+  padding: 0 0.56em;
+  background: #233e5a;
+  box-shadow: inset 0 0 0 1px #abbfd551;
+}
+.assembly-detail .craft-actions button[disabled]:not(.signal-btn) {
+  opacity: 0.5;
+}
+.assembly-detail .craft-actions svg {
+  width: 1.2em;
+}
+.assembly-detail .craft-actions strong {
+  text-align: center;
+  min-width: 2.2em;
+}
+.assembly-detail .craft-actions .signal-btn {
+  margin-left: auto;
+  min-width: 12em;
+}
+@media (max-height: 690px), (max-width: 1100px) {
+  .terminal .hub-screen.recipe-page {
+    font-size: 12px;
+    padding: 2.56dvh 3vw 3.25dvh;
+    gap: 0.75em;
+  }
+  .assembly-floor {
+    gap: 0.8em;
+  }
+  .assembly-index,
+  .assembly-detail {
+    padding: 0.85em;
+    gap: 0.65em;
+  }
+  .assembly-index .switch-track button {
+    padding: 0.6em 0;
+  }
+  .assembly-grid {
+    gap: 0.46em;
+    grid-auto-rows: minmax(3.32em, 1fr);
+  }
+  .assembly-grid button {
+    padding: 0 0.72em;
+    gap: 0.93em;
+  }
+  .assembly-grid .material-pict {
+    font-size: 1.45em;
+  }
+  .assembly-grid button > span:last-child {
+    gap: 0.19em;
+  }
+  .assembly-hero {
+    min-height: 5.3em;
+    gap: 1.25em;
+    padding: 0.4em 0.9em;
+  }
+  .assembly-hero .material-pict {
+    font-size: 2.1em;
+  }
+  .recipe-page .assembly-hero h2 {
+    font-size: 1.71em;
+  }
+  .assembly-hero small {
+    font-size: 0.92em;
+  }
+  .assembly-hero strong {
+    padding: 0.38em 0.65em;
+  }
+  .drop-guide li {
+    padding: 0.42em 0.53em;
+  }
+  .drop-guide ul {
+    margin-top: 0.36em;
+  }
+  .assembly-title {
+    padding-top: 0.5em;
+  }
+  .craft-recipe {
+    min-height: 7.45em;
+    gap: 0.46em;
+  }
+  .craft-recipe button {
+    gap: 0.46em;
+  }
+  .craft-recipe button > .material-pict {
+    font-size: 1.48em;
+  }
+  .assembly-outputs {
+    min-height: 7em;
+    gap: 0.46em;
+  }
+  .assembly-outputs button {
+    padding: 0.72em 0.63em;
+  }
+  .assembly-detail .craft-actions {
+    gap: 0.42em;
+  }
+  .assembly-detail .craft-actions button:not(.signal-btn) {
+    min-width: 2.7em;
+  }
+  .assembly-detail .craft-actions .signal-btn {
+    min-width: 9em;
+  }
+  .inventory-detail[data-material] .bag-object {
+    font-size: 1.05em;
+  }
+  .inventory-detail[data-material] {
+    gap: 0.55em;
+  }
+  .inventory-detail[data-material] p {
+    line-height: 1.43;
+  }
+}
+@media (max-height: 365px), (max-width: 720px) {
+  .assembly-index,
+  .assembly-detail {
+    padding: 0.68em;
+    gap: 0.44em;
+  }
+  .assembly-grid button {
+    padding: 0 0.48em;
+    gap: 0.63em;
+  }
+  .assembly-grid .material-pict {
+    font-size: 1.19em;
+  }
+  .assembly-hero {
+    min-height: 4.48em;
+    gap: 1em;
+  }
+  .assembly-hero .material-pict {
+    font-size: 1.68em;
+  }
+  .recipe-page .assembly-hero h2 {
+    font-size: 1.48em;
+  }
+  .craft-recipe {
+    min-height: 6.64em;
+  }
+  .craft-recipe button {
+    font-size: 0.94em;
+  }
+  .craft-recipe button > svg {
+    width: 1em;
+    height: 1em;
+    top: 0.38em;
+    right: 0.28em;
+  }
+  .assembly-detail .craft-actions button:not(.signal-btn) {
+    min-width: 2.48em;
+  }
+  .assembly-detail .craft-actions .signal-btn {
+    min-width: auto;
+    padding-inline: 0.82em;
+  }
+  .assembly-outputs button {
+    padding: 0.54em 0.52em;
+    gap: 0.43em;
+  }
+}

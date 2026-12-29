@@ -1,13 +1,22 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, ChevronRight, Layers3, ListFilter, ShoppingBag } from 'lucide-react'
+import { ArrowRight, ChevronRight, Layers3, FlaskConical, ShoppingBag } from 'lucide-react'
 import { roles } from '../../game/roles'
 import { Face } from '../shared'
-import { heroIds } from './heroes'
+import { heroIds, priceAt } from './heroes'
 import { HubTitle, type HubState } from './Kit'
-import { materials, branches, tierNames, recipe, type Material } from './materials'
+import {
+  materials,
+  materialById,
+  materialKey,
+  branches,
+  tierNames,
+  craftLimit,
+  type Material,
+} from './materials'
+import { Recipes, DropGuide } from './Recipes'
+import { maxLevel } from '../../game/availability'
 import { MaterialIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
-import { sound } from '../sfx'
 import { offers } from './store'
 
 const tabs = ['全部', '培养材料', '同名卡'] as const
@@ -43,32 +52,22 @@ function contents({ profile, go }: HubState) {
       jump: ['主线行动', () => go('story')],
     },
   ]
-  for (const { id, name, type, tier, source } of materials) {
-    const owner = heroIds.filter((id) => roles[id].style === type && h.units[id]).map((id) => roles[id].name)
+  for (const { id, name, type, tier } of materials) {
+    const amount = h.stock[id]
+    if (!amount) continue
     stuff.push({
       key: id,
       material: id,
       name,
-      amount: h.stock[id] ?? 0,
+      amount,
       tag: '培养材料',
       icon: <MaterialIcon id={id} />,
       detail:
         branches[type].label +
-        '专精 · ' +
+        ' · ' +
         tierNames[tier - 1] +
-        ' 阶。用于 Lv.' +
-        tier +
-        ' → ' +
-        (tier + 1) +
-        '。' +
-        (source ? '主线首通或使用低一阶材料合成。' : '主线首通或派出该类特员完成自由对局。') +
-        (offers.some((offer) => offer.id === id) ? '商城每日限量供应。' : '') +
-        (owner.length
-          ? '适用特员有' +
-            owner.slice(0, 4).join('、') +
-            (offers.some((offer) => offer.id === id) ? '商城每日限量供应。' : '') +
-            (owner.length > 4 ? '等。' : '。')
-          : ''),
+        ' 阶材料' +
+        (offers.some((offer) => offer.id === id) ? ' · 商城限量供应' : ''),
     })
   }
   for (const id of heroIds) {
@@ -84,45 +83,40 @@ function contents({ profile, go }: HubState) {
       jump: ['查看特员', () => go('heroes', id)],
     })
   }
-  return stuff
+  return stuff.filter((t) => t.amount > 0)
 }
-export function Backpack(hub: HubState) {
+function usedBy(id: Material, hub: HubState) {
+  const units = hub.profile.heroes.units
+  return heroIds
+    .filter((key) => {
+      const level = units[key]?.level
+      return level && level < maxLevel && priceAt(key, level).stock[id]
+    })
+    .map((key) => roles[key].name)
+}
+
+export function Backpack(hub: HubState & { start?: string }) {
   const [tab, choose] = useState<(typeof tabs)[number]>('全部')
   const [key, pick] = useState('')
-  const [onlyOwned, filterOwned] = useState(false)
-  const all = contents(hub)
-  const list = all
-    .filter((t) => (tab === '全部' || t.tag === tab) && (!onlyOwned || t.amount))
-    .sort((a, b) => Number(!a.amount) - Number(!b.amount))
+  const [recipe, open] = useState<Material | undefined>(() => materials.find((m) => m.id === hub.start)?.id)
+  const list = contents(hub).filter((t) => tab === '全部' || t.tag === tab)
   const selected = list.find((t) => t.key === key) ?? list[0]
   const highlighted = useRef<HTMLButtonElement>(null)
-  // Following a recipe can reveal a material several rows away.
   useLayoutEffect(() => {
     highlighted.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [selected?.key, selected?.amount, onlyOwned, tab])
-  const m = materials.find((m) => m.id === selected?.material)
-  const target = m && materials.find((t) => t.source === m.id)
-  const source = m?.source && materials.find((t) => t.id === m.source)
-  const amount = (k: Material) => hub.profile.heroes.stock[k] ?? 0
-  const craftable = source ? Math.floor(amount(source.id) / recipe) : 0
-  function craft(quantity: number) {
-    if (!m || !quantity) return
-    const { award } = hub.apply({ type: 'craft', id: m.id, quantity })
-    if (award) sound('card', hub.soundOn)
-    else hub.note('材料不足')
-  }
+  }, [selected?.key, recipe, tab])
+  if (recipe) return <Recipes start={recipe} close={() => open(undefined)} hub={hub} />
+  const m = selected?.material && materialById[selected.material]
+  const users = m ? usedBy(m.id, hub) : []
+  const first = m
+    ? materialKey(m.type, m.tier === 1 ? 2 : m.tier)
+    : (materials.find((t) => t.tier === 2 && craftLimit(hub.profile.heroes.stock, t.id) > 0)?.id ?? 'speed-2')
   return (
     <section className="hub-screen inventory-page">
       <HubTitle title="背包" caption="INVENTORY" go={hub.go}>
-        {tab !== '同名卡' && (
-          <button
-            className="metal-btn bag-empty"
-            aria-pressed={onlyOwned}
-            onClick={() => filterOwned(!onlyOwned)}
-          >
-            <ListFilter size={16} /> 只看持有
-          </button>
-        )}
+        <button className="metal-btn open-recipes" onClick={() => open(first)}>
+          <FlaskConical size={16} /> 合成表
+        </button>
         <button className="metal-btn" onClick={() => hub.go('shop', 'materials')}>
           <ShoppingBag size={16} /> 材料商城
         </button>
@@ -151,7 +145,6 @@ export function Backpack(hub: HubState) {
                 ref={selected === t ? highlighted : null}
                 data-family={t.tag}
                 aria-pressed={selected === t}
-                className={!t.amount ? 'empty-slot' : ''}
                 onClick={() => pick(t.key)}
               >
                 <span className="bag-object">{t.icon}</span>
@@ -168,7 +161,7 @@ export function Backpack(hub: HubState) {
             )}
           </div>
         </div>
-        <div className="inventory-detail" data-kind={selected?.key} key={selected?.key}>
+        <div className="inventory-detail" data-material={m?.id} data-kind={selected?.key} key={selected?.key}>
           {selected ? (
             <>
               <span className="bag-object">{selected.icon}</span>
@@ -177,35 +170,20 @@ export function Backpack(hub: HubState) {
                 <b>× {selected.amount}</b>
               </div>
               <p>{selected.detail}</p>
-              {source && (
+              {m && (
                 <>
-                  <div className="craft-recipe">
-                    <MaterialIcon id={source.id} />
-                    {source.name}　{amount(source.id)} / {recipe}
-                  </div>
-                  <div className="craft-actions">
-                    <button className="signal-btn" disabled={!craftable} onClick={() => craft(1)}>
-                      合成 1 件
-                    </button>
-                    {craftable > 1 && (
-                      <button className="metal-btn" onClick={() => craft(craftable)}>
-                        全部 ×{craftable}
-                      </button>
-                    )}
-                  </div>
+                  {users.length > 0 && (
+                    <p className="part-users">
+                      {users.slice(0, 3).join('、')}
+                      {users.length > 3 ? '等' : ''}下次升级会用到此材料。
+                    </p>
+                  )}
+                  <DropGuide id={m.id} />
+                  <button className="link-btn" onClick={() => open(first)}>
+                    {m.tier === 1 ? '合成 ' + materialById[first].name : '查看合成配方'}
+                    <ArrowRight size={16} />
+                  </button>
                 </>
-              )}
-              {target && (
-                <button
-                  className="link-btn"
-                  onClick={() => {
-                    filterOwned(false)
-                    pick(target.id)
-                  }}
-                >
-                  合成 {target.name}
-                  <ArrowRight size={16} />
-                </button>
               )}
               {selected.jump && (
                 <button className="signal-btn" onClick={selected.jump[1]}>

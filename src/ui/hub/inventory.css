@@ -146,17 +146,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.inventory-grid > button.empty-slot:not([aria-pressed='true']):not(:hover) {
-  opacity: 0.7;
-}
-.inventory-grid > button.empty-slot .bag-object {
-  filter: saturate(0.52);
-}
-.inventory-page .bag-empty[aria-pressed='true'] {
-  color: var(--lit);
-  border-color: currentColor;
-  box-shadow: inset 0 -2px var(--lit);
-}
 .bag-object {
   container-type: size;
   display: grid;
@@ -205,8 +194,6 @@
   align-self: center;
 }
 .stock-title,
-.craft-recipe,
-.craft-actions,
 .inventory-detail > button,
 .outfit-name span,
 .buy-item,
@@ -241,13 +228,6 @@
   grid-column: 1/-1;
   text-align: center;
   align-self: center;
-}
-.craft-recipe {
-  color: #a9c6de;
-  font-size: 0.94em;
-}
-.craft-actions button {
-  flex: 1;
 }
 .inventory-detail .link-btn {
   align-self: center;
