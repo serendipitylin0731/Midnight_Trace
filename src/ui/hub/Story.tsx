@@ -495,7 +495,7 @@ export function StoryPage({
         <Dialog title="更换出战特员" close={() => swap(false)} wide>
           <div className="scroll-inner crew-picker">
             <p>
-              <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>　
+              <b style={{ color: teamColor[choice.side] }}>{teamName[choice.side]}</b>
               {choice.organization ? '仅限' + organizations[choice.organization].name : '所有组织'}　·　可出战{' '}
               {crew.length} 人
             </p>

@@ -1555,6 +1555,7 @@ header .story-hud svg {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: flex-start;
   gap: 0.65em;
   padding: 0.8em 0.6em;
   background: linear-gradient(105deg, #173853, #0c1b2c);
@@ -1571,7 +1572,11 @@ header .story-hud svg {
   color: #81ffdc;
 }
 .crew-options .face {
+  flex: 0 0 4.3em;
   width: 4.3em;
+}
+.crew-picker > p:first-child b {
+  margin-right: 0.7em;
 }
 .crew-options span {
   display: grid;
