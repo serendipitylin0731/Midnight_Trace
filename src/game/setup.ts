@@ -1,7 +1,8 @@
 import { requiredGates } from '../teamSizes'
 import type { BoardMap, Settings, DeploymentZone, Side } from './types'
-import { bearing, distance, distances, network, rideFare } from './rail'
+import { baseLine, bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
+import { reachFor } from './sight'
 
 type Seed = { seed: number }
 type Location = { station: string; sector: number; range: number; hub: boolean }
@@ -19,7 +20,7 @@ function location(map: BoardMap, station: string): Location {
 
 // A multi-source search keeps independent, public deployment zones inexpensive.
 // In particular it never depends on which stations an opponent selected.
-function gaps(map: BoardMap, origins: string[]) {
+function gaps(map: BoardMap, origins: readonly string[]) {
   const next = network(map).adjacent
   const depth = new Map(origins.map((n) => [n, 0]))
   const queue = origins.slice()
@@ -270,6 +271,92 @@ function spreadHunters(
   return chosen.slice(locked.length).map((p) => p.station)
 }
 
+export type StartGoals = {
+  meetings: readonly string[]
+  exits: readonly string[]
+  checkpoints?: readonly string[]
+}
+
+// Use distances from public objectives and allies so the cache grows with
+// the number of targets, not every candidate on a large network.
+export function rankStarts(
+  map: BoardMap,
+  side: Side,
+  options: readonly string[],
+  locked: readonly string[],
+  goals: StartGoals,
+  role?: string,
+) {
+  const allies = locked.filter(Boolean)
+  const graph = network(map)
+  const hunter = side === 'hunter'
+  const { sight, cast } = reachFor(role ?? (hunter ? 'hound' : 'swift'), map)
+  const gate = gaps(map, goals.exits)
+  const objectives = [...goals.meetings, ...(goals.checkpoints ?? [])]
+  const targets = (objectives.length ? objectives : goals.exits).map((at) => ({
+    at,
+    kind: goals.meetings.includes(at) ? '联络' : goals.checkpoints?.includes(at) ? '验票' : '出口',
+    covered: Math.min(...allies.map((n) => distance(map, at, n))),
+    onward: goals.exits.length ? gate(at) : 0,
+  }))
+  return options
+    .filter((station) => !allies.includes(station))
+    .map((station) => {
+      const lines = graph.lines.get(station) ?? []
+      const hub = graph.hubs.has(station)
+      const spacing = Math.min(...allies.map((n) => distance(map, n, station)))
+      const exit = goals.exits.length ? gate(station) : 0
+      // Prefer an uninterrupted ride, including express and ring discounts.
+      const routes = targets
+        .map(({ at, kind, covered, onward }) => {
+          const stops = distance(map, at, station)
+          let direct = Infinity
+          for (const line of lines) {
+            const indices = graph.indices.get(line)!
+            const end = indices.get(at)
+            if (end === undefined) continue
+            const steps = Math.abs(end - indices.get(station)!)
+            direct = Math.min(
+              direct,
+              rideFare(line.service, line.loop ? Math.min(steps, line.stops.length - steps) : steps),
+            )
+          }
+          const fare = Math.min(stops + 1, direct)
+          // Hunters can cut the onward route from a contact to an exit. Give
+          // priority to targets outside the reach of already deployed allies.
+          const detour = Math.max(0, stops + exit - onward)
+          const priority = hunter
+            ? -fare +
+              (stops <= sight ? 2 : stops <= cast ? 0.8 : 0) +
+              3 / (1 + detour) -
+              (covered <= stops ? 3 : 0)
+            : -fare - onward * 0.4 - (covered <= stops ? 1 : 0)
+          const target = at.length > 9 ? at.slice(0, 8) + '…' : at
+          return { priority, hint: kind + target + (direct <= stops ? '直达' + direct + '点' : stops + '站') }
+        })
+        .sort((a, b) => b.priority - a.priority)
+      const best = routes[0]
+      const alternatives = routes
+        .slice(1, 4)
+        .reduce((bonus, r) => bonus + 1 / (1 + best.priority - r.priority), 0)
+      const lineCount = new Set(lines.map((l) => baseLine(l.id))).size
+      const junction = hub ? 0.8 + Math.min(4, lineCount) * 0.2 : 0
+      const passive = (role === 'matrix' || role === 'bridge') && lineCount >= 3 ? 2 : 0
+      const crowd = Math.max(0, (hunter ? 6 : 3) - spacing)
+      const value = (best?.priority ?? 0) + alternatives + junction + passive - crowd * 1.4
+      const hint = [
+        best?.hint,
+        objectives.length && goals.exits.length ? '出口' + exit + '站' : '',
+        hub ? '枢纽' : '',
+        allies.length ? '队友' + spacing + '站' : '',
+      ]
+        .filter(Boolean)
+        .join('·')
+      return { station, value, hint }
+    })
+    .sort((a, b) => b.value - a.value || (a.station < b.station ? -1 : a.station > b.station ? 1 : 0))
+}
+
 // Plan one side in isolation. Slots keep their original seat numbers even
 // when humans and computers alternate, and only empty seats can be filled.
 export function fillTeamStarts(
@@ -278,6 +365,8 @@ export function fillTeamStarts(
   options: readonly string[],
   seats: readonly string[],
   privateSeed: number,
+  goals?: StartGoals,
+  roles?: readonly string[],
 ): string[] {
   const locked = seats.filter(Boolean)
   const free = options.filter((station) => !locked.includes(station))
@@ -288,6 +377,14 @@ export function fillTeamStarts(
   )
     throw new RangeError('只能选择本方候选站，每个站限一人')
   if (locked.length === seats.length) return seats.slice()
+  if (goals) {
+    return seats.map((station, i) => {
+      if (station) return station
+      const [best] = rankStarts(map, side, options, locked, goals, roles?.[i])
+      locked.push(best.station)
+      return best.station
+    })
+  }
 
   const stream = { seed: privateSeed }
   let picks: string[]

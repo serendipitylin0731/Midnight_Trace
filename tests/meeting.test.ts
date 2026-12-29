@@ -88,6 +88,18 @@ test('电脑在玩家锁定后补齐空席，保留非首席和不相邻的真�
   assert.deepEqual(manual.runners, ['', zones.runners[1], ''])
 })
 
+test('电脑按公开联络站选点，换随机种子或候选顺序不影响部署', () => {
+  const options = ['安亭', '人民广场', '五角场']
+  const deploy = (meeting: string, seed: number, pool = options) =>
+    fillTeamStarts(map, 'runner', pool, ['', '五角场'], seed, {
+      meetings: [meeting],
+      exits: ['花桥', '陆家嘴'],
+    })
+  assert.deepEqual(deploy('南京东路', 12), ['人民广场', '五角场'])
+  assert.deepEqual(deploy('南京东路', 55, options.slice().reverse()), ['人民广场', '五角场'])
+  assert.deepEqual(deploy('兆丰路', 12), ['安亭', '五角场'])
+})
+
 test('出生站须在本方范围且唯一，更改一队的秘密选择不会改变公开布点', () => {
   const cfg = map.settings
   const o = opening(map, cfg, seed)
