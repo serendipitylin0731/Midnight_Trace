@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronLeft, LockKeyhole, Sparkles, Shirt } from 'lucide-react'
+import { Check, ChevronLeft, LockKeyhole, Sparkles, Shirt, Play } from 'lucide-react'
+import { releases, series, skinSeries } from '../skinSeries'
 import { Dialog, Face, teamName } from '../shared'
 import { CostumeArt, Insignia, lookStyle } from '../Look'
 import { Showcase } from '../Showcase'
@@ -81,7 +82,8 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
       </button>
       {short > 0 && (
         <small>
-          还差 {short} {unit} · {currency === 'tickets' ? '主线三星首通或完成任务可获得' : '完成对局或签到可获得'}
+          还差 {short} {unit} ·{' '}
+          {currency === 'tickets' ? '主线三星首通或完成任务可获得' : '完成对局或签到可获得'}
         </small>
       )}
       {asked && (
@@ -260,6 +262,8 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
   const variants = ['', ...costumesFor(who).map((t) => t.id)]
   const equipped = items.skins[who] ?? ''
   const [id, pick] = useState(variants.includes(preview) ? preview : equipped)
+  const [play, perform] = useState(0)
+  const performance = releases[id]?.performance
   const t = byId[id]
   const look = appearance(who, id)
   const owned = !id || items.owned.includes(id)
@@ -281,7 +285,13 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
       </HubTitle>
       <div className="outfit-room" style={lookStyle(look)}>
         <div className="outfit-art">
-          <CostumeArt look={look} />
+          <CostumeArt look={look} play={play} />
+          {performance && (
+            <button className="metal-btn outfit-play" onClick={() => perform(play + 1)}>
+              <Play size={15} fill="currentColor" />
+              {performance}
+            </button>
+          )}
           <button className="metal-btn outfit-back" onClick={() => go('heroes', who)}>
             <ChevronLeft size={16} />
             特员档案
@@ -303,15 +313,34 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
             </h2>
             <span>{id ? (owned ? '已拥有' : '未拥有') : '初始服装'}</span>
           </div>
-          <p>{t?.text ?? agent.name + '的初始服装。获得这名特员时一并解锁。'}</p>
+          <p>
+            {releases[id] && '「' + series[skinSeries(id)] + '」'}
+            {t?.text ?? agent.name + '的初始服装。获得这名特员时一并解锁。'}
+          </p>
           <div className="outfit-options">
             {variants.map((v) => {
               const owned = !v || items.owned.includes(v)
               return (
-                <button key={v} data-outfit={v || 'original'} aria-pressed={v === id} onClick={() => pick(v)}>
+                <button
+                  key={v}
+                  data-outfit={v || 'original'}
+                  aria-pressed={v === id}
+                  onClick={() => {
+                    perform(0)
+                    pick(v)
+                  }}
+                >
                   <Face id={who} variant={v} />
                   <strong>{appearance(who, v).name}</strong>
-                  <small>{!v ? '原装' : skinPool(v) ? '招募限定' : '商城'}</small>
+                  <small>
+                    {!v
+                      ? '原装'
+                      : skinPool(v)
+                        ? '招募限定'
+                        : releases[v]?.performance
+                          ? '商城 · 动态'
+                          : '商城'}
+                  </small>
                   {owned && v === equipped && heroes.units[who] ? <Check /> : !owned ? <LockKeyhole /> : null}
                 </button>
               )

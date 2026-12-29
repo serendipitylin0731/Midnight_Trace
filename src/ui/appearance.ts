@@ -28,6 +28,12 @@ const framing: Record<string, number> = {
   courier: 1.68,
   sunrise: 1.84,
   'skin-ace': 1.8,
+  'skin-crane': 1.84,
+  'skin-guide': 1.88,
+  'skin-ink': 1.94,
+  'skin-fox': 1.77,
+  'skin-copper': 1.86,
+  'skin-dispatch': 1.96,
 }
 const signatures: Record<string, Palette> = {
   swift: ['蓝调快递', 0x244ab6, 0x171343, 0xffab3d, 35, 9],
@@ -90,6 +96,12 @@ export const editions: Record<string, [role: string, ...Palette]> = {
   'skin-scout': ['scout', '雪线潜行', 0xe3f3ff, 0xff7832, 0x51edff, 45],
   'skin-ace': ['ace', '午夜牌局', 0x6a1635, 0x1f1937, 0xff909b, 44],
   'skin-radar': ['radar', '海雾领航', 0xf3e1bd, 0x1a2350, 0xffc76e, 42],
+  'skin-crane': ['crane', '鹤衔春', 0xb81931, 0x074451, 0xffcd77, 57],
+  'skin-guide': ['guide', '醒狮开道', 0xf8ae25, 0x272654, 0xffdf7c, 32],
+  'skin-ink': ['ink', '金笔添春', 0x087059, 0xffedcd, 0x75ffd2, 47],
+  'skin-fox': ['fox', '绛灯藏影', 0x612c8e, 0x26133e, 0xff9bdf, 31],
+  'skin-copper': ['copper', '鼓震千门', 0x251c26, 0xb8202b, 0xff9259, 63],
+  'skin-dispatch': ['dispatch', '零点钟声', 0x2553a8, 0xf6f1dc, 0x98dcff, 45],
 }
 export const colorHex = (c: number) => '#' + c.toString(16).padStart(6, '0')
 export type Worn = Record<string, string>

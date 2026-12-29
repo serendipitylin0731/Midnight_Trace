@@ -206,7 +206,16 @@ async function shopAndCollection(phone) {
     }
   }
   await click('[data-page=shop]')
-  await shelf('star', 6)
+  await shelf('star', 12)
+  await click('[data-line=lantern]')
+  assert.equal(await q('.skin-rack [data-series=lantern]').count(), 6)
+  await click('[data-offer=skin-crane]')
+  await q('.fit-stage canvas.live-art').waitFor()
+  await click('.fit-play')
+  await click('.fit-toggle')
+  assert.equal(await q('.fit-stage canvas.live-art').count(), 0)
+  await click('.fit-back')
+  await click('[data-line=classic]')
   const checkOwned = async (ids) => {
     const owned = await q('.skin-rack button').evaluateAll((buttons) =>
       buttons.map((button) => {

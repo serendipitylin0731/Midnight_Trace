@@ -66,4 +66,10 @@ export const patterns: Record<string, Pattern> = {
   'skin-ace': ['suit', 'tails', gold],
   'skin-scout': ['parka', 'roll', 0xff833d],
   'skin-radar': ['marshal', 'mantle', gold],
+  'skin-crane': ['wrap', 'tails', gold],
+  'skin-guide': ['wrap', 'tails', brass],
+  'skin-ink': ['wrap', 'tails', gold],
+  'skin-fox': ['wrap', 'mantle', gold],
+  'skin-copper': ['wrap', 'tails', brass],
+  'skin-dispatch': ['marshal', 'tails', gold],
 }

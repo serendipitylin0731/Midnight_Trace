@@ -59,6 +59,12 @@ const poses: Record<string, Stance> = {
   'skin-ace': [-21, -3, 6, 0],
   'skin-scout': [-36, 4, -1, 4],
   'skin-radar': [-29, 1, 2, 0],
+  'skin-crane': [26, 5, -4, 3, 8],
+  'skin-guide': [-28, -4, 6, -1, -8],
+  'skin-ink': [32, -6, 4, 2, 8],
+  'skin-fox': [-32, 4, 5, 1, -5],
+  'skin-copper': [24, 6, -6, 5, 7],
+  'skin-dispatch': [-22, -2, 4, 1, -6],
 }
 const rad = Math.PI / 180
 export function stance(role: string, variant?: string) {

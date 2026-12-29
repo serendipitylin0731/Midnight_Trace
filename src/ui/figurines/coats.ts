@@ -89,6 +89,12 @@ const costumes: Record<string, Pattern> = {
   'skin-ace': [0x241725, 53, 0x6a1430, 35],
   'skin-scout': [0x26364b, 53, 0xe0ecff, 25],
   'skin-radar': [0x141f3a, 52, 0xf0eee5, 36],
+  'skin-crane': [0xfff0d5, 46, 0x9e1524, 39],
+  'skin-guide': [0x181932, 39, 0xf2a416, 21],
+  'skin-ink': [0xf7efd5, 38, 0x075449, 40],
+  'skin-fox': [0x2b1435, 41, 0x8534ae, 43],
+  'skin-copper': [0x261519, 46, 0x231823, 26],
+  'skin-dispatch': [0x1b459a, 41, 0xfff5df, 40],
 }
 
 type XY = [number, number]
@@ -1568,7 +1574,7 @@ export function coat(p: Part, look: Look, build: number) {
       }
     }
   }
-  if (id === 'skin-lucky') {
+  if (id === 'skin-lucky' || id === 'skin-ink') {
     // Gold koi embroidery, with a forked tail and two lines of curved scales.
     const flank = (x: number, y: number, r = 1.68) => front(-x * build, y, r)
     const fish = (u: number, v: number) =>

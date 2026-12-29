@@ -15,7 +15,7 @@
   position: relative;
   display: block;
 }
-.costume-art img {
+.costume-art :is(img, .live-art) {
   position: absolute;
   inset: 0;
   display: block;
@@ -26,7 +26,7 @@
   user-select: none;
   pointer-events: none;
 }
-.costume-art img:not(.previous-art) {
+.costume-art :is(img:not(.previous-art), .live-art) {
   animation: draw-look 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 @keyframes draw-look {
@@ -36,7 +36,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .costume-art img:not(.previous-art) {
+  .costume-art :is(img:not(.previous-art), .live-art) {
     animation: none;
   }
 }

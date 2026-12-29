@@ -37,6 +37,12 @@ const armColour: Record<string, number> = {
   engineer: 0x915831,
   falcon: 0x8794af,
   'skin-radar': 0xe5ddb9,
+  'skin-crane': 0xffe1bb,
+  'skin-guide': 0xffb523,
+  'skin-ink': 0x086954,
+  'skin-fox': 0x733398,
+  'skin-copper': 0x281725,
+  'skin-dispatch': 0xffebcd,
   'skin-scout': 0xecf3f6,
   sonar: 0x293953,
 }
@@ -93,7 +99,9 @@ export function sleeve(
       'guide',
       'skater',
       'mint',
-    ].includes(role) || variant === 'tracker'
+    ].includes(role) ||
+    variant === 'tracker' ||
+    variant === 'skin-copper'
   const blue = armColour[variant ?? role] ?? coat
   const navy = blend(blue, black, 0.49),
     bright = blend(blue, white, 0.16)
@@ -335,8 +343,8 @@ export function sleeve(
   const salute =
     (['helm', 'skin-radar', 'bridge', 'outpost', 'infra', 'skin-scout', 'skin-lucky'].includes(id) &&
       d < 0) ||
-    (id === 'tracker' && d > 0)
-  const open = d > 0 && ['pilot', 'crane', 'dealer', 'fox', 'mint', 'nova'].includes(id)
+    (['tracker', 'skin-dispatch'].includes(id) && d > 0)
+  const open = d > 0 && ['pilot', 'crane', 'dealer', 'fox', 'mint', 'nova', 'skin-crane'].includes(id)
   const gesture = salute || open
   cord(forearm, palm, 3.46 * build, [wrist, grip])
   if (gesture) {
@@ -396,7 +404,7 @@ export function sleeve(
     v[i + 1] = grip[1] + (v[i + 1] + 17) * scale + (open ? (role === 'pilot' ? 12 : 6) : 0)
     v[i + 2] = grip[2] + (v[i + 2] - 9.41) * scale
   }
-  if (role === 'ink' && d > 0) {
+  if (id === 'ink' && d > 0) {
     const roll = (x: number, y: number, z: number): V => [grip[0] + x, grip[1] + y, grip[2] + z]
     const paper = [
       roll(-35, 1, 1),
@@ -411,7 +419,7 @@ export function sleeve(
     cord(glovePart, 0xbda474, 1.95, [roll(-35, 3, -1), roll(-35, -8, 10)], 0.18)
     cord(glovePart, 0x554b38, 1.07, [roll(-1, 2, 2), roll(-1, -6, 10)], 0.16)
   }
-  if (role === 'guide' && d > 0) {
+  if (id === 'guide' && d > 0) {
     cord(
       glovePart,
       skin,

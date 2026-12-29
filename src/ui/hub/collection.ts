@@ -2,6 +2,7 @@ import { roleIds, roles } from '../../game/roles'
 import { skinPool } from './banners'
 import { credits } from './materials'
 import { appearance, type Worn } from '../appearance'
+import { releases } from '../skinSeries'
 
 export const kinds = {
   star: '特员皮肤',
@@ -103,6 +104,11 @@ for (const [role, text] of Object.entries(skinNotes)) {
   const look = appearance(role, id)
   illustration('star', id, undefined, roles[role].name + ' · ' + look.name, text, look.accent, role)
 }
+for (const [id, { story }] of Object.entries(releases)) {
+  const role = id.slice('skin-'.length)
+  const look = appearance(role, id)
+  illustration('star', id, undefined, roles[role].name + ' · ' + look.name, story, look.accent, role)
+}
 illustration('scene', 'tide', 'SSR', '沿江细雨', '云层压低，斜雨掠过江面，站台倒映列车的灯光。', '#49e4ff')
 illustration('scene', 'petal', 'SSR', '临江薄雾', '薄雾沿水岸升起，远处的楼群渐隐在天光里。', '#c4dfff')
 
@@ -166,6 +172,7 @@ export const byId: Record<string, Collectible> = Object.fromEntries(set.map((t) 
 export const basic = set.filter((t) => t.grade === '基础').map((t) => t.id)
 export const costumesFor = (role: string) => set.filter((t) => t.kind === 'star' && t.role === role)
 export const skinPrice = 16
+export const performancePrice = 20
 export const storeCurrency = (item: Collectible) => (item.kind === 'star' ? 'tickets' : 'coins')
 // Permanent achievements share the same claim ledger as the original career tasks.
 export const milestoneLoot: Readonly<Record<string, string>> = {
@@ -189,7 +196,9 @@ export const storePrice = (item: Collectible) =>
   item.kind === 'star'
     ? skinPool(item.id)
       ? 0
-      : skinPrice
+      : releases[item.id]?.performance
+        ? performancePrice
+        : skinPrice
     : item.kind === 'avatar' || item.kind === 'frame' || earned.has(item.id)
       ? 0
       : exchange[item.grade]

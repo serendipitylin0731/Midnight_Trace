@@ -15,7 +15,15 @@ export interface Action {
   left: Cue
 }
 const rest: Cue = [0, 0, 0]
-function act(label: string, duration: number, rhythm: Rhythm, body: V, head: V, right: Cue, left: Cue = rest): Action {
+function act(
+  label: string,
+  duration: number,
+  rhythm: Rhythm,
+  body: V,
+  head: V,
+  right: Cue,
+  left: Cue = rest,
+): Action {
   return { label, duration, rhythm, body, head, right, left }
 }
 // The hands stay parallel for a two-handed grip. Turns come from the waist.
@@ -80,7 +88,29 @@ export const actions: Record<string, Action> = {
   'skin-lucky': act('游园招手', 2.4, 'wave', [-2, 7, 6], [-6, 8, -6], [-14, 11, 5, 20], [6, 6, 6, -8]),
   'skin-scout': act('雪线眺望', 2.9, 'sight', [4, -8, -3], [-4, -9, -2], [-7, 2, 6, 11], [1, 10, 5]),
   'skin-ace': act('午夜出牌', 2.15, 'jab', [4, 8, -4], [4, 7, 6], [-5, 4, 3], [-1, 4, 23, -17, 9]),
-  'skin-radar': act('海雾致意', 2.55, 'salute', [-3, -7, 3], [5, -8, -5], [-15, -19, 10, 35, -12], [2, 10, 4]),
+  'skin-radar': act(
+    '海雾致意',
+    2.55,
+    'salute',
+    [-3, -7, 3],
+    [5, -8, -5],
+    [-15, -19, 10, 35, -12],
+    [2, 10, 4],
+  ),
+  'skin-crane': act('金鹤呈祥', 3.1, 'toss', [-4, 5, 3], [-9, 9, 3], [-5, 6, 5, 14], [-3, 11, 7, 2, -6]),
+  'skin-guide': act(
+    '醒狮拜年',
+    2.5,
+    'beat',
+    [7, -11, 4],
+    [-3, -5, 4],
+    [-4, 9, 2, 15],
+    [1, 16, 7, -12, 6, -4],
+  ),
+  'skin-ink': act('落笔生春', 2.9, 'sweep', [4, 8, -3], [6, 8, 3], [14, -4, 10, 31, 4], [-6, 7, 3, 4]),
+  'skin-fox': act('绛灯照路', 3.05, 'sight', [-1, -9, -3], [5, -4, 2], [-1, 16, 5, 3, 5], [8, 7, 6, 12]),
+  'skin-copper': act('擂鼓迎岁', 2.45, 'beat', [4, 2, -5], [9, -4, -3], [13, -28, -3, -80], [-1, 1, -8, 19]),
+  'skin-dispatch': act('整点授时', 2.7, 'read', [5, -8, 3], [7, -8, -4], [5, 11, 3, 5, -10], [0, -2, 3, -6]),
 }
 
 // A lead-in, an accented motion and a longer release. All tracks settle
@@ -118,7 +148,9 @@ export function timeline(id: string) {
     const nod = pulse(t, 0, 0.3, 0.63, 0.94)
     const scan = sweep ? 2 * step(t, 0.34, 0.71) - 1 : 1
     const swing = Math.sin((t - 0.24) * Math.PI * 5.4)
-    const cast = launch ? pulse(t, 0.17, 0.31, 0.32, 0.5) + pulse(t, 0.68, 0.77, 0.8, 0.99) * 0.48 - 0.32 * beat : 0
+    const cast = launch
+      ? pulse(t, 0.17, 0.31, 0.32, 0.5) + pulse(t, 0.68, 0.77, 0.8, 0.99) * 0.48 - 0.32 * beat
+      : 0
     motion.head = scale * (check ? pulse(t, 0.16, 0.49, 0.67, 1) : nod * (salute ? 1 - 1.42 * beat : scan))
     motion.body = scale * (sweep ? lift * scan : hit ? 0.92 * beat - 0.86 * echo : lift)
     const hand = hit
@@ -133,6 +165,11 @@ export function timeline(id: string) {
     if (id === 'ram') motion.reach = scale * beat
     motion.arc = scale * (sweep ? lift * scan : flick ? lift * swing : check ? echo : 0)
     motion.twist = scale * (flick ? lift * swing : hand)
+    if (id === 'skin-copper') {
+      // Alternate stick contacts on the tilted drumhead with a short recoil.
+      motion.reach = scale * (pulse(t, 0.08, 0.22, 0.23, 0.42) + pulse(t, 0.55, 0.7, 0.71, 0.94))
+      motion.other = scale * (pulse(t, 0.32, 0.43, 0.44, 0.57) + pulse(t, 0.71, 0.82, 0.83, 0.98))
+    }
     // Hovering accessories ease gently into and out of flight.
     const air = launch ? step(t, 0.28, 0.78) : 0
     motion.flight = 4 * air * (1 - air) * scale

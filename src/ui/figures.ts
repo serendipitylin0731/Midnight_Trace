@@ -7,6 +7,8 @@ import { appearance, type Look } from './appearance'
 import { roles } from '../game/roles'
 import { blend, sculptHair, ponytail, earcups, shades } from './headpieces'
 import { hoodShell } from './figurines/hood'
+import { festivalHead, festivalProp } from './figurines/lantern'
+import { skinSeries } from './skinSeries'
 
 type V = [number, number, number]
 const ink = 0x070d1b,
@@ -447,7 +449,7 @@ function head(look: Look, detailed: boolean) {
   const visorHat = role === 'guard' || (role === 'hound' && variant !== 'violet')
   const blink = ['guard', 'fox', 'bastion'].includes(role) ? undefined : figurineFace(p, look, skin, visorHat)
   if (outfit) {
-    newHead(p, role, tint, trim)
+    newHead(p, role, tint, variant === 'skin-copper' ? 0xb26c35 : trim, variant)
   } else if (visorHat) {
     helmet(p, role === 'guard', look)
     visor(p, tint, trim, role === 'guard', variant === 'tracker')
@@ -502,6 +504,7 @@ function head(look: Look, detailed: boolean) {
       p.box(tint, [0, 18, 25], [5, 5, 1], [0, 0, 0.78])
     }
   }
+  if (variant && skinSeries(variant) === 'lantern') festivalHead(p, variant)
   return { shape: p, blink }
 }
 
@@ -621,6 +624,7 @@ function baton(p: Part) {
 
 function gear(p: Part, look: Look, d: number) {
   const { role, trim, light: tint } = look
+  if (look.variant && skinSeries(look.variant) === 'lantern') return festivalProp(p, look.variant, d)
   if (role === 'vanguard' && d === 1) baton(p)
   else if (role !== 'vanguard') tool(p, role, tint, trim, d, look.variant)
   if (d === -1 && (role === 'swift' || role === 'swallow')) pass(p, role === 'swallow')

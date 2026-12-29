@@ -69,7 +69,7 @@
     width: var(--portrait);
     height: calc(var(--portrait) * 1.5);
   }
-  .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) img {
+  .page-hall:not(.art-mode) .hub-cutout:not([data-look='skater']) :is(img, .live-art) {
     mask-image: linear-gradient(90deg, transparent, black 3.5% 96.5%, transparent);
   }
   .page-hall .standby-touch {

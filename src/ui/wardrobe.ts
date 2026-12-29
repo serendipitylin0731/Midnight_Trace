@@ -239,9 +239,10 @@ function scarf(p: Part, tint: number) {
     [17, -17, 20, 0.2],
   ])
 }
-export function newHead(p: Part, role: string, tint: number, trim: number) {
+export function newHead(p: Part, role: string, tint: number, trim: number, variant?: string) {
   const { style, base, shine } = wardrobe(role)!
-  sculptHair(p, role, style, base, shine, tint)
+  if (variant === 'skin-fox') sculptHair(p, role, 'long', 0x1f1622, 0x754154, tint)
+  else sculptHair(p, role, style, base, shine, tint)
   switch (role) {
     case 'comet':
       p.oval(tint, [0, 11, 0], [24.5, 4, 23.2], [0, 0, -0.15])
@@ -421,6 +422,7 @@ export function newHead(p: Part, role: string, tint: number, trim: number) {
       scarf(p, white)
       break
     case 'crane':
+      if (variant === 'skin-crane') break
       p.plate(
         white,
         [
@@ -568,7 +570,7 @@ export function newHead(p: Part, role: string, tint: number, trim: number) {
       for (const d of sides) p.oval(gold, [d * 21, -9, 9], [1.7, 4.5, 2])
       break
     case 'fox':
-      hoodShell(p, 0x211c32, 0xcd783c, false, false)
+      if (variant !== 'skin-fox') hoodShell(p, 0x211c32, 0xcd783c, false, false)
       p.oval(0x191528, [0, 4, -1], [22, 22, 21])
       for (const d of sides) {
         p.finish('metal', () =>

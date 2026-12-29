@@ -1,10 +1,12 @@
-import { createContext, useContext, useState, type CSSProperties } from 'react'
+import { createContext, lazy, Suspense, useContext, useState, type CSSProperties } from 'react'
 import { roles, teamName } from '../game/roles'
 import type { Side } from '../game/types'
 import { appearance, colorHex, type Look, type Worn } from './appearance'
 import { asset } from './assets'
+import { releases } from './skinSeries'
 import './look.css'
 
+const LiveArt = lazy(() => import('./live/LiveArt').then(({ LiveArt }) => ({ default: LiveArt })))
 export const Costumes = createContext<Worn>({})
 export function useLook(role: string, variant?: string) {
   const worn = useContext(Costumes)
@@ -51,8 +53,22 @@ export function Insignia({ role }: { role: string }) {
   return <FactionMark side={roles[role].side} />
 }
 // Keep the previous illustration in view while the next WebP decodes.
-export function CostumeArt({ look, className = '' }: { look: Look; className?: string }) {
+export function CostumeArt({
+  look,
+  className = '',
+  play = 0,
+  paused = false,
+  thumbnail = false,
+}: {
+  look: Look
+  className?: string
+  play?: number
+  paused?: boolean
+  thumbnail?: boolean
+}) {
   const [ready, show] = useState(look.file)
+  const [painted, reveal] = useState('')
+  const live = look.variant && releases[look.variant]?.performance
   return (
     <span
       className={'costume-art ' + className}
@@ -67,10 +83,19 @@ export function CostumeArt({ look, className = '' }: { look: Look; className?: s
         key={look.file}
         src={asset(look.file)}
         alt=""
-        fetchPriority="high"
+        fetchPriority={thumbnail ? 'auto' : 'high'}
+        loading={thumbnail ? 'lazy' : 'eager'}
         draggable={false}
-        onLoad={() => show(look.file)}
+        onLoad={() => {
+          show(look.file)
+          reveal(look.file)
+        }}
       />
+      {live && painted === look.file && (
+        <Suspense fallback={null}>
+          <LiveArt key={look.file} play={play} paused={paused} />
+        </Suspense>
+      )}
     </span>
   )
 }

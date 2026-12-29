@@ -40,6 +40,12 @@ const fabrics: Record<string, number> = {
   nova: 0x692e65,
   'skin-ace': 0x262134,
   'skin-radar': 0x151c30,
+  'skin-crane': 0x17313f,
+  'skin-guide': 0x211d37,
+  'skin-ink': 0x24202a,
+  'skin-fox': 0x2b163f,
+  'skin-copper': 0x302123,
+  'skin-dispatch': 0x182447,
   'skin-scout': 0x344057,
   violet: 0x231232,
 }

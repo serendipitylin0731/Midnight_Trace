@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as THREE from 'three'
 import { roles } from '../src/game/roles'
 import { appearance, editions } from '../src/ui/appearance'
+import { releases } from '../src/ui/skinSeries'
 import { createFigure } from '../src/ui/figures'
 import { releaseModel } from '../src/ui/stage'
 import { byId, collection, wearing, storePrice } from '../src/ui/hub/collection'
@@ -17,18 +18,18 @@ import { emptyPassport } from '../src/ui/passport'
 const now = Date.UTC(2026, 11, 28, 8)
 const all = Object.keys(roles)
 const outfits = collection.filter((t) => t.kind === 'star')
-test('50 套独立原装、双阵营袖标及少量专属皮肤一一对应', () => {
+test('50 套独立原装、双阵营袖标及专属皮肤一一对应', () => {
   assert.equal(all.length, 50)
   for (const k of ['file', 'name', 'coat'] as const)
     assert.equal(new Set(all.map((id) => appearance(id)[k])).size, 50, k)
   assert.deepEqual(Object.keys(editions).sort(), outfits.map((t) => t.id).sort())
-  assert.equal(outfits.length, 8)
+  assert.equal(outfits.length, 14)
   assert.equal(outfits.filter((t) => skinPool(t.id)).length, 2)
   for (const t of outfits) {
     assert.ok(!('grade' in t))
     const pool = skinPool(t.id)
     if (pool) assert.equal(pool.sr, t.role)
-    assert.equal(storePrice(t), pool ? 0 : 16)
+    assert.equal(storePrice(t), pool ? 0 : releases[t.id]?.performance ? 20 : 16)
   }
   for (const id of all) {
     const own = appearance(id)
@@ -49,9 +50,34 @@ test('50 套独立原装、双阵营袖标及少量专属皮肤一一对应', ()
     }
   }
 })
+test('灯市夜行六人共享主题，仅动态演出定价二十张，未持有特员可以收藏但不能出战', () => {
+  const festival = Object.keys(releases).filter((id) => releases[id].series === 'lantern')
+  assert.equal(new Set(festival.map((id) => byId[id].role)).size, 6)
+  assert.deepEqual(
+    festival.filter((id) => releases[id].performance),
+    ['skin-crane'],
+  )
+  for (const id of festival) {
+    const p = newProfile(now)
+    const cost = id === 'skin-crane' ? 20 : 16
+    assert.ok(!skinPool(id))
+    const buy = { type: 'swap', id } as const
+    p.heroes.tickets = cost - 1
+    assert.equal(updateProfile(p, buy, now), p)
+    p.heroes.tickets = cost
+    const bought = updateProfile(p, buy, now)
+    assert.equal(bought.heroes.tickets, 0)
+    assert.ok(bought.items.owned.includes(id))
+    assert.equal(updateProfile(bought, { type: 'wear', id }, now), bought)
+    const role = byId[id].role!
+    bought.heroes.units[role] = baseUnit(role)
+    const equipped = updateProfile(bought, { type: 'wear', id }, now)
+    assert.equal(equipped.items.skins[role], id)
+  }
+})
 test('原装和皮肤均为 1024 × 1536 的透明 WebP，头像与棋盘共用相同比例', () => {
   const files = [...all.map((id) => appearance(id).file), ...outfits.map((item) => item.file!)]
-  assert.equal(new Set(files).size, 58)
+  assert.equal(new Set(files).size, all.length + outfits.length)
   for (const file of files) {
     const image = readFileSync(new URL('../public/' + file, import.meta.url))
     assert.equal(image.toString('ascii', 0, 4), 'RIFF', file)
@@ -161,8 +187,8 @@ test('原装和所有皮肤的 3D 棋子采用个人主色，袖标始终按阵�
       for (let frame = 0; frame < 24; frame++) {
         animate((frame * Math.PI) / 144, true)
         model.updateMatrixWorld(true)
-        const soles = [parts[3], parts[5]].map((leg) =>
-          new THREE.Box3().setFromObject(leg.children[0].children[0], true).min.y,
+        const soles = [parts[3], parts[5]].map(
+          (leg) => new THREE.Box3().setFromObject(leg.children[0].children[0], true).min.y,
         )
         assert.ok(Math.abs(Math.min(...soles)) < 0.0001, look.file + ' · foot contact')
         for (const arm of [parts[2], parts[4]]) {

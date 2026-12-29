@@ -85,7 +85,7 @@ export function Scene({
       <div className="hub-vignette" />
       {front && (
         <>
-          <CostumeArt className="hub-cutout" look={look} />
+          <CostumeArt className="hub-cutout" look={look} paused={paused} />
           <div className="hub-fade" />
         </>
       )}

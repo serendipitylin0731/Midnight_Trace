@@ -64,6 +64,12 @@ const marks: Record<string, Pose> = {
   'skin-scout': [[-7, 19, 22], [2, -18, 20], 11, 12],
   'skin-ace': [[11, -16, 23], [2, 1, 26], 7, 9],
   'skin-radar': [[-7, 26, 20], [-6, -16, 20], 10, 4],
+  'skin-crane': [[-7, -31, 9], [17, 0, 26], 7, 9],
+  'skin-guide': [[-9, 7, 24], [4, -20, 24], 17, -16],
+  'skin-ink': [[6, -3, 27], [6, -29, 17], 11, 12],
+  'skin-fox': [[-11, 0, 26], [18, -31, -6], 9, 11],
+  'skin-copper': [[-10, 14, 22], [2, -9, 28], 19, -14],
+  'skin-dispatch': [[-8, -6, 27], [8, 19, 4], 10, 8],
 }
 // Resting grips are in the shorter rig's coordinate system. Sleeve patterns
 // are cut at their original length and fitted along the shoulder and elbow.

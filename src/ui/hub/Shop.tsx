@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
 import { useDaylight, PreviewTimePicker } from './Daylight'
 import { times, type TimeSetting } from './cityRoutes'
@@ -7,6 +7,7 @@ import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
 import { CostumeArt } from '../Look'
 import { appearance } from '../appearance'
+import { releases, series, skinSeries, type Series } from '../skinSeries'
 import { sound } from '../sfx'
 import { HubTitle, Preview, tint, type HubState } from './Kit'
 import { byId, collection, storePrice, wearing, type Collectible } from './collection'
@@ -20,6 +21,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronLeft,
   ChevronRight,
   Clock3,
   CloudSun,
@@ -27,7 +29,8 @@ import {
   Minus,
   Plus,
   Orbit,
-  Shirt,
+  Play,
+  Sparkles,
   ShoppingBag,
 } from 'lucide-react'
 
@@ -161,17 +164,47 @@ function AppearanceActions({ t, hub }: { t: Collectible; hub: HubState }) {
     </button>
   )
 }
-const skins = stock.filter((item) => item.kind === 'star')
+const lines = Object.keys(series) as Series[]
+const skins = stock
+  .filter((item) => item.kind === 'star')
+  .sort((a, b) => lines.indexOf(skinSeries(a.id)) - lines.indexOf(skinSeries(b.id)))
 type ShopSkin = (typeof skins)[number]
 function SkinRack({ hub }: { hub: HubState }) {
   const { items, heroes } = hub.profile
-  const ownedSkins = skins.filter((skin) => items.owned.includes(skin.id))
-  const rack = [...skins.filter((skin) => !items.owned.includes(skin.id)), ...ownedSkins]
+  const [line, filter] = useState<Series | 'all'>('all')
+  const offers = skins.filter((skin) => line === 'all' || skinSeries(skin.id) === line)
+  const ownedSkins = offers.filter((skin) => items.owned.includes(skin.id))
+  const rack = [...offers.filter((skin) => !items.owned.includes(skin.id)), ...ownedSkins]
+  const row = useRef<HTMLDivElement>(null)
+  const last = useRef('')
+  const [play, perform] = useState(0)
   const [t, select] = useState<ShopSkin>()
   const [original, compare] = useState(false)
   const open = (next?: ShopSkin) => {
+    if (next) last.current = next.id
     select(next)
     compare(false)
+    perform(0)
+  }
+  useLayoutEffect(() => {
+    const rail = row.current
+    const card = rail?.querySelector<HTMLElement>('[data-offer="' + last.current + '"]')
+    if (rail && card) rail.scrollLeft = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2
+  }, [t, line, ownedSkins.length])
+  const scroll = (dir: number) => {
+    const rail = row.current
+    if (!rail) return
+    rail.scrollBy({
+      left: dir * rail.clientWidth * 0.94,
+      behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
+    })
+  }
+  const railProps = {
+    ref: row,
+    onWheel: (event: React.WheelEvent<HTMLDivElement>) => {
+      if (!event.ctrlKey && !event.shiftKey && !event.deltaX)
+        event.currentTarget.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 32 : 1)
+    },
   }
   useEffect(() => {
     if (!t) return
@@ -187,31 +220,47 @@ function SkinRack({ hub }: { hub: HubState }) {
   if (t) {
     const own = items.owned.includes(t.id)
     const look = appearance(t.role, original ? '' : t.id)
+    const performance = releases[t.id]?.performance
     return (
-      <article className="skin-fit" style={tint(t)}>
+      <article className="skin-fit" data-series={skinSeries(t.id)} style={tint(t)}>
         <div className="fit-stage">
-          <CostumeArt look={look} />
+          <CostumeArt look={look} play={play} />
           <button className="metal-btn fit-back" onClick={() => open()}>
             <ArrowLeft size={16} />
-            全部皮肤
+            返回展柜
           </button>
-          <button className="metal-btn fit-toggle" aria-pressed={original} onClick={() => compare(!original)}>
+          <button
+            className="metal-btn fit-toggle"
+            aria-pressed={original}
+            onClick={() => {
+              perform(0)
+              compare(!original)
+            }}
+          >
             <Orbit size={16} />
             {original ? '查看皮肤' : '对比原装'}
           </button>
+          {performance && !original && (
+            <button className="metal-btn fit-play" onClick={() => perform(play + 1)}>
+              <Play size={15} fill="currentColor" />
+              {performance}
+            </button>
+          )}
         </div>
         <div className="fit-detail">
           <div className="fit-copy">
             <strong>
-              {roles[t.role].name} 　/　{original ? '原装对比' : '特员皮肤'}
+              {roles[t.role].name} 　/　
+              {original ? '原装对比' : series[skinSeries(t.id)] + (performance ? ' · 动态' : '')}
             </strong>
             <h2>{original ? look.name : t.name.split(' · ').at(-1)}</h2>
             <p>{original ? '当前为原装预览，兑换的是「' + t.name.split(' · ').at(-1) + '」。' : t.text}</p>
           </div>
-          <div className="fit-strip">
+          <div className="fit-strip" {...railProps}>
             {rack.map((skin) => (
               <button
                 key={skin.id}
+                data-offer={skin.id}
                 aria-pressed={skin.id === t.id}
                 data-owned={items.owned.includes(skin.id)}
                 aria-label={skin.name}
@@ -231,27 +280,61 @@ function SkinRack({ hub }: { hub: HubState }) {
   }
   return (
     <div className="skin-collection">
-      <div className="stock-header">
-        <Shirt />
-        {currencies.tickets}兑换　·　点按立绘试穿，兑换后在特员衣橱中换装
+      <div className="stock-header skin-lines">
+        {(['all', ...lines] as const).map((key) => (
+          <button
+            key={key}
+            data-line={key}
+            aria-pressed={line === key}
+            onClick={() => {
+              last.current = ''
+              filter(key)
+              if (row.current) row.current.scrollLeft = 0
+            }}
+          >
+            {key === 'all' ? '全部皮肤' : series[key]}
+          </button>
+        ))}
         <b>
-          已拥有 {ownedSkins.length} / {skins.length}
+          已拥有 {ownedSkins.length} / {offers.length}
         </b>
+        {rack.length > 6 && (
+          <>
+            <button className="rack-skip" aria-label="上一组皮肤" onClick={() => scroll(-1)}>
+              <ChevronLeft />
+            </button>
+            <button className="rack-skip" aria-label="下一组皮肤" onClick={() => scroll(1)}>
+              <ChevronRight />
+            </button>
+          </>
+        )}
       </div>
-      <div className="market-grid skin-rack" data-shelf="star">
+      <div className="market-grid skin-rack" data-shelf="star" {...railProps}>
         {rack.map((skin) => {
           const owned = items.owned.includes(skin.id)
           return (
             <button
               key={skin.id}
-              style={tint(skin)}
+              style={
+                {
+                  ...tint(skin),
+                  '--portrait-focus': appearance(skin.role, skin.id).focus + '%',
+                } as CSSProperties
+              }
+              data-series={skinSeries(skin.id)}
               data-offer={skin.id}
               data-owned={owned}
               onClick={() => open(skin)}
             >
               <div className="rack-art">
-                <CostumeArt look={appearance(skin.role, skin.id)} />
+                <CostumeArt look={appearance(skin.role, skin.id)} thumbnail />
               </div>
+              {releases[skin.id]?.performance && (
+                <span className="live-label">
+                  <Sparkles />
+                  动态
+                </span>
+              )}
               <div className="rack-caption">
                 <span>{roles[skin.role].name}</span>
                 <b>{skin.name.split(' · ').at(-1)}</b>

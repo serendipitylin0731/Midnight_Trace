@@ -16,6 +16,8 @@ import { coat } from './coats'
 import { timeline } from './gesture'
 import { armSolver } from './reach'
 import { diceTrick } from './dice'
+import { festivalSash } from './lantern'
+import { skinSeries } from '../skinSeries'
 
 type FaceBuilder = (look: Look, detailed: boolean) => { shape: Part; blink?: ReturnType<typeof swiftFace> }
 type Equipment = (p: Part, look: Look, d: number) => void
@@ -66,6 +68,7 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
   const { shape, blink } = courier ? courierHead(part()) : head(look, detailed)
   if (courier) swiftJacket(jacket)
   else coat(jacket, look, build)
+  if (variant && skinSeries(variant) === 'lantern') festivalSash(jacket, variant, build)
   fabric(jacket, axis([0, 72, 0], [0, 51, 0]), [
     [1, 5 * build, 5.25, skin],
     [7, 5.36 * build, 5.38, skin],
@@ -225,7 +228,12 @@ export function actor(look: Look, detailed: boolean, head: FaceBuilder, gear: Eq
             ? motion.arc * (action.rhythm === 'sweep' ? 5.4 : action.rhythm === 'sight' ? 2.3 : 1.1)
             : 0
         const relaxed = anchored ? 0 : breath * (d < 0 ? 0.48 : -0.34)
-        solve(torso.quaternion, amount, id === 'ram' ? amount : motion.twist, arc + relaxed)
+        solve(
+          torso.quaternion,
+          amount,
+          id === 'ram' || id === 'skin-copper' ? amount : motion.twist,
+          arc + relaxed,
+        )
       } else {
         arm.root.rotation.set(tilt + (anchored ? 0 : -d * step * amplitude), swing, bank)
         arm.end.rotation.set(anchored ? 0 : amplitude * 0.21 * Math.sin(phase + 0.58), 0, 0)

@@ -222,7 +222,8 @@
 .outfit-tools,
 .outfit-header,
 .outfit-header h2,
-.outfit-back {
+.outfit-back,
+.outfit-play {
   display: flex;
   align-items: center;
   gap: 0.64em;
@@ -281,7 +282,7 @@
 .outfit-art > .showcase {
   bottom: 4.5%;
 }
-.outfit-back {
+.hub-screen .outfit-art button.outfit-back {
   position: absolute;
   top: 4.6%;
   left: 5%;
