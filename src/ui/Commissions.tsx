@@ -1,12 +1,16 @@
-import { ArrowUpRight, Check, CheckCircle2, Circle, Ticket, TicketCheck } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowUpRight, Check, CheckCircle2, Circle, LockKeyhole, Ticket, TicketCheck } from 'lucide-react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import type { BoardMap, GameState, Player, Side } from '../game/types'
 import { cityBoard, modes } from '../maps/catalog'
 import type { Footage } from './review'
 import { contracts, localContract, progress, directions, type Contract } from './contracts'
 import { lineName } from '../game/rail'
 import { pad, teamName } from './shared'
+import { asset } from './assets'
+import { cityScene } from './hub/cities'
+import { FactionMark } from './Look'
 import './commissions.css'
+import './ticketAlbum.css'
 
 function conditions(c: Contract) {
   return c.goals.map((g) => g.text).join(' · ')
@@ -15,7 +19,128 @@ function title(c: Contract) {
   return [cityBoard(c.city).title, c.mode ? modes[c.mode].name : '本城规则', teamName[c.side]].join(' · ')
 }
 
-export function Commissions({ collected, play }: { collected: string[]; play: (id: string) => void }) {
+interface TicketProps {
+  collected: string[]
+  play: (id: string) => void
+}
+
+const filters = ['全部', '已收藏', '未获得'] as const
+
+// The serial belongs to the original pair of city commissions, not a slot in
+// the filtered view. No duplicate inventory entries or separate unlock state.
+const album = contracts.map((contract, i) => ({
+  ...contract,
+  code: pad(i + 1),
+  mapTitle: cityBoard(contract.city).title,
+}))
+
+export function TicketAlbum({ collected, play }: TicketProps) {
+  const [filter, select] = useState<(typeof filters)[number]>('全部')
+  const [id, pick] = useState(collected[0])
+  const visible = album.filter((c) => filter === '全部' || collected.includes(c.id) === (filter === '已收藏'))
+  const current = visible.find((c) => c.id === id) ?? visible[0]
+  const active = useRef<HTMLButtonElement>(null)
+  useLayoutEffect(() => {
+    active.current?.scrollIntoView({ block: 'nearest' })
+  }, [current?.id, filter])
+  const acquired = current && collected.includes(current.id)
+  return (
+    <section className="ticket-album" aria-label="纪念票册">
+      <div className="album-index">
+        <div className="album-filter segments">
+          {filters.map((label) => (
+            <button
+              key={label}
+              aria-pressed={label === filter}
+              className={label === filter ? 'on' : ''}
+              onClick={() => select(label)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="album-grid">
+          {visible.map((c) => {
+            const own = collected.includes(c.id)
+            return (
+              <button
+                key={c.id}
+                className={'album-stub ' + c.side}
+                data-ticket={c.id}
+                data-collected={own}
+                ref={c === current ? active : null}
+                aria-pressed={c === current}
+                aria-label={[c.mapTitle, teamName[c.side], c.name, own ? '已收藏' : '未获得'].join(' · ')}
+                onClick={() => pick(c.id)}
+              >
+                <span>
+                  <FactionMark side={c.side} />
+                  <b>{c.code}</b>
+                </span>
+                <span>
+                  <small>{c.mapTitle}</small>
+                  <strong>{c.name}</strong>
+                </span>
+                {own ? <TicketCheck size={15} /> : <LockKeyhole size={13} />}
+              </button>
+            )
+          })}
+          {!current && (
+            <p>{filter === '已收藏' ? '完成城市委托，即可点亮第一张纪念票。' : '全部纪念票均已入册。'}</p>
+          )}
+        </div>
+      </div>
+      {current ? (
+        <div className="album-preview" data-collected={acquired} aria-live="polite">
+          <article className={'album-ticket ' + current.side}>
+            <img key={current.city} src={asset(cityScene(current.city).file)} alt="" />
+            <div>
+              <span>
+                <FactionMark side={current.side} />
+                {teamName[current.side]}　/　{current.mapTitle}
+              </span>
+              <strong>{current.name}</strong>
+              <span>
+                {acquired ? <TicketCheck size={16} /> : <LockKeyhole size={14} />}
+                {acquired ? '已收藏' : '未获得'}
+              </span>
+            </div>
+            <aside aria-hidden>
+              <b>NO. {current.code}</b>
+              <i />
+              <Ticket size={21} />
+            </aside>
+          </article>
+          <div className="album-goals">
+            <b>城市委托 · {current.mode ? modes[current.mode].name : '本城规则'}</b>
+            <small>同一名特员在一局内完成</small>
+            {current.goals.map((goal, i) => (
+              <span key={goal.text}>
+                <i>{i + 1}</i>
+                {goal.text}
+              </span>
+            ))}
+          </div>
+          <button className="primary" onClick={() => play(current.id)}>
+            {acquired ? '重温委托' : '前往委托'} <ArrowUpRight size={17} />
+          </button>
+        </div>
+      ) : (
+        <div className="album-complete">
+          <TicketCheck size={48} />
+          <b>
+            已收藏 {collected.length} / {album.length}
+          </b>
+          <button className="secondary" onClick={() => select('全部')}>
+            查看全部纪念票
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
+export function Commissions({ collected, play }: TicketProps) {
   const [side, select] = useState<Side>('runner')
   return (
     <>

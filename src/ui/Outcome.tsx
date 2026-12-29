@@ -6,7 +6,7 @@ import type { Entry } from './hub/progress'
 import { House } from 'lucide-react'
 import type { Recent } from './recent'
 import { Review } from './Review'
-import { Commissions, EarnedTickets } from './Commissions'
+import { TicketAlbum, EarnedTickets } from './Commissions'
 import { contracts } from './contracts'
 import { Clapperboard } from 'lucide-react'
 import { useState } from 'react'
@@ -326,14 +326,14 @@ export function PassportBook({
           </div>
         </section>
         <div className="book-switch segments">
-          <button className={!tab ? 'on' : ''} onClick={() => setTab(0)}>
+          <button className={!tab ? 'on' : ''} aria-pressed={!tab} onClick={() => setTab(0)}>
             城市印章
           </button>
-          <button className={tab === 1 ? 'on' : ''} onClick={() => setTab(1)}>
+          <button className={tab === 1 ? 'on' : ''} aria-pressed={tab === 1} onClick={() => setTab(1)}>
             荣誉 {record.badges.length} / {badges.length}
           </button>
-          <button className={tab === 2 ? 'on' : ''} onClick={() => setTab(2)}>
-            委托 {record.tickets.length} / {contracts.length}
+          <button className={tab === 2 ? 'on' : ''} aria-pressed={tab === 2} onClick={() => setTab(2)}>
+            纪念票 {record.tickets.length} / {contracts.length}
           </button>
         </div>
         {tab === 0 ? (
@@ -369,7 +369,7 @@ export function PassportBook({
             <small>阵营名亮起表示该阵营曾获胜。</small>
           </>
         ) : tab === 2 ? (
-          <Commissions collected={record.tickets} play={play} />
+          <TicketAlbum collected={record.tickets} play={play} />
         ) : (
           <div className="honors">
             {badges.map((b, i) => {
