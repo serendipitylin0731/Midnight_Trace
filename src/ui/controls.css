@@ -94,7 +94,6 @@ button:is(.primary, .signal-btn, .launch-game):enabled:active {
 button:is(
   .metal-btn,
   .secondary,
-  .reader-return,
   .return-route,
   .return-grid,
   .reveal-hud,
@@ -119,7 +118,7 @@ button.hall-settings,
   border-radius: 4px;
   text-shadow: 0 1px 3px #06112470;
 }
-button:is(.metal-btn, .secondary, .reader-return, .return-route, .return-grid, .review-ticket) {
+button:is(.metal-btn, .secondary, .return-route, .return-grid, .review-ticket) {
   font-weight: 720;
 }
 :is(.dialog-head, .game > header nav) :is(button.icon-btn, button.guide-btn),
@@ -155,7 +154,6 @@ button:is(.metal-btn, .secondary, .make-default):disabled,
   button:is(
       .secondary,
       .metal-btn,
-      .reader-return,
       .reveal-hud,
       .portrait-close,
       .model-prev,
@@ -194,7 +192,7 @@ button:is(.metal-btn, .secondary, .make-default):disabled,
   .terminal .hub-heading > button:first-child:hover {
     background: var(--key-gold);
   }
-  button:is(.metal-btn, .secondary, .reader-return, .make-default):enabled:hover > svg {
+  button:is(.metal-btn, .secondary, .make-default):enabled:hover > svg {
     color: #ffdf6a;
   }
 }

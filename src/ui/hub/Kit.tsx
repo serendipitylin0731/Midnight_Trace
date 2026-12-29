@@ -86,6 +86,12 @@ export function Preview({ art: t, portrait }: { art: Collectible; portrait?: str
     )
   return <img className={'asset-' + t.kind} src={asset(t.file!)} alt={t.name} draggable="false" />
 }
+const backTargets = {
+  hall: { text: '大厅', label: '返回大厅' },
+  career: { text: '生涯', label: '返回个人生涯' },
+  bag: { text: '背包', label: '返回背包' },
+  heroes: { text: '返回列表', label: '返回列表' },
+}
 export function HubTitle({
   title,
   caption,
@@ -95,21 +101,16 @@ export function HubTitle({
 }: {
   title: string
   caption: string
-  back?: 'hall' | 'career' | 'bag'
+  back?: keyof typeof backTargets
   go: HubState['go']
   children?: ReactNode
 }) {
+  const { text, label } = backTargets[back]
   return (
     <div className="hub-heading">
-      <button
-        data-page={back}
-        data-back
-        onClick={() => go(back)}
-        aria-label={back === 'bag' ? '返回背包' : back === 'hall' ? '返回大厅' : '返回个人生涯'}
-        title={back === 'bag' ? '返回背包' : back === 'hall' ? '返回大厅' : '返回个人生涯'}
-      >
+      <button data-page={back} data-back onClick={() => go(back)} aria-label={label} title={label}>
         <ArrowLeft />
-        <b>{back === 'bag' ? '背包' : back === 'hall' ? '大厅' : '生涯'}</b>
+        <b>{text}</b>
       </button>
       <h1>{title}</h1>
       <span>{caption}</span>

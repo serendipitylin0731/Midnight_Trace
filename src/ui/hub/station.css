@@ -811,17 +811,14 @@
 .terminal
   .open-record
   .hero-id-banner
-  :is(.dossier-nav button, .figure-actions button, .portrait-inspect span, .reader-return),
+  :is(.dossier-nav button, .figure-actions button, .portrait-inspect span),
 .terminal .outfit-tools :is(.standby-access, .avatar-access) {
   color: #e5f4ff;
   background: linear-gradient(117deg, #19394fdd, #08142add);
   border: 1px solid #a3cbe07d;
   border-radius: 1px;
 }
-.terminal
-  .open-record
-  .hero-id-banner
-  :is(.dossier-nav button, .figure-actions button, .reader-return):enabled:hover,
+.terminal .open-record .hero-id-banner :is(.dossier-nav button, .figure-actions button):enabled:hover,
 .terminal .open-record .hero-id-banner .portrait-inspect:is(:hover, :focus-visible) span,
 .terminal .outfit-tools :is(.standby-access, .avatar-access):enabled:hover {
   color: var(--lit);

@@ -353,9 +353,6 @@
   gap: 0.4em;
   font-size: 0.88em;
 }
-.hero-id-banner .reader-return {
-  display: none;
-}
 .hero-info {
   flex: 1;
   padding: 1.18em 1.4em 0.88em;
@@ -591,17 +588,6 @@
     margin: 0 auto;
     width: 100%;
   }
-  .hero-id-banner .reader-return {
-    display: flex;
-    top: 8px;
-    left: 10px;
-    right: auto;
-    bottom: auto;
-    border: none;
-    padding: 3px;
-    background: transparent;
-    color: #c7d9ec;
-  }
   .hero-id-copy {
     top: 58%;
     font-size: 0.94em;
@@ -731,10 +717,6 @@
   }
   .hero-id-copy h2 {
     font-size: 22px;
-  }
-  .hero-id-banner .reader-return {
-    background: #021629cc;
-    padding: 0.35em;
   }
   .hero-id-banner .gallery-access {
     font-size: 10px;

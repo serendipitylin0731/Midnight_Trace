@@ -27,6 +27,9 @@
   margin-left: auto;
   color: #edf4ff;
 }
+.barracks.open-record .hub-heading > [data-back] b {
+  display: inline;
+}
 .open-record .roster-shelf {
   display: none;
 }
@@ -116,17 +119,6 @@
   background: var(--hue);
   padding: 0.57em 0.95em;
   font-style: normal;
-}
-.open-record .hero-id-banner .reader-return {
-  display: flex;
-  left: 1.3em;
-  top: 1.25em;
-  right: auto;
-  bottom: auto;
-  background: #05111edb;
-  color: #fff;
-  padding: 0.72em 0.9em;
-  font-weight: 700;
 }
 .open-record .hero-id-banner .gallery-access {
   right: 6%;
@@ -244,14 +236,12 @@
   color: white;
   cursor: pointer;
 }
-.vital-stats,
-.service-record {
+.vital-stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.56em;
 }
-.vital-stats > div,
-.service-record > div {
+.vital-stats > div {
   background: #88b7ec10;
   padding: 0.67em 0.85em;
   color: #aec5e0;
@@ -355,18 +345,6 @@
   background: linear-gradient(115deg, color-mix(in srgb, var(--group) 11%, transparent), transparent);
   color: #e8f2ff;
   padding: 0.65em 1em;
-}
-.service-record {
-  grid-template-columns: repeat(5, 1fr);
-}
-.service-record > div {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4em;
-}
-.service-record strong {
-  color: white;
-  font: 800 1.33em Arial;
 }
 .bond-options {
   display: grid;
@@ -504,11 +482,6 @@
   .open-record .hero-id-copy > span {
     font-size: 1.03em;
   }
-  .open-record .hero-id-banner .reader-return {
-    left: 0.5em;
-    top: 0.57em;
-    padding: 0.6em 0.4em;
-  }
   .dossier-nav {
     bottom: calc(5% + 2.8em);
     right: 4%;
@@ -580,12 +553,6 @@
   .open-record .rank-meter {
     display: none;
   }
-  .open-record .hero-id-banner .reader-return {
-    top: 0.6em;
-    left: 5%;
-    padding: 0.31em 0.49em;
-    font-size: 11px;
-  }
   .dossier-nav,
   .dossier-code {
     display: none;
@@ -650,23 +617,6 @@
   }
 }
 
-.service-record {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.6em;
-  white-space: nowrap;
-}
-.service-record > div {
-  flex-direction: row;
-  background: none;
-  border: 0;
-  align-items: center;
-  padding: 0.42em 0;
-}
-.service-record strong {
-  font-size: 1.14em;
-}
 @media (min-width: 991px) {
   .barracks.open-record {
     padding-top: 2.25dvh;
@@ -696,9 +646,6 @@
   }
 }
 @media (max-height: 545px) and (orientation: landscape) {
-  .barracks.open-record > .hub-heading {
-    display: none;
-  }
   .open-record .hero-info {
     padding-top: 0.35em;
   }
@@ -726,18 +673,6 @@
   }
   .hero-info .grade-goals + p {
     margin-bottom: 0.55em;
-  }
-}
-@media (max-width: 990px) and (orientation: portrait), (max-width: 740px) {
-  .service-record {
-    flex-wrap: wrap;
-  }
-  .service-record > b {
-    width: 100%;
-  }
-  .service-record > div {
-    flex-direction: column;
-    align-items: start;
   }
 }
 
@@ -910,11 +845,6 @@
     font-size: 0.54em;
     margin: 0.13em 0 0.45em 0;
   }
-  .open-record .hero-id-banner .reader-return {
-    min-height: var(--tool-height);
-    top: 4%;
-    left: 4%;
-  }
   .open-record .hero-id-banner .portrait-inspect {
     inset: 4% 2% 4% var(--art-left);
     align-items: flex-start;
@@ -940,30 +870,35 @@
 
 @media (orientation: landscape) and (max-height: 500px) {
   .open-record .hero-info:has(.skill-track) {
-    padding-block: 0.55em;
+    padding-block: 0.32em;
   }
   .open-record .hero-info > .skill-heading {
     font-size: 1.07em;
   }
   .open-record .hero-info > .skill-heading + p,
   .open-record .tech-detail p {
-    margin: 0.25em 0;
+    margin: 0.12em 0;
   }
   .open-record .base-sight {
-    margin: 0 0 0.48em;
+    margin: 0 0 0.3em;
   }
   .open-record .skill-track {
-    margin: 0.4em 0 0.48em;
+    margin: 0.22em 0 0.3em;
   }
   .open-record .skill-track button {
-    min-height: 42px;
-    padding: 0.4em 0.08em;
+    min-height: 32px;
+    padding: 0.18em 0.08em;
+  }
+  .open-record .skill-track:not(:has(> :nth-child(3))) button {
+    display: flex;
+    justify-content: center;
+    gap: 0.65em;
   }
   .open-record .tech-detail {
-    padding: 0.38em 0.85em;
+    padding: 0.16em 0.85em;
   }
   .open-record .hero-info .next-title {
-    padding-top: 0.34em;
-    margin-top: 0.51em;
+    padding-top: 0.2em;
+    margin-top: 0.25em;
   }
 }

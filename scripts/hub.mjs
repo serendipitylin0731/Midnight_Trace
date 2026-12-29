@@ -62,8 +62,8 @@ const tab = async (page, index) => {
   if (await q('.page-closet [data-back][data-page=career]').count())
     await q('.page-closet [data-back]').click()
   if (!(await q('.page-hall').count())) {
-    if (!(await q('[data-page=hall]').isVisible()) && (await q('.reader-return').isVisible()))
-      await q('.reader-return').click()
+    const backToList = q('[data-back][aria-label=返回列表]')
+    if (await backToList.isVisible()) await backToList.click()
     await q('[data-page=hall]').click()
   }
   if (name === 'closet') {

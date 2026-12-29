@@ -80,7 +80,6 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
 function RecordCard({
   hub,
   id,
-  back,
   help,
   visit,
   page,
@@ -89,7 +88,6 @@ function RecordCard({
 }: {
   hub: HubState
   id: string
-  back: () => void
   help: () => void
   page: PanelName
   change: (page: PanelName) => void
@@ -117,7 +115,6 @@ function RecordCard({
   const nextSkill = abilities[options[levels.indexOf(level + 1)]]
   const lesson = lessonHeroes.indexOf(id)
   const cardSource = lesson >= hub.profile.story.lesson ? '第零章第 ' + (lesson + 1) + ' 节' : ''
-  const stats = hub.profile.usage[id]
   function promote() {
     if (!confirm) return
     const { before, next } = hub.apply({ type: 'upgrade', level: confirm, id })
@@ -197,10 +194,6 @@ function RecordCard({
             </button>
           </div>
         )}
-        <button className="reader-return" onClick={back}>
-          <ChevronLeft size={15} />
-          特员列表
-        </button>
         <Showcase role={id} />
         <div className="figure-actions">
           <OutfitPins hub={hub} id={id} variant={look.variant} />
@@ -302,13 +295,6 @@ function RecordCard({
               </>
             ) : null}
             <p className="field-note">{profiles[id][2]}</p>
-            {stats && (
-              <div className="service-record">
-                <b>出勤 {stats.games} 局</b>
-                <span>胜利 {stats.wins} 局</span>
-                <span>累计 {stats.stops} 站</span>
-              </div>
-            )}
           </>
         )}
         {cardSource && (page === '培养计划' || page === '战术技能') && (
@@ -502,7 +488,8 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
       <HubTitle
         title={opened ? '特员数据' : '特员档案'}
         caption={opened ? 'PROFILE' : 'SPECIALISTS'}
-        go={hub.go}
+        back={opened ? 'heroes' : 'hall'}
+        go={opened ? back : hub.go}
       >
         <button
           onClick={() => show(true)}
@@ -625,7 +612,6 @@ export function Barracks({ start, ...hub }: HubState & { start?: string }) {
                 ? (by) => select(list[(list.indexOf(picked) + by + list.length) % list.length])
                 : undefined
             }
-            back={back}
             help={() => show(true)}
           />
         )}

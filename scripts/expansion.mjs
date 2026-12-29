@@ -62,8 +62,7 @@ async function open({ phone = false, viewport = defaults, init, scene, motion = 
     if (selector.startsWith('[data-page=') && selector !== '[data-page=hall]') {
       await q('.terminal').waitFor()
       if (!(await q('.page-hall').count())) {
-        if (!(await q('[data-page=hall]').isVisible()) && (await q('.reader-return').isVisible()))
-          await tap('.reader-return')
+        if (await q('[data-back][aria-label=返回列表]').isVisible()) await tap('[data-back][aria-label=返回列表]')
         await tap('[data-page=hall]')
       }
     }
@@ -646,10 +645,15 @@ async function rosterNavigation(phone) {
   )
   await click('.file-card:last-child')
   await q('.hero-reader').waitFor()
-  if (phone) await click('.reader-return')
+  assert.equal(await q('.barracks [data-back]').count(), 1)
+  assert.equal(await q('.hub-heading [data-back]').innerText(), '返回列表')
+  assert.equal(await q('.barracks [data-page=hall]').count(), 0)
+  assert.equal(await q('.hero-id-banner button').filter({ hasText: '列表' }).count(), 0)
+  if (phone) await click('[data-back][aria-label=返回列表]')
   else await page.keyboard.press('Escape')
   await shelf.waitFor()
   assert.equal(await q('.hero-reader').count(), 0)
+  assert.equal(await q('.hub-heading [data-back]').getAttribute('aria-label'), '返回大厅')
   assert.equal(await focused(), ids.at(-1))
   assert.ok((await left()) > 0)
   if (!phone) {
@@ -689,7 +693,7 @@ async function rosterNavigation(phone) {
   await q('[aria-label=搜索特员或技能]').fill('滑轮')
   await click('[data-hero=skater]')
   await q('.portrait-inspect').waitFor()
-  await click('.reader-return')
+  await click('[data-back][aria-label=返回列表]')
   assert.equal(await q('[aria-label=搜索特员或技能]').inputValue(), '滑轮')
   if (phone) {
     // In a rotated iframe the physical gesture is vertical, yet it should
@@ -713,6 +717,8 @@ async function rosterNavigation(phone) {
     assert.equal(await q('.hero-reader').count(), 0)
     await session.detach()
   }
+  await click('[data-back][aria-label=返回大厅]')
+  await q('.page-hall').waitFor()
   await page.close()
   console.log(
     'Verified two-row roster, navigation, scrolling, filters and focus return on',
@@ -734,7 +740,7 @@ async function dossierControls() {
     ]) {
       await page.setViewportSize({ width, height })
       const targets = q(
-        '.hero-id-banner .portrait-inspect span, .hero-id-banner .figure-actions button, .reader-return',
+        '.hero-id-banner .portrait-inspect span, .hero-id-banner .figure-actions button, [data-back][aria-label=返回列表]',
       )
       const issues = await targets.evaluateAll((views) =>
         views.flatMap((el) => {
@@ -753,21 +759,25 @@ async function dossierControls() {
       await q('.portrait-stage img:not(.previous-art)').evaluate((img) => img.decode())
       await click('.portrait-close')
     }
-    await click('.reader-return')
+    await click('[data-back][aria-label=返回列表]')
   }
   await page.close()
   console.log('Verified portrait and outfit button hit areas at desktop window sizes')
 }
 
 async function dossier() {
-  const { q, page, click } = await open()
+  const profile = newProfile(Date.now())
+  profile.usage.swift = { games: 12, wins: 7, draws: 1, stops: 184 }
+  const { q, page, click, read } = await open({ init: [[key, profile]] })
   await click('[data-page=heroes]')
   assert.equal(await q('.hero-reader').count(), 0)
   await q('[aria-label=特员排序]').selectOption('code')
   await click('[data-hero=swift]')
+  assert.doesNotMatch(await q('.hero-reader').innerText(), /出勤 12 局|胜利 7 局|累计 184 站/)
+  assert.deepEqual((await read()).usage.swift, profile.usage.swift)
   for (const id of heroIds) {
     if (id === 'hound') {
-      await click('.reader-return')
+      await click('[data-back][aria-label=返回列表]')
       await click('[data-faction=hunter]')
       await click('[data-hero=hound]')
     }
@@ -785,7 +795,7 @@ async function dossier() {
     assert.ok((await q('.base-sight').innerText()).includes('视野 ' + reachFor(id).sight))
     await click('[aria-label=下一位特员]')
   }
-  await click('.reader-return')
+  await click('[data-back][aria-label=返回列表]')
   await click('[data-faction=runner]')
   const thumb = await q('[data-hero=skater] .face').evaluate(
     (el) => getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)/)[1],
@@ -808,7 +818,7 @@ async function dossier() {
   await page.keyboard.press('Escape')
   await q('.portrait-view').waitFor({ state: 'detached' })
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'skater')
-  await click('.reader-return')
+  await click('[data-back][aria-label=返回列表]')
   await click('[data-faction=hunter]')
   await click('[data-hero=radar]')
   assert.equal(await q('.dossier-tabs button').count(), 3)
