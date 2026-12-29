@@ -150,7 +150,7 @@ export const Atmosphere = memo(function Atmosphere({
           <stop offset="1" stopColor={secondary} stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect x="-250" y="-40" width="1500" height="880" fill="url(#city-tint)" />
+      <rect x="-1650" y="-800" width="4300" height="2340" fill="url(#city-tint)" />
       <ellipse
         cx={x}
         cy={y - height * 0.45}

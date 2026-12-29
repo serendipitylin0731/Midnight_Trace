@@ -458,7 +458,7 @@ export function Landmarks({ district, miniature = false }: { district: District;
       data-landmark={kind}
       transform={'translate(' + x + ' ' + y + ') scale(' + height / 100 + ')'}
       color={district.light}
-      opacity={miniature ? 1 : 0.86}
+      opacity={miniature ? 1 : 0.96}
     >
       {miniature && <ellipse rx="105" ry="92" cy="-32" fill="url(#city-halo)" opacity=".58" />}
       <ellipse rx="57" cy="3" ry="18" fill="#040c18" fillOpacity=".8" />
@@ -504,11 +504,12 @@ export function Landmarks({ district, miniature = false }: { district: District;
 export function CityBridges({ district }: { district: District }) {
   return (
     <>
-      {district.bridge?.map(([x, y, angle], i) => {
-        const w = district.span * 1.6
+      {district.bridge?.map(([x, y, angle, radius = district.span * 1.6], i) => {
         return (
           <Fragment key={i}>
-            <g transform={'translate(' + x + ' ' + y + ') rotate(' + angle + ') scale(' + w / 30 + ')'}>
+            <g
+              transform={`translate(${x} ${y}) rotate(${angle}) scale(${radius / 30} ${Math.min(radius, 32) / 30})`}
+            >
               <path d="M-30 2H30" strokeWidth="6" stroke="#060d18" />
               <path d="M-30 0H30" strokeWidth="5" stroke="#31485c" />
               <path d="M-30 0H30" strokeWidth=".6" stroke="#ffc98a" strokeDasharray="3 4" />

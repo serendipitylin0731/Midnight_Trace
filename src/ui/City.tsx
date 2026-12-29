@@ -2,13 +2,61 @@ import { boardFrame } from './layout'
 import { placeLandmark } from './miniature'
 import { districts } from './districts'
 import { Landmarks, CityBridges } from './Landmarks'
-import { Skyline } from './Skyline'
+import { Avenues, LowRise, Skyline, Viaducts } from './Skyline'
 import { Atmosphere } from './Atmosphere'
 import type { IncidentId } from '../game/operations'
-import { memo } from 'react'
+import { memo, useMemo } from 'react'
 import type { BoardMap } from '../game/types'
+import { planDistrict } from './cityPlan'
 
-// Procedural city blocks under the playable network. All geography is schematic.
+function scene(map: BoardMap, w: number, h: number, miniature = false) {
+  const frame = miniature ? { x: 0, y: 0, w, h } : boardFrame(map, w, h)
+  const spare = (Math.max(frame.x, w - frame.x - frame.w, 0) * 1000) / frame.w
+  // Allocate another four city blocks at a time on ultra-wide displays.
+  const margin = miniature ? 0 : Math.min(1520, Math.ceil((spare + 22) / 152) * 152)
+  const transform =
+    'translate(' + frame.x + ' ' + frame.y + ') scale(' + frame.w / 1000 + ' ' + frame.h / 740 + ')'
+  return { margin, transform, inset: frame.y > 0 }
+}
+
+function districtPlan(map: BoardMap, margin: number, miniature: boolean, inset: boolean) {
+  const base = districts[map.name] ?? districts.上海
+  const district = miniature ? placeLandmark(map, base) : base
+  const { lots, landmark, lanes } = planDistrict(map, district, margin, miniature, inset)
+  // The shoreline continues past the board. Keep boat speed and spacing
+  // consistent on short inland rivers and long coastlines alike.
+  let ferries = 3
+  if (!miniature && typeof document !== 'undefined') {
+    const curve = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    curve.setAttribute('d', base.water)
+    if (curve.getTotalLength) ferries = Math.max(1, Math.round(curve.getTotalLength() / 475))
+  }
+  return { margin, lots, lanes, ferries, district: { ...district, landmark } }
+}
+export function useDistrict(map: BoardMap, w: number, h: number, miniature = false, enabled = true) {
+  const { margin, transform, inset } = scene(map, w, h, miniature)
+  const plan = useMemo(
+    () => (enabled ? districtPlan(map, margin, miniature, inset) : undefined),
+    [map, margin, miniature, inset, enabled],
+  )
+  return useMemo(() => plan && { ...plan, transform }, [plan, transform])
+}
+type Plan = NonNullable<ReturnType<typeof useDistrict>>
+
+// Ground and skyline share a single reservation map with the rail deck.
+// Every layer is decorative — the interactive stations always render last.
+export const CityFront = memo(function CityFront({ plan }: { plan: Plan }) {
+  const { district, lots, transform } = plan
+  const [, x, y] = district.landmark
+  return (
+    <g pointerEvents="none" aria-hidden="true" transform={transform} data-city-layer="foreground">
+      <Skyline lots={lots} district={district} />
+      <ellipse cx={x} cy={y} rx="114" ry="66" fill="url(#city-halo)" opacity=".35" />
+      <Landmarks district={district} />
+    </g>
+  )
+})
+
 export const City = memo(function City({
   map,
   w,
@@ -18,6 +66,7 @@ export const City = memo(function City({
   event,
   frozen,
   miniature = false,
+  plan,
 }: {
   map: BoardMap
   w: number
@@ -27,18 +76,13 @@ export const City = memo(function City({
   event?: IncidentId
   frozen: boolean
   miniature?: boolean
+  plan?: Plan
 }) {
-  const base = districts[map.name] ?? districts.上海
-  const district = miniature ? placeLandmark(map, base) : base
+  const preview = useDistrict(map, w, h, miniature, !plan)
+  const { district, lots, lanes, transform, margin, ferries } = plan ?? preview!
   const { water, branch, inlet, span, light } = district
-  const frame = miniature ? { x: 0, y: 0, w, h } : boardFrame(map, w, h)
   return (
-    <g
-      transform={
-        'translate(' + frame.x + ' ' + frame.y + ') scale(' + frame.w / 1000 + ' ' + frame.h / 740 + ')'
-      }
-      pointerEvents="none"
-    >
+    <g transform={transform} pointerEvents="none" aria-hidden="true" data-city-layer="ground">
       <defs>
         <pattern
           id="streets"
@@ -64,7 +108,7 @@ export const City = memo(function City({
           <path d="M50 0H0V50" stroke="#526884" opacity=".09" fill="none" />
           <path d="M0 4V0H4" stroke="#7c9fbd" opacity=".16" fill="none" />
         </pattern>
-        <radialGradient id="depth" cx=".5" cy=".4" r=".73">
+        <radialGradient id="depth" cx="500" cy="324" r="1250" gradientUnits="userSpaceOnUse">
           <stop stopColor="#19354e" />
           <stop offset=".58" stopColor="#10243f" />
           <stop offset="1" stopColor="#050d20" />
@@ -131,9 +175,9 @@ export const City = memo(function City({
           <stop offset="1" stopColor="white" stopOpacity=".65" />
         </linearGradient>
       </defs>
-      <rect x="-800" y="-800" width="2600" height="2340" fill="#09121c" />
-      <rect width="1000" height="740" fill="url(#depth)" />
-      <rect x="-800" y="-800" width="2600" height="2340" fill="url(#streets)" />
+      <rect x="-1650" y="-800" width="4300" height="2340" fill="#09121c" />
+      <rect x="-1650" y="-800" width="4300" height="2340" fill="url(#depth)" />
+      <rect x="-1650" y="-800" width="4300" height="2340" fill="url(#streets)" />
       <path
         stroke="#34455a"
         strokeWidth="3"
@@ -141,9 +185,7 @@ export const City = memo(function City({
         opacity=".28"
         d="M-30 426L251 381Q273 376 292 350L460 83L537 -40M-10 710L247 593Q314 566 361 562L646 542Q736 541 803 505L1030 384M121 791L191 502L195 182Q192 135 247 120L591 92Q682 84 773 141L995 297M619 -30L565 129L534 393L723 755M-10 132L330 269Q381 288 431 268L1000 67"
       />
-      <g opacity={miniature ? '.67' : '.92'}>
-        <Skyline map={map} district={district} sparse={miniature} />
-      </g>
+      {!miniature && <Avenues margin={margin} lots={lots} />}
       {district.highlights.map(([x, y], i) => (
         <ellipse key={i} cx={x} cy={y} rx={112} ry={72} fill="url(#city-halo)" opacity=".21" />
       ))}
@@ -179,12 +221,12 @@ export const City = memo(function City({
       </g>
       {traffic && (
         <g className="ferries" aria-hidden="true">
-          {[0, 1, 2].map((i) => (
+          {Array.from({ length: ferries }, (_, i) => (
             <g key={i}>
               <animateMotion
                 path={water}
                 rotate="auto"
-                dur="95s"
+                dur={ferries * 32 + 's'}
                 begin={-(i * 32 + 12) + 's'}
                 repeatCount="indefinite"
               />
@@ -206,18 +248,20 @@ export const City = memo(function City({
         </g>
       )}
       <CityBridges district={district} />
-      {!miniature && (
-        <ellipse
-          cx={district.landmark[1]}
-          cy={district.landmark[2]}
-          rx="100"
-          ry="45"
-          fill="url(#city-halo)"
-          opacity=".4"
-        />
+      <rect x="-1650" y="-800" width="4300" height="2340" fill="url(#squares)" opacity=".75" />
+      {miniature ? (
+        <>
+          <g opacity=".68">
+            <Skyline lots={lots} district={district} sparse />
+          </g>
+          <Landmarks district={district} miniature />
+        </>
+      ) : (
+        <>
+          <LowRise lots={lanes} />
+          <Viaducts map={map} />
+        </>
       )}
-      <Landmarks district={district} miniature={miniature} />
-      <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" opacity=".75" />
       {weather && <Atmosphere district={district} mode={map.mode} event={event} frozen={frozen} />}
     </g>
   )

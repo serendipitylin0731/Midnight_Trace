@@ -52,7 +52,7 @@ import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, usePortrait, Lines, ExitIcon, teamName } from './shared'
 import { boardFrame, getLayout, pawnTags, trackPath, type Point } from './layout'
-import { City } from './City'
+import { City, CityFront, useDistrict } from './City'
 import { matchMove } from '../game/planner'
 import { suggestions } from './advice'
 import { Models } from './Models'
@@ -216,6 +216,7 @@ export function Board({
     return size && framing?.length ? { ...size, measured: true } : { w: 1000, h: 740, measured: false }
   })
   const { w, h, measured } = dim
+  const city = useDistrict(map, w, h, false, measured)
   const full = !!map.deployment && !map.compact
   const frame = boardFrame(map, w, h)
   const miniProjection =
@@ -618,6 +619,7 @@ export function Board({
           >
             <g transform={world}>
               <City
+                plan={city}
                 map={map}
                 w={w}
                 h={h}
@@ -723,6 +725,11 @@ export function Board({
                     />
                   )
                 })()}
+              {city && (
+                <g opacity={canMove || line ? 0.5 : 1} pointerEvents="none">
+                  <CityFront plan={city} />
+                </g>
+              )}
               {trains && !suspended && (!canMove || !!line) && (
                 <Traffic paths={paths} selected={line} k={trackK} />
               )}
