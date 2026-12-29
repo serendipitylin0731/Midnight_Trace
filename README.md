@@ -84,7 +84,7 @@
 - **启用模型会消耗 API 额度**，包括全 AI 观战与主线电脑回合。通常每席每次选站和行走各发一次请求，出牌、技能、扫描后重新规划以及事件选择会增加请求。请求失败时暂停，可重试或改用本地算法。
 - 本机服务只接受来自本机同源网页的决策请求，服务端向 `deepseek-flash` 提交当前席位获准看到的局面和候选动作。浏览器不持有密钥。路网算法负责计算费用、估计拦截风险、筛选候选，模型选择最终动作，游戏引擎校验并结算。原有 `Agent`、`createAgents`、`takeTurn` 接口保持可用。
 
-[21 城视野与追击对照](docs/vision-study.md) · [同一残局换边对照](docs/duel.md) · [验证范围和局限](docs/validation.md) · [设计笔记](docs/design.md) · [此前版本的五局实测](docs/playtest.md)
+[21 城视野与追击对照](docs/vision-study.md) · [预览服交互报告](http://localhost:4173/docs/vision-study.html) · [同一残局换边对照](docs/duel.md) · [验证范围和局限](docs/validation.md) · [设计笔记](docs/design.md) · [此前版本的五局实测](docs/playtest.md)
 
 ## 从源码运行
 

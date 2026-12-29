@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>零时暗线 · 巡轨署视野测试</title>
+    <link rel="icon" type="image/svg+xml" href="../mark.svg" />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --water: #68f0d1;
+        --rail: #ff807b;
+        --grey: #7892b8;
+        --note: #afc1d7;
+        --gold: #ffdb89;
+        --line: #294460;
+      }
+      body {
+        margin: auto;
+        width: min(1220px, 94%);
+        background:
+          radial-gradient(ellipse at 75% -10%, #1b3657, transparent 56%) no-repeat,
+          #081322;
+        color: #eef5ff;
+        font:
+          16px/1.6 system-ui,
+          'Microsoft YaHei',
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      header,
+      .bar,
+      .selectors,
+      nav,
+      .key,
+      .summary strong {
+        display: flex;
+        align-items: center;
+        gap: 1em;
+        flex-wrap: wrap;
+      }
+      header {
+        padding: 1.3em 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 0.9em;
+      }
+      header b {
+        margin-right: auto;
+        letter-spacing: 0.09em;
+        color: var(--water);
+      }
+      a,
+      .link {
+        color: var(--gold);
+        text-decoration: none;
+      }
+      a:hover,
+      .link:hover {
+        text-decoration: underline;
+      }
+      h1 {
+        font-size: clamp(24px, 3.7vw, 42px);
+        letter-spacing: 0.05em;
+        margin: 0.56em auto 0.05em 0;
+        line-height: 1.22;
+      }
+      h2 {
+        font-size: 1.16em;
+        margin: 0.8em auto 0.8em 0;
+      }
+      p {
+        color: var(--note);
+        margin: 0.5em 0 1.3em;
+      }
+      b {
+        font-weight: 700;
+        color: white;
+      }
+      nav {
+        gap: 5px;
+        margin-bottom: 1.1em;
+      }
+      button,
+      select {
+        border: 1px solid var(--line);
+        background: #132740;
+        color: #d4e7fa;
+        font: inherit;
+        padding: 0.45em 0.78em;
+        cursor: pointer;
+        border-radius: 3px;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--water);
+      }
+      button[aria-pressed='true'] {
+        background: var(--water);
+        color: #071c2b;
+        border-color: transparent;
+        font-weight: bold;
+      }
+      :focus-visible {
+        outline: 3px solid var(--gold);
+        outline-offset: 2px;
+      }
+      .selectors {
+        font-size: 0.92em;
+      }
+      label {
+        color: var(--note);
+        display: flex;
+        align-items: center;
+        gap: 0.4em;
+      }
+      #count {
+        margin-left: auto;
+      }
+      .key {
+        font-size: 0.83em;
+        color: var(--note);
+      }
+      .key i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 6px;
+      }
+      .good {
+        background: var(--water);
+      }
+      .caught {
+        background: var(--rail);
+      }
+      .late {
+        background: var(--grey);
+      }
+      #cards {
+        display: grid;
+        gap: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(min(255px, 100%), 1fr));
+      }
+      .summary {
+        background: linear-gradient(116deg, #152e49, #11223a);
+        padding: 1em;
+        border: 1px solid var(--line);
+        border-top: 2px solid #6391bb;
+        display: grid;
+        gap: 0.45em;
+      }
+      .summary:first-child {
+        border-top-color: var(--gold);
+      }
+      .summary strong {
+        justify-content: space-between;
+        gap: 0;
+      }
+      .summary small,
+      footer {
+        color: var(--note);
+        font-size: 0.87em;
+      }
+      .summary em {
+        font: bold clamp(23px, 2.7vw, 32px)/1.1 system-ui;
+        color: var(--water);
+      }
+      .stack {
+        overflow: hidden;
+        display: flex;
+        background: #132942;
+        height: 10px;
+        width: 100%;
+        margin: 0.2em 0;
+      }
+      .summary div:last-child {
+        font-size: 0.9em;
+        color: #dce6f4;
+      }
+      #context {
+        margin: 1em 0;
+        padding: 0.82em 1em;
+        border-left: 3px solid var(--gold);
+        background: #16293dcc;
+        color: #f5e6c7;
+        font-size: 0.94em;
+      }
+      .frame {
+        max-height: 62vh;
+        overflow: auto;
+        border: 1px solid var(--line);
+        scrollbar-color: #6784a3 #152b43;
+      }
+      table {
+        border-spacing: 0;
+        width: 100%;
+        font-size: 0.9em;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        text-align: right;
+        padding: 0.48em 0.94em;
+      }
+      th:first-child,
+      th:nth-child(2),
+      td:first-of-type {
+        text-align: left;
+      }
+      thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #1b3655;
+        color: #cde0f6;
+        font-weight: 500;
+      }
+      tbody:nth-child(even) {
+        background: #102338;
+      }
+      tbody:nth-child(odd) {
+        background: #0e1c30;
+      }
+      tbody tr:hover {
+        background: #1f3851;
+      }
+      td .stack {
+        min-width: 92px;
+        max-width: 170px;
+        height: 5px;
+        margin-left: auto;
+      }
+      td small {
+        font-size: 0.88em;
+        color: var(--note);
+      }
+      .link {
+        padding: 0;
+        border: none;
+        background: none;
+        white-space: nowrap;
+        font: inherit;
+      }
+      footer {
+        margin: 1.4em 0 3em;
+      }
+      footer p {
+        margin: 0.4em 0;
+      }
+      @media (max-width: 980px) {
+        nav {
+          flex-wrap: nowrap;
+          overflow-x: auto;
+          white-space: nowrap;
+          padding: 3px;
+          scrollbar-width: thin;
+        }
+        nav button {
+          font-size: 0.95em;
+          padding: 0.38em 0.63em;
+        }
+        #cards {
+          grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+        }
+      }
+      @media (max-height: 520px) {
+        body {
+          font-size: 14px;
+        }
+        header {
+          padding: 0.6em 0;
+        }
+        h1 {
+          font-size: 22px;
+        }
+        p,
+        nav {
+          margin-bottom: 0.55em;
+        }
+        .summary {
+          padding: 0.6em;
+          gap: 0.26em;
+        }
+      }
+      @media (max-width: 720px) {
+        body {
+          font-size: 14px;
+        }
+        header {
+          gap: 0.8em;
+        }
+        header b {
+          width: 100%;
+        }
+        nav button {
+          padding: 0.32em 0.6em;
+        }
+        #cards {
+          grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+        }
+        .summary {
+          padding: 0.65em;
+        }
+        #count {
+          margin-left: 0;
+        }
+        .selectors,
+        .key,
+        .bar {
+          gap: 0.55em;
+        }
+        .bar {
+          margin: 0.85em 0;
+        }
+        h2 {
+          margin: 0 auto 0 0;
+        }
+        th,
+        td {
+          padding: 0.52em 0.6em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>零时暗线　 /　实战研究</b><a href="vision-study.csv" download>下载逐局数据</a
+      ><a href="gallery.html">游戏画面</a><a href="../">进入游戏 →</a>
+    </header>
+    <main>
+      <h1>巡轨署该看多远？</h1>
+      <p>
+        21 张地图 · 525 局 · DeepSeek Flash　<span>2026.12.30</span><br />
+        采用<b>个人匿名视野 2–5 站</b>，扫描和区间监听降至 <b>1 行动点</b>。第 2
+        轮起开放，仍需情报和冷却。假人会误导追方，隐身仍有效。
+      </p>
+      <nav aria-label="测试批次"></nav>
+      <div class="selectors">
+        <label>规模<select id="scale" aria-label="地图规模"></select></label>
+        <label>地图<select id="area" aria-label="地图名"></select></label>
+        <span id="count" aria-live="polite">正在载入逐局数据…</span>
+      </div>
+      <div class="bar">
+        <h2 id="headline">方案对比</h2>
+        <div class="key">
+          <span><i class="good"></i>撤离</span><span><i class="caught"></i>被捕</span
+          ><span><i class="late"></i>滞留</span>
+        </div>
+      </div>
+      <section id="cards" aria-label="对照结果"></section>
+      <p id="context"></p>
+      <div class="bar">
+        <h2 id="detail">分图明细</h2>
+        <div class="key">胜 / 平 / 负均按夜渡盟统计　·　撤离率按人数计算</div>
+      </div>
+      <div class="frame" tabindex="0" role="region" aria-label="地图与逐局数据">
+        <table>
+          <thead></thead>
+        </table>
+      </div>
+      <footer>
+        <p>
+          <b>读表</b
+          >　同一站的近距信号只计一次。近距列统计轮到追方时能看到至少一个信号的席次。扫中仅计至少一名未隐身真人。追方往返指连续
+          A→B→A→B，也可能是回防。
+        </p>
+        <p>
+          <b>测试条件</b>　每席以独立可见信息选站和行动。系统按种子分配特员和技能，筛出至多 16
+          条路线并保留待命。模型可先用道具、技能或扫描。无效返回会被拒绝并重问。没有使用本地算法补走。
+        </p>
+        <p>
+          <b>样本限制</b
+          >　各页有共用对局，不能把样本数相加当成总局数。不同阵容和玩家会改变结果，单图的少量对局只用于发现倾向。这里展示测试时的记录，切换选项不会发起模型请求。
+        </p>
+      </footer>
+    </main>
+    <script type="module">
+      // Frozen board titles, scale and runner count for the study.
+      const maps = {
+        'shanghai-full': ['浦江纵横', '大型', 3],
+        'guangzhou-night': ['羊城夜行', '大型', 3],
+        'beijing-express': ['双环围猎', '大型', 3],
+        'shenzhen-full': ['深湾疾行', '大型', 3],
+        'chengdu-orbit': ['蓉城双翼', '大型', 3],
+        'chongqing-orbit': ['山城叠影', '大型', 3],
+        'hangzhou-relay': ['湖山穿梭', '中型', 3],
+        'wuhan-orbit': ['两江合围', '大型', 3],
+        'nanjing-express': ['金陵岔路', '中型', 3],
+        'xian-night': ['长安绕城', '中型', 3],
+        'changsha-full': ['湘江竞渡', '中型', 3],
+        'zhengzhou-express': ['中原枢纽', '中型', 3],
+        'suzhou-relay': ['姑苏水巷', '中型', 3],
+        'tianjin-night': ['海河追风', '中型', 3],
+        'qingdao-full': ['跨海跃迁', '中型', 3],
+        'ningbo-relay': ['三江疾渡', '中型', 3],
+        'shijiazhuang-night': ['三角突围', '小型', 2],
+        'xuzhou-express': ['彭城回转', '小型', 2],
+        'wuxi-full': ['锡澄南北', '小型', 2],
+        'nanning-night': ['邕江换岸', '小型', 3],
+        'nanchang-relay': ['赣江接力', '小型', 3],
+      }
+      const phases = [
+        [
+          '配对复测',
+          '同一组起点，调整前后有什么变化？',
+          '配对局使用相同阵容、地图种子、盲选落点和改进后的 AI。分图方案同时调整了视野、扫描费用和追方骰面。三张短图当时仍用夜渡盟 1–3 点骰面，最终调整见「短图复测」。',
+          [
+            ['原参数', 'paired', 'base'],
+            ['分图方案', 'paired', 'trial'],
+          ],
+        ],
+        [
+          '视野与费用',
+          '只降低扫描代价够吗？',
+          '每组四局共享起点和阵容，追方骰面保持一致。单独降低费用能留出行动点，扩大视野有助于发现目标。两者并用时，仍有很多信号在当回合可达范围之外。',
+          [
+            ['原视野 · 2 点', 'factor', 'base'],
+            ['原视野 · 1 点', 'factor', 'scan'],
+            ['加 1 站 · 2 点', 'factor', 'sight'],
+            ['加 1 站 · 1 点', 'factor', 'combined'],
+          ],
+        ],
+        [
+          '分图表现',
+          '不同地图上的撤离和被捕情况',
+          '合并配对复测的分图方案与另外 42 局新种子，共 84 局，每图 4 局。三角突围、彭城回转和锡澄南北的最终规则另见「短图复测」。',
+          [['分图方案', 'paired holdout', 'trial']],
+        ],
+        [
+          '短图复测',
+          '两人撤离时，怎样给巡轨署留出时间？',
+          '每张图各 6 组起点。只撤一人就算平局。提前扫描帮助有限，双联络明显偏向巡轨署。三图最终采用单联络、夜渡盟 1–2 点、第 2 轮开放扫描。',
+          [
+            ['原骰面 · 单联络', 'opening', 'trial'],
+            ['首轮可扫', 'opening', 'early'],
+            ['1–2 点 · 已采用', 'compact', 'shorter'],
+            ['原骰面 · 双联络', 'compact', 'double'],
+          ],
+        ],
+        [
+          'AI 操作',
+          '追方为什么来回折返？',
+          '旧菜单允许多个动作字段，又缺少上次出发站。两个相邻站可能互为最高分目标。改用统一编号并提供上次出发站和折返提示后，用原参数及同一批起点复测。无效返回只统计行动阶段。',
+          [
+            ['旧菜单', 'original', 'base'],
+            ['编号与路线记忆', 'menu', 'base'],
+          ],
+        ],
+        [
+          '速度测试 A',
+          '增加视野或扩大追方骰面',
+          '前一批起点，扫描均耗 1 点。「骰」表示追方的最大骰面增量，仍从 1 开始掷骰。A、B 两批起点不同，请在同一批内比较。',
+          [
+            ['视野 +2 · 原骰面', 'pace', 'range'],
+            ['视野 +1 · 骰 +1', 'pace', 'stride'],
+            ['视野 +1 · 骰 +2', 'pace', 'rapid'],
+          ],
+        ],
+        [
+          '速度测试 B',
+          '看见信号后，能否及时追上？',
+          '后一批起点，扫描均耗 1 点，视野增加 2 站。扩大骰面会改变可选路线和后续决策，效果随地图及阵容变化。',
+          [
+            ['视野 +2 · 骰 +1', 'joint', 'express'],
+            ['视野 +2 · 骰 +2', 'joint', 'intercept'],
+          ],
+        ],
+        [
+          '首轮扫描',
+          '提前一轮开放扫描',
+          '四图每图 6 组起点。这里包含湘江竞渡，另外三图与「短图复测」共用两组扫描时机数据。',
+          [
+            ['第 2 轮', 'opening', 'trial'],
+            ['首轮', 'opening', 'early'],
+          ],
+        ],
+      ]
+      const $ = (q) => document.querySelector(q)
+      const area = $('#area'),
+        scale = $('#scale')
+      const options = (el, labels, old) => {
+        el.replaceChildren(...labels.map(([key, value]) => new Option(value, key)))
+        if (labels.some(([k]) => k === old)) el.value = old
+      }
+      const pct = (x, n) => (n ? ((100 * x) / n).toFixed(1) + '%' : '—')
+      const bar = ({ escaped, caught, active, total }) =>
+        '<div class="stack" aria-hidden="true">' +
+        [escaped, caught, active]
+          .map(
+            (n, i) =>
+              '<i class="' +
+              ['good', 'caught', 'late'][i] +
+              '" style="width:' +
+              (100 * n) / total +
+              '%"></i>',
+          )
+          .join('') +
+        '</div>'
+      function summary(rows) {
+        const sum = (k) => rows.reduce((n, r) => n + r[k], 0)
+        const escaped = sum('escaped'),
+          caught = sum('caught'),
+          active = sum('active')
+        return {
+          escaped,
+          caught,
+          active,
+          total: escaped + caught + active,
+          n: rows.length,
+          result: ['runner', 'draw', 'hunter']
+            .map((w) => rows.filter((r) => r.winner === w).length)
+            .join(' / '),
+          people: [escaped, caught, active].join(' / '),
+          sweeps: sum('real') + ' / ' + sum('scans'),
+          contacts: sum('contacts'),
+          loops: sum('HLoop'),
+          invalid: sum('invalid'),
+          calls: sum('calls'),
+          skill: sum('skill'),
+          card: sum('card'),
+          missed: sum('missExit'),
+          finishes: sum('finishable'),
+        }
+      }
+      function draw(rows, phase) {
+        const [, title, context, arms] = phases[phase]
+        const controls = phase === 4
+        const inBatch = (r, [, source, arm]) => source.split(' ').includes(r.phase) && r.arm === arm
+        const batch = rows.filter(
+          (r) => arms.some((a) => inBatch(r, a)) && (phase !== 3 || maps[r.map][2] === 2),
+        )
+        const places = Object.keys(maps).filter((id) => batch.some((r) => r.map === id))
+        const sizes = ['大型', '中型', '小型'].filter((s) => places.some((id) => maps[id][1] === s))
+        options(scale, [['', '全部规模'], ...sizes.map((s) => [s, s])], scale.value)
+        const subset = places.filter((id) => !scale.value || maps[id][1] === scale.value)
+        options(area, [['', '全部地图'], ...subset.map((id) => [id, maps[id][0]])], area.value)
+        const ids = area.value ? [area.value] : subset
+        const selected = batch.filter((r) => ids.includes(r.map))
+        $('#count').textContent = ids.length + ' 张地图　·　' + selected.length + ' 局'
+        $('#headline').textContent = title
+        $('#context').textContent = context
+        $('#cards').innerHTML = arms
+          .map((a) => {
+            const s = summary(selected.filter((r) => inBatch(r, a)))
+            return (
+              '<article class="summary"><strong>' +
+              a[0] +
+              '<small>' +
+              s.n +
+              ' 局</small></strong><div><em>' +
+              pct(s.escaped, s.total) +
+              '</em><small>　个人撤离率</small></div><small>撤离 ' +
+              s.escaped +
+              ' 人　被捕 ' +
+              s.caught +
+              ' 人　滞留 ' +
+              s.active +
+              ' 人</small>' +
+              bar(s) +
+              '<div>胜 / 平 / 负　' +
+              s.result +
+              '</div><div>' +
+              (controls
+                ? '无效返回　' + s.invalid + ' / ' + s.calls + '<br>追方往返　' + s.loops + ' 次'
+                : '扫中 / 扫描　' + s.sweeps) +
+              '</div></article>'
+            )
+          })
+          .join('')
+        const detail = !!area.value
+        $('#detail').textContent = detail
+          ? maps[area.value][0] + ' · 逐局数据'
+          : '分图明细 · 点地图名可查逐局数据'
+        const columns = [
+          detail ? '种子' : '地图',
+          '方案',
+          '局数',
+          '胜 / 平 / 负',
+          '撤离 / 被捕 / 滞留',
+          '撤离率',
+          '扫中 / 扫描',
+          '近距',
+          '追方往返',
+          '无效返回',
+          ...(controls ? ['用技能', '用道具'] : ['错失 / 可撤']),
+        ]
+        const table = $('table')
+        table.tHead.innerHTML =
+          '<tr>' + columns.map((c) => '<th scope="col">' + c + '</th>').join('') + '</tr>'
+        while (table.tBodies.length) table.tBodies[0].remove()
+        const groups = detail ? [...new Set(selected.map((r) => r.seed))] : ids
+        for (const key of groups) {
+          const games = selected.filter((r) => (detail ? r.seed : r.map) === key)
+          const label = detail
+            ? key
+            : '<button type="button" class="link" data-map="' +
+              key +
+              '">' +
+              maps[key][0] +
+              '</button> <small>' +
+              maps[key][1] +
+              '</small>'
+          table.createTBody().innerHTML = arms
+            .map((a, i) => {
+              const s = summary(games.filter((r) => inBatch(r, a)))
+              if (!s.n) throw Error('对照组不完整')
+              const cells = [
+                a[0],
+                s.n,
+                s.result,
+                s.people + bar(s),
+                pct(s.escaped, s.total),
+                s.sweeps,
+                s.contacts,
+                s.loops,
+                s.invalid,
+                ...(controls ? [s.skill, s.card] : [s.missed + ' / ' + s.finishes]),
+              ]
+              return (
+                '<tr>' +
+                (i ? '' : '<th rowspan="' + arms.length + '" scope="rowgroup">' + label + '</th>') +
+                cells.map((c) => '<td>' + c + '</td>').join('') +
+                '</tr>'
+              )
+            })
+            .join('')
+        }
+        $('.frame').scrollTo(0, 0)
+      }
+      try {
+        const response = await fetch('vision-study.csv')
+        if (!response.ok) throw Error(response.status)
+        const [fields, ...data] = (await response.text())
+          .trim()
+          .split(/\r?\n/)
+          .map((line) => line.split(','))
+        const rows = data.map((line) =>
+          Object.fromEntries(
+            fields.map((k, i) => [
+              k,
+              ['phase', 'map', 'arm', 'winner'].includes(k) ? line[i] : Number(line[i]),
+            ]),
+          ),
+        )
+        if (rows.length !== 525 || rows.some((r) => !Object.hasOwn(maps, r.map))) throw Error('数据集异常')
+        let active = 0
+        const refresh = () => {
+          document
+            .querySelectorAll('nav button')
+            .forEach((button, i) => button.setAttribute('aria-pressed', String(i === active)))
+          draw(rows, active)
+        }
+        phases.forEach(([name], i) => {
+          const button = document.createElement('button')
+          button.textContent = name
+          button.onclick = () => {
+            active = i
+            refresh()
+          }
+          $('nav').append(button)
+        })
+        scale.onchange = () => {
+          area.value = ''
+          refresh()
+        }
+        area.onchange = refresh
+        $('table').onclick = (e) => {
+          const button = e.target.closest('button[data-map]')
+          if (button) {
+            area.value = button.dataset.map
+            refresh()
+            area.focus({ preventScroll: true })
+            $('#headline').scrollIntoView({ block: 'nearest' })
+          }
+        }
+        refresh()
+      } catch (error) {
+        $('#count').textContent = '数据未载入，请在本地预览服务中打开页面。'
+        console.error(error)
+      }
+    </script>
+  </body>
+</html>
