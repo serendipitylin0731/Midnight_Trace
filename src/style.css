@@ -582,6 +582,8 @@ nav {
   font-weight: 700;
 }
 .station-go span {
+  flex: none;
+  white-space: nowrap;
   display: flex;
   align-items: center;
   gap: 3px;

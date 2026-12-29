@@ -330,6 +330,13 @@ html.mobile-host body {
   right: 8px;
   top: 7px;
 }
+.phone-play .board .station-go {
+  font-size: 12px;
+  padding-inline: 7px;
+  gap: 4px;
+  text-align: left;
+  text-wrap: balance;
+}
 .phone-play .board .station-pop {
   max-height: calc(100% - 14px);
   overflow-y: auto;
