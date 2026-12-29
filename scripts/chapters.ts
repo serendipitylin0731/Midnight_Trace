@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { practices } from '../src/ui/hub/FieldLesson'
-import { roles, organizations } from '../src/game/roles'
+import { roles, organizations, teamName } from '../src/game/roles'
 import { cityBoard } from '../src/maps/catalog'
 import { chapters, lessons, prizeFor, stages, trainingPrize } from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
@@ -8,7 +8,6 @@ import { lessonHeroes } from '../src/ui/hub/heroes'
 import { loot, materialById, stockEntries, supply, type Supplies } from '../src/ui/hub/materials'
 
 const mission = (id: string) => roles[id].name
-const names = { hunter: '追方', runner: '逃方' }
 const rewards = [...lessons.map((_, i) => trainingPrize(i)), ...stages.map((t) => prizeFor(t, true))]
 const total = rewards.reduce((a, r) => supply(a, r), loot())
 const summary = (r: Supplies) =>
@@ -43,7 +42,7 @@ const table = [
       '',
       '0-' + (1 + i) + ' ' + name,
       focus,
-      mission(lessonHeroes[i]) + '（' + names[roles[lessonHeroes[i]].side] + '）',
+      mission(lessonHeroes[i]) + '（' + teamName[roles[lessonHeroes[i]].side] + '）',
       materials(rewards[i]),
       '',
     ].join('|'),
@@ -82,7 +81,7 @@ for (const [n, [title, tag]] of chapters.entries()) {
         '',
         t.finale ? '**' + code + '**' : code,
         cityBoard(t.city).title + ' · ' + t.rounds + ' 轮',
-        names[t.side] +
+        teamName[t.side] +
           ' · ' +
           conditions[t.scene].title +
           (t.organization ? '<br>限定 · ' + organizations[t.organization].name : '') +
