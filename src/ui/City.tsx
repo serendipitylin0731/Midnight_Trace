@@ -1,4 +1,5 @@
 import { boardFrame } from './layout'
+import { placeLandmark } from './miniature'
 import { districts } from './districts'
 import { Landmarks, CityBridges } from './Landmarks'
 import { Skyline } from './Skyline'
@@ -16,6 +17,7 @@ export const City = memo(function City({
   weather,
   event,
   frozen,
+  miniature = false,
 }: {
   map: BoardMap
   w: number
@@ -24,10 +26,12 @@ export const City = memo(function City({
   weather: boolean
   event?: IncidentId
   frozen: boolean
+  miniature?: boolean
 }) {
-  const district = districts[map.name] ?? districts.上海
+  const base = districts[map.name] ?? districts.上海
+  const district = miniature ? placeLandmark(map, base) : base
   const { water, branch, inlet, span, light } = district
-  const frame = boardFrame(map, w, h)
+  const frame = miniature ? { x: 0, y: 0, w, h } : boardFrame(map, w, h)
   return (
     <g
       transform={
@@ -103,7 +107,7 @@ export const City = memo(function City({
         d="M-30 426L251 381Q273 376 292 350L460 83L537 -40M-10 710L247 593Q314 566 361 562L646 542Q736 541 803 505L1030 384M121 791L191 502L195 182Q192 135 247 120L591 92Q682 84 773 141L995 297M619 -30L565 129L534 393L723 755M-10 132L330 269Q381 288 431 268L1000 67"
       />
       <g opacity=".73">
-        <Skyline map={map} district={district} />
+        <Skyline map={map} district={district} sparse={miniature} />
       </g>
       {district.highlights.map(([x, y], i) => (
         <ellipse key={i} cx={x} cy={y} rx={112} ry={72} fill="url(#city-halo)" opacity=".21" />
@@ -165,7 +169,7 @@ export const City = memo(function City({
         </g>
       )}
       <CityBridges district={district} />
-      <Landmarks district={district} />
+      <Landmarks district={district} miniature={miniature} />
       <rect x="-800" y="-800" width="2600" height="2340" fill="url(#squares)" />
       {weather && <Atmosphere district={district} mode={map.mode} event={event} frozen={frozen} />}
     </g>

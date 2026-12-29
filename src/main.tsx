@@ -42,7 +42,8 @@ import type { GameState, CardId, Move } from './game/types'
 import { lineName } from './maps/catalog'
 import { Destinations } from './ui/Destinations'
 import { MapLegend } from './ui/MapLegend'
-import { Setup, MapDrawer } from './ui/Setup'
+import { Setup } from './ui/Setup'
+import { MapDrawer } from './ui/Atlas'
 import { Dialog, Face, UnitName, LogList, teamName } from './ui/shared'
 import { type Session, type Preparation, newSeed, save, read, lobbySession, personalLogs } from './ui/session'
 import { hasStarted, rememberResult, type Recent } from './ui/recent'
@@ -523,6 +524,7 @@ function GameView({ career }: { career: ReturnType<typeof useProfile> }) {
       )}
       {modal === 'maps' && (
         <MapDrawer
+          record={record}
           current={nextCity}
           close={close}
           confirm={(id) => {

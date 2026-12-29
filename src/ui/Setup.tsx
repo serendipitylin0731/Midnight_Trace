@@ -3,7 +3,6 @@ import './setup.css'
 import './launch.css'
 import {
   ArrowLeft,
-  Check,
   Bot,
   UserRound,
   RotateCcw,
@@ -19,8 +18,9 @@ import { fitHumans, pool, type Roster } from '../game/availability'
 import { FactionMark } from './Look'
 import { teamName, teamColor } from './shared'
 import { newSeed, save, seats, settingsFor, type Session, type Preparation } from './session'
-import { boards, entry, cityBoard, modes, scaleOf, lineName } from '../maps/catalog'
+import { boards, entry, cityBoard, modes, scaleOf } from '../maps/catalog'
 import type { BoardMap, Settings } from '../game/types'
+import { NetworkChart } from './NetworkChart'
 import { trackPath } from './layout'
 import { asset } from './assets'
 import { cityScene } from './hub/cities'
@@ -46,146 +46,6 @@ export function MiniMap({ map }: { map: BoardMap }) {
   )
 }
 
-function NetworkChart({ map }: { map: BoardMap }) {
-  const [focus, select] = useState<string>()
-  const xy = Object.values(map.stations)
-  const x = xy.map((p) => p[0]),
-    y = xy.map((p) => p[1])
-  const left = Math.min(...x),
-    top = Math.min(...y)
-  const bounds = [left - 24, top - 24, Math.max(...x) - left + 48, Math.max(...y) - top + 48].join(' ')
-  return (
-    <div className="network-display">
-      <svg viewBox={bounds} role="img" aria-label={map.title + ' · ' + map.lines.length + ' 条线路'}>
-        {map.lines.map((l) => {
-          const chosen = focus === l.id
-          const points = l.stops.map((n) => ({ x: map.stations[n][0], y: map.stations[n][1] }))
-          return (
-            <g key={l.id} opacity={!focus || chosen ? 1 : 0.14}>
-              <path
-                fill="none"
-                stroke={l.color}
-                strokeWidth={chosen ? 8 : 5}
-                strokeLinecap="round"
-                d={trackPath(points, l.loop)}
-              />
-              {points.map(({ x, y }, i) => (
-                <circle
-                  key={i}
-                  cx={x}
-                  cy={y}
-                  r={chosen ? 6 : i === 0 || i === points.length - 1 ? 5 : 2.6}
-                  fill={chosen || !i || i === points.length - 1 ? '#edfaff' : '#081624'}
-                  stroke={l.color}
-                  strokeWidth="1.6"
-                />
-              ))}
-            </g>
-          )
-        })}
-      </svg>
-      <div className="line-legend" aria-label="线路索引">
-        {map.lines.map((l) => (
-          <button
-            key={l.id}
-            aria-pressed={l.id === focus}
-            onClick={() => select(focus === l.id ? undefined : l.id)}
-            title={l.stops[0] + ' — ' + l.stops.at(-1)}
-          >
-            <i style={{ background: l.color }} />
-            {lineName(l.id, map)}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-export function MapDrawer({
-  current,
-  confirm,
-  close,
-}: {
-  current: string
-  confirm: (id: string) => void
-  close: () => void
-}) {
-  const [id, select] = useState(current)
-  const map = cityBoard(id)
-  const panel = useRef<HTMLElement>(null)
-  useLayoutEffect(() => {
-    const root = panel.current!
-    const last = document.activeElement as HTMLElement | null
-    const target = root.querySelector<HTMLButtonElement>('.map-list [aria-pressed=true]')!
-    target.focus({ preventScroll: true })
-    target.scrollIntoView({ block: 'nearest' })
-    const keys = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault()
-        close()
-        return
-      }
-      if (e.key !== 'Tab') return
-      const list = root.querySelectorAll('button')
-      if (e.shiftKey && document.activeElement === list[0]) {
-        e.preventDefault()
-        list[list.length - 1].focus()
-      } else if (!e.shiftKey && document.activeElement === list[list.length - 1]) {
-        e.preventDefault()
-        list[0].focus()
-      }
-    }
-    window.addEventListener('keydown', keys)
-    return () => {
-      window.removeEventListener('keydown', keys)
-      last?.focus({ preventScroll: true })
-    }
-  }, [])
-  return (
-    <div
-      className="map-shade"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close()
-      }}
-    >
-      <aside className="map-drawer" ref={panel} aria-label="选择地图" role="dialog" aria-modal="true">
-        <header>
-          <h2>
-            <MapPin />
-            {map.title}
-          </h2>
-          <span>
-            {scaleOf(map)} · {modes[map.mode!].name}
-          </span>
-        </header>
-        <NetworkChart key={id} map={map} />
-        <div className="map-meta">
-          <span>
-            {map.lines.length} 线 · {Object.keys(map.stations).length} 站
-          </span>
-          <span>
-            夜渡 {map.settings.runners} · 巡轨 {map.settings.hunters}
-          </span>
-          <span>{map.settings.rounds} 轮</span>
-        </div>
-        <div className="map-list">
-          {boards.map(({ id: key, board: m }) => (
-            <button key={key} data-map={key} aria-pressed={id === key} onClick={() => select(key)}>
-              <img src={asset(cityScene(key).file)} alt="" loading="lazy" />
-              <b>{m.title}</b>
-              <small>{scaleOf(m)}</small>
-              {id === key && <Check />}
-            </button>
-          ))}
-        </div>
-        <button className="signal-btn map-confirm" onClick={() => confirm(id)}>
-          确认
-          <Check size={19} />
-        </button>
-      </aside>
-    </div>
-  )
-}
 export function Setup({
   owned,
   session,

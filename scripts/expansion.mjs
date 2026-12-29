@@ -76,18 +76,38 @@ async function open({ phone = false, viewport = defaults, init, motion = false }
 async function maps() {
   const { page, q, click } = await open()
   const seen = new Set()
+  await click('.map-setting')
+  await click('[data-map="' + boards.at(-1).id + '"]')
+  await page.keyboard.press('Escape')
+  assert.equal(await q('.city-network').count(), 0)
+  assert.equal(await q('.map-drawer').count(), 1)
+  await page.keyboard.press('Escape')
+  assert.equal(await q('.map-drawer').count(), 0)
+  assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards[0].id)
   for (const { board: m } of boards) {
     await click('.map-setting')
-    const width = await q('.map-drawer').evaluate((el) => el.clientWidth / innerWidth)
-    assert.ok(width < 0.5)
     assert.equal(await q('[data-map]').count(), boards.length)
+    assert.equal(await q('.city-dot').count(), boards.length)
+    await q('[data-map="' + m.id + '"]').hover()
+    assert.match(await q('.region-preview').innerText(), new RegExp(m.title))
     await click('[data-map="' + m.id + '"]')
-    assert.match(await q('.map-drawer header').innerText(), new RegExp(m.title))
-    assert.doesNotMatch(await q('.map-drawer header').innerText(), new RegExp(m.name))
-    assert.equal(await q('.network-display g path').count(), m.lines.length)
-    assert.equal(await q('.line-legend button').count(), m.lines.length)
-    await click('.line-legend button')
+    assert.match(await q('.city-network header').innerText(), new RegExp(m.title))
+    assert.doesNotMatch(await q('.city-network header').innerText(), new RegExp(m.name))
+    assert.equal(await q('.map-info .region-tags span').count(), 3)
+    assert.equal(await q('.rail-lens [data-landmark]').count(), 1)
+    assert.equal(await q('.rail-lens [data-track]').count(), m.lines.length)
+    assert.equal(await q('.line-legend [data-line]').count(), m.lines.length)
+    assert.equal(
+      await q('[data-track] circle').count(),
+      m.lines.reduce((s, l) => s + l.stops.length, 0),
+    )
+    await click('.line-legend [data-line]')
     assert.equal(await q('.line-legend [aria-pressed=true]').count(), 1)
+    assert.ok((await q('.line-journey').innerText()).includes(m.lines[0].stops[0]))
+    await click('[aria-label=放大线路]')
+    assert.equal(await q('.rail-lens').getAttribute('data-magnified'), 'true')
+    await click('[aria-label=线路全景]')
+    assert.equal(await q('.rail-lens').getAttribute('data-magnified'), 'false')
     await click('.map-confirm')
     const art = q('.terminal-art.city-art')
     await art.evaluate((img) => img.decode())
@@ -103,7 +123,52 @@ async function maps() {
   await page.reload()
   assert.equal(await q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
   await page.close()
-  console.log('Verified live line focus, drawer size, title-only labels, all 21 backgrounds and persistence')
+  for (const [width, height] of [
+    [844, 390],
+    [568, 320],
+    [390, 844],
+    [1024, 768],
+  ]) {
+    const opts = await open({ phone: Math.min(width, height) <= 600, viewport: { width, height } })
+    await opts.click('.map-setting')
+    const clashes = await opts.q('.geo-chart').evaluate((chart) => {
+      const pins = [...chart.querySelectorAll('button'), document.querySelector('.region-preview')]
+      return pins.flatMap((p, i) => {
+        const b = p.getBoundingClientRect(),
+          rect = (p) => p.getBoundingClientRect()
+        const hit = p.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2))
+        if (!hit || b.left < 0 || b.top < 0 || b.bottom > innerHeight || b.right > innerWidth)
+          return ['miss: ' + p.textContent]
+        return pins
+          .slice(i + 1)
+          .filter((n) => {
+            const c = rect(n)
+            return (
+              Math.min(b.bottom, c.bottom) > Math.max(b.top, c.top) + 1 &&
+              Math.min(b.right, c.right) > Math.max(b.left, c.left) + 1
+            )
+          })
+          .map((n) => p.textContent + ' overlaps ' + n.textContent)
+      })
+    })
+    assert.deepEqual(clashes, [], width + 'x' + height + ': ' + clashes.join(', '))
+    for (const { board: m } of width === 844 ? boards : [boards[0], boards[7], boards.at(-1)]) {
+      await opts.click('[data-map="' + m.id + '"]')
+      assert.equal(await opts.q('.map-info h2').textContent(), m.title)
+      assert.ok(
+        await opts.q('.map-brief').evaluate((el) => el.scrollHeight <= el.clientHeight + 1),
+        m.title + ' ' + width,
+      )
+      await opts.click('.atlas-back')
+    }
+    await opts.click('[data-map="' + boards.at(-1).id + '"]')
+    await opts.click('.map-confirm')
+    assert.equal(await opts.q('.terminal-art.city-art').getAttribute('data-city'), boards.at(-1).id)
+    await opts.page.close()
+  }
+  console.log(
+    'Verified atlas locations, route geometry, zoom, touch targets, all 21 backgrounds and map selection',
+  )
 }
 // A regression check for this approved pose. Two separate columns of
 // opaque pixels lead to the shoes, the deck joins them, and wheels sit

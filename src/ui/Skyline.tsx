@@ -4,7 +4,15 @@ import type { District } from './districts'
 
 // Draw blocks in back-to-front strips, batching all faces of the same
 // material. The number of SVG elements stays small even on large networks.
-export const Skyline = memo(function Skyline({ map, district }: { map: BoardMap; district: District }) {
+export const Skyline = memo(function Skyline({
+  map,
+  district,
+  sparse = false,
+}: {
+  map: BoardMap
+  district: District
+  sparse?: boolean
+}) {
   let seed = map.name.charCodeAt(0) * 271 + map.name.charCodeAt(1)
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
   // Index stations by the few building rows they can overlap. Scanning an
@@ -32,7 +40,7 @@ export const Skyline = memo(function Skyline({ map, district }: { map: BoardMap;
       rim = ''
     for (let i = -1; i <= 28; i++) {
       const x = 38 * i + (j % 2 ? 19 : 0) + 3
-      if (i % 7 === 0 || j % 13 === 0 || rand() < 0.13) continue
+      if (i % 7 === 0 || j % 13 === 0 || rand() < (sparse ? 0.76 : 0.13)) continue
       const w = n(9 + rand() * 7.6),
         d = n(w * 0.49)
       if (rand() < 0.08) {

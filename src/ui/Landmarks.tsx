@@ -434,14 +434,16 @@ function Shape({ kind }: { kind: Silhouette }) {
       )
   }
 }
-export function Landmarks({ district }: { district: District }) {
+export function Landmarks({ district, miniature = false }: { district: District; miniature?: boolean }) {
   const [kind, x, y, height] = district.landmark
   return (
     <g
+      data-landmark={kind}
       transform={'translate(' + x + ' ' + y + ') scale(' + height / 100 + ')'}
       color={district.light}
-      opacity=".77"
+      opacity={miniature ? 1 : 0.77}
     >
+      {miniature && <ellipse rx="105" ry="92" cy="-32" fill="url(#city-halo)" opacity=".58" />}
       <ellipse rx="56" ry="18" fill="#040c18" fillOpacity=".67" />
       <ellipse rx="50" ry="15" stroke="#83cff2" strokeWidth=".8" fill="#26394f" opacity=".58" />
       {kind === 'pearl' && (
