@@ -1,3 +1,4 @@
+import { drawStation, skylineWindow, railWindow } from './stationScene'
 import { routeFor, type CityRoute } from './cityRoutes'
 import { drawTrain, makeCab, lamp, path } from './nightTrain'
 type Brush = CanvasRenderingContext2D
@@ -126,20 +127,6 @@ function fireworks(c: Brush, t: number) {
     c.restore()
   }
 }
-// At the other platforms the near train is already alongside the viewer.
-// Its windows and the tiles catch reflections from passing lights.
-function platform(c: Brush, route: CityRoute, t: number) {
-  const [vx, vy, top, drop] = route.rail
-  if (vx < 40) return
-  const progress = ((t + 1.5) % 9) / 9
-  const glow = Math.sin(Math.PI * progress) ** 2
-  const size = progress ** 2
-  const x = vx * (1 - size)
-  const tint = route.day ? '#fff3ce' : '#8ec7ff'
-  lamp(c, x, vy - size * top * 0.39, 4 + size * 23, tint, glow * 0.43, 1.6)
-  lamp(c, x, vy + size * drop * 0.85, 4 + size * 28, route.band, glow * 0.45, 0.34)
-  lamp(c, x, vy + size * drop * 0.07, 3 + size * 22, '#fffddc', glow * 0.65, 0.07)
-}
 function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
   for (let i = 0; i < 11; i++) {
     const dir = i % 2
@@ -162,6 +149,8 @@ const crossings: Record<string, number[]> = {
   nanning: [155, 143, 249, 142],
 }
 function skyline(c: Brush, city: string, route: CityRoute, t: number) {
+  c.save()
+  skylineWindow(c, route)
   flight(c, t, route)
   if (crossings[city]) bridge(c, t, crossings[city])
   if (route.river) ferry(c, t, route.river, route.day)
@@ -194,6 +183,7 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number) {
       )
     }
   }
+  c.restore()
   // Small concentric ripples on wet platform tiles. Never cover the sky or glass.
   for (let i = 0; i < 8; i++) {
     const ring = (i * 0.31 + t * 0.56) % 1
@@ -207,19 +197,50 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number) {
   }
 }
 
-export function animateCity(
+// The static pass is independent of motion settings. It uses an off-screen
+// illustration only as distant scenery, with a new rail bed and platform.
+function canvasScale(element: HTMLCanvasElement) {
+  const s = Math.min(4, Math.max(element.clientWidth / 480, element.clientHeight / 270) * devicePixelRatio)
+  return { w: Math.round(480 * s), h: Math.round(270 * s) }
+}
+function project(element: HTMLCanvasElement, ctx: Brush, w: number, h: number) {
+  element.width = w
+  element.height = h
+  ctx.setTransform(w / 480, 0, 0, h / 270, 0, 0)
+}
+export function buildStation(
   element: HTMLCanvasElement,
   board: string,
-  custom: boolean,
-  time: { current: number },
+  title: string,
+  index: number,
+  cityArt: HTMLImageElement,
+  theme: HTMLImageElement | null,
 ) {
-  const ctx = element.getContext('2d')
+  const ctx = element.getContext('2d', { alpha: false })
   if (!ctx) return
   const route = routeFor(board)
-  const cab = route.inbound && !custom ? makeCab(route.band) : null
+  const build = () => {
+    const { w, h } = canvasScale(element)
+    if (!w || !h) return
+    if (element.width === w && element.height === h && element.dataset.built === board) return
+    project(element, ctx, w, h)
+    drawStation(ctx, { city: cityArt, theme, route, title, index })
+    element.dataset.built = board
+  }
+  build()
+  const observer = new ResizeObserver(build)
+  observer.observe(element)
+  return () => observer.disconnect()
+}
+
+export function animateCity(element: HTMLCanvasElement, board: string, time: { current: number }) {
+  const ctx = element.getContext('2d')
+  if (!ctx) return
+  const city = board.split('-')[0]
+  const route = routeFor(board)
+  const cab = makeCab(route.band)
   let raf = 0,
     last = 0
-  const city = board.split('-')[0]
   const draw = (now: number) => {
     raf = requestAnimationFrame(draw)
     if (last && now - last < 15) return
@@ -230,20 +251,15 @@ export function animateCity(
   const paint = (t: number) => {
     ctx.clearRect(0, 0, 480, 270)
     skyline(ctx, city, route, t)
-    if (cab) drawTrain(ctx, route, t, cab)
-    else if (!custom) platform(ctx, route, t)
+    ctx.save()
+    railWindow(ctx)
+    drawTrain(ctx, route, t, cab)
+    ctx.restore()
   }
   const fit = () => {
-    const s = Math.min(
-      3.6,
-      Math.max(element.clientWidth / 480, element.clientHeight / 270) * devicePixelRatio,
-    )
-    const w = Math.round(480 * s),
-      h = Math.round(270 * s)
-    if (element.width === w && element.height === h) return
-    element.width = w
-    element.height = h
-    ctx.setTransform(element.width / 480, 0, 0, element.height / 270, 0, 0)
+    const { w, h } = canvasScale(element)
+    if (!w || !h || (element.width === w && element.height === h)) return
+    project(element, ctx, w, h)
     paint(time.current)
   }
   const resize = new ResizeObserver(fit)

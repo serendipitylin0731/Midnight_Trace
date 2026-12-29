@@ -13,7 +13,7 @@ import {
   Settings,
   TrainFront,
 } from 'lucide-react'
-import { cityBoard, modes } from '../../maps/catalog'
+import { boards, cityBoard, modes } from '../../maps/catalog'
 import { organizations, roles } from '../../game/roles'
 import { settingsFor } from '../session'
 import { asset } from '../assets'
@@ -38,23 +38,16 @@ export type Controls = {
 
 function CityArt({ board }: { board: string }) {
   const file = cityScene(board).file
-  const [previous, remember] = useState(file)
   return (
-    <>
-      {previous !== file && (
-        <img key={previous} className="terminal-art" src={asset(previous)} alt="" draggable={false} />
-      )}
-      <img
-        key={file}
-        className="terminal-art city-art"
-        src={asset(file)}
-        alt=""
-        draggable={false}
-        data-city={board}
-        fetchPriority="high"
-        onLoad={() => remember(file)}
-      />
-    </>
+    <img
+      key={file}
+      className="terminal-art city-art"
+      src={asset(file)}
+      alt=""
+      draggable={false}
+      data-city={board}
+      fetchPriority="high"
+    />
   )
 }
 export function Scene({
@@ -82,7 +75,16 @@ export function Scene({
           draggable={false}
         />
       )}
-      {front && <CityMotion key={board} board={board} paused={paused} custom={scene.id !== 'concourse'} />}
+      {front && (
+        <CityMotion
+          key={board + scene.id}
+          board={board}
+          paused={paused}
+          title={cityBoard(board).title}
+          index={1 + boards.findIndex((b) => b.id === board)}
+          theme={scene.id}
+        />
+      )}
       <div className="hub-vignette" />
       {front && (
         <>

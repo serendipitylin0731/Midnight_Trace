@@ -256,7 +256,7 @@ async function lifecycle(width, height, motion = false) {
   assert.ok(await q('.map-drawer .line-legend').count())
   await click('.map-confirm')
   assert.match(await q('.station-preview').innerText(), /羊城夜行/)
-  await q('.city-art[data-city=guangzhou-night]').waitFor()
+  await q('.station-setting[data-built=guangzhou-night]').waitFor()
   assert.equal(await q('.page-hall .book-link').count(), 0)
   await click('.launch-game')
   assert.match(await q('.network-pane h2').innerText(), /羊城夜行/)

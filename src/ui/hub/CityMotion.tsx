@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { read, save } from '../session'
 
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -22,26 +22,26 @@ export function switchCityMotion(next: boolean) {
   listeners.forEach((change) => change())
 }
 
-// The canvas has the same crop as the city painting (object-fit:cover). Keep
-// transport in world coordinates, including on high DPI and rotated screens.
-export function CityMotion({ board, paused, custom }: { board: string; paused: boolean; custom: boolean }) {
+type Props = { board: string; paused: boolean; title: string; index: number; theme?: string }
+export function CityMotion({ board, paused, title, index, theme }: Props) {
+  const base = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
   const enabled = useCityMotion()
-  const time = useRef(0)
+  const time = useRef(2.7)
+  const [renderer, ready] = useState<typeof import('./paintConcourse')>()
   useEffect(() => {
-    if (!enabled || paused) return
-    const element = ref.current
-
-    if (!element) return
+    const element = base.current
+    const city = element?.parentElement?.querySelector<HTMLImageElement>('.city-art')
+    const decor = element?.parentElement?.querySelector<HTMLImageElement>('.theme-front') ?? null
+    if (!element || !city) return
     let cancelled = false
     let stop: (() => void) | undefined
-    // The station painting also serves as the fallback when motion is disabled
-    // or the renderer cannot load. A late response must not restart a hidden view.
-    import('./paintConcourse')
-      .then(({ animateCity }) => {
+    Promise.all([import('./paintConcourse'), city.decode(), decor?.decode().catch(() => null)])
+      .then(([scene]) => {
         if (cancelled) return
-        element.hidden = false
-        stop = animateCity(element, board, custom, time)
+        stop = scene.buildStation(element, board, title, index, city, decor?.naturalWidth ? decor : null)
+        if (stop) ready(scene)
+        else element.hidden = true
       })
       .catch(() => {
         if (!cancelled) element.hidden = true
@@ -50,6 +50,15 @@ export function CityMotion({ board, paused, custom }: { board: string; paused: b
       cancelled = true
       stop?.()
     }
-  }, [board, enabled, custom, paused])
-  return enabled ? <canvas ref={ref} aria-hidden className="station-motion" data-harbor={board} /> : null
+  }, [board, index, title, theme])
+  useEffect(() => {
+    if (!renderer || !enabled || paused || !ref.current) return
+    return renderer.animateCity(ref.current, board, time)
+  }, [board, enabled, renderer, paused])
+  return (
+    <>
+      <canvas ref={base} aria-hidden className="station-setting" />
+      {enabled && renderer && <canvas ref={ref} aria-hidden className="station-motion" data-harbor={board} />}
+    </>
+  )
 }

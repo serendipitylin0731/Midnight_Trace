@@ -1,4 +1,4 @@
-import { stationRail, type CityRoute } from './cityRoutes'
+import { stationRail, portalDepth as portal, type CityRoute } from './cityRoutes'
 type Brush = CanvasRenderingContext2D
 export function path(c: Brush, fill: string | CanvasGradient, ...coords: number[]) {
   c.fillStyle = fill
@@ -33,7 +33,6 @@ export function lamp(c: Brush, x: number, y: number, r: number, tint: string, al
 // toward the tunnel. Leave the track completely unoccupied between services.
 const bodyWidth = 138,
   side = 84,
-  portal = 9,
   coach = 4.25,
   cars = 5,
   stop = 1.7

@@ -1,12 +1,29 @@
+.page-hall .concourse {
+  background: linear-gradient(105deg, #071426 0, #173a56 60%, #291f45);
+}
+.page-hall .concourse .terminal-art {
+  visibility: hidden;
+}
+.page-hall .concourse:has(.station-setting[hidden]) .city-art {
+  visibility: visible;
+  clip-path: inset(0 0 0 42%);
+}
+.station-setting,
 .station-motion {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 59% 48%;
+  object-position: 39% 48%;
   pointer-events: none;
-  animation: hub-light 0.4s ease-out both;
+}
+.station-setting:not([data-built]) {
+  visibility: hidden;
+}
+.station-setting[data-built],
+.station-motion {
+  animation: hub-light 0.26s ease-out both;
 }
 
 /* The station and the on-duty operator share a vanishing point. */

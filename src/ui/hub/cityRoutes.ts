@@ -2,6 +2,8 @@
 // City coordinates belong to the distant panorama in a 480 × 270 frame.
 export interface CityRoute {
   rail: [x: number, y: number, rise: number, drop: number]
+  /** Height of the riverside edge at the right of the panorama. */
+  quay: number
   band: string
   river?: [left: number, right: number, level: number, depth: number]
   beacons: [number, number][]
@@ -10,9 +12,11 @@ export interface CityRoute {
   day?: boolean
 }
 export const stationRail: CityRoute['rail'] = [182, 145, 119, 69]
+export const portalDepth = 9
 export const routes: Record<string, CityRoute> = {
   shanghai: {
     rail: stationRail,
+    quay: 210,
     band: '#f13553',
     river: [301, 480, 164, 7],
     beacons: [
@@ -26,6 +30,7 @@ export const routes: Record<string, CityRoute> = {
   },
   guangzhou: {
     rail: stationRail,
+    quay: 253,
     band: '#fa4264',
     river: [191, 480, 157, 17],
     beacons: [
@@ -38,6 +43,7 @@ export const routes: Record<string, CityRoute> = {
   },
   beijing: {
     rail: stationRail,
+    quay: 265,
     band: '#668dca',
     river: [136, 448, 159, 13],
     beacons: [
@@ -49,6 +55,7 @@ export const routes: Record<string, CityRoute> = {
   },
   shenzhen: {
     rail: stationRail,
+    quay: 196,
     band: '#1ddac9',
     river: [248, 480, 157, 11],
     beacons: [
@@ -62,6 +69,7 @@ export const routes: Record<string, CityRoute> = {
   },
   chengdu: {
     rail: stationRail,
+    quay: 221,
     band: '#f55133',
     river: [223, 398, 160, 13],
     beacons: [
@@ -73,6 +81,7 @@ export const routes: Record<string, CityRoute> = {
   },
   chongqing: {
     rail: stationRail,
+    quay: 268,
     band: '#38cdb9',
     river: [234, 480, 174, 16],
     beacons: [
@@ -85,6 +94,7 @@ export const routes: Record<string, CityRoute> = {
   },
   hangzhou: {
     rail: stationRail,
+    quay: 260,
     band: '#259beb',
     river: [156, 397, 154, 19],
     beacons: [[369, 63]],
@@ -93,6 +103,7 @@ export const routes: Record<string, CityRoute> = {
   },
   wuhan: {
     rail: stationRail,
+    quay: 252,
     band: '#2795d5',
     river: [168, 430, 159, 20],
     beacons: [
@@ -105,6 +116,7 @@ export const routes: Record<string, CityRoute> = {
   },
   nanjing: {
     rail: stationRail,
+    quay: 212,
     band: '#9857ed',
     river: [214, 474, 168, 11],
     beacons: [
@@ -117,6 +129,7 @@ export const routes: Record<string, CityRoute> = {
   },
   xian: {
     rail: stationRail,
+    quay: 268,
     band: '#5089ff',
     beacons: [
       [367, 37],
@@ -128,6 +141,7 @@ export const routes: Record<string, CityRoute> = {
   },
   changsha: {
     rail: stationRail,
+    quay: 258,
     band: '#fb4bb9',
     river: [156, 371, 149, 16],
     beacons: [
@@ -139,6 +153,7 @@ export const routes: Record<string, CityRoute> = {
   },
   zhengzhou: {
     rail: stationRail,
+    quay: 217,
     band: '#ff773f',
     river: [257, 480, 162, 18],
     beacons: [
@@ -150,6 +165,7 @@ export const routes: Record<string, CityRoute> = {
   },
   suzhou: {
     rail: stationRail,
+    quay: 237,
     band: '#44cd99',
     river: [209, 389, 154, 12],
     beacons: [
@@ -161,6 +177,7 @@ export const routes: Record<string, CityRoute> = {
   },
   tianjin: {
     rail: stationRail,
+    quay: 260,
     band: '#f44571',
     river: [187, 480, 158, 20],
     beacons: [
@@ -173,6 +190,7 @@ export const routes: Record<string, CityRoute> = {
   },
   qingdao: {
     rail: stationRail,
+    quay: 263,
     band: '#44b7fc',
     river: [163, 460, 151, 18],
     beacons: [[415, 118]],
@@ -181,6 +199,7 @@ export const routes: Record<string, CityRoute> = {
   },
   ningbo: {
     rail: stationRail,
+    quay: 255,
     band: '#6260df',
     river: [136, 465, 141, 21],
     beacons: [
@@ -193,6 +212,7 @@ export const routes: Record<string, CityRoute> = {
   },
   shijiazhuang: {
     rail: stationRail,
+    quay: 201,
     band: '#ec393d',
     beacons: [
       [378, 16],
@@ -204,6 +224,7 @@ export const routes: Record<string, CityRoute> = {
   },
   xuzhou: {
     rail: stationRail,
+    quay: 223,
     band: '#f99430',
     river: [210, 464, 141, 20],
     beacons: [[396, 92]],
@@ -213,6 +234,7 @@ export const routes: Record<string, CityRoute> = {
   },
   wuxi: {
     rail: stationRail,
+    quay: 241,
     band: '#ff7632',
     river: [209, 353, 158, 17],
     beacons: [
@@ -224,6 +246,7 @@ export const routes: Record<string, CityRoute> = {
   },
   nanning: {
     rail: stationRail,
+    quay: 245,
     band: '#42cb64',
     river: [162, 393, 155, 11],
     beacons: [
@@ -235,6 +258,7 @@ export const routes: Record<string, CityRoute> = {
   },
   nanchang: {
     rail: stationRail,
+    quay: 222,
     band: '#8748d1',
     river: [202, 480, 158, 20],
     beacons: [
