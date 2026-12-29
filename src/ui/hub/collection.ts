@@ -1,5 +1,6 @@
 import { roleIds, roles } from '../../game/roles'
 import { skinPool } from './banners'
+import { credits } from './materials'
 import { appearance, type Worn } from '../appearance'
 
 export const kinds = {
@@ -25,7 +26,7 @@ interface Art {
 export type Collectible = Art &
   ({ kind: 'star'; role: string; grade?: never } | { kind: Exclude<Kind, 'star'>; grade: Grade })
 export const rarity: Record<Grade, string> = { SSR: '#ffcd58', SR: '#c4a0ff', R: '#71c9ff', 基础: '#a8bacb' }
-export const exchange: Record<Grade, number> = { SSR: 24, SR: 10, R: 4, 基础: 0 }
+export const exchange: Record<Grade, number> = { SSR: credits(24), SR: credits(10), R: credits(4), 基础: 0 }
 export const starter = {
   scene: 'concourse',
   die: 'taxi',

@@ -29,7 +29,7 @@ test('跨日时旧按钮失效，今日格和领取按钮共用一次到账记�
   const action = { ...stale, day: today.day.key }
   const signed = updateProfile(today, action, midnight)
   assert.deepEqual(signed.signIns, [today.day.key])
-  assert.equal(signed.heroes.coins, before.heroes.coins + 1)
+  assert.equal(signed.heroes.coins, before.heroes.coins + 10)
   assert.equal(signed.xp, before.xp + 20)
   assert.deepEqual(signed.heroes.stock, attendanceGifts(30).stock)
   assert.match(awardFor(today, signed, action)!.source, /12 月 30 日/)
@@ -70,7 +70,7 @@ test('漏签不自动发放，跨月清表，不可补签或预领，旧版签�
   const signed = redeem(p, now)
   assert.equal(signed.heroes.chips, p.heroes.chips + 1)
   const month = redeem(signed, at(2026, 12, 30))
-  assert.equal(month.heroes.coins, 2)
+  assert.equal(month.heroes.coins, 20)
   assert.equal(month.heroes.tickets, p.heroes.tickets)
   assert.equal(month.signIns.length, 2)
   assert.equal(redeem(month, at(2026, 12, 29)), month)
@@ -85,6 +85,6 @@ test('每月签到补给涵盖五种专业的二阶材料，不额外提供行�
     gifts.flatMap((g) => Object.keys(g.stock)).slice(0, 5),
     disciplines.map((d) => d + '-2'),
   )
-  assert.ok(gifts.every((g) => g.coins === 1 && g.manuals === 2 && !g.tickets))
+  assert.ok(gifts.every((g) => g.coins === 10 && g.manuals === 2 && !g.tickets))
   assert.equal(gifts.filter((g) => g.chips).length, 4)
 })

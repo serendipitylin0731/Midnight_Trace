@@ -29,6 +29,7 @@ import './details.css'
 import './careerAnalysis.css'
 import { byId } from './collection'
 import { HubTitle, Identity, When, type HubState } from './Kit'
+import { currencies } from './store'
 
 const sections = ['最近战绩', '特员记录', '行动统计']
 const periods = ['累计', '本周', '今日']
@@ -157,7 +158,9 @@ function matchRow(m: Entry, inspect: (m: Entry) => void) {
       </div>
       <span className="log-gain">
         {m.xp ? m.xp + ' XP' : m.challenge ? '主线' : '—'}
-        <small>轨晶 +{m.coins}</small>
+        <small>
+          {currencies.coins} +{m.coins}
+        </small>
       </span>
       <ChevronRight size={15} />
     </button>

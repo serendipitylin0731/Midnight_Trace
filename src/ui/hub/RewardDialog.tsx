@@ -9,6 +9,7 @@ import type { Award, RewardItem } from './rewards'
 import { Coin, MaterialIcon, PassIcon } from './Resources'
 import type { Material } from './materials'
 import { SupplyArt } from './SupplyArt'
+import { currencies } from './store'
 import './rewards.css'
 
 function Emblem({ item }: { item: RewardItem }) {
@@ -79,8 +80,8 @@ export function RewardDialog({ award, close, confirm = '确认', saved = true }:
                 <div key={q.id}>
                   <b>{q.name}</b>
                   <span>
-                    {value.tickets > 0 && '行程币 ×' + value.tickets + '　'}轨晶 ×{q.coins}　手册 ×
-                    {value.manuals}　经验 +{q.xp}
+                    {value.tickets > 0 && currencies.tickets + ' ×' + value.tickets + '　'}
+                    {currencies.coins} ×{value.coins}　手册 ×{value.manuals}　经验 +{q.xp}
                   </span>
                 </div>
               )

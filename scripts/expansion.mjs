@@ -145,7 +145,7 @@ async function cityLife() {
 }
 async function shopAndCollection(phone) {
   const p = newProfile(Date.now())
-  p.heroes.coins = 54
+  p.heroes.coins = 540
   p.heroes.tickets = 16
   p.items.owned.push('tracker')
   p.record.tickets = ['shanghai-runner']
@@ -179,7 +179,7 @@ async function shopAndCollection(phone) {
   assert.match(await q('.reward-source').innerText(), /16 行程币/)
   await click('.reward-actions button')
   assert.equal((await read()).heroes.tickets, 0)
-  assert.equal((await read()).heroes.coins, 54)
+  assert.equal((await read()).heroes.coins, 540)
   assert.equal(await q('.bill-checkout .purchase').count(), 0)
   await shelf('materials', 22)
   await click('[data-offer=manuals]')
@@ -189,7 +189,7 @@ async function shopAndCollection(phone) {
   await click(add)
   assert.ok(await q(add).isDisabled())
   await click('.order-review .signal-btn')
-  assert.match(await q('.reward-source').innerText(), /6 轨晶/)
+  assert.match(await q('.reward-source').innerText(), /60 信用点/)
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
@@ -688,7 +688,7 @@ async function dossier() {
   await click('.bond-partners button:first-child')
   assert.equal(await q('.hero-reader').getAttribute('data-reader'), 'infra')
   await click('.dossier-tabs button:last-child')
-  assert.match(await q('.growth-plan').innerText(), /轨晶/)
+  assert.match(await q('.growth-plan').innerText(), /信用点/)
   assert.match(await q('.chip-calendar').innerText(), /2 枚进阶芯片/)
   await click('.grade-goals button:nth-child(2)')
   assert.match(await q('.chip-calendar').innerText(), /今天/)
@@ -791,7 +791,7 @@ async function practiceDeployment() {
 async function recruitment() {
   for (const phone of [false, true]) {
     const p = newProfile(Date.now())
-    p.heroes.coins = 40
+    p.heroes.coins = 400
     p.heroes.tickets = 64
     p.heroes.stock = { 'speed-1': 4, 'metal-1': 2, 'power-1': 2 }
     p.heroes.units.swift.copies = 1
@@ -861,7 +861,7 @@ async function recruitment() {
     await page.reload()
     await q('.hall-id').waitFor()
     assert.equal((await read()).items.avatarLook, 'sunrise')
-    assert.equal((await read()).heroes.coins, 28)
+    assert.equal((await read()).heroes.coins, 280)
     assert.equal((await read()).heroes.tickets, 17)
     await page.close()
   }
@@ -991,11 +991,11 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
       assert.equal((await read()).story.lesson, part + 1)
       if (start !== 3) {
         assert.match(await q('.reward-body').innerText(), new RegExp(roles[lessonHeroes[part]].name))
-        for (const [kind, n] of Object.entries({ chips: 1, manuals: 3, tickets: 1, coins: 4 }))
+        for (const [kind, n] of Object.entries({ chips: 1, manuals: 3, tickets: 1, coins: 40 }))
           assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + n)
       } else {
         assert.equal(await q('[data-reward]').count(), 1)
-        assert.equal(await q('[data-reward=coins] b').innerText(), '+1')
+        assert.equal(await q('[data-reward=coins] b').innerText(), '+10')
       }
       await click('.reward-actions button')
       if (part === 3) {
@@ -1219,7 +1219,7 @@ async function touchLessons() {
   await click('[data-lesson="3"]')
   await click('.begin-stage')
   await finishLessons(ctx, true, 3)
-  assert.deepEqual((await read()).heroes, { ...before.heroes, coins: before.heroes.coins + 1 })
+  assert.deepEqual((await read()).heroes, { ...before.heroes, coins: before.heroes.coins + 10 })
   assert.equal((await read(current)).runId, resume.runId)
   await click('[data-page=hall]')
   assert.equal(await q('.continue-trip').count(), 0)

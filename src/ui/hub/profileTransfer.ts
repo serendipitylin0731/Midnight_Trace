@@ -1,8 +1,9 @@
 import { emptyPassport } from '../passport'
-import { checkedProfile } from './profileStore'
+import { checkedProfile, mapCredits } from './profileStore'
+import { creditsPerUnit } from './materials'
 import type { Profile } from './progress'
 
-const format = 'midnight-trace-career-v3'
+const format = 'midnight-trace-career-v4'
 export const maxBackupBytes = 128 * 1024
 
 // A transfer contains only the public summary and the local collection.
@@ -31,8 +32,9 @@ export function parseBackup(text: string) {
   try {
     const data = JSON.parse(text)
     const prior = data?.format === 'metro-chase-career-v1' && data.profile?.version === 1
+    const v3 = data?.format === 'midnight-trace-career-v3' && data.profile?.version === 3
     if (
-      (!prior && (data?.format !== format || data.profile?.version !== 3)) ||
+      (!prior && !v3 && (data?.format !== format || data.profile?.version !== 4)) ||
       !Number.isSafeInteger(data.at) ||
       data.at < 0 ||
       data.at > 8640000000000000
@@ -42,7 +44,12 @@ export function parseBackup(text: string) {
     // Require a complete export. Partial local recovery is useful on startup
     // but a file missing fields should never silently replace a working career.
     const { heroes, story, ...shared } = profile
-    const expected = prior ? { ...shared, version: 1 } : profile
+    // Validate a v3 export in its original units while returning the migrated profile.
+    const expected = prior
+      ? { ...shared, version: 1 }
+      : v3
+        ? { ...mapCredits(profile, (n) => n / creditsPerUnit), version: 3 }
+        : profile
     const oldWardrobe =
       data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)
     const { skins, showcase, ...oldItems } = expected.items

@@ -4,7 +4,7 @@ import { knownSkills, type Roster } from '../../game/availability'
 import type { Player } from '../../game/types'
 import type { Session } from '../session'
 import { files, type Brief, type Contract } from './missions'
-import { loot, components, type Tier } from './materials'
+import { credits, loot, components, type Tier } from './materials'
 import { lessonHeroes, supply, type CardResult, type Heroes, type Supplies } from './heroes'
 
 export const chapters = [
@@ -184,11 +184,11 @@ export interface StoryReport {
   hero?: CardResult
 }
 export function prizeFor(t: Stage, first: boolean): Supplies {
-  if (!first) return loot({ coins: t.finale ? 4 : 2 })
+  if (!first) return loot({ coins: credits(t.finale ? 4 : 2) })
   const tier = Math.min(4, Math.ceil(t.chapter / 2) + Number(t.finale)) as Tier
   return loot({
     tickets: t.finale ? 3 : 1,
-    coins: 4 + t.chapter + (t.finale ? 6 : 0),
+    coins: credits(4 + t.chapter + (t.finale ? 6 : 0)),
     manuals: t.finale ? 9 : 4,
     chips: t.finale ? 2 : 1,
     stock: components(t.options[(t.index - 1) % t.options.length], tier, t.finale ? 3 : 2),
@@ -196,8 +196,14 @@ export function prizeFor(t: Stage, first: boolean): Supplies {
 }
 export const trainingPrize = (part: number, first = true) =>
   !first
-    ? loot({ coins: 1 })
-    : loot({ tickets: 1, coins: 4, manuals: 3, chips: 1, stock: components(lessonHeroes[part], 1, 2) })
+    ? loot({ coins: credits(1) })
+    : loot({
+        tickets: 1,
+        coins: credits(4),
+        manuals: 3,
+        chips: 1,
+        stock: components(lessonHeroes[part], 1, 2),
+      })
 export function settleStage(
   story: Story,
   heroes: Heroes,

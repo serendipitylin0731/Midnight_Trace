@@ -14,6 +14,7 @@ import {
   periodKeys,
   quests,
   ready,
+  taskSupplies,
   unclaimed,
   updateProfile,
   type Profile,
@@ -60,11 +61,13 @@ test('初始收藏只包含非皮肤基础外观，每位特员头像随角色�
 })
 test('商城按商品使用两种货币，逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
   const start = newProfile(now)
+  assert.equal(storePrice(byId.tide), 240)
+  assert.equal(storePrice(byId.sunrise), 16)
   assert.equal(updateProfile(start, { type: 'swap', id: 'violet' }, now), start)
   for (const item of collection) {
     const id = item.id
     const p = newProfile(now)
-    p.heroes.coins = 100
+    p.heroes.coins = 1000
     p.heroes.tickets = 100
     const change = { type: 'swap', id } as const
     const bought = updateProfile(p, change, now)
@@ -83,6 +86,20 @@ test('商城按商品使用两种货币，逐项检查价格、余额、所有�
     assert.deepEqual(roundTrip(worn), worn)
   }
 })
+test('任务结算仅提高信用点面额，行程币和手册仍按原奖励档位发放', () => {
+  const p = newProfile(now)
+  const rewards = [...quests(p, 'day'), ...quests(p, 'week'), ...quests(p, 'road')]
+  const amounts = (id: string) => {
+    const { coins, tickets, manuals } = taskSupplies(rewards.find((q) => q.id === id)!)
+    return [coins, tickets, manuals]
+  }
+  assert.deepEqual(amounts('day-game'), [10, 0, 1])
+  assert.deepEqual(amounts('day-bonus'), [20, 1, 2])
+  assert.deepEqual(amounts('week-win'), [30, 1, 4])
+  assert.deepEqual(amounts('road-start'), [20, 0, 3])
+  assert.deepEqual(amounts('road-master'), [50, 2, 6])
+  assert.deepEqual(amounts('road-cities'), [100, 3, 11])
+})
 test('每日、每周和成长任务可单领与一键领取，同一奖励只发一次', () => {
   let p = newProfile(now)
   assert.deepEqual(
@@ -92,7 +109,7 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
   assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [4, 6, 18])
   const claim = { type: 'attend', day: p.day.key } as const
   p = updateProfile(p, claim, now)
-  assert.equal(p.heroes.coins, 1)
+  assert.equal(p.heroes.coins, 10)
   assert.equal(p.xp, 20)
   assert.equal(updateProfile(p, claim, now), p)
   assert.equal(updateProfile(p, { type: 'claim', id: 'day-bonus' }, now), p)
@@ -110,7 +127,7 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
     ['road-draw', 'road-wear'],
   )
   p = updateProfile(p, { type: 'claim' }, now)
-  assert.equal(p.heroes.coins, 3)
+  assert.equal(p.heroes.coins, 30)
   assert.equal(p.xp, 80)
   assert.equal(unclaimed(p).length, 0)
   assert.equal(updateProfile(p, { type: 'claim' }, now), p)
@@ -131,7 +148,7 @@ test('按本地自然日和周一换期，跨年补发已完成的奖励，不�
   assert.equal(monday.week.stats.days, 1)
   assert.equal(monday.week.key, p.week.key + 7)
   assert.equal(monday.day.key, monday.week.key)
-  assert.equal(monday.heroes.coins, 2)
+  assert.equal(monday.heroes.coins, 20)
   assert.equal(monday.xp, 60)
   assert.equal(updateProfile(monday, { type: 'refresh' }, day(35)), monday)
   const rotated = new Set(Array.from({ length: 5 }, (_, i) => quests(newProfile(day(28 + i)), 'day')[2].id))
@@ -155,7 +172,7 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   const completed = updateProfile(p, done, now)
   assert.equal(JSON.stringify(match.s), before)
   assert.equal(p.xp, 0)
-  assert.equal(completed.heroes.coins, 6)
+  assert.equal(completed.heroes.coins, 60)
   assert.equal(completed.xp, 140)
   assert.equal(completed.matches[0].result, 'win')
   assert.equal(completed.matches[0].time, 147000)
@@ -176,7 +193,7 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   assert.deepEqual(persisted, completed)
   assert.equal(updateProfile(persisted, done, now), persisted)
   const nextDay = updateProfile(completed, { type: 'refresh' }, day(29))
-  assert.equal(nextDay.heroes.coins, 11)
+  assert.equal(nextDay.heroes.coins, 110)
   assert.equal(nextDay.xp, 290)
   assert.deepEqual(
     unclaimed(nextDay).map((q) => q.id),
@@ -191,7 +208,7 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.stats.wins + p.stats.draws, 0)
   assert.equal(p.matches[0].result, 'mixed')
   assert.equal(p.xp, 100)
-  assert.equal(p.heroes.coins, 4)
+  assert.equal(p.heroes.coins, 40)
   assert.equal(p.stats.stops, 29)
   assert.equal(p.stats.catches, 1)
   assert.equal(p.stats.probes, 1)
@@ -208,7 +225,7 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.matches[0].result, 'loss')
   assert.equal(p.matches[0].side, 'hunter')
   assert.equal(p.matches[0].xp, 100)
-  assert.equal(p.heroes.coins, 7)
+  assert.equal(p.heroes.coins, 70)
   assert.deepEqual(roundTrip(p), p)
 })
 test('同一种子新对局独立记分，委托票仅首次增加 50 经验，不额外发券', () => {
@@ -221,8 +238,8 @@ test('同一种子新对局独立记分，委托票仅首次增加 50 经验，�
   assert.deepEqual(one.record.newTickets, ['wuhan-runner'])
   assert.deepEqual(two.record.tickets, ['wuhan-runner'])
   assert.deepEqual(two.record.newTickets, [])
-  assert.equal(one.heroes.coins, 6)
-  assert.equal(two.heroes.coins, 12)
+  assert.equal(one.heroes.coins, 60)
+  assert.equal(two.heroes.coins, 120)
   assert.equal(one.matches[0].xp - two.matches[0].xp, 50)
   assert.equal(two.matches.length, 2)
   assert.deepEqual(roundTrip(two), two)
@@ -366,6 +383,40 @@ test('生涯备份只带公开摘要，不含对局、移动轨迹或隐藏点�
   }
 })
 
+test('旧版余额、战绩和结算明细一起换算，刷新或再次导入都不会重复放大', async () => {
+  const { backupData, parseBackup } = await import('../src/ui/hub/profileTransfer')
+  const p = updateProfile(newProfile(now), { type: 'settle', match: result() }, now)
+  p.heroes.coins = 37
+  p.heroes.tickets = 14
+  p.matches[0].coins = 6
+  p.matches[0].payouts!.coins = 6
+  p.day.purchases = { manuals: 2 }
+  p.items.owned.push('tracker')
+  p.items.avatarLook = 'tracker'
+  p.items.equipped.avatar = 'portrait-hound'
+  const old = { ...p, version: 3 as const }
+  const text = JSON.stringify({ at: now, format: 'midnight-trace-career-v3', profile: old })
+  const current = checkedProfile(old, emptyPassport(), now)
+  assert.equal(current.version, 4)
+  assert.deepEqual(current.heroes, { ...old.heroes, coins: 370 })
+  assert.deepEqual(current.matches[0], {
+    ...old.matches[0],
+    coins: 60,
+    payouts: { ...old.matches[0].payouts, coins: 60 },
+  })
+  assert.equal(current.items.avatarLook, 'tracker')
+  assert.deepEqual(current.day.purchases, { manuals: 2 })
+  assert.deepEqual(roundTrip(current), current)
+  assert.deepEqual(parseBackup(text)?.profile, current)
+  assert.deepEqual(parseBackup(backupData(current, now))?.profile, current)
+  assert.equal(parseBackup(text.replace('career-v3', 'career-v4')), null)
+  for (const coins of [-1, 1.5, Number.MAX_SAFE_INTEGER]) {
+    const invalid = { ...old, heroes: { ...old.heroes, coins } }
+    assert.equal(checkedProfile(invalid, emptyPassport(), now).heroes.coins, 0)
+    assert.equal(parseBackup(JSON.stringify({ ...JSON.parse(text), profile: invalid })), null)
+  }
+})
+
 test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮肤、材料和保底只迁移一次', () => {
   const old = newProfile(now)
   const ids = [...roleIds('runner').slice(0, 5), ...roleIds('hunter').slice(0, 5), 'lynx', 'engineer', 'lens']
@@ -398,7 +449,7 @@ test('3.5 未开始的欢迎包升级为两张 B 卡，已游玩档的卡、皮�
   const revised = load()
   assert.ok(ids.every((id) => revised.heroes.units[id]))
   assert.equal(revised.items.lobbyLook, 'courier')
-  assert.equal(revised.heroes.coins, 14)
+  assert.equal(revised.heroes.coins, 140)
   assert.equal(revised.heroes.pity, 22)
   assert.equal(revised.heroes.dry, 7)
   assert.equal(revised.heroes.units.lucky?.level, 5)

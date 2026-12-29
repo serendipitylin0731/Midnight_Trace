@@ -27,6 +27,7 @@ import { unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
 import { PassIcon } from './Resources'
+import { currencies, type Currency } from './store'
 import { frontier, passed, stages, lessons, chapterSize } from './campaign'
 import { profiles, badgeCode } from './profiles'
 
@@ -148,25 +149,29 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
 
 function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   const { profile, show } = hub
-  const balances: [string, number, React.ReactNode][] = [
-    ['行程币', profile.heroes.tickets, <PassIcon />],
-    ['轨晶', profile.heroes.coins, <Coin />],
+  const balances: [Currency, React.ReactNode][] = [
+    ['tickets', <PassIcon />],
+    ['coins', <Coin />],
   ]
   return (
     <div className="pocket-tools">
-      {balances.map(([name, count, icon]) => (
-        <button
-          key={name}
-          className="pocket-balance"
-          onClick={() => hub.go('shop', name === '轨晶' ? 'materials' : 'star')}
-          title={name + ' × ' + count + ' · 查看商城'}
-          aria-label={name + ' ' + count}
-        >
-          {icon}
-          <small>{name}</small>
-          <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
-        </button>
-      ))}
+      {balances.map(([key, icon]) => {
+        const name = currencies[key]
+        const count = profile.heroes[key]
+        return (
+          <button
+            key={key}
+            className="pocket-balance"
+            onClick={() => hub.go('shop', key === 'coins' ? 'materials' : 'star')}
+            title={name + ' × ' + count + ' · 查看商城'}
+            aria-label={name + ' ' + count}
+          >
+            {icon}
+            <small>{name}</small>
+            <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
+          </button>
+        )
+      })}
       <Fullscreen variant="hall" />
       <button className="bare-control" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
         <Eye />

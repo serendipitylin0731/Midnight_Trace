@@ -7,6 +7,7 @@ import { Face } from '../shared'
 import { todayChips, trainingPlan } from './heroes'
 import { materialById, stockEntries, type Material } from './materials'
 import { MaterialIcon, Coin } from './Resources'
+import { currencies } from './store'
 import type { Profile } from './progress'
 
 export const panels = ['战术技能', '组织搭档', '培养计划'] as const
@@ -74,7 +75,7 @@ export function Development({
     levels = unlockLevels(id)
   const resources: [string, ReactNode, number, number, Material?][] = [
     [roles[id].name + '同名卡', <Layers3 size={16} />, unit?.copies ?? 0, cost.copies],
-    ['轨晶', <Coin />, h.coins, cost.coins],
+    [currencies.coins, <Coin />, h.coins, cost.coins],
     ['训练手册', <BookOpenText size={16} />, h.manuals, cost.manuals],
     ['进阶芯片', <Cpu size={16} />, h.chips, cost.chips],
   ]

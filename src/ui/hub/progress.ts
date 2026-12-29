@@ -28,7 +28,7 @@ import type { Session } from '../session'
 import { fillOrder, type Purchases, type Order } from './store'
 import { scaleOf } from '../../maps/catalog'
 import { mapDrops, materialRolls } from './drops'
-import { craft, components, loot, type Material } from './materials'
+import { craft, components, credits, loot, type Material } from './materials'
 import {
   type Inventory,
   initialItems,
@@ -96,7 +96,7 @@ export interface Entry {
 }
 export type Usage = { games: number; wins: number; draws: number; stops: number }
 export interface Profile {
-  version: 3
+  version: 4
   heroes: Heroes
   story: Story
   name: string
@@ -152,7 +152,7 @@ export function period(key: number): Period {
 export function newProfile(now: number, record = emptyPassport()): Profile {
   const { day, week } = periodKeys(now)
   return {
-    version: 3,
+    version: 4,
     heroes: newHeroes(record.roles),
     story: initialStory(),
     name: '夜行旅客',
@@ -176,7 +176,7 @@ export interface Quest {
   text: string
   value: number
   goal: number
-  coins: number
+  rewardUnits: number
   xp: number
   claimed: boolean
   action: 'play' | 'draw' | 'closet' | 'jobs' | 'career' | 'hunter' | 'runner' | 'heroes' | 'story'
@@ -191,7 +191,7 @@ export function quests(p: Profile, group: Group): Quest[] {
     text: string,
     value: number,
     goal: number,
-    coins: number,
+    rewardUnits: number,
     xp: number,
     action: Quest['action'] = 'play',
   ) {
@@ -201,7 +201,7 @@ export function quests(p: Profile, group: Group): Quest[] {
       text,
       value,
       goal,
-      coins,
+      rewardUnits,
       xp,
       action,
       claimed: claimed.includes(group + '-' + id),
@@ -276,13 +276,13 @@ export function taskSupplies(q: Quest): Supplies {
   const tickets =
     q.id === 'day-bonus' || ['week-maps', 'week-win', 'week-stops'].includes(q.id)
       ? 1
-      : q.id.startsWith('road-') && q.coins >= 3
-        ? Math.ceil(q.coins / 4)
+      : q.id.startsWith('road-') && q.rewardUnits >= 3
+        ? Math.ceil(q.rewardUnits / 4)
         : 0
   return loot({
-    coins: q.coins,
+    coins: credits(q.rewardUnits),
     tickets,
-    manuals: q.coins + Number(!q.id.startsWith('day-')),
+    manuals: q.rewardUnits + Number(!q.id.startsWith('day-')),
   })
 }
 function claim(p: Profile, g: Group, id?: string) {
@@ -351,7 +351,7 @@ export function matchReward(match: Session, result: Entry['result'], freeGames: 
   const outcome = { loss: 0, draw: 1, mixed: 1, win: 2 }[result]
   const actors = [...new Set(match.s.players.filter((v) => match.humans.includes(v.id)).map((v) => v.role))]
   let reward = loot({
-    coins: size + outcome + Number(size === 3 && outcome === 2),
+    coins: credits(size + outcome + Number(size === 3 && outcome === 2)),
     manuals: 1 + size + outcome,
     chips: todayChips(freeGames).next,
     stock: mapDrops(match.s.map, match.runId ?? String(match.seed), size + outcome),

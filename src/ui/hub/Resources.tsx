@@ -1,4 +1,5 @@
 import { asset } from '../assets'
+import { currencies } from './store'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
 import {
   BookOpenText,
@@ -20,7 +21,7 @@ export function Coin() {
   return (
     <img
       className="journey-coin token-icon"
-      title="轨晶"
+      title={currencies.coins}
       draggable={false}
       src={asset('token.svg')}
       alt=""
@@ -58,7 +59,7 @@ export function PassIcon() {
       draggable={false}
       src={asset('coin.svg')}
       alt=""
-      title="行程币"
+      title={currencies.tickets}
       width={22}
       height={22}
     />
@@ -80,15 +81,15 @@ export function Loot({
         </span>
       )}
       {!!value.tickets && (
-        <span title="行程币">
+        <span title={currencies.tickets}>
           <PassIcon />
-          {labels && '行程币 '}×{value.tickets}
+          {labels && currencies.tickets + ' '}×{value.tickets}
         </span>
       )}
       {!!value.coins && (
-        <span title="轨晶">
+        <span title={currencies.coins}>
           <Coin />
-          {labels && '轨晶 '}×{value.coins}
+          {labels && currencies.coins + ' '}×{value.coins}
         </span>
       )}
       {!!value.manuals && (

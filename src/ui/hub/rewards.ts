@@ -96,7 +96,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
     case 'order': {
       if (next.heroes.coins >= before.heroes.coins) return
       title = '购买成功'
-      source = '消耗 ' + (before.heroes.coins - next.heroes.coins) + ' 轨晶　·　剩余 ' + next.heroes.coins
+      source = `消耗 ${before.heroes.coins - next.heroes.coins} ${currencies.coins}　·　剩余 ${next.heroes.coins}`
       break
     }
     case 'swap': {

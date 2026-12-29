@@ -287,11 +287,11 @@ async function lifecycle(width, height, motion = false) {
   await click('[data-attend]')
   assert.equal((await profile()).heroes.coins, 0)
   await click('[data-attend]')
-  assert.equal((await profile()).heroes.coins, 1)
+  assert.equal((await profile()).heroes.coins, 10)
   await q('.reward-actions').waitFor()
   assert.ok((await q('[data-reward]').count()) >= 3)
   assert.equal(await q('[data-reward=tickets]').count(), 0)
-  assert.equal(await q('[data-reward=coins] b').innerText(), '+1')
+  assert.equal(await q('[data-reward=coins] b').innerText(), '+10')
   assert.equal(await q('[data-reward=manuals] b').innerText(), '+2')
   assert.equal(await q('[data-reward=xp] b').innerText(), '+20')
   await fits(page, '.reward-actions button')
@@ -552,7 +552,7 @@ async function finish() {
   fixture.history.origins[fixture.s.turn] = '人民广场'
   fixture.s.round = fixture.s.settings.rounds
   fixture.elapsedMs = 90000
-  const p = newProfile(Date.now())
+  const p = { ...newProfile(Date.now()), version: 3 }
   p.heroes.coins = 20
   const cost = storePrice(byId.lagoon)
   const page = await freshPage(1280, 720, (page) =>
@@ -560,25 +560,27 @@ async function finish() {
       ([key, p]) => {
         if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(p))
       },
-      [key, p],
+      [storageKey('station-v3'), p],
     ),
   )
   const q = (s) => page.locator(s)
   const click = (selector) => q(selector).first().click()
   await q('.page-hall').waitFor()
+  await q('.pocket-balance[aria-label="信用点 200"]').waitFor()
+  assert.equal((await read(page)).version, 4)
   await tab(page, 4)
   await q('.switch-track button').nth(1).click()
   await click('[data-id="lagoon"]')
   await click('.purchase')
   await click('.confirm-swap .metal-btn')
-  assert.equal((await read(page)).heroes.coins, 20)
+  assert.equal((await read(page)).heroes.coins, 200)
   await click('.purchase')
   await click('.confirm-swap .signal-btn')
-  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 轨晶'))
+  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 信用点'))
   assert.match(await q('[data-reward=item]').innerText(), /骰子/)
   assert.ok((await q('.reward-mark .display-die').boundingBox())?.width > 18)
   await click('.reward-actions button')
-  assert.equal((await read(page)).heroes.coins, 20 - cost)
+  assert.equal((await read(page)).heroes.coins, 200 - cost)
   await click('.wear-actions .signal-btn')
   assert.equal((await read(page)).items.equipped.die, 'lagoon')
   await tab(page, 0)
@@ -625,8 +627,8 @@ async function finish() {
   assert.equal(recorded.record.played, 1)
   assert.equal(recorded.matches[0].id, fixture.runId)
   assert.equal(recorded.matches[0].result, 'win')
-  assert.equal(recorded.heroes.coins, 20 - cost + 6)
-  assert.equal(recorded.matches[0].coins, 6)
+  assert.equal(recorded.heroes.coins, 200 - cost + 60)
+  assert.equal(recorded.matches[0].coins, 60)
   assert.equal(recorded.xp, 140)
   assert.ok(recorded.matches[0].badges.includes('第一班车'))
   assert.equal(await read(page, current), null)
@@ -646,7 +648,7 @@ async function finish() {
   await tab(page, 0)
   assert.match(await q('.hub-identify').innerText(), /第一班车/)
   assert.equal(await q('.continue-trip').count(), 0)
-  assert.equal((await read(page)).heroes.coins, 20 - cost + 6)
+  assert.equal((await read(page)).heroes.coins, 200 - cost + 60)
   await page.close()
   console.log('Passed real settlement, camera, replay, earned title, die appearance, exchange and reload')
 }
@@ -734,7 +736,7 @@ async function calendarClaims() {
     await click(today)
     assert.equal(await q(close).count(), 0)
     assert.ok(await q('[data-attend]').isDisabled())
-    assert.equal((await read(page)).heroes.coins, 1)
+    assert.equal((await read(page)).heroes.coins, 10)
     await click('[data-date="29"]')
     await page.clock.fastForward(26_000)
     await q(today + '[data-date="31"][aria-pressed=true]').waitFor()
@@ -742,7 +744,7 @@ async function calendarClaims() {
     await click('[data-attend]')
     await click(close)
     const signed = await read(page)
-    assert.equal(signed.heroes.coins, 2)
+    assert.equal(signed.heroes.coins, 20)
     assert.equal(signed.signIns.length, 2)
     await page.reload()
     await click('[data-page=calendar]')

@@ -12,7 +12,7 @@ import { Purchase } from './Closet'
 import { Coin, PassIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
 import { branches, materialById, tierNames } from './materials'
-import { offers, stockOf, type SupplyOffer } from './store'
+import { currencies, offers, stockOf, type SupplyOffer } from './store'
 import {
   ArrowLeft,
   ArrowRight,
@@ -124,7 +124,7 @@ function Order({ offer, hub }: { offer: SupplyOffer; hub: HubState }) {
         {!remaining ? (
           '今日售罄'
         ) : !max ? (
-          '还差 ' + (offer.price - heroes.coins) + ' 轨晶'
+          '还差 ' + (offer.price - heroes.coins) + ' ' + currencies.coins
         ) : (
           <>
             <Coin />
@@ -161,7 +161,7 @@ function Order({ offer, hub }: { offer: SupplyOffer; hub: HubState }) {
               </button>
             </div>
             <p>
-              消耗 {total} 轨晶，购买后剩余 {heroes.coins - total} 轨晶。
+              消耗 {total} {currencies.coins}，购买后剩余 {heroes.coins - total} {currencies.coins}。
             </p>
             <div>
               <button className="metal-btn" onClick={() => ask(0)}>
@@ -407,7 +407,7 @@ export function Shop({
           </span>
           <span>
             <Coin />
-            轨晶 <b>{heroes.coins}</b>
+            {currencies.coins} <b>{heroes.coins}</b>
           </span>
         </div>
       </HubTitle>
@@ -473,7 +473,7 @@ export function Shop({
               ) : (
                 <>
                   <ShoppingBag />
-                  轨晶购买 · 已购外观可在个人收藏中更换
+                  {currencies.coins}购买 · 已购外观可在个人收藏中更换
                 </>
               )}
               <b>{offer ? offers.length : list.length} 款</b>

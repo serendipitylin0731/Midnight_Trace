@@ -4,6 +4,7 @@ import { randomUnit } from './collection'
 import { beginner, bannerById, bonusRate, drawCost, guarantee, highGuarantee, roll } from './banners'
 import {
   upgradeStock,
+  credits,
   keys,
   loot,
   payable,
@@ -35,7 +36,7 @@ export function priceAt(id: string, level: number): Price {
     ...loot({
       manuals: [8, 18, 36, 60][i],
       chips: [1, 3, 7, 12][i],
-      coins: [12, 22, 38, 56][i],
+      coins: credits([12, 22, 38, 56][i]),
       stock: upgradeStock(id, level as Tier),
     }),
   }

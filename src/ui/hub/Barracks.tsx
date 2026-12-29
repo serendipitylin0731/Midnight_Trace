@@ -38,6 +38,7 @@ import { sound } from '../sfx'
 import { heroIds, isHero, priceAt, readyUpgrade, lessonHeroes, type Heroes } from './heroes'
 import { HubTitle, type HubState } from './Kit'
 import { Coin, MaterialIcon, Loot } from './Resources'
+import { currencies } from './store'
 
 export const tone = (id: string, skin?: string) =>
   ({ '--hue': appearance(id, skin).accent, '--group': organizations[roles[id].org].color }) as CSSProperties
@@ -59,10 +60,10 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
           重复招募同一名特员时获得。单抽消耗 {fares[1]} 枚，十连消耗 {fares[10]} 枚行程币，至多 {guarantee}{' '}
           抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
-        <h3>材料与轨晶</h3>
+        <h3>材料与{currencies.coins}</h3>
         <p>
-          主线首通发放培养补给，重访只掉落轨晶。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得 2
-          枚、1
+          主线首通发放培养补给，重访只掉落{currencies.coins}
+          。自由对局按地图规模和胜负结算。每天前两次自由对局分别额外获得 2 枚、1
           枚芯片。不同地图的材料掉落率不同，可在实战选图时查看。每次升级需要三种材料，在培养计划里点击材料名可查看来源或合成配方。
         </p>
       </div>
@@ -97,7 +98,7 @@ function Costs({ h, id }: { h: Heroes; id: string }) {
       </span>
       <span className={h.coins >= price.coins ? 'enough' : ''}>
         <Coin />
-        轨晶 <b>{h.coins}</b>/{price.coins}
+        {currencies.coins} <b>{h.coins}</b>/{price.coins}
       </span>
       {stockEntries(price.stock).map(([k, n]) => (
         <span key={k} className={(h.stock[k] ?? 0) >= n ? 'enough' : ''}>
@@ -369,7 +370,7 @@ function RecordCard({
                   : h.manuals < price.manuals
                     ? '还差 ' + (price.manuals - h.manuals) + ' 本手册'
                     : h.coins < price.coins
-                      ? '还差 ' + (price.coins - h.coins) + ' 轨晶'
+                      ? '还差 ' + (price.coins - h.coins) + ' ' + currencies.coins
                       : '升级材料不足'}
           </button>
         )}

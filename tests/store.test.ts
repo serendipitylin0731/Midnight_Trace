@@ -11,13 +11,13 @@ const now = new Date(2026, 11, 27, 23, 59).getTime()
 const later = now + 60_000
 const start = () => {
   const p = newProfile(now)
-  p.heroes.coins = 120
+  p.heroes.coins = 1200
   p.heroes.tickets = 16
   return p
 }
 const order: Order = { type: 'order', id: 'manuals', day: start().day.key, quantity: 1, previous: 0 }
 
-test('旧档保留两种余额、已有外观与护照纪念票，行程币不能抵扣轨晶', () => {
+test('旧档保留两种余额、已有外观与护照纪念票，行程币不能抵扣信用点', () => {
   const p = start()
   p.record.tickets = ['shanghai-runner']
   p.items.owned.push('tracker')
@@ -43,7 +43,7 @@ test('逐项购买每日补给，单独限购、据实扣款和显示入账，�
     const op = { ...order, id: o.id, quantity: o.limit }
     const next = updateProfile(p, op, now)
     const receipt = awardFor(p, next, op)
-    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 轨晶'))
+    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 信用点'))
     assert.equal(receipt!.items.length, 1)
     assert.equal(receipt!.items[0].amount, o.amount * o.limit)
     assert.equal(stockOf(next.heroes, o.id) - stockOf(p.heroes, o.id), o.amount * o.limit)
@@ -59,9 +59,9 @@ test('逐项购买每日补给，单独限购、据实扣款和显示入账，�
 
 test('过期、重复、非法和超过余额的订单均不扣款，跨日后独立补货', () => {
   const p = start()
-  p.heroes.coins = 4
+  p.heroes.coins = 40
   const purchased = updateProfile(p, order, now)
-  assert.equal(purchased.heroes.coins, 2)
+  assert.equal(purchased.heroes.coins, 20)
   for (const op of [
     order,
     { ...order, id: 'speed-4' as const },
@@ -74,7 +74,7 @@ test('过期、重复、非法和超过余额的订单均不扣款，跨日后�
   }
   const refreshed = updateProfile(purchased, order, later)
   assert.equal(refreshed.day.purchases, undefined)
-  assert.equal(refreshed.heroes.coins, 2)
+  assert.equal(refreshed.heroes.coins, 20)
   assert.equal(updateProfile(refreshed, order, later), refreshed)
   const next = updateProfile(refreshed, { ...order, day: refreshed.day.key }, later)
   assert.deepEqual(next.day.purchases, { manuals: 1 })

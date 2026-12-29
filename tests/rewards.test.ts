@@ -15,15 +15,15 @@ function submit(p: Profile, action: Action, date = now) {
   const items = Object.fromEntries((receipt?.items ?? []).map((i) => [i.kind, i.amount]))
   return { next, receipt, items }
 }
-test('签到列出轨晶、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
+test('签到列出信用点、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
   const p = newProfile(now)
   const claim = { type: 'attend', day: p.day.key } as const
   const { next, receipt, items } = submit(p, claim)
   assert.equal(receipt?.title, '签到成功')
-  assert.deepEqual(items, { coins: 1, manuals: 2, xp: 20 })
+  assert.deepEqual(items, { coins: 10, manuals: 2, xp: 20 })
   assert.deepEqual(
     receipt?.items.map((i) => i.total),
-    [1, 5, 20],
+    [10, 5, 20],
   )
   assert.equal(submit(next, claim).receipt, undefined)
 })
@@ -39,7 +39,7 @@ test('一键领取逐项列出新领取的每日、每周、成长任务并显�
     receipt?.tasks?.map((t) => t.id),
     ['day-game', 'week-win', 'road-draw'],
   )
-  assert.deepEqual(items, { tickets: 1, coins: 5, manuals: 7, xp: 170 })
+  assert.deepEqual(items, { tickets: 1, coins: 50, manuals: 7, xp: 170 })
   assert.equal(receipt?.details.length, 1)
   assert.equal(submit(next, { type: 'claim' }).receipt, undefined)
 })
@@ -56,7 +56,7 @@ test('周一补发不包含永久任务和已领过的任务，读档不会重�
     receipt?.tasks?.map((t) => t.id),
     ['day-game', 'week-win'],
   )
-  assert.deepEqual(items, { tickets: 1, coins: 4, manuals: 5, xp: 140 })
+  assert.deepEqual(items, { tickets: 1, coins: 40, manuals: 5, xp: 140 })
   assert.equal(submit(next, { type: 'refresh' }, tomorrow).receipt, undefined)
   assert.equal(submit(next, { type: 'attend', day: p.day.key }, tomorrow).receipt, undefined)
   assert.equal(submit(next, { type: 'restore', profile: p }, tomorrow).receipt, undefined)
@@ -73,12 +73,12 @@ test('教学每一节都发放单独的首通收据，溢出特员卡折算累�
     if (i !== 3) assert.equal(receipt?.items.find((k) => k.kind === 'hero')?.id, id)
     assert.equal(items.chips, i === 3 ? 2 : 1)
     assert.equal(items.manuals, i === 3 ? 7 : 3)
-    assert.equal(items.coins, 4)
+    assert.equal(items.coins, 40)
     assert.equal(items.tickets, 1)
     assert.equal(items.material, 2)
     assert.equal(submit(next, action).receipt, undefined)
     const replay = submit(next, { ...action, replay: true })
-    assert.deepEqual(replay.items, { coins: 1 })
+    assert.deepEqual(replay.items, { coins: 10 })
     assert.equal(replay.next.story.lesson, i + 1)
     assert.deepEqual(replay.next.heroes.units, next.heroes.units)
     p = next
@@ -103,7 +103,7 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
   assert.equal(items.material, 2)
   assert.equal(submit(next, first).receipt, undefined)
   const repeat = submit(next, finish(true))
-  assert.deepEqual(repeat.items, { coins: 2 })
+  assert.deepEqual(repeat.items, { coins: 20 })
   assert.equal(submit(repeat.next, finish(false)).receipt, undefined)
 })
 test('直购与合成收据包含具体物品和花费，余额不足与重复请求不会发放', () => {

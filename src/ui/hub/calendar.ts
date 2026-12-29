@@ -1,4 +1,4 @@
-import { disciplines, loot, type Material } from './materials'
+import { credits, disciplines, loot, type Material } from './materials'
 
 const ms = 86400000
 // Align the last background check of the day with local midnight. Calendar days
@@ -22,7 +22,7 @@ export function calendar(day: number) {
 export function attendanceGifts(date: number) {
   const supply: Material = (disciplines[(Math.floor(date / 5) + 4) % 5] + '-2') as Material
   return loot({
-    coins: 1,
+    coins: credits(1),
     manuals: 2,
     chips: date % 7 === 0 ? 1 : 0,
     stock: date % 5 === 0 ? { [supply]: 1 } : {},

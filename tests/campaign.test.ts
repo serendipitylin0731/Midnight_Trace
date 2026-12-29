@@ -98,7 +98,7 @@ test('教学末段以 2/3 多数撤离结算，每节分别赠送一名 A 级特
 
   assert.equal(p.heroes.tickets, 7)
   assert.equal(p.heroes.chips, 4)
-  assert.equal(p.heroes.coins, 16)
+  assert.equal(p.heroes.coins, 160)
   assert.equal(p.stats.games, 0)
   assert.equal(p.matches.length, 0)
   assert.deepEqual(
@@ -234,7 +234,7 @@ test('首通发券、币和材料，补星和重访只发币，未达主目标�
       tickets: 0,
       manuals: 0,
       chips: 0,
-      coins: s.finale ? 4 : 2,
+      coins: s.finale ? 40 : 20,
       stock: {},
     })
   }
@@ -248,9 +248,9 @@ test('首通发券、币和材料，补星和重访只发币，未达主目标�
   const extra = settleStage(first.story, first.heroes, game)
   assert.equal(extra.report?.added, 6)
   assert.equal(storyStars(extra.story), 3)
-  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 2 }))
+  assert.deepEqual(extra.heroes, supply(first.heroes, { coins: 20 }))
   const again = settleStage(extra.story, extra.heroes, game)
-  assert.deepEqual(again.heroes, supply(extra.heroes, { coins: 2 }))
+  assert.deepEqual(again.heroes, supply(extra.heroes, { coins: 20 }))
   assert.equal(again.report?.added, 0)
   assert.equal(again.story, extra.story)
   assert.equal(settleStage({ lesson: 3, flags: {} }, h, game).heroes, h)

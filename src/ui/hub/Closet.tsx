@@ -121,7 +121,7 @@ export function Closet({ start, fromCareer, ...hub }: HubState & { start?: strin
     <section className="hub-screen closet-page">
       <HubTitle title="我的收藏" caption="COLLECTION" go={go} back={fromCareer ? 'career' : 'hall'}>
         <div className="owned-count">
-          <Coin /> 轨晶 {p.heroes.coins}{' '}
+          <Coin /> {currencies.coins} {p.heroes.coins}{' '}
           <span>
             {' '}
             ·　已拥有 {stock.filter(own).length} / {stock.length}

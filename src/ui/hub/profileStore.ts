@@ -1,6 +1,6 @@
 import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
-import { loot, checkedStock } from './materials'
+import { credits, loot, checkedStock } from './materials'
 import { checkedHeroes, remaining, bonus, lessonHeroes, baseUnit, type Supplies } from './heroes'
 import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
@@ -55,7 +55,7 @@ function period(raw: Period, base: Period) {
 // Reconstruct only known fields. A missing artwork reference must not wipe
 // earnings or break other features, including saves from before the lobby.
 type Previous = Omit<Profile, 'version' | 'heroes' | 'story'> & {
-  version: 1 | 2
+  version: 1 | 2 | 3
   heroes?: Profile['heroes']
   story?: Profile['story']
 }
@@ -137,12 +137,25 @@ function payouts(q?: Supplies) {
       stock: checkedStock(q.stock),
     })
 }
+// Each match has both a career summary and an optional itemized receipt.
+// Revalue them together without changing the source profile or granting loot.
+export function mapCredits(p: Profile, convert: (amount: number) => number): Profile {
+  return {
+    ...p,
+    heroes: { ...p.heroes, coins: convert(p.heroes.coins) },
+    matches: p.matches.map((m) => ({
+      ...m,
+      coins: convert(m.coins),
+      payouts: m.payouts && { ...m.payouts, coins: convert(m.payouts.coins) },
+    })),
+  }
+}
 export function checkedProfile(raw: Profile | Previous | null, legacy: Passport, now: number): Profile {
   const old = book(legacy)
-  if (!raw || (raw.version !== 1 && raw.version !== 2 && raw.version !== 3)) return newProfile(now, old)
-  const p = newProfile(now, raw.record ? book(raw.record) : old)
+  if (!raw || ![1, 2, 3, 4].includes(raw.version)) return newProfile(now, old)
+  let p = newProfile(now, raw.record ? book(raw.record) : old)
   const coins = (m: { coins: number }) =>
-    raw.version === 3 ? m.coins : (m as unknown as { passes: number }).passes
+    raw.version >= 3 ? m.coins : (m as unknown as { passes: number }).passes
   if (raw.version !== 1) {
     p.heroes = checkedHeroes(raw.heroes)
     p.story = checkedStory(raw.story)
@@ -223,7 +236,8 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
               }
             : undefined,
       }))
-  if (raw.version !== 3 && !convertPrior(p, raw)) return p
+  if ((raw.version === 1 || raw.version === 2) && !convertPrior(p, raw)) return p
+  if (raw.version < 4) p = mapCredits(p, (n) => (valid(credits(n)) ? credits(n) : 0))
   const src = raw.items
   const next = p.items
   if (!src) return p
@@ -243,7 +257,7 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   }
   const avatar = byId[next.equipped.avatar].role!
   const pin = (id: string, value: string) =>
-    raw.version === 3
+    raw.version >= 3
       ? typeof value === 'string' && ownLook(next, id, value)
         ? value
         : ''
@@ -253,10 +267,11 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   p.items = unlockPortraits(next, Object.keys(p.heroes.units))
   return p
 }
-export const profileKey = 'station-v3'
+export const profileKey = 'station-v4'
 export function loadProfile(now: number) {
   return checkedProfile(
     read<Profile | null>(profileKey, null) ??
+      read<Previous | null>('station-v3', null) ??
       read<Previous | null>('station-v2', null) ??
       read<Previous | null>('station-v1', null),
     read('passport', emptyPassport()),

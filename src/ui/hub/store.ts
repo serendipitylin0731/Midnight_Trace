@@ -1,7 +1,7 @@
-import { materialById, materials, type Material, type Supplies } from './materials'
+import { credits, materialById, materials, type Material, type Supplies } from './materials'
 
 // Keep the existing account keys. Commission tickets in the passport are unrelated.
-export const currencies = { tickets: '行程币', coins: '轨晶' } as const
+export const currencies = { tickets: '行程币', coins: '信用点' } as const
 export type Currency = keyof typeof currencies
 export type SupplyId = 'manuals' | 'chips' | Material
 export type Purchases = Partial<Record<SupplyId, number>>
@@ -14,8 +14,8 @@ export interface SupplyOffer {
   limit: number
 }
 export const offers: SupplyOffer[] = [
-  { id: 'manuals', name: '训练手册', amount: 3, price: 2, limit: 3 },
-  { id: 'chips', name: '进阶芯片', amount: 1, price: 4, limit: 2 },
+  { id: 'manuals', name: '训练手册', amount: 3, price: credits(2), limit: 3 },
+  { id: 'chips', name: '进阶芯片', amount: 1, price: credits(4), limit: 2 },
   ...materials
     .filter((m) => m.tier <= 2)
     .sort((a, b) => a.tier - b.tier)
@@ -23,7 +23,7 @@ export const offers: SupplyOffer[] = [
       id,
       name: materialById[id].name,
       amount: tier === 1 ? 2 : 1,
-      price: tier === 1 ? 2 : 4,
+      price: credits(tier === 1 ? 2 : 4),
       limit: tier === 1 ? 2 : 1,
     })),
 ]
