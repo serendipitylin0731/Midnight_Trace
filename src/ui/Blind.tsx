@@ -294,14 +294,18 @@ export function Blind({
                   set(draftLineup(settings, newSeed(), other(side), roster, humans))
                   return
                 }
-                const next = deployment(map, settings, seed, undefined, newSeed())[key]
+                const suggested = deployment(map, settings, seed, undefined, newSeed())[key]
+                // Fill gaps without discarding stations that were just picked by hand.
+                const unused = suggested.filter((n) => !chosen.includes(n))
+                let at = 0
+                const next = done ? suggested : chosen.map((n) => n || unused[at++])
                 update({ ...positions, [key]: next })
                 activate(0)
                 select(next[0])
               }}
             >
               <Shuffle size={14} />
-              {deploying ? '一键部署' : '随机阵容'}
+              {!deploying ? '随机阵容' : done ? '重新随机' : chosen.some(Boolean) ? '补齐空位' : '一键部署'}
             </button>
           </div>
           <p>
