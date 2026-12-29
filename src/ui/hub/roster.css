@@ -739,3 +739,7 @@
     display: none;
   }
 }
+
+.terminal .hero-shelf-scroll .file-card.undiscovered:is(:hover, :focus-visible) {
+  filter: grayscale(1);
+}

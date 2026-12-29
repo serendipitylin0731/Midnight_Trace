@@ -230,3 +230,33 @@
     display: none;
   }
 }
+
+/* Desktop windows can also be taller than wide. Touch phones are rotated
+   by the landscape host before layout. */
+@media (max-aspect-ratio: 9/10) {
+  .page-hall .actor-tag {
+    bottom: 51dvh;
+  }
+  .page-hall .timetable {
+    top: 50dvh;
+    bottom: max(var(--edge-y), 3dvh);
+    gap: 1.5dvh;
+  }
+  .page-hall .station-gates {
+    grid-template-rows: 12dvh 10dvh 7dvh;
+    gap: 1.3dvh 0.68em;
+  }
+  .page-hall .station-gates .hall-story {
+    grid-column: 1/-1;
+    padding-left: 1.25em;
+  }
+  .page-hall .embark {
+    height: 8.6dvh;
+  }
+  .page-hall .launch-game b {
+    font-size: 1.65em;
+  }
+  .page-hall .embark-city .station-preview b {
+    font-size: 1.27em;
+  }
+}
