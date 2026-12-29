@@ -113,6 +113,7 @@ export function Result({
   openBook: () => void
 }) {
   const { s, humans, seed } = session
+  const Gains = ready ? 'button' : 'div'
   const average = localAverage(session, recent)
   const earned = session.surrendered ? [] : (reward?.badges ?? passport.latest)
   const tickets = session.surrendered ? [] : (reward?.tickets ?? passport.newTickets)
@@ -121,17 +122,7 @@ export function Result({
   if (replay && s.winner && session.history?.steps.length)
     return <Review s={s} history={session.history} back={() => view(false)} />
   return (
-    <Dialog
-      title="对局结算"
-      wide
-      close={close}
-      actions={
-        <button className="link-btn" onClick={home}>
-          <House size={16} />
-          返回大厅
-        </button>
-      }
-    >
+    <Dialog title="对局结算" wide close={close}>
       <div className="scroll-inner outcome">
         <ResultPass s={s} seed={seed} />
         <div className="outcome-brief">
@@ -154,16 +145,18 @@ export function Result({
           <StoryResult session={session} back={backToStory} report={reward?.challenge} />
         )}
         {reward && (
-          <button className="match-gains" onClick={ready ? tasks : home}>
+          <Gains className="match-gains" onClick={ready ? tasks : undefined}>
             <TicketCheck size={21} />
             <span>
               {reward.xp > 0 && <b>生涯经验 +{reward.xp}</b>}
               {reward.payouts && <Loot value={reward.payouts} labels />}
             </span>
-            <small>
-              {ready ? '前往任务中心 · 待领 ' + ready : '返回大厅'} <ChevronsRight size={14} />
-            </small>
-          </button>
+            {ready > 0 && (
+              <small>
+                前往任务中心 · 待领 {ready} <ChevronsRight size={14} />
+              </small>
+            )}
+          </Gains>
         )}
         {!!session.elapsedMs && (
           <p className="match-time">
@@ -262,6 +255,10 @@ export function Result({
         <button className="secondary" onClick={() => again(true)}>
           <RotateCcw size={16} />
           同种重开
+        </button>
+        <button className="secondary report-home" onClick={home}>
+          <House size={16} />
+          返回大厅
         </button>
         <button className="primary" onClick={() => again(false)}>
           <RefreshCw size={16} />

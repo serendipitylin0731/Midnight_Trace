@@ -179,11 +179,24 @@
 .report-foot {
   gap: 8px;
 }
-.report-foot .link-btn {
-  margin-right: auto;
+.report-foot .report-home {
+  margin-left: auto;
 }
 .report-foot .secondary {
   padding: 12px 14px;
+}
+.outcome div.match-gains {
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 480px) {
+  .dialog .report-foot {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-foot .report-home {
+    margin-left: 0;
+  }
 }
 .pass-overview {
   display: grid;

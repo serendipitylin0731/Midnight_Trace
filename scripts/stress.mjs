@@ -99,7 +99,7 @@ try {
         await settle()
         press('.dialog-foot .primary')
         await settle()
-        press('.dialog-head .link-btn')
+        press('.report-foot .report-home')
         await settle()
         press('.map-setting')
         await settle()
