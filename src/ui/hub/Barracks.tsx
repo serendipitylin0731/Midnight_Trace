@@ -57,8 +57,8 @@ function TrainingGuide({ close, go }: { close: () => void; go: HubState['go'] })
         </p>
         <h3>同名卡</h3>
         <p>
-          重复招募同一名特员时获得。单抽消耗 {fares[1]} 枚，十连消耗 {fares[10]} 枚行程币，至多 {guarantee}{' '}
-          抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
+          重复招募同一名特员时获得。单抽消耗 {fares[1]} 张{currencies.tickets}，十连消耗 {fares[10]} 张，至多{' '}
+          {guarantee} 抽获得 SR。第零章每节首通分别赠送一名 A 级特员。
         </p>
         <h3>材料与{currencies.coins}</h3>
         <p>

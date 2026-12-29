@@ -6,14 +6,14 @@ import { Preview } from './Kit'
 import { byId } from './collection'
 import { taskSupplies } from './progress'
 import type { Award, RewardItem } from './rewards'
-import { Coin, MaterialIcon, PassIcon } from './Resources'
+import { Coin, MaterialIcon, TicketIcon } from './Resources'
 import type { Material } from './materials'
 import { SupplyArt } from './SupplyArt'
 import { currencies } from './store'
 import './rewards.css'
 
 function Emblem({ item }: { item: RewardItem }) {
-  if (item.kind === 'tickets') return <PassIcon />
+  if (item.kind === 'tickets') return <TicketIcon />
   if (item.kind === 'coins') return <Coin />
   if (item.kind === 'material') return <MaterialIcon id={item.id as Material} />
   if (item.kind === 'hero') return <Face id={item.id!} />

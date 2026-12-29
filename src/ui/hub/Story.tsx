@@ -581,8 +581,8 @@ export function StoryPage({
             </p>
             <h3>行动补给</h3>
             <p>
-              首通领取行程币、材料与{currencies.coins}。再次通关只发放{currencies.coins}
-              。章节开场与尾声的通信可重听，不影响奖励。
+              首通领取{currencies.tickets}、材料与{currencies.coins}。再次通关只发放{currencies.coins}。
+              章节开场与尾声的通信可重听，不影响奖励。
             </p>
           </div>
         </Dialog>

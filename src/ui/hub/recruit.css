@@ -396,10 +396,9 @@
 .banner-sales .draw-ten {
   background: linear-gradient(118deg, #fff5ac, #ffbd26);
 }
-.banner-sales .pass-symbol {
-  color: #063846 !important;
-  height: 1.18em;
-  width: 1.18em;
+.banner-sales .midnight-ticket {
+  height: 1.36em;
+  width: 1.36em;
 }
 .banner-source {
   min-height: 2.35em;

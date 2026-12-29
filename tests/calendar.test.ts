@@ -79,7 +79,7 @@ test('漏签不自动发放，跨月清表，不可补签或预领，旧版签�
   assert.equal(next.heroes.coins, month.heroes.coins)
   assert.equal(awardFor(month, next, { type: 'refresh' }), undefined)
 })
-test('每月签到补给涵盖五种专业的二阶材料，不额外提供行程币', () => {
+test('每月签到补给涵盖五种专业的二阶材料，不额外提供零时车票', () => {
   const gifts = Array.from({ length: 31 }, (_, i) => attendanceGifts(i + 1))
   assert.deepEqual(
     gifts.flatMap((g) => Object.keys(g.stock)).slice(0, 5),

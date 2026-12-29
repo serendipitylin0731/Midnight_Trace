@@ -15,7 +15,7 @@ function submit(p: Profile, action: Action, date = now) {
   const items = Object.fromEntries((receipt?.items ?? []).map((i) => [i.kind, i.amount]))
   return { next, receipt, items }
 }
-test('签到列出信用点、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
+test('签到列出行程币、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
   const p = newProfile(now)
   const claim = { type: 'attend', day: p.day.key } as const
   const { next, receipt, items } = submit(p, claim)
@@ -106,14 +106,14 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
   assert.deepEqual(repeat.items, { coins: 20 })
   assert.equal(submit(repeat.next, finish(false)).receipt, undefined)
 })
-test('直购与合成收据包含具体物品和花费，余额不足与重复请求不会发放', () => {
+test('兑换与合成收据包含具体物品和花费，余额不足与重复请求不会发放', () => {
   const p = newProfile(now)
   const op = { type: 'swap', id: 'violet' } as const
   assert.equal(submit(p, op).receipt, undefined)
   p.heroes.tickets = 18
   const { receipt, next } = submit(p, op)
-  assert.equal(receipt?.title, '购买成功')
-  assert.match(receipt?.source ?? '', /16 行程币/)
+  assert.equal(receipt?.title, '兑换成功')
+  assert.match(receipt?.source ?? '', /16 张零时车票/)
   assert.equal(receipt?.items[0].id, 'violet')
   assert.equal(submit(next, op).receipt, undefined)
   next.heroes.stock = { 'intel-2': 4, 'optic-2': 2, 'logic-1': 4 }

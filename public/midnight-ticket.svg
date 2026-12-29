@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>零时车票</title>
+  <defs>
+    <linearGradient id="foil" x1=".03" y1=".1" x2=".96" y2=".65">
+      <stop stop-color="#ecffff"/><stop offset=".24" stop-color="#58ffef"/>
+      <stop offset=".47" stop-color="#a8f8ff"/><stop offset=".72" stop-color="#40d8f6"/>
+      <stop offset=".84" stop-color="#8ebaff"/><stop offset="1" stop-color="#7efaf4"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="1" y2="1">
+      <stop stop-color="#04223c"/><stop offset=".49" stop-color="#103552"/>
+      <stop offset=".5" stop-color="#072137"/><stop offset="1" stop-color="#0b1938"/>
+    </linearGradient>
+    <linearGradient id="stub" x2=".45" y2="1">
+      <stop stop-color="#729cff"/><stop offset=".24" stop-color="#bcfffe"/>
+      <stop offset=".42" stop-color="#57e3f6"/><stop offset=".69" stop-color="#6b91ff"/>
+      <stop offset="1" stop-color="#afffe4"/>
+    </linearGradient>
+    <path id="ticket" d="M19 47H134Q142 61 150 47H181L188 54V83a16 16 0 0 0 0 32V144L181 151H150Q142 137 134 151H19L12 144V115a16 16 0 0 0 0-32V54Z"/>
+    <clipPath id="trim"><use href="#ticket"/></clipPath>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#ticket" y="4" fill="#375eb6" stroke="#02162f" stroke-width="6"/>
+    <use href="#ticket" fill="url(#foil)" stroke="#071c36" stroke-width="5"/>
+    <g clip-path="url(#trim)">
+      <path d="M12 52H188M12 146H188" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <path d="M31 151 81 47H109L59 151ZM68 151 118 47H124L74 151Z" fill="#fff" opacity=".34"/>
+      <path d="M142 45H191V153H142Z" fill="url(#stub)"/>
+      <path d="M142 55V144" stroke="#062f54" stroke-dasharray="6 4" stroke-width="2.8"/>
+      <path d="M15 77H127L134 84V119L128 125H15Z" fill="url(#ink)"/>
+      <path d="M36 81H111M58 121H127" stroke="#386383" stroke-width="1.5"/>
+      <path d="M24 137H65L72 131H94L101 137H128" fill="none" stroke="#074167" stroke-width="2.4"/>
+      <g fill="#fff" stroke="#075379" stroke-width="2.6">
+        <circle cx="30" cy="137" r="3.5"/><circle cx="55" cy="137" r="3.5"/>
+        <circle cx="82" cy="131" r="3.5"/><circle cx="121" cy="137" r="3.5"/>
+      </g>
+      <path d="M26 65H32L36 58H49L44 63H39L36 69H25ZM47 69H52L55 61H63L59 72H43Z" fill="#053859"/>
+      <path d="M59 54 49 65H45L34 73 43 63H46Z" fill="#ffad2e" stroke="#85490b" stroke-width=".8"/>
+      <text x="68" y="69" font-family="Arial,sans-serif" font-size="9" font-weight="900" letter-spacing=".6" fill="#102c50">NIGHT LINE</text>
+      <path d="M153 57H179V74H153Z" fill="#0b3158"/>
+      <path d="m159 60 6 5-6 6m9-11 6 5-6 6" fill="none" stroke="#fff793" stroke-width="3"/>
+      <path d="M152 82H166M152 90H166M152 96H166M152 107H166M152 118H166M152 125H179M152 131H179M152 140H179" fill="none" stroke="#0c2e56" stroke-width="4"/>
+      <path d="M152 86H166M152 100H166M152 103H166M152 112H166M152 121H179M152 135H179" stroke="#0c2e56" stroke-width="1.6"/>
+    </g>
+    <use href="#ticket" fill="none" stroke="#d9fffa" stroke-width="1.8"/>
+  </g>
+</svg>

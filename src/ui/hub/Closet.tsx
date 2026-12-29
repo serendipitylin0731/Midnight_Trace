@@ -20,8 +20,8 @@ import { Coin, Preview, HubTitle, tint, type HubState } from './Kit'
 import { OutfitPins } from './OutfitPins'
 import { skinPool, bonusRate } from './banners'
 import { isHero } from './heroes'
-import { currencies } from './store'
-import { PassIcon } from './Resources'
+import { currencies, currencyUnit } from './store'
+import { TicketIcon } from './Resources'
 
 export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
   const [asked, ask] = useState(false)
@@ -29,14 +29,14 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
   const cost = storePrice(t)
   const pool = skinPool(t.id)
   const currency = storeCurrency(t)
-  const unit = currencies[currency]
+  const unit = currencyUnit(currency)
   const balance = heroes[currency]
   const short = cost - balance
   function buy() {
     const { award } = hub.apply({ type: 'swap', id: t.id })
     ask(false)
     if (award) sound('card', hub.soundOn)
-    else hub.note('余额或收藏已变化，请重新查看')
+    else hub.note('持有数量或收藏已变化，请重新查看')
   }
   if (pool)
     return (
@@ -58,8 +58,8 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
   return (
     <div className="buy-item">
       <button className="signal-btn purchase" onClick={() => ask(true)} disabled={short > 0}>
-        {currency === 'tickets' ? <PassIcon /> : <Coin />}
-        {cost}　购买{t.kind === 'star' ? '皮肤' : '外观'}
+        {currency === 'tickets' ? <TicketIcon /> : <Coin />}
+        {cost}　{t.kind === 'star' ? '兑换皮肤' : '购买外观'}
       </button>
       {short > 0 && (
         <small>
@@ -67,12 +67,12 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
         </small>
       )}
       {asked && (
-        <Dialog title="确认购买" close={() => ask(false)}>
+        <Dialog title={t.kind === 'star' ? '确认兑换' : '确认购买'} close={() => ask(false)}>
           <div className="confirm-swap">
             <Sparkles size={26} />
             <h3>{t.name}</h3>
             <p>
-              消耗 {cost} {unit}，购买后剩余 {balance - cost} {unit}。
+              消耗 {cost} {unit}，剩余 {balance - cost} {unit}。
             </p>
             {t.kind === 'star' && !heroes.units[t.role] && (
               <p>仅含皮肤，获得{roles[t.role].name}后才可使用。</p>
@@ -82,7 +82,7 @@ export function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
                 取消
               </button>
               <button className="signal-btn" onClick={buy} disabled={short > 0 || items.owned.includes(t.id)}>
-                确认购买
+                {t.kind === 'star' ? '确认兑换' : '确认购买'}
               </button>
             </div>
           </div>
@@ -243,8 +243,8 @@ export function Skins({ start, ...hub }: HubState & { start?: string }) {
     <section className="hub-screen outfit-page">
       <HubTitle title="特员皮肤" caption="WARDROBE" go={go}>
         <div className="owned-count">
-          <PassIcon />
-          行程币 {heroes.tickets}
+          <TicketIcon />
+          {currencies.tickets} {heroes.tickets}
         </div>
       </HubTitle>
       <div className="outfit-room" style={lookStyle(look)}>

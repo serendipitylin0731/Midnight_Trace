@@ -36,7 +36,8 @@ import {
 import { heroIds, bonus, readyUpgrade, type RecruitDrop, type Heroes } from './heroes'
 import { byId } from './collection'
 import { HubTitle, When, type HubState } from './Kit'
-import { PassIcon } from './Resources'
+import { TicketIcon } from './Resources'
+import { currencies } from './store'
 const results = { new: '新特员', copy: '同名卡 +1', recycled: '转为材料' }
 function Chances({
   h,
@@ -89,7 +90,7 @@ function Chances({
           <>
             <h3>独立保底</h3>
             <p>
-              新手十连半价，消耗 {drawCost(b.id, 10)} 枚行程币，限一次。十连至少获得一名指定
+              新手十连半价，消耗 {drawCost(b.id, 10)} 张{currencies.tickets}，限一次。十连至少获得一名指定
               SR，可能重复。不会消耗、增加或重置常规招募的任何保底次数。
             </p>
           </>
@@ -97,9 +98,9 @@ function Chances({
           <>
             <h3>常规池共享</h3>
             <p>
-              每次获得 1 名特员。连续 {guarantee - 1} 次未出 SR，下一次必得 SR。连续 {highGuarantee - 1}{' '}
-              次未出 S 或 SR，下一次必得 S 或 SR。两种保底同时触发时优先
-              SR。获得相应等级后重新计数，十连逐次计算。
+              单抽消耗 {drawCost(b.id, 1)} 张{currencies.tickets}，十连消耗 {drawCost(b.id, 10)} 张。 每次获得
+              1 名特员。连续 {guarantee - 1} 次未出 SR，下一次必得 SR。连续 {highGuarantee - 1} 次未出 S 或
+              SR，下一次必得 S 或 SR。两种保底同时触发时优先 SR。获得相应等级后重新计数，十连逐次计算。
             </p>
           </>
         )}
@@ -249,7 +250,8 @@ function Recruited({
           )}
           <div className="arrival-footer">
             <p>
-              消耗 {drawCost(drops[0].banner, drops.length as 1 | 10)} 枚行程币　·　剩余 {h.tickets} 枚　·　
+              消耗 {drawCost(drops[0].banner, drops.length as 1 | 10)} 张{currencies.tickets}　·　剩余{' '}
+              {h.tickets} 张　·　
               {drops[0].banner === beginner.id ? '新手池已完成' : guarantee - h.pity + ' 抽内获 SR'}
             </p>
             <button className="metal-btn" onClick={close}>
@@ -290,7 +292,9 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
   function recruit(count: 1 | 10) {
     const { next, before } = hub.apply({ type: 'recruit', banner: banner.id, count, expectedTotal: h.total })
     if (next.heroes.total !== before.heroes.total + count) {
-      hub.note(intro && next.heroes.firstTrainUsed ? '新手招募已完成' : '行程币不足或余额已更新')
+      hub.note(
+        intro && next.heroes.firstTrainUsed ? '新手招募已完成' : currencies.tickets + '不足或持有数量已更新',
+      )
       return
     }
     sound('go', hub.soundOn)
@@ -317,9 +321,13 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
           <CircleHelp size={16} />
           <span>概率与保底</span>
         </button>
-        <button className="pass-wallet" onClick={() => hub.go('tasks')} title="行程币 · 前往任务">
-          <PassIcon />
-          行程币 {h.tickets}
+        <button
+          className="pass-wallet"
+          onClick={() => hub.go('tasks')}
+          title={currencies.tickets + ' · 前往任务'}
+        >
+          <TicketIcon />
+          {currencies.tickets} {h.tickets}
           <ChevronRight size={15} />
         </button>
       </HubTitle>
@@ -341,7 +349,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
           ))}
           {h.tickets < drawCost(banner.id, 10) && (
             <button className="banner-source" onClick={() => hub.go('tasks')}>
-              还差 {drawCost(banner.id, 10) - h.tickets} 枚可十连 · 前往任务
+              还差 {drawCost(banner.id, 10) - h.tickets} 张可十连 · 前往任务
               <ChevronRight size={14} />
             </button>
           )}
@@ -435,8 +443,8 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
                 onClick={() => recruit(count)}
               >
                 <span>
-                  <PassIcon />
-                  {drawCost(banner.id, count)}
+                  <TicketIcon />
+                  <b>{drawCost(banner.id, count)}</b>
                 </span>
                 <strong>{intro ? '半价十连' : '招募 ' + count + ' 次'}</strong>
               </button>

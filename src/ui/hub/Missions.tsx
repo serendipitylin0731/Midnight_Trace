@@ -34,7 +34,8 @@ import { sound } from '../sfx'
 import { Loot } from './Resources'
 import { todayChips, dailyChips } from './heroes'
 import { quests, ready, taskSupplies, unclaimed, type Quest, type Group } from './progress'
-import { Coin, HubTitle, type HubState } from './Kit'
+import { HubTitle, type HubState } from './Kit'
+import { currencies } from './store'
 
 const sections = [
   ['day', '每日任务', CalendarDays],
@@ -177,7 +178,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             ))}
           </div>
           <small className="task-fineprint">
-            每日全勤可领 1 枚行程币。周期结束后，已完成的任务奖励自动发放。
+            每日全勤可领 1 张{currencies.tickets}。周期结束后，已完成的任务奖励自动发放。
           </small>
         </div>
         <div className="task-right">
@@ -197,7 +198,7 @@ export function Missions({ profile: p, show, note, apply, soundOn, go }: HubStat
             {group === 'jobs' ? (
               <>
                 <div className="bonus-note">
-                  <Coin />
+                  <TicketCheck size={18} />
                   自由对局中每张新纪念票额外奖励生涯经验 50 点。
                 </div>
                 <Commissions collected={p.record.tickets} play={(id) => show('contract:' + id)} />

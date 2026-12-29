@@ -2,7 +2,7 @@ import { calendar } from './calendar'
 import { roles } from '../../game/roles'
 import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
-import { currencies } from './store'
+import { currencies, currencyUnit } from './store'
 import { byId, kinds, storeCurrency } from './collection'
 import { materials, materialById, recipeFor, stockEntries } from './materials'
 import { bonus, lessonHeroes } from './heroes'
@@ -96,19 +96,19 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
     case 'order': {
       if (next.heroes.coins >= before.heroes.coins) return
       title = '购买成功'
-      source = `消耗 ${before.heroes.coins - next.heroes.coins} ${currencies.coins}　·　剩余 ${next.heroes.coins}`
+      source = `消耗 ${before.heroes.coins - next.heroes.coins} ${currencyUnit('coins')}　·　剩余 ${next.heroes.coins}`
       break
     }
     case 'swap': {
       const item = byId[action.id]
       if (!item || before.items.owned.includes(item.id) || !next.items.owned.includes(item.id)) return
-      title = '购买成功'
+      title = item.kind === 'star' ? '兑换成功' : '购买成功'
       const key = storeCurrency(item)
       source =
         '消耗 ' +
         (before.heroes[key] - next.heroes[key]) +
         ' ' +
-        currencies[key] +
+        currencyUnit(key) +
         '　·　剩余 ' +
         next.heroes[key]
       items.push({ kind: 'item', name: item.name, id: item.id, amount: 1, detail: kinds[item.kind] })

@@ -9,10 +9,10 @@ import { sound } from '../sfx'
 import { HubTitle, Preview, tint, type HubState } from './Kit'
 import { byId, collection, storePrice, wearing, type Collectible } from './collection'
 import { Purchase } from './Closet'
-import { Coin, PassIcon } from './Resources'
+import { Coin, TicketIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
 import { branches, materialById, tierNames } from './materials'
-import { currencies, offers, stockOf, type SupplyOffer } from './store'
+import { currencies, currencyUnit, offers, stockOf, type SupplyOffer } from './store'
 import {
   ArrowLeft,
   ArrowRight,
@@ -124,7 +124,7 @@ function Order({ offer, hub }: { offer: SupplyOffer; hub: HubState }) {
         {!remaining ? (
           '今日售罄'
         ) : !max ? (
-          '还差 ' + (offer.price - heroes.coins) + ' ' + currencies.coins
+          '还差 ' + (offer.price - heroes.coins) + ' ' + currencyUnit('coins')
         ) : (
           <>
             <Coin />
@@ -161,7 +161,7 @@ function Order({ offer, hub }: { offer: SupplyOffer; hub: HubState }) {
               </button>
             </div>
             <p>
-              消耗 {total} {currencies.coins}，购买后剩余 {heroes.coins - total} {currencies.coins}。
+              消耗 {total} {currencyUnit('coins')}，剩余 {heroes.coins - total} {currencyUnit('coins')}。
             </p>
             <div>
               <button className="metal-btn" onClick={() => ask(0)}>
@@ -252,7 +252,7 @@ function SkinRack({ hub }: { hub: HubState }) {
               {roles[t.role].name} 　/　{original ? '原装对比' : '特员皮肤'}
             </strong>
             <h2>{original ? look.name : t.name.split(' · ').at(-1)}</h2>
-            <p>{original ? '当前为原装预览，购买的是「' + t.name.split(' · ').at(-1) + '」。' : t.text}</p>
+            <p>{original ? '当前为原装预览，兑换的是「' + t.name.split(' · ').at(-1) + '」。' : t.text}</p>
           </div>
           <div className="fit-strip">
             {skins.map((skin, n) => (
@@ -278,7 +278,7 @@ function SkinRack({ hub }: { hub: HubState }) {
     <div className="skin-collection">
       <div className="stock-header">
         <Shirt />
-        直购皮肤　·　点按立绘试穿，购买后在特员衣橱中换装
+        {currencies.tickets}兑换　·　点按立绘试穿，兑换后在特员衣橱中换装
         <b>
           已收藏 {skins.filter((s) => items.owned.includes(s.id)).length} / {skins.length}
         </b>
@@ -300,11 +300,11 @@ function SkinRack({ hub }: { hub: HubState }) {
                 {owned ? (
                   <>
                     <Check size={16} />
-                    已购
+                    已兑换
                   </>
                 ) : (
                   <>
-                    <PassIcon />
+                    <TicketIcon />
                     {storePrice(skin)}
                   </>
                 )}
@@ -402,8 +402,8 @@ export function Shop({
       <HubTitle title="商城" caption="MARKET" go={go} back={back}>
         <div className="store-cash">
           <span>
-            <PassIcon />
-            行程币 <b>{heroes.tickets}</b>
+            <TicketIcon />
+            {currencies.tickets} <b>{heroes.tickets}</b>
           </span>
           <span>
             <Coin />

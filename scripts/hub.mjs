@@ -219,7 +219,9 @@ async function dimensions() {
     await fits(page, '.banner-rail button b,.banner-info,.pass-wallet,[data-recruit],.banner-bio:visible')
   }
   await tab(page, 7)
-  assert.equal(await q('.inventory-grid [data-stock]').count(), 1)
+  assert.equal(await q('.inventory-grid [data-stock]').count(), 2)
+  assert.equal(await q('[data-stock=tickets] small').innerText(), '×3')
+  assert.equal(await q('[data-stock=coins]').count(), 0)
   assert.equal(await q('[data-stock^=item-],[data-stock^=ticket-]').count(), 0)
   await q('[data-stock=manuals]').click()
   for (const size of sizes) {
@@ -566,7 +568,7 @@ async function finish() {
   const q = (s) => page.locator(s)
   const click = (selector) => q(selector).first().click()
   await q('.page-hall').waitFor()
-  await q('.pocket-balance[aria-label="信用点 200"]').waitFor()
+  await q('.pocket-balance[aria-label="行程币 200"]').waitFor()
   assert.equal((await read(page)).version, 4)
   await tab(page, 4)
   await q('.switch-track button').nth(1).click()
@@ -576,7 +578,7 @@ async function finish() {
   assert.equal((await read(page)).heroes.coins, 200)
   await click('.purchase')
   await click('.confirm-swap .signal-btn')
-  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 信用点'))
+  assert.ok((await q('.reward-source').innerText()).includes('消耗 ' + cost + ' 枚行程币'))
   assert.match(await q('[data-reward=item]').innerText(), /骰子/)
   assert.ok((await q('.reward-mark .display-die').boundingBox())?.width > 18)
   await click('.reward-actions button')
@@ -712,6 +714,40 @@ async function migrationAndPrivacy() {
   assert.ok(await memory.locator('.draw-ten').isDisabled())
   await memory.close()
   console.log('Passed old profile, hidden hotseat handover and unavailable storage checks')
+}
+async function liveTicketTime() {
+  for (const phone of [false, true]) {
+    const page = await freshPage(
+      phone ? 844 : 1366,
+      phone ? 390 : 768,
+      (p) => p.clock.install({ time: new Date(2026, 11, 30, 23, 58, 39) }),
+      phone,
+    )
+    const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
+    const click = (s) => (phone ? q(s).tap() : q(s).click())
+    const check = async (time, count) => {
+      await q('.midnight-ticket[aria-label="零时车票 · ' + time + '"]').first().waitFor()
+      assert.deepEqual(await q('.midnight-ticket text').allTextContents(), Array(count).fill(time))
+    }
+    await check('23:58', 1)
+    assert.equal(await q('.pocket-balance[aria-label="行程币 0"] .journey-coin').count(), 1)
+    const before = (await read(page)).heroes
+    await click('[data-page=bag]')
+    await click('.inventory-main .switch-track button:last-child')
+    await check('23:58', 2)
+    await page.clock.fastForward(22_000)
+    await check('23:59', 2)
+    await page.clock.fastForward(60_000)
+    await check('00:00', 2)
+    await page.clock.setSystemTime(new Date(2026, 11, 31, 8, 5, 12))
+    await q('body').evaluate(() => window.dispatchEvent(new Event('focus')))
+    await check('08:05', 2)
+    await click('.ticket-actions .signal-btn')
+    await check('08:05', 2)
+    assert.deepEqual((await read(page)).heroes, before)
+    await page.close()
+  }
+  console.log('Verified live ticket faces at minute and midnight boundaries, on focus and during navigation')
 }
 async function calendarClaims() {
   for (const phone of [false, true]) {
@@ -867,6 +903,7 @@ try {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await desktopViewport()
+    await liveTicketTime()
     await dimensions()
     await compactStorySign()
     await calendarClaims()

@@ -17,7 +17,7 @@ const start = () => {
 }
 const order: Order = { type: 'order', id: 'manuals', day: start().day.key, quantity: 1, previous: 0 }
 
-test('旧档保留两种余额、已有外观与护照纪念票，行程币不能抵扣信用点', () => {
+test('旧档保留车票与行程币、已有外观与护照纪念票，零时车票不能抵扣行程币', () => {
   const p = start()
   p.record.tickets = ['shanghai-runner']
   p.items.owned.push('tracker')
@@ -43,7 +43,7 @@ test('逐项购买每日补给，单独限购、据实扣款和显示入账，�
     const op = { ...order, id: o.id, quantity: o.limit }
     const next = updateProfile(p, op, now)
     const receipt = awardFor(p, next, op)
-    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 信用点'))
+    assert.match(receipt!.source, new RegExp('消耗 ' + o.price * o.limit + ' 枚行程币'))
     assert.equal(receipt!.items.length, 1)
     assert.equal(receipt!.items[0].amount, o.amount * o.limit)
     assert.equal(stockOf(next.heroes, o.id) - stockOf(p.heroes, o.id), o.amount * o.limit)

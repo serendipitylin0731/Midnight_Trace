@@ -4,12 +4,19 @@ import { abilities } from '../../game/abilities'
 import { roles, organizations } from '../../game/roles'
 import { Face, pad, teamName } from '../shared'
 import { beginner } from './banners'
+import { currencies } from './store'
+import { useTicketTime } from './ticketTime'
 import { asset } from '../assets'
 import { sound } from '../sfx'
 import { bonus, type RecruitDrop } from './heroes'
 import { profiles, badgeCode } from './profiles'
 import { tone } from './Barracks'
 import './admission.css'
+
+function TicketTime() {
+  const time = useTicketTime()
+  return <time dateTime={time}>{time}</time>
+}
 
 // Reveals only read an already recorded draw. A skipped or replayed ticket
 // cannot repeat spending, roll a new result, or alter a pity counter.
@@ -89,10 +96,11 @@ export function Admission({
               </b>
               <span>{drops[0].banner === beginner.id ? '初见专列' : teamName[role.side] + '专列'}</span>
             </span>
-            <strong>招募通行证</strong>
+            <strong>{currencies.tickets}</strong>
             <small>
               NO. {String(drops[0].number).padStart(6, '0')}　/　{pad(drops.length)} 席
             </small>
+            <TicketTime />
             <span className="ticket-code" />
             <i>
               <Check size={32} />

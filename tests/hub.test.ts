@@ -59,7 +59,7 @@ test('初始收藏只包含非皮肤基础外观，每位特员头像随角色�
   assert.ok(p.items.owned.includes('portrait-guide'))
   assert.deepEqual(roundTrip(p), p)
 })
-test('商城按商品使用两种货币，逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
+test('商城按商品使用行程币和零时车票，逐项检查价格、余额、所有权及装备位置，限定外观不能直购', () => {
   const start = newProfile(now)
   assert.equal(storePrice(byId.tide), 240)
   assert.equal(storePrice(byId.sunrise), 16)
@@ -86,7 +86,7 @@ test('商城按商品使用两种货币，逐项检查价格、余额、所有�
     assert.deepEqual(roundTrip(worn), worn)
   }
 })
-test('任务结算仅提高信用点面额，行程币和手册仍按原奖励档位发放', () => {
+test('任务结算仅提高行程币面额，零时车票和手册仍按原奖励档位发放', () => {
   const p = newProfile(now)
   const rewards = [...quests(p, 'day'), ...quests(p, 'week'), ...quests(p, 'road')]
   const amounts = (id: string) => {

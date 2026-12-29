@@ -26,7 +26,7 @@ import { Coin, Identity, type HubState } from './Kit'
 import { unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
-import { PassIcon } from './Resources'
+import { TicketIcon } from './Resources'
 import { currencies, type Currency } from './store'
 import { frontier, passed, stages, lessons, chapterSize } from './campaign'
 import { profiles, badgeCode } from './profiles'
@@ -150,7 +150,7 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
 function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   const { profile, show } = hub
   const balances: [Currency, React.ReactNode][] = [
-    ['tickets', <PassIcon />],
+    ['tickets', <TicketIcon />],
     ['coins', <Coin />],
   ]
   return (

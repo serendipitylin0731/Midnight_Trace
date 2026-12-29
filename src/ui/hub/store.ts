@@ -1,8 +1,9 @@
 import { credits, materialById, materials, type Material, type Supplies } from './materials'
 
-// Keep the existing account keys. Commission tickets in the passport are unrelated.
-export const currencies = { tickets: '行程币', coins: '信用点' } as const
+// Keep the saved units unchanged. heroes.tickets holds recruitment tickets, record.tickets holds souvenirs.
+export const currencies = { tickets: '零时车票', coins: '行程币' } as const
 export type Currency = keyof typeof currencies
+export const currencyUnit = (key: Currency) => (key === 'tickets' ? '张' : '枚') + currencies[key]
 export type SupplyId = 'manuals' | 'chips' | Material
 export type Purchases = Partial<Record<SupplyId, number>>
 export type Order = { type: 'order'; id: SupplyId; quantity: number; day: number; previous: number }

@@ -15,11 +15,11 @@ import {
 } from './materials'
 import { Recipes, DropGuide } from './Recipes'
 import { maxLevel } from '../../game/availability'
-import { MaterialIcon } from './Resources'
+import { MaterialIcon, TicketIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
-import { offers } from './store'
+import { currencies, offers } from './store'
 
-const tabs = ['全部', '培养材料', '同名卡'] as const
+const tabs = ['全部', '培养材料', '同名卡', '特殊道具'] as const
 interface Slot {
   key: string
   tag: Exclude<(typeof tabs)[number], '全部'>
@@ -33,6 +33,14 @@ interface Slot {
 function contents({ profile, go }: HubState) {
   const h = profile.heroes
   const stuff: Slot[] = [
+    {
+      key: 'tickets',
+      name: currencies.tickets,
+      amount: h.tickets,
+      tag: '特殊道具',
+      icon: <TicketIcon />,
+      detail: '末班车离站后，票面依然走时。可用于招募特员或兑换商城皮肤。首通主线和完成指定任务可获得。',
+    },
     {
       key: 'manuals',
       name: '训练手册',
@@ -156,7 +164,9 @@ export function Backpack(hub: HubState & { start?: string }) {
               <p className="empty-pocket">
                 {tab === '同名卡'
                   ? '还没有同名卡。重复获得特员时自动收纳。'
-                  : '暂无培养材料。通关主线或完成任务即可获得。'}
+                  : tab === '特殊道具'
+                    ? '暂无特殊道具。首通主线或完成指定任务可获得' + currencies.tickets + '。'
+                    : '暂无培养材料。通关主线或完成任务即可获得。'}
               </p>
             )}
           </div>
@@ -164,12 +174,24 @@ export function Backpack(hub: HubState & { start?: string }) {
         <div className="inventory-detail" data-material={m?.id} data-kind={selected?.key} key={selected?.key}>
           {selected ? (
             <>
-              <span className="bag-object">{selected.icon}</span>
+              <span className="bag-object">
+                {selected.key === 'tickets' ? <TicketIcon large /> : selected.icon}
+              </span>
               <div className="stock-title">
                 <strong>{selected.name}</strong>
                 <b>× {selected.amount}</b>
               </div>
               <p>{selected.detail}</p>
+              {selected.key === 'tickets' && (
+                <div className="ticket-actions">
+                  <button className="metal-btn" onClick={() => hub.go('shop', 'star')}>
+                    兑换皮肤
+                  </button>
+                  <button className="signal-btn" onClick={() => hub.go('draw')}>
+                    特员招募
+                  </button>
+                </div>
+              )}
               {m && (
                 <>
                   {users.length > 0 && (

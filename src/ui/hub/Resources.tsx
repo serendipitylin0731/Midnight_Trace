@@ -1,5 +1,6 @@
 import { asset } from '../assets'
 import { currencies } from './store'
+import { useTicketTime } from './ticketTime'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
 import {
   BookOpenText,
@@ -20,10 +21,10 @@ import type { Supplies } from './heroes'
 export function Coin() {
   return (
     <img
-      className="journey-coin token-icon"
+      className="resource-icon journey-coin"
       title={currencies.coins}
       draggable={false}
-      src={asset('token.svg')}
+      src={asset('coin.svg')}
       alt=""
       width={22}
       height={22}
@@ -52,17 +53,35 @@ export function MaterialIcon({ id }: { id: Material }) {
     </span>
   )
 }
-export function PassIcon() {
+export function TicketIcon({ large = false }: { large?: boolean }) {
+  const time = useTicketTime()
+  const label = currencies.tickets + ' · ' + time
   return (
-    <img
-      className="journey-coin pass-symbol"
-      draggable={false}
-      src={asset('coin.svg')}
-      alt=""
-      title={currencies.tickets}
-      width={22}
-      height={22}
-    />
+    <svg
+      className="resource-icon midnight-ticket"
+      viewBox={large ? '4 34 192 132' : '0 0 200 200'}
+      role="img"
+      aria-label={label}
+      focusable="false"
+    >
+      <title>{label}</title>
+      <g transform={large ? 'rotate(-5 100 100)' : 'rotate(-24 100 100)'}>
+        <image href={asset('midnight-ticket.svg')} width="200" height="200" />
+        <text
+          x="81"
+          y="113"
+          fill="#edffff"
+          fontFamily="monospace"
+          fontSize="33"
+          fontWeight="900"
+          textAnchor="middle"
+          textLength="95"
+          lengthAdjust="spacingAndGlyphs"
+        >
+          {time}
+        </text>
+      </g>
+    </svg>
   )
 }
 export function Loot({
@@ -82,7 +101,7 @@ export function Loot({
       )}
       {!!value.tickets && (
         <span title={currencies.tickets}>
-          <PassIcon />
+          <TicketIcon />
           {labels && currencies.tickets + ' '}×{value.tickets}
         </span>
       )}

@@ -11,9 +11,6 @@
 .pocket-tools .pocket-balance b {
   margin: 0 0 0 auto;
 }
-.pocket-tools .pocket-balance .pass-symbol {
-  transform: none;
-}
 @media (max-height: 550px), (max-aspect-ratio: 1.56) {
   .page-hall .pocket-tools .pocket-balance {
     min-width: 6.2em;
