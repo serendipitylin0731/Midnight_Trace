@@ -1,8 +1,9 @@
-import { AudioLines, Bell, Headphones, Pause, Play, Volume2, VolumeX } from 'lucide-react'
+import { AudioLines, Bell, Headphones, Pause, Play, TrainFront, Volume2, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { read, save } from './session'
 import { Dialog } from './shared'
 import { asset } from './assets'
+import { switchCityMotion, useCityMotion } from './hub/CityMotion'
 import './mixer.css'
 
 type TrackState = 'idle' | 'loading' | 'playing' | 'blocked' | 'error'
@@ -105,6 +106,7 @@ export function Mixer({
   toggleEffects: () => void
 }) {
   const { music, status, toggle, volume, setVolume } = theme
+  const motion = useCityMotion()
   const playing = status === 'playing'
   const label = {
     idle: '已暂停',
@@ -114,7 +116,7 @@ export function Mixer({
     error: '当前设备无法播放',
   }[status]
   return (
-    <Dialog title="声音设置" close={close}>
+    <Dialog title="声音与画面" close={close}>
       <section className="scroll-inner mixer">
         <div className={'record-sleeve' + (playing ? ' spinning' : '')}>
           <div className="record-art" aria-hidden="true">
@@ -167,7 +169,23 @@ export function Mixer({
             <i />
           </button>
         </div>
-        <small>切到后台时暂停配乐。声音偏好保存在本机。</small>
+        <div className="fx-setting">
+          <TrainFront size={17} />
+          <div>
+            <b>动态城市</b>
+            <small>大厅交通、灯光与水面倒影</small>
+          </div>
+          <button
+            className="fx-toggle city-toggle"
+            role="switch"
+            aria-label="动态城市"
+            aria-checked={motion}
+            onClick={() => switchCityMotion(!motion)}
+          >
+            <i />
+          </button>
+        </div>
+        <small>离开页面时自动暂停配乐。</small>
       </section>
     </Dialog>
   )

@@ -15,9 +15,22 @@ for (const asset of output) {
   images[file] = 'data:' + mime + ';base64,' + Buffer.from(asset.source).toString('base64')
 }
 const boot = 'window.metroImages=' + JSON.stringify(images) + ';'
+const font = output.find((a) => a.fileName.endsWith('.woff2'))
+const license = output.find((a) => a.fileName.endsWith('SmileySans-OFL.txt'))
+if (!font || !license) throw Error('Missing display font or license')
+const embedded = 'data:font/woff2;base64,' + Buffer.from(font.source).toString('base64')
 const result = html
+  .replace(/<link [^>]*as="font"[^>]*>/g, '')
   .replace('./mark.svg', images['mark.svg'])
-  .replace(/<link rel="stylesheet"[^>]*>/, () => '<style>' + css + '</style>')
+  .replace(
+    /<link rel="stylesheet"[^>]*>/,
+    () =>
+      '<style>/*' +
+      license.source +
+      '*/\n' +
+      css.replaceAll('./' + font.fileName.split('/').at(-1), embedded) +
+      '</style>',
+  )
   .replace(
     /<script type="module"[^>]*><\/script>/,
     () => '<script type="module">' + boot + js.replace(/<\/script/gi, '<\\/script') + '</script>',

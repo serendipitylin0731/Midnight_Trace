@@ -82,6 +82,11 @@ export function publicAssets(): Plugin {
       }
     },
     async generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'licenses/SmileySans-OFL.txt',
+        source: await readFile('src/ui/fonts/OFL.txt'),
+      })
       for (const file of (await readdir('public')).sort()) {
         if (!/\.(webp|svg|mp3)$/.test(file) || sources.test(file)) continue
         this.emitFile({ type: 'asset', fileName: file, source: await readFile('public/' + file) })

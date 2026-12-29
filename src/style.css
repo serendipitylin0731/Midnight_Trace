@@ -1,12 +1,24 @@
+@font-face {
+  font-family: 'Smiley Sans';
+  src: url('./ui/fonts/SmileySans.woff2') format('woff2');
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
 :root {
+  --title: 'Smiley Sans', var(--display);
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --mist: #b6cee2;
+  --ink: #071422;
+  --paper: #effaff;
   font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   color: #f0f5fb;
   --display: 'Arial Black', Arial, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
-  --yellow: #ffda52;
-  --muted: #8a9baf;
+  --yellow: #ffcf55;
+  --muted: #a2b7cb;
   --rail: #253241;
   --panel: #101924;
-  --aqua: #42ebbd;
+  --aqua: #59efd2;
   --rose: #ff6272;
   --top: 72px;
   --aside: clamp(315px, 25.6vw, 404px);

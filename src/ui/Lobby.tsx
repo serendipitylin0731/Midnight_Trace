@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, EyeOff } from 'lucide-react'
+import { Check, EyeOff, UserRound, UserRoundMinus } from 'lucide-react'
 import type { Session } from './session'
 import { sound } from './sfx'
 import { Home, Scene, type Controls } from './hub/Concourse'
@@ -29,6 +29,8 @@ import './hub/concourse.css'
 import './hub/roster.css'
 import './hub/inventory.css'
 import './hub/platform.css'
+import './hub/station.css'
+import './hub/nightfall.css'
 interface LobbyProps extends Controls {
   hidden: boolean
   landing: 'hall' | 'tasks' | 'story'
@@ -59,6 +61,7 @@ export function Lobby({
   const [tab, setTab] = useState<Tab>(landing)
   const [at, focus] = useState<string>()
   const [clean, hide] = useState(false)
+  const [scenery, cityOnly] = useState(false)
   const surface = useRef<HTMLDivElement>(null)
   const entrance = useRef<Tab | undefined>(undefined)
   const [toast, tell] = useState('')
@@ -106,17 +109,42 @@ export function Lobby({
   return (
     <section
       hidden={hidden}
-      className={'terminal page-' + tab + (suspended ? ' rest' : '') + (clean ? ' art-mode' : '')}
+      className={
+        'terminal page-' +
+        tab +
+        (suspended ? ' rest' : '') +
+        (clean ? ' art-mode' : '') +
+        (clean && scenery ? ' scenery-only' : '')
+      }
     >
-      <Scene board={controls.board} profile={profile} front={tab === 'hall'} />
+      <Scene paused={suspended || hidden} board={controls.board} profile={profile} front={tab === 'hall'} />
       {clean ? (
-        <button className="reveal-hud" onClick={() => hide(false)} aria-label="显示大厅界面">
-          <EyeOff size={19} />
-        </button>
+        <>
+          <button className="reveal-hud" onClick={() => hide(false)} aria-label="显示大厅界面">
+            <EyeOff size={19} />
+          </button>
+          <button
+            className="city-alone"
+            onClick={() => cityOnly(!scenery)}
+            aria-pressed={scenery}
+            title={scenery ? '显示特员' : '仅看城市'}
+            aria-label={scenery ? '显示特员' : '仅看城市'}
+          >
+            {scenery ? <UserRound size={20} /> : <UserRoundMinus size={20} />}
+          </button>
+        </>
       ) : (
         <div key={tab} className="hub-page" ref={surface}>
           {tab === 'hall' ? (
-            <Home standby={at === 'standby'} hub={hub} controls={controls} hide={() => hide(true)} />
+            <Home
+              standby={at === 'standby'}
+              hub={hub}
+              controls={controls}
+              hide={() => {
+                cityOnly(false)
+                hide(true)
+              }}
+            />
           ) : tab === 'story' ? (
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (

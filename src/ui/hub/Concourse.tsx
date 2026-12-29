@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { CityMotion } from './CityMotion'
 import {
   CalendarDays,
   Backpack,
@@ -27,8 +28,8 @@ import { unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
 import { PassIcon } from './Resources'
-import { frontier, passed, stages, lessons } from './campaign'
-import { profiles } from './profiles'
+import { frontier, passed, stages, lessons, chapterSize } from './campaign'
+import { profiles, badgeCode } from './profiles'
 
 export type Controls = {
   board: string
@@ -56,7 +57,17 @@ function CityArt({ board }: { board: string }) {
     </>
   )
 }
-export function Scene({ profile, front, board }: { profile: Profile; front: boolean; board: string }) {
+export function Scene({
+  profile,
+  front,
+  board,
+  paused,
+}: {
+  profile: Profile
+  front: boolean
+  board: string
+  paused: boolean
+}) {
   const scene = byId[profile.items.equipped.scene]
   const look = useLook(profile.items.showcase, profile.items.lobbyLook)
   return (
@@ -71,23 +82,26 @@ export function Scene({ profile, front, board }: { profile: Profile; front: bool
           draggable={false}
         />
       )}
+      {front && <CityMotion key={board} board={board} paused={paused} custom={scene.id !== 'concourse'} />}
       <div className="hub-vignette" />
       {front && (
         <>
           <CostumeArt className="hub-cutout" look={look} />
-          <div className="hub-motes">
-            {Array.from({ length: 21 }, (_, i) => (
-              <i
-                key={i}
-                style={{
-                  left: ((i * 37) % 100) + '%',
-                  top: ((i * 67) % 100) + '%',
-                  animationDelay: -i * 0.63 + 's',
-                  animationDuration: 4 + (i % 5) * 1.2 + 's',
-                }}
-              />
-            ))}
-          </div>
+          {scene.id !== 'concourse' && (
+            <div className="hub-motes">
+              {Array.from({ length: 21 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    left: ((i * 37) % 100) + '%',
+                    top: ((i * 67) % 100) + '%',
+                    animationDelay: -i * 0.63 + 's',
+                    animationDuration: 4 + (i % 5) * 1.2 + 's',
+                  }}
+                />
+              ))}
+            </div>
+          )}
           <div className="hub-fade" />
         </>
       )}
@@ -143,22 +157,22 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   return (
     <div className="pocket-tools">
       {balances.map(([name, count, icon]) => (
-        <span
+        <button
           key={name}
           className="pocket-balance"
-          role="img"
-          title={name + ' × ' + count}
+          onClick={() => hub.go('bag')}
+          title={name + ' × ' + count + ' · 查看背包'}
           aria-label={name + ' ' + count}
         >
           {icon}
           <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
-        </span>
+        </button>
       ))}
       <Fullscreen variant="hall" />
       <button className="bare-control" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
         <Eye />
       </button>
-      <button className="bare-control" onClick={() => show('sound')} aria-label="声音设置" title="声音设置">
+      <button className="bare-control" onClick={() => show('sound')} aria-label="声音设置" title="声音与画面">
         <Settings />
       </button>
     </div>
@@ -247,13 +261,26 @@ function Destinations({ hub }: { hub: HubState }) {
   const chapter = frontier(p.story)
   const lesson = lessons[p.story.lesson]
   const complete = passed(p.story) === stages.length
+  const count = chapter ? chapterSize : lessons.length
+  const cleared = chapter
+    ? stages.filter((s) => s.chapter === chapter.chapter && p.story.flags[s.id]).length
+    : p.story.lesson
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
   return (
     <div className="station-gates">
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
-        <img className="story-paint" alt="" src={asset('recruit-runner.webp')} />
+        <img
+          className="story-paint"
+          alt=""
+          src={asset(chapter?.side === 'hunter' ? 'recruit-hunter.webp' : 'recruit-runner.webp')}
+        />
         <span className="journey-legend">
           {chapter ? (complete ? '全章通关' : '第 ' + pad(chapter.chapter) + ' 章') : '新手引导'}
+        </span>
+        <span className="chapter-track" aria-label={'本章已通关 ' + cleared + ' / ' + count}>
+          {Array.from({ length: count }, (_, i) => (
+            <i key={i} className={i < cleared ? 'arrived' : i === cleared ? 'now' : ''} />
+          ))}
         </span>
         <strong>主线行动</strong>
         <span className="next-stop">
@@ -401,6 +428,7 @@ export function Home({
       />
       <div className="actor-tag" data-role={id} style={lookStyle(look)}>
         <div className="actor-code">
+          <span className="dispatch-id">{badgeCode(id)}</span>
           <Insignia role={id} />
           {teamName[who.side]}
           <i />
