@@ -98,6 +98,22 @@ async function fits(page, selector, allowOverflow = false) {
   }, allowOverflow)
   assert.deepEqual(errors, [], page.viewportSize().width + 'px · ' + selector + ' ' + JSON.stringify(errors))
 }
+async function checkHallTools(surface) {
+  const row = await surface.locator('.hall-tools').evaluate((el) => {
+    const buttons = [...el.querySelectorAll('button')].map((button) => button.getBoundingClientRect())
+    const settings = buttons.at(-1)
+    return {
+      count: buttons.length,
+      topRight: settings.top < innerHeight * 0.1 && settings.right > innerWidth * 0.9,
+      aligned: buttons.every(
+        (box, i) =>
+          Math.abs(box.top + box.height / 2 - settings.top - settings.height / 2) < 1 &&
+          (!i || (buttons[i - 1].right < box.left && box.left - buttons[i - 1].right < settings.width)),
+      ),
+    }
+  })
+  assert.deepEqual(row, { count: 3, topRight: true, aligned: true })
+}
 async function dimensions() {
   const page = await freshPage()
   const q = (s) => page.locator(s)
@@ -145,6 +161,7 @@ async function dimensions() {
   await tab(page, 0)
   for (const size of sizes) {
     await viewport(size)
+    await checkHallTools(page)
     await fits(
       page,
       '.hall-settings,.hall-view,.pocket-tools button,.station-gates button,.hall-profile button,.actor-label button,.embark-city button,.launch-game,.standby-touch',
@@ -386,6 +403,7 @@ async function compactStorySign() {
     )
     const story = page.frameLocator('#phone-game').locator('.hall-story')
     assert.ok((await story.innerText()).includes(longest.title))
+    await checkHallTools(page.frameLocator('#phone-game'))
     const gap = await story.evaluate((el) => {
       const box = (selector) => el.querySelector(selector).getBoundingClientRect()
       return box('.chapter-track').left - box('.next-stop').right

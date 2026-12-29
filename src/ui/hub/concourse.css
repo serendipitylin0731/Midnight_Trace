@@ -161,12 +161,16 @@
   border-radius: 3px;
   background: #0a1e33aa;
 }
-.pocket-tools {
+.hall-tools {
   position: absolute;
   right: var(--edge-x);
-  top: calc(var(--edge-y) + 0.28em);
+  top: var(--edge-y);
+  z-index: 2;
+}
+.hall-tools,
+.pocket-tools {
   display: flex;
-  gap: 1.1em;
+  gap: 0.55em;
   align-items: center;
 }
 .pocket-balance {
@@ -486,9 +490,6 @@
   .actor-tag p {
     font-size: 0.94em;
   }
-  .pocket-tools {
-    gap: 1.1em;
-  }
   .hall-id .hub-identify {
     font-size: 0.97em;
   }
@@ -513,10 +514,6 @@
   }
   .hall-id small {
     font-size: 0.77em;
-  }
-  .pocket-tools {
-    top: var(--edge-y);
-    gap: 0.98em;
   }
   .pocket-tools .pocket-balance {
     height: 2.15em;
@@ -625,9 +622,6 @@
   .actor-label strong {
     font-size: 2.6em;
   }
-  .pocket-tools {
-    gap: 0.65em;
-  }
   .pocket-balance {
     padding-right: 0.46em;
   }
@@ -680,11 +674,6 @@
   .station-format,
   .checkin em {
     display: none;
-  }
-  .pocket-tools {
-    gap: 0.52em;
-    top: var(--edge-y);
-    height: 3.6em;
   }
   .pocket-balance {
     min-width: 3.34em;

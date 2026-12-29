@@ -272,15 +272,17 @@ export function Home({ hub, controls, hide }: { hub: HubState; controls: Control
           {signed ? '已签到' : '签到'}
         </button>
       </div>
-      <Wallet hub={hub} />
-      <button
-        className="hall-settings bare-control"
-        onClick={() => show('sound')}
-        aria-label="声音设置"
-        title="设置 · 声音与画面"
-      >
-        <Settings />
-      </button>
+      <div className="hall-tools">
+        <Wallet hub={hub} />
+        <button
+          className="hall-settings bare-control"
+          onClick={() => show('sound')}
+          aria-label="声音设置"
+          title="设置 · 声音与画面"
+        >
+          <Settings />
+        </button>
+      </div>
       <button className="hall-view" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
         <Eye />
         <span>纯净欣赏</span>

@@ -375,18 +375,7 @@
   }
 }
 
-/* Keep the wallet on the centre line and the two view controls at the edges. */
-.page-hall .pocket-tools {
-  right: auto;
-  left: 52%;
-  transform: translateX(-50%);
-  gap: 0.55em;
-  z-index: 2;
-}
 .page-hall .hall-settings {
-  position: absolute;
-  top: var(--edge-y);
-  right: var(--edge-x);
   border-radius: 3px;
   min-height: 32px;
   min-width: 32px;
@@ -414,15 +403,7 @@
   width: 1.42em;
   height: 1.42em;
 }
-@media (max-width: 900px), (max-aspect-ratio: 1.45) {
-  .page-hall .pocket-tools {
-    left: 55%;
-  }
-}
 @media (max-width: 699px) {
-  .page-hall .pocket-tools {
-    left: 57%;
-  }
   .page-hall .hall-view {
     bottom: 2dvh;
   }
