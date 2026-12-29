@@ -30,7 +30,7 @@ import {
   reportText,
   type ScanOrder,
 } from './intel'
-import { departureCount, deployment, type Positions } from './setup'
+import { deployment, type Positions } from './setup'
 import { score, onBoard } from './score'
 import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
 import { sameLine, isInterchange, network, lineName } from './rail'
@@ -275,23 +275,19 @@ export function createGame(
   remember(s)
   log(s, 'system', map.title + ' · 追逃开始，夜渡盟先行动')
   for (const p of players) log(s, 'system', p.name + ' 从' + p.station + '出发', p.side, p.side)
-  // Use an independent stream so sampling the locked seats cannot alter dice or events.
-  const departures = shuffled({ seed: seed ^ 0x4d3c53f1 }, players.slice(0, runners)).slice(
-    0,
-    departureCount(runners),
-  )
+  // Both lineups are locked. Record each departure once, without exposing a live position.
+  const departures = players.filter((p) => p.side === 'runner')
   for (const p of departures) {
     s.sightings[p.id] = { station: p.station, round: 1, line: null, origin: true }
   }
-  if (departures.length)
-    log(
-      s,
-      'system',
-      '出发站记录 · ' +
-        departures.map((p) => roles[p.role].name + '从' + p.station + '出发').join('、') +
-        '。位置不会跟随移动。',
-      'hunter',
-    )
+  log(
+    s,
+    'system',
+    '出发站记录 · ' +
+      departures.map((p) => roles[p.role].name + '从' + p.station + '出发').join('、') +
+      '。只记录起点。',
+    'hunter',
+  )
   return s
 }
 

@@ -38,9 +38,6 @@ export interface Positions {
   runners: string[]
   hunters: string[]
 }
-// Reveal roughly half the departures, always leaving one unreported.
-export const departureCount = (runners: number) => Math.min(runners - 1, Math.ceil(runners / 2))
-
 export interface Opening extends Positions {
   exits: string[]
   meetings: string[]

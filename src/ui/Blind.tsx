@@ -22,7 +22,7 @@ import { roles, organizations } from '../game/roles'
 import { pairing, linkDetail } from '../game/links'
 import { allowedLineup, hasBond, type Roster } from '../game/availability'
 import { draftLineup } from '../game/lineup'
-import { departureCount, deployment, fillTeamStarts, opening, type Positions } from '../game/setup'
+import { deployment, fillTeamStarts, opening, type Positions } from '../game/setup'
 import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
 import type { Side, Settings } from '../game/types'
@@ -277,7 +277,7 @@ export function Blind({
               {runner
                 ? '每个出口限用一次。你能看见巡轨署全员。'
                 : '经过对手所在站即可抓获。第 2 轮起扫描后有余点还能移动。'}
-              开局巡轨署会收到 {departureCount(settings.runners)} 名夜渡盟特员的出发站，之后不跟踪。
+              双方锁定后，巡轨署可见夜渡盟全员的出发站，之后不跟踪。
               {map.mode === 'relay' && ' 夜渡盟还需途经验票站。'}
             </span>
           </div>

@@ -20,17 +20,21 @@ import {
 import { decisionQuestion, tacticsQuestion } from '../scripts/seat'
 import { fresh, resumeSession, packSession } from '../src/ui/session'
 const map = cityBoard('浦江纵横')
-test('巡轨署只获得锁定时的部分出发站，真实坐标移动不会更新记录', () => {
+test('巡轨署每席都获得全员出发站，真实坐标移动不会更新记录', () => {
   for (const runners of [2, 3, 4]) {
     const s = createGame(map, { ...map.settings, runners }, 381)
-    const clues = s.players.filter((p) => p.side === 'runner' && s.sightings[p.id]?.origin)
-    assert.equal(clues.length, runners === 2 ? 1 : 2)
-    for (const p of clues) {
-      const station = p.station
-      p.station = station === '豫园' ? '南京东路' : '豫园'
-      remember(s)
-      assert.deepEqual(s.sightings[p.id], { round: 1, station, origin: true, line: null })
-      assert.ok(!visiblePlayers(s, 'hunter').some((other) => other.id === p.id))
+    const team = s.players.filter((p) => p.side === 'runner')
+    const starts = Object.fromEntries(
+      team.map((p) => [p.id, { round: 1, station: p.station, origin: true, line: null }]),
+    )
+    for (const [i, p] of team.entries()) p.station = starts[team[(i + 1) % runners].id].station
+    remember(s)
+    assert.ok(visiblePlayers(s, 'hunter').every((p) => p.side === 'hunter'))
+    for (const [turn, p] of s.players.entries()) {
+      if (p.side !== 'hunter') continue
+      const view = observe({ ...s, turn }, p.id)
+      assert.deepEqual(view.sightings, starts)
+      assert.ok(view.players.every((q) => q.side === 'hunter' || (!q.station && !q.line)))
     }
   }
 })

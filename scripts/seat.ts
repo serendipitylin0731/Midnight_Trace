@@ -123,7 +123,7 @@ export function placementQuestion(
   const available = (side === 'runner' ? o.runners : o.hunters).filter((n) => !taken.includes(n))
   const prompt = [
     objective(map, s, side, index),
-    '盲选出生点。开局后追方会获知部分逃方的出发站，之后不会跟踪更新。你是' +
+    '盲选出生点。双方锁定后追方会获知全部逃方的出发站，之后不会跟踪更新。你是' +
       roles[team[index]].name +
       '，' +
       ability(s.abilities?.[side + (index + 1)] ?? team[index]) +

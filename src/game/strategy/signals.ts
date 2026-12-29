@@ -48,11 +48,14 @@ export function inferSignals(s: GameState) {
       add(cut, at, weight * Math.exp(-Math.abs(i - ahead) / spread))
     }
   }
-  const origins = map.runnerStarts
-  if (needEarly && early > 0) {
-    const inbound = field(earlyStops.map((at) => ({ at })))
-    for (const at of origins) project(at, inbound.trail(at), s.round * stride, early * 0.65)
-  }
+  // Unchosen starts are not leads. Only partial scenarios lack some records.
+  // Later sightings supersede departures and are projected separately below.
+  const records = live.map((x) => s.sightings[x.id])
+  const origins = records.every(Boolean)
+    ? records.filter((r) => r.origin).map((r) => r.station)
+    : map.runnerStarts
+  const inbound = needEarly && early > 0 ? field(earlyStops.map((at) => ({ at }))) : null
+  if (inbound) for (const at of origins) project(at, inbound.trail(at), s.round * stride, early * 0.65)
   for (const at of earlyStops) {
     add(current, at, 0.24 + early * 0.72)
     add(cut, at, 0.38 + early * 1.08)
@@ -80,7 +83,8 @@ export function inferSignals(s: GameState) {
   for (const x of live) {
     const last = s.sightings[x.id]
     if (!last || x.station) continue
-    const age = Math.max(1, s.round - last.round)
+    // Runners have already moved once by the first hunter turn.
+    const age = Math.max(1, s.round - last.round + (last.origin ? 1 : 0))
     if (age > 4) continue
     const budget = age * stride
     const decayed = 6 / age
@@ -91,7 +95,7 @@ export function inferSignals(s: GameState) {
     const aims: Field[] = outbound(last.station)
       .slice(0, 2)
       .map((g) => g.plan)
-    if (early > 0.3 && earlyStops.length) aims.unshift(field(earlyStops.map((at) => ({ at }))))
+    if (early > 0.3 && inbound) aims.unshift(inbound)
     for (const [i, f] of aims.entries())
       project(last.station, f.trail(last.station, last.line), budget, decayed / (1 + i * 0.7))
   }

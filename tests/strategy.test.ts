@@ -117,6 +117,19 @@ test('策略 · 长换乘保留到达线，低骰先预付，不原地反复放�
   s.players[0].prepaid = 3
   assert.equal(choose(s).line, '2')
 })
+test('策略 · 追方按已知起点和已走轮数布防，仅缺少记录时考虑其他候选站', () => {
+  const s = station(['ABCDEFGHIJKLMNOPQRSTUVWXYZ'], 'A', 'T')
+  s.turn = 1
+  s.round = 2
+  s.meetings = ['L']
+  s.map.runnerStarts.push('V')
+  const signals = () => inferSignals(observe(s, 'hunter1')).current
+  const known = signals()
+  assert.ok(known.get('G')! > known.get('D')!)
+  assert.equal(known.get('V') ?? 0, 0)
+  delete s.sightings.runner1
+  assert.ok((signals().get('V') ?? 0) > 0)
+})
 test('策略 · 优先覆盖近距信号并经过抓捕，确定暴露时不被假人诱离', () => {
   const s = station(['ABCDEFGHIJKLMN'], 'C', 'N', ['E', 'M'], 2)
   s.turn = 1
