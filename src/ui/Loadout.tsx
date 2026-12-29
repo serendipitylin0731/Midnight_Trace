@@ -1,6 +1,7 @@
 import { reachLabel } from '../game/sight'
 import { knownSkills, permittedSkill, pool, ownedFirst, type Roster } from '../game/availability'
 import { Showcase } from './Showcase'
+import { CurrentEffects } from './TurnDetails'
 import { packages } from '../game/supplies'
 import { cards } from '../game/cards'
 import { useRef, useState } from 'react'
@@ -20,7 +21,7 @@ import { abilities, skillChoices, skillType, unlockLevels, skillBlock } from '..
 import { pairing, linkDetail, linkNames } from '../game/links'
 import type { BoardMap, GameState, Player, Settings } from '../game/types'
 import { seats } from './session'
-import { Dialog, Face, teamColor, teamName } from './shared'
+import { Dialog, Face, Lines, teamColor, teamName } from './shared'
 import './loadout.css'
 
 type Seat = ReturnType<typeof seats>[number]
@@ -306,16 +307,24 @@ export function SkillBar({
   p,
   human,
   cast,
+  open,
+  show,
 }: {
   s: GameState
   p: Player
   human: boolean
   cast: () => void
+  open: boolean
+  show: (value: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
   const a = abilities[p.ability]
-  const bond = pairing(p.role, p.partner)
-  const blocked = human ? skillBlock(s) : '等待自己的回合'
+  const blocked = s.winner
+    ? '对局已结束'
+    : p.escaped || p.captured
+      ? '特员已离场'
+      : human
+        ? skillBlock(s)
+        : '等待自己的回合'
   const now = human && s.phase === 'move'
   const active = now && s.cast
   const cooldown = Math.max(0, p.ready - s.round)
@@ -326,33 +335,41 @@ export function SkillBar({
         ? '第 2 轮就绪'
         : '冷却 ' + cooldown + ' 轮'
       : !now
-        ? '技能详情'
+        ? '主动技能'
         : blocked
           ? '查看条件'
-          : '发动'
-  const text = now && s.triggers.length ? s.triggers.join(' · ') : (bond?.name ?? roles[p.role].skill)
+          : '可发动'
+  const status = p.escaped ? '已撤离' : p.captured ? '被捕' : p.station
   return (
     <>
       <button
         className={'skill-launch' + (!blocked ? ' ready' : '')}
-        onClick={() => setOpen(true)}
+        onClick={() => show(true)}
         title={a.desc}
         aria-label={a.name + ' · ' + label}
+        aria-haspopup="dialog"
       >
         <span className="skill-gem">
-          <Sparkles size={16} />
+          <Sparkles size={20} />
         </span>
         <b>{a.name}</b>
-        <small>{text}</small>
         <span>{label}</span>
       </button>
       {open && (
-        <Dialog title={roles[p.role].name + ' · 技能与联动'} close={() => setOpen(false)}>
-          <div className="scroll-inner">
+        <Dialog title={roles[p.role].name + ' · 技能与状态'} close={() => show(false)} wide>
+          <div className="scroll-inner field-dossier">
+            <section>
+              <div className="dossier-seat">
+                <Face id={p.role} />
+                <div>
+                  <small>{p.name}</small>
+                  <strong>{status}</strong>
+                  {!p.captured && !p.escaped && <Lines state={s} name={p.station} active={p.line} />}
+                </div>
+              </div>
+              <CurrentEffects s={s} p={p} />
+            </section>
             <CharacterTraits p={p} map={s.map} />
-            {now && s.triggers.length > 0 && (
-              <p className="trait-live">本次已触发　{s.triggers.join('、')}</p>
-            )}
           </div>
           <div className="dialog-foot">
             <small>{blocked || '不占用道具次数'}</small>
@@ -360,7 +377,7 @@ export function SkillBar({
               className="primary"
               disabled={!!blocked}
               onClick={() => {
-                setOpen(false)
+                show(false)
                 cast()
               }}
             >

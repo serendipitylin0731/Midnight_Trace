@@ -1,14 +1,15 @@
 import type { Collectible } from './hub/collection'
 import { dieStyle } from './Feedback'
-import { watchedBy, reachFor, reachLabel, localSignals } from '../game/sight'
+import { reachLabel } from '../game/sight'
 import { price, scanBlock } from '../game/intel'
-import { TurnDetails } from './TurnDetails'
+import { sightSummary, TurnDetails } from './TurnDetails'
 import { FactionMark } from './Look'
 import { Departures, noteForMove } from './Departures'
 import { meetingGoal, needsStamp, needsMeeting } from '../game/operations'
 import { SkillBar } from './Loadout'
 import { score, onBoard } from '../game/score'
 import { useState, useEffect } from 'react'
+import './actionBar.css'
 import { phoneViewport } from './phone'
 import {
   ChevronRight,
@@ -18,14 +19,13 @@ import {
   ArrowRight,
   Activity,
   Layers2,
-  CircleHelp,
-  ArrowUpRight,
+  Info,
+  ChevronUp,
   Target,
-  ArrowLeftRight,
+  TriangleAlert,
   Pause,
   Play,
   Plus,
-  Zap,
   ShieldCheck,
   EyeOff,
   Eye,
@@ -36,7 +36,7 @@ import type { Player, GameState, Move, CardId, GameLog } from '../game/types'
 import { lineName } from '../maps/catalog'
 import { cards } from '../game/cards'
 import { roles } from '../game/roles'
-import { cardBlock, canUseCard, visiblePlayers } from '../game/engine'
+import { cardBlock, canUseCard } from '../game/engine'
 import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
 
 interface Props {
@@ -91,103 +91,220 @@ export function Panel({
   const [detail, setDetail] = useState<CardId | null>(null)
   const [all, setAll] = useState(false)
   const [itemsOpen, showItems] = useState(false)
-  useEffect(() => {
-    if (chosen) showItems(false)
-  }, [chosen])
+  const [skillOpen, showSkill] = useState(false)
   const [bill, showBill] = useState(false)
+  useEffect(() => {
+    if (chosen || s.pending || end) showItems(false)
+  }, [chosen, s.pending, end])
   const isMove = human && s.phase === 'move'
-  const seen = visiblePlayers(s, escape ? 'hunter' : 'runner').some((u) => u.id === p.id)
-  const nearby = localSignals(s, p).length
-  const range = reachFor(p.role, s.map)
-  const visible = seen || (!p.hidden && watchedBy(s, p.station).length > 0)
-  const vision = !escape
-    ? '视野 ' + range.sight + ' · 投放 ' + range.cast
-    : seen
-      ? '位置已公开'
-      : p.hidden
-        ? '隐身中'
-        : visible
-          ? '近距可见'
-          : '位置隐蔽'
+  const { vision, visible, nearby } = sightSummary(s, p)
   const result = score(s)
   const reason = scanBlock(s)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
   const reasons = human && detail ? cardBlock(s, detail) : '等待你的回合'
+  const location = p.captured ? '已被抓获' : p.escaped ? '已撤离' : p.station
+  const turn = end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待行动'
+  const handHint = human && s.usedCard ? '本次已使用' : '每次限用 1 张'
+  const fullSight = reachLabel(p.role, s.map) + ' · ' + nearby + ' 站有信号'
+  const task = !escape
+    ? '阻止多数人撤离'
+    : needsStamp(s, p)
+      ? '先经过验票站'
+      : needsMeeting(s, p)
+        ? '联络 ' + p.visits.length + '/' + meetingGoal(s)
+        : '出口 · ' + result.majority + ' 人获胜'
+  const tip =
+    human && !!p.prepaid
+      ? '本站已预付 ' + p.prepaid + ' 点 · 起步换线可抵扣'
+      : isMove && moves[0]?.deposit
+        ? '点数不够走长通道时，可原地预付换乘'
+        : isMove
+          ? escape
+            ? '点选亮站，红色虚圈为巡轨署基础可达范围'
+            : '在地图上选择高亮站点，或使用道具'
+          : human
+            ? '掷出 1–' +
+              dice +
+              ' 点，途中可以换线' +
+              (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
+            : !onBoard(p)
+              ? '等待队友完成行动'
+              : teamName[active.side] + '行动中'
+  const tags = chosen ? noteForMove(s, p, chosen) : []
+  const caution = tags.find((tag) => tag.startsWith('预警'))
+  const route =
+    chosen &&
+    (chosen.path.length
+      ? '前往 ' + chosen.to
+      : chosen.line === p.line
+        ? chosen.deposit
+          ? '待命并预付换乘'
+          : '原地待命'
+        : '换乘 ' + lineName(chosen.line!, s.map))
+  const transfer =
+    chosen &&
+    (chosen.via
+      ? '途经 ' + chosen.via
+      : chosen.legs.length > 1
+        ? '换乘 ' +
+          chosen.legs
+            .slice(1)
+            .map((leg) => leg.from)
+            .join('、')
+        : '')
+  const cost =
+    chosen &&
+    (chosen.deposit
+      ? '预付后共 ' + ((p.prepaid ?? 0) + chosen.deposit) + ' 点 · 仅抵本站起步换线'
+      : chosen.path.length +
+        ' 站 · 换乘 ' +
+        chosen.transfer +
+        ' 点 · 共 ' +
+        chosen.cost +
+        ' 点 · 余 ' +
+        (s.points - chosen.cost) +
+        ' 点')
   return (
-    <aside className={'panel ' + p.side}>
-      <section className="identity">
-        <div className="hero-pattern" aria-hidden>
-          <FactionMark side={p.side} />
-        </div>
-        <Face id={p.role} className="hero-img" />
-        <div className="hero-content">
-          <span className="turn-caption">
-            <i />
-            {end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待行动'}
-          </span>
-          <div className="role-title">
-            <h1>{role.name}</h1>
-            <span>
-              <FactionMark side={p.side} />
-              {teamName[p.side]}
-            </span>
-          </div>
-          <div className="location">
-            <MapPin size={16} />
-            {p.captured ? '已被抓获' : p.escaped ? '已撤离' : p.station}
-            {onBoard(p) && <Lines name={p.station} state={s} active={p.line} />}
-          </div>
-        </div>
-      </section>
-      <div className="skill-row">
-        <button onClick={() => show('player:' + p.id)}>
-          <Zap size={15} fill="currentColor" />
-          {role.skill}
-          <CircleHelp size={13} />
-        </button>
+    <aside className={'panel command-deck ' + p.side} aria-label="对局操作">
+      <div className="command-line" data-hand={itemsOpen}>
         <button
-          onClick={() => show('intel')}
-          title={reachLabel(p.role, s.map) + ' · ' + nearby + ' 站有信号'}
+          className="seat-profile"
+          onClick={() => showSkill(true)}
+          aria-label={role.name + ' · 查看技能与当前状态'}
+          aria-haspopup="dialog"
+          title={location + ' · ' + role.skill + ' · 查看技能、联动与当前效果'}
         >
-          {p.shield && <ShieldCheck size={14} />}
-          {visible ? <Eye size={15} /> : <EyeOff size={15} />}
-          {!onBoard(p) ? '已离场' : vision}
-          {!escape && nearby > 0 && onBoard(p) && <b className="contact-count">{nearby} 站</b>}
+          <span className="seat-portrait">
+            <Face id={p.role} />
+            <FactionMark side={p.side} />
+          </span>
+          <span className="seat-meta">
+            <small>
+              <i />
+              {turn}
+              {p.shield ? <ShieldCheck size={14} /> : <span className="seat-passive">{role.skill}</span>}
+            </small>
+            <strong>
+              {role.name}
+              <Info size={14} />
+            </strong>
+            <span>
+              <MapPin size={13} />
+              <b>{location}</b>
+              {onBoard(p) && <Lines state={s} name={p.station} active={p.line} />}
+            </span>
+          </span>
         </button>
-      </div>
-      <div className="panel-inner" data-hand={phoneViewport && itemsOpen}>
-        <section className="action">
-          {!s.pending && !end && onBoard(p) && <SkillBar s={s} p={p} human={human} cast={cast} />}
-          {!escape && isMove ? (
-            <div className="probe-control">
-              <button className="probe" onClick={scan}>
-                <Radar size={18} />
-                <b>{reason ? '扫描记录' : '区域扫描'}</b>
-                <small>
-                  {reason || (
-                    <>
-                      <span>{s.intel.energy}/10 情报</span>
-                      <span>{price(s, 'focus')} 点起 · 放弃移动</span>
-                    </>
-                  )}
-                </small>
-              </button>
-            </div>
-          ) : (
-            <button className="mission" onClick={() => show('destinations')}>
-              <Target size={17} />
-              <b>目标</b>
-              撤离 {result.escaped}/{result.total} ·{' '}
-              {escape
-                ? needsStamp(s, p)
-                  ? '先经过验票站'
-                  : needsMeeting(s, p)
-                    ? '联络 ' + p.visits.length + '/' + meetingGoal(s) + ' · 选站'
-                    : '前往出口 · ' + result.majority + ' 人获胜'
-                : '阻止多数人撤离'}
-              <ChevronRight size={15} />
+        {phoneViewport ? (
+          <div className="quick-panel">
+            <button aria-pressed={!itemsOpen} onClick={() => showItems(false)}>
+              <Dices />
+              行动
             </button>
-          )}
+            <button className="show-hand" aria-pressed={itemsOpen} onClick={() => showItems(true)}>
+              <Layers2 />
+              道具 {p.hand.length}
+            </button>
+            <button onClick={() => show('intel')} title={fullSight}>
+              {escape && visible ? <Eye /> : <Radar />}情报
+              {!escape && nearby > 0 && onBoard(p) && <sup>{nearby}</sup>}
+            </button>
+            <button onClick={() => show('log')}>
+              <Activity />
+              动态
+            </button>
+          </div>
+        ) : (
+          <div className="seat-comms">
+            <button
+              className="vision-bar"
+              onClick={() => show('intel')}
+              title={fullSight}
+              aria-label={(escape ? '反侦察' : '扫描与情报') + ' · ' + vision + ' · ' + fullSight}
+            >
+              {visible ? <Eye /> : <EyeOff />}
+              <span>
+                <b>
+                  {escape ? '反侦察' : '情报'}
+                  {!escape && nearby > 0 && onBoard(p) && <em>{nearby} 站</em>}
+                </b>
+                <small>{vision}</small>
+              </span>
+              <ChevronRight />
+            </button>
+            <button className="seat-log" onClick={() => show('log')} aria-label="查看全部对局动态">
+              <Activity />
+              <span>
+                <b>对局动态</b>
+                <LogList entries={entries.slice(-1)} state={s} />
+              </span>
+              <ChevronRight />
+            </button>
+          </div>
+        )}
+        <section
+          className="inventory"
+          aria-label={(watch ? '特员道具' : '我的道具') + ' · ' + p.hand.length + '/3 · ' + handHint}
+        >
+          <div className="supply-label">
+            <Layers2 size={15} />
+            {watch ? '特员道具' : '我的道具'} <b>{p.hand.length}/3</b>
+            <small>{handHint}</small>
+          </div>
+          <div className="hand">
+            {[0, 1, 2].map((i) => {
+              const id = p.hand[i]
+              return id ? (
+                <button
+                  key={i}
+                  data-card={id}
+                  style={{ '--item': items[id][1] } as React.CSSProperties}
+                  className={'item' + (human && canUseCard(s, id) ? ' ready' : '')}
+                  aria-label={cards[id].name + ' · ' + handHint}
+                  title={cards[id].name + ' · ' + cards[id].desc}
+                  onClick={() => setDetail(id)}
+                >
+                  <ItemArt id={id} />
+                  <strong className={cards[id].name.length > 4 ? 'long-title' : undefined}>
+                    {cards[id].name}
+                  </strong>
+                </button>
+              ) : (
+                <div className="empty-item" key={i}>
+                  <Plus size={18} />
+                  <span>空卡槽</span>
+                </div>
+              )
+            })}
+          </div>
+        </section>
+        <SkillBar s={s} p={p} human={human} cast={cast} open={skillOpen} show={showSkill} />
+        {!escape && isMove ? (
+          <div className="probe-control">
+            <button
+              className="probe"
+              onClick={scan}
+              title={reason || '放弃移动，消耗至少 ' + price(s, 'focus') + ' 点情报'}
+            >
+              <Radar size={20} />
+              <b>{reason ? '扫描记录' : '区域扫描'}</b>
+              <small>{reason || '情报 ' + s.intel.energy + '/10 · ' + price(s, 'focus') + ' 起'}</small>
+            </button>
+          </div>
+        ) : (
+          <button
+            className="mission"
+            onClick={() => show('destinations')}
+            title={'目标 · ' + task + ' · 撤离 ' + result.majority + ' 人获胜'}
+          >
+            <Target size={20} />
+            <b>
+              撤离 {result.escaped}/{result.total}
+            </b>
+            <small>{task}</small>
+          </button>
+        )}
+        <section className="action" aria-label="当前行动">
           {end ? (
             <button className="primary big" onClick={() => show('end')}>
               查看对局结算
@@ -199,79 +316,56 @@ export function Panel({
                   className="roll-stats row"
                   onClick={() => showBill(true)}
                   aria-label={'骰面 ' + s.die + ' 点，可用 ' + s.points + ' 点，查看行动明细'}
-                  title="查看行动点、换乘与状态"
+                  title={cost || tip}
                 >
                   <span>
                     <i>骰面</i>
                     <strong className="rolled-face" data-skin={dieSkin.id} style={dieStyle(dieSkin)}>
                       {s.die}
-                    </strong>{' '}
-                    点
+                    </strong>
                   </span>
                   <span>
-                    可用 <b>{s.points}</b> 点
+                    可用 <b>{s.points}</b>
                   </span>
+                  {chosen && (
+                    <span className="fare-used">
+                      {chosen.deposit
+                        ? '预付 ' + chosen.deposit
+                        : '耗 ' + chosen.cost + ' · 余 ' + (s.points - chosen.cost)}
+                    </span>
+                  )}
                   <span className="bill-link">
-                    明细 <ChevronRight size={14} />
+                    明细 <ChevronUp size={14} />
                   </span>
                 </button>
                 {chosen ? (
-                  <>
-                    {chosen.via && (
-                      <div className="via-badge">
-                        <MapPinned size={14} />
-                        途经 {chosen.via}
-                      </div>
-                    )}
-                    {!!noteForMove(s, p, chosen).length && (
-                      <div className="move-tags">
-                        {noteForMove(s, p, chosen).map((tag) => (
-                          <span className={tag.startsWith('预警') ? 'danger-notice' : ''} key={tag}>
-                            {tag}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-                    <button className="primary go" onClick={() => confirm(chosen)}>
-                      {chosen.path.length
-                        ? '前往 ' + chosen.to
-                        : chosen.line === p.line
-                          ? chosen.deposit
-                            ? '待命并预付换乘'
-                            : '原地待命'
-                          : '换乘 ' + lineName(chosen.line!, s.map)}
+                  <div className="fare-confirm">
+                    <button
+                      className="primary go"
+                      title={[route, cost, transfer, ...tags].filter(Boolean).join(' · ')}
+                      onClick={() => confirm(chosen)}
+                    >
+                      <span>
+                        <b>{route}</b>
+                        {(transfer || tags.length > 0) && (
+                          <small>
+                            {caution && <TriangleAlert size={12} />}
+                            {transfer && <span className="leg-summary">{transfer}</span>}
+                            <span>{caution ? '预警' : tags.join(' · ')}</span>
+                          </small>
+                        )}
+                      </span>
                       <ArrowRight size={18} />
                     </button>
-                    {chosen.legs.length > 1 && (
-                      <div className="leg-summary">
-                        {chosen.legs.map((l, i) => (
-                          <div key={i}>
-                            <i
-                              className="lineNo"
-                              style={{ background: s.map.lines.find((a) => a.id === l.line)?.color }}
-                            >
-                              {l.line}
-                            </i>{' '}
-                            {l.from} → {l.to}{' '}
-                            <span>
-                              {l.transfer ? '换 ' + l.transfer + ' + ' : ''}乘 {l.ride}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                    <button className="small-tip" onClick={() => select(null)}>
-                      {chosen.deposit ? (
-                        '预付后共 ' + ((p.prepaid ?? 0) + chosen.deposit) + ' 点 · 仅抵本站起步换线'
-                      ) : (
-                        <>
-                          {chosen.path.length ? chosen.path.length + ' 站 · ' : ''}
-                          换乘 {chosen.transfer} 点 · 共 {chosen.cost} 点 · 余 {s.points - chosen.cost} 点
-                        </>
-                      )}{' '}
-                      <X size={13} />
+                    <button
+                      className="small-tip"
+                      onClick={() => select(null)}
+                      title={'取消选择 · ' + cost}
+                      aria-label="取消路线选择"
+                    >
+                      <X size={19} />
                     </button>
-                  </>
+                  </div>
                 ) : (
                   <div className="action-options">
                     <button onClick={() => setAll(true)}>
@@ -316,104 +410,18 @@ export function Panel({
               </button>
             </div>
           )}
-          {!s.pending && !end && (!isMove || !chosen) && (
-            <div className="action-tip">
-              {human && !!p.prepaid
-                ? '本站已预付 ' + p.prepaid + ' 点 · 起步换线可抵扣'
-                : isMove && moves[0]?.deposit
-                  ? '点数不够走长通道时，可原地预付换乘'
-                  : isMove
-                    ? escape
-                      ? '点选亮站，红色虚圈为巡轨署基础可达范围'
-                      : '在地图上选择高亮站点，或使用道具'
-                    : human
-                      ? '掷出 1–' +
-                        dice +
-                        ' 点，途中可以换线' +
-                        (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
-                      : !onBoard(p)
-                        ? '等待队友完成行动'
-                        : teamName[active.side] + '行动中'}
-            </div>
-          )}
+          {!s.pending && !end && !isMove && <div className="action-tip">{tip}</div>}
         </section>
-        <section className="inventory">
-          <div className="section-head">
-            <Layers2 size={18} />
-            <h3>{watch ? '特员道具' : '我的道具'}</h3>
-            <span className="count">{p.hand.length} / 3</span>
-            <small>{human && s.usedCard ? '本次已使用' : '每次限用 1 张'}</small>
-          </div>
-          <div className="hand">
-            {[0, 1, 2].map((i) => {
-              const id = p.hand[i]
-              return id ? (
-                <button
-                  key={i}
-                  data-card={id}
-                  style={{ '--item': items[id][1] } as React.CSSProperties}
-                  className={'item' + (human && canUseCard(s, id) ? ' ready' : '')}
-                  onClick={() => setDetail(id)}
-                >
-                  <ItemArt id={id} />
-                  <i aria-hidden className="hand-index">
-                    0{i + 1}
-                  </i>
-                  <strong>{cards[id].name}</strong>
-                </button>
-              ) : (
-                <div className="empty-item" key={i}>
-                  <Plus size={21} />
-                  <span>空卡槽</span>
-                </div>
-              )
-            })}
-          </div>
-        </section>
-        <section className="log">
-          <div className="section-head">
-            <Activity size={18} />
-            <h3>对局动态</h3>
-            <button className="link-btn" onClick={() => show('log')}>
-              全部 <ArrowUpRight size={14} />
-            </button>
-          </div>
-          <LogList entries={entries.slice(-9)} state={s} />
-        </section>
-        <button className="vision-bar" onClick={() => show('intel')}>
-          <ArrowLeftRight size={15} />
-          {escape ? '反侦察' : '扫描与情报'}
-          <span>
-            视野 {range.sight} 站 · {nearby} 站有信号
-          </span>
-        </button>
       </div>
-      {phoneViewport && (
-        <div className="quick-panel">
-          <button aria-pressed={!itemsOpen} onClick={() => showItems(false)}>
-            <Dices />
-            行动
-          </button>
-          <button className="show-hand" aria-pressed={itemsOpen} onClick={() => showItems(true)}>
-            <Layers2 />
-            道具 {p.hand.length}
-          </button>
-          <button onClick={() => show('intel')}>
-            <Radar />
-            情报
-          </button>
-          <button onClick={() => show('log')}>
-            <Activity />
-            动态
-          </button>
-        </div>
+      {bill && isMove && (
+        <TurnDetails s={s} id={p.id} chosen={chosen} hint={tip} close={() => showBill(false)} />
       )}
-      {bill && isMove && <TurnDetails s={s} id={p.id} close={() => showBill(false)} />}
       {detail && (
         <Dialog title={cards[detail].name} close={() => setDetail(null)}>
           <div className="item-detail">
             <ItemArt id={detail} />
             <p>{cards[detail].desc}</p>
+            <small>{handHint}</small>
             <button
               className="primary"
               disabled={!human || !canUseCard(s, detail)}
