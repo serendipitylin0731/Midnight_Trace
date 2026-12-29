@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { fullMaps } from '../src/maps/full'
 import { createGame, visiblePlayers } from '../src/game/engine'
-import { clearLayout, getLayout, trackPath } from '../src/ui/layout'
+import { boardFrame, clearLayout, getLayout, trackPath } from '../src/ui/layout'
 import { clearSearchIndex, findStops } from '../src/ui/lineIndex'
 import { network } from '../src/game/rail'
 
@@ -68,7 +68,6 @@ test('line badges reserve space for long names and avoid station labels and mark
 
 test('每个城市有独立地景，小图全景为图例和工具预留边距', async () => {
   const { districts } = await import('../src/ui/districts')
-  const { boardFrame } = await import('../src/ui/layout')
   assert.deepEqual(Object.keys(districts).sort(), fullMaps.map((m) => m.name).sort())
   assert.equal(new Set(Object.values(districts).map((d) => d.water)).size, fullMaps.length)
   for (const m of fullMaps.filter((m) => m.compact)) {
@@ -108,4 +107,28 @@ test('小图相邻的棋子标签避开彼此和公共目标，优先保留自�
   assert.equal(tags[0].p, a)
   assert.equal(tags.length, 2)
   assert.ok(tags[1].left > tags[0].left + 60)
+})
+
+test('同高横屏拓宽时只延伸街区，保持全网各站的相对距离', () => {
+  for (const map of fullMaps) {
+    for (const [width, height] of [
+      [844, 270],
+      [1440, 630],
+    ]) {
+      const frame = boardFrame(map, width, height)
+      const wider = boardFrame(map, width + 400, height)
+      assert.equal(frame.w, wider.w, map.title)
+      assert.equal(frame.h, wider.h, map.title)
+      assert.equal(frame.y, wider.y)
+      assert.ok(Math.abs(wider.x - frame.x - 200) < 1e-6)
+      const pos = (w: number) => getLayout(map, w, height, [], [], 1).positions
+      const before = pos(width),
+        after = pos(width + 400)
+      for (const name of Object.keys(map.stations)) {
+        assert.ok(Math.abs(after[name].x - before[name].x - 200) < 1e-6, map.title + name)
+        assert.equal(after[name].y, before[name].y)
+      }
+    }
+    clearLayout(map)
+  }
 })
