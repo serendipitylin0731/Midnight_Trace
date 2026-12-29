@@ -85,10 +85,10 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
   let p = newProfile(now)
   assert.deepEqual(
     unclaimed(p).map((q) => q.id),
-    ['day-check'],
+    [],
   )
-  assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [5, 6, 18])
-  const claim = { type: 'claim', group: 'day', id: 'day-check', period: p.day.key } as const
+  assert.deepEqual([quests(p, 'day').length, quests(p, 'week').length, quests(p, 'road').length], [4, 6, 18])
+  const claim = { type: 'attend', day: p.day.key } as const
   p = updateProfile(p, claim, now)
   assert.equal(p.heroes.coins, 1)
   assert.equal(p.xp, 20)
@@ -117,13 +117,10 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
 test('按本地自然日和周一换期，跨年补发已完成的奖励，不倒退或重复发放', () => {
   const p = newProfile(day(28, 23))
   const next = updateProfile(p, { type: 'refresh' }, day(29, 0))
-  assert.equal(next.heroes.coins, 1)
+  assert.equal(next.heroes.coins, 0)
   assert.equal(next.week.stats.days, 2)
   assert.equal(next.week.key, p.week.key)
-  assert.equal(
-    updateProfile(next, { type: 'claim', id: 'day-check', period: p.day.key, group: 'day' }, day(29)),
-    next,
-  )
+  assert.equal(updateProfile(next, { type: 'attend', day: p.day.key }, day(29)), next)
   assert.equal(updateProfile(next, { type: 'refresh' }, day(27)), next)
   const sunday = updateProfile(next, { type: 'refresh' }, day(34))
   assert.equal(sunday.week.stats.days, 3)
@@ -132,8 +129,8 @@ test('按本地自然日和周一换期，跨年补发已完成的奖励，不�
   assert.equal(monday.week.stats.days, 1)
   assert.equal(monday.week.key, p.week.key + 7)
   assert.equal(monday.day.key, monday.week.key)
-  assert.equal(monday.heroes.coins, 3 + 2)
-  assert.equal(monday.xp, 3 * 20 + 60)
+  assert.equal(monday.heroes.coins, 2)
+  assert.equal(monday.xp, 60)
   assert.equal(updateProfile(monday, { type: 'refresh' }, day(35)), monday)
   const rotated = new Set(Array.from({ length: 5 }, (_, i) => quests(newProfile(day(28 + i)), 'day')[2].id))
   assert.equal(rotated.size, 5)
@@ -171,17 +168,17 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   assert.deepEqual(completed.usage, { swift: { games: 1, draws: 0, wins: 1, stops: 18 } })
   assert.equal(completed.week.stats.stops, 18)
   assert.equal(completed.record.miles, 18)
-  assert.equal(quests(completed, 'day').filter(ready).length, 5)
+  assert.equal(quests(completed, 'day').filter(ready).length, 4)
   assert.equal(updateProfile(completed, done, now), completed)
   const persisted = roundTrip(completed)
   assert.deepEqual(persisted, completed)
   assert.equal(updateProfile(persisted, done, now), persisted)
   const nextDay = updateProfile(completed, { type: 'refresh' }, day(29))
-  assert.equal(nextDay.heroes.coins, 12)
-  assert.equal(nextDay.xp, 310)
+  assert.equal(nextDay.heroes.coins, 11)
+  assert.equal(nextDay.xp, 290)
   assert.deepEqual(
     unclaimed(nextDay).map((q) => q.id),
-    ['day-check', 'road-start', 'road-escape'],
+    ['road-start', 'road-escape'],
   )
 })
 test('同屏共享对局与个人计数，双方都有人时排除阵营胜率，不为电脑刷角色', () => {

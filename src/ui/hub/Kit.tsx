@@ -7,7 +7,8 @@ import { byId, rarity, type Collectible } from './collection'
 import { levelOf, type Profile } from './progress'
 import type { Apply } from './useProfile'
 
-export type Tab = 'hall' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins'
+export type Tab =
+  'hall' | 'calendar' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins'
 export interface HubState {
   profile: Profile
   apply: Apply
@@ -73,19 +74,27 @@ export function Preview({ art: t, portrait }: { art: Collectible; portrait?: str
 export function HubTitle({
   title,
   caption,
+  back = 'hall',
   go,
   children,
 }: {
   title: string
   caption: string
+  back?: 'hall' | 'career'
   go: HubState['go']
   children?: ReactNode
 }) {
   return (
     <div className="hub-heading">
-      <button data-page="hall" onClick={() => go('hall')} aria-label="返回大厅" title="返回大厅">
+      <button
+        data-page={back}
+        data-back
+        onClick={() => go(back)}
+        aria-label={back === 'hall' ? '返回大厅' : '返回个人生涯'}
+        title={back === 'hall' ? '返回大厅' : '返回个人生涯'}
+      >
         <ArrowLeft />
-        <b>大厅</b>
+        <b>{back === 'hall' ? '大厅' : '生涯'}</b>
       </button>
       <h1>{title}</h1>
       <span>{caption}</span>

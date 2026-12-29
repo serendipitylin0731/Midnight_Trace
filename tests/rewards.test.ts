@@ -17,7 +17,7 @@ function submit(p: Profile, action: Action, date = now) {
 }
 test('签到列出行程币、手册与生涯经验的实际增量和余额，重领不弹窗', () => {
   const p = newProfile(now)
-  const claim = { type: 'claim', group: 'day', id: 'day-check', period: p.day.key } as const
+  const claim = { type: 'attend', day: p.day.key } as const
   const { next, receipt, items } = submit(p, claim)
   assert.equal(receipt?.title, '签到成功')
   assert.deepEqual(items, { coins: 1, manuals: 2, xp: 20 })
@@ -32,7 +32,7 @@ test('一键领取逐项列出新领取的每日、每周、成长任务并显�
   p.xp = 181
   p.heroes.total = 1
   p.week.stats.wins = 2
-  p.day.claimed.push('day-check')
+  p.signIns.push(p.day.key)
   p.day.stats.games = 1
   const { receipt, items, next } = submit(p, { type: 'claim' })
   assert.deepEqual(
@@ -47,7 +47,7 @@ test('周一补发不包含永久任务和已领过的任务，读档不会重�
   const p = newProfile(now)
   p.heroes.total = 1
   p.day.stats.games = 1
-  p.day.claimed.push('day-check')
+  p.signIns.push(p.day.key)
   p.week.stats.wins = 2
   const tomorrow = now + 3600000
   const { next, receipt, items } = submit(p, { type: 'refresh' }, tomorrow)
@@ -58,10 +58,7 @@ test('周一补发不包含永久任务和已领过的任务，读档不会重�
   )
   assert.deepEqual(items, { tickets: 1, coins: 4, manuals: 5, xp: 140 })
   assert.equal(submit(next, { type: 'refresh' }, tomorrow).receipt, undefined)
-  assert.equal(
-    submit(next, { type: 'claim', group: 'day', period: p.day.key, id: 'day-check' }, tomorrow).receipt,
-    undefined,
-  )
+  assert.equal(submit(next, { type: 'attend', day: p.day.key }, tomorrow).receipt, undefined)
   assert.equal(submit(next, { type: 'restore', profile: p }, tomorrow).receipt, undefined)
 })
 

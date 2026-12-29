@@ -19,6 +19,7 @@ import {
   type Story,
   type StoryReport,
 } from './campaign'
+import { attendanceDays, attendanceGifts, attendanceXP, calendar } from './calendar'
 import { score } from '../../game/score'
 import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
@@ -101,6 +102,7 @@ export interface Profile {
   record: Passport
   items: Inventory
   stats: Totals
+  signIns: number[]
   day: Period
   week: Period
   road: string[]
@@ -155,6 +157,7 @@ export function newProfile(now: number, record = emptyPassport()): Profile {
     xp: record.played * 100 + record.tickets.length * 50,
     record,
     items: unlockPortraits(initialItems(), record.roles),
+    signIns: [],
     day: period(day),
     week: period(week),
     road: [],
@@ -202,7 +205,6 @@ export function quests(p: Profile, group: Group): Quest[] {
     })
   }
   if (group === 'day') {
-    task('check', '站台签到', '今天首次到达大厅', t.days, 1, 1, 20)
     task('game', '准点发车', '完成 1 局真人参与的对局', t.games, 1, 1, 40)
     const rotating = [
       ['stops', '沿线巡游', '累计前进 15 站', t.stops, 15],
@@ -216,7 +218,7 @@ export function quests(p: Profile, group: Group): Quest[] {
       task(id, name, text, current, goal, 1, 30)
     }
     const done = list.filter((q) => q.value >= q.goal).length
-    task('bonus', '今日全勤', '完成其余 4 项每日任务', done, 4, 2, 50)
+    task('bonus', '今日全勤', '完成其余 3 项每日任务', done, 3, 2, 50)
   } else if (group === 'week') {
     task('days', '归站常客', '一周内到达大厅 3 天', t.days, 3, 2, 60)
     task('maps', '跨城旅行', '在 3 座不同城市完成对局', t.maps.length, 3, 3, 100)
@@ -277,7 +279,7 @@ export function taskSupplies(q: Quest): Supplies {
   return loot({
     coins: q.coins,
     tickets,
-    manuals: q.id === 'day-check' ? 2 : q.coins + Number(!q.id.startsWith('day-')),
+    manuals: q.coins + Number(!q.id.startsWith('day-')),
   })
 }
 function claim(p: Profile, g: Group, id?: string) {
@@ -295,7 +297,7 @@ export function refresh(p: Profile, now: number) {
   const { day, week } = periodKeys(now)
   // No backdating or loss of finished tasks if the player misses the reset.
   if (day <= p.day.key) return p
-  let next = claim(p, 'day')
+  let next = { ...claim(p, 'day'), signIns: attendanceDays(p.signIns, day) }
   if (week > p.week.key) {
     next = claim(next, 'week')
     return { ...next, day: period(day), week: period(week) }
@@ -441,6 +443,7 @@ function settle(p: Profile, match: Session, at: number): Profile {
 export type Action =
   | HeroAction
   | { type: 'lesson'; part: number; replay?: boolean }
+  | { type: 'attend'; day: number }
   | { type: 'refresh' }
   | { type: 'restore'; profile: Profile }
   | { type: 'settle'; match: Session }
@@ -453,6 +456,16 @@ export type Action =
 export function updateProfile(current: Profile, action: Action, now: number, random?: () => number): Profile {
   const p = refresh(current, now)
   switch (action.type) {
+    case 'attend': {
+      const { day } = action
+      if (day !== p.day.key || day !== periodKeys(now).day || p.signIns.includes(day)) return p
+      return {
+        ...p,
+        signIns: [...p.signIns, day],
+        xp: p.xp + attendanceXP,
+        heroes: supply(p.heroes, attendanceGifts(calendar(day).date)),
+      }
+    }
     case 'refresh':
       return p
     case 'restore':

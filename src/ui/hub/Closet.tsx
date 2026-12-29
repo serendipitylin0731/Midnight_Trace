@@ -73,7 +73,7 @@ function Purchase({ hub, t }: { hub: HubState; t: Collectible }) {
 const tabs = ['scene', 'die', 'frame', 'avatar'] as const
 type Shelf = (typeof tabs)[number]
 const stock = collection.filter((t) => t.kind !== 'star')
-export function Closet({ start, ...hub }: HubState & { start?: string }) {
+export function Closet({ start, fromCareer, ...hub }: HubState & { start?: string; fromCareer?: boolean }) {
   const { profile: p, go, apply, note, soundOn } = hub
   const { items } = p
   const [id, select] = useState(start && stock.some((t) => t.id === start) ? start : items.equipped.scene)
@@ -98,7 +98,7 @@ export function Closet({ start, ...hub }: HubState & { start?: string }) {
   }
   return (
     <section className="hub-screen closet-page">
-      <HubTitle title="我的收藏" caption="COLLECTION" go={go}>
+      <HubTitle title="我的收藏" caption="COLLECTION" go={go} back={fromCareer ? 'career' : 'hall'}>
         <div className="owned-count">
           <Coin /> {p.heroes.coins}{' '}
           <span>

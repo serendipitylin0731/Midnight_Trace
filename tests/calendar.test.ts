@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { attendanceDays, attendanceGifts, calendar } from '../src/ui/hub/calendar'
+import { newProfile, periodKeys, updateProfile, type Profile } from '../src/ui/hub/progress'
+import { awardFor } from '../src/ui/hub/rewards'
+import { checkedProfile } from '../src/ui/hub/profileStore'
+import { emptyPassport } from '../src/ui/passport'
+import { disciplines } from '../src/ui/hub/materials'
+
+const at = (year: number, month: number, date: number) => new Date(year, month - 1, date, 12).getTime()
+const day = (year: number, month: number, date: number) => periodKeys(at(year, month, date)).day
+test('签到表使用自然月和周一开头，兼容闰日、跨年和六周月份', () => {
+  const leap = day(2028, 2, 29)
+  assert.deepEqual(calendar(leap), {
+    date: 29,
+    year: 2028,
+    month: 2,
+    length: 29,
+    first: leap - 28,
+    offset: 1,
+  })
+  assert.equal(calendar(day(2027, 2, 1)).length, 28)
+  assert.equal(calendar(day(2026, 11, 1)).offset, 6)
+  assert.equal(calendar(day(2027, 1, 1)).offset, 4)
+  assert.deepEqual(attendanceDays([leap + 1, leap, leap, leap - 28, leap - 29, '00', null], leap), [
+    leap - 28,
+    leap,
+  ])
+})
+test('漏签不自动发放，跨月清表，不可补签或预领，旧版签到不会重复到账', () => {
+  const now = at(2026, 12, 28)
+  const p = newProfile(now)
+  const redeem = (p: Profile, when: number) =>
+    updateProfile(p, { type: 'attend', day: periodKeys(when).day }, when)
+  const old = structuredClone(p)
+  old.day.claimed.push('day-check')
+  const migrated = checkedProfile(old, emptyPassport(), now)
+  assert.deepEqual(migrated.signIns, [p.day.key])
+  assert.equal(redeem(migrated, now), migrated)
+  assert.equal(updateProfile(p, { type: 'attend', day: p.day.key + 1 }, now), p)
+  const signed = redeem(p, now)
+  assert.equal(signed.heroes.chips, p.heroes.chips + 1)
+  const month = redeem(signed, at(2026, 12, 30))
+  assert.equal(month.heroes.coins, 2)
+  assert.equal(month.heroes.tickets, p.heroes.tickets)
+  assert.equal(month.signIns.length, 2)
+  assert.equal(redeem(month, at(2026, 12, 29)), month)
+  const next = updateProfile(month, { type: 'refresh' }, at(2027, 1, 1))
+  assert.deepEqual(next.signIns, [])
+  assert.equal(next.heroes.coins, month.heroes.coins)
+  assert.equal(awardFor(month, next, { type: 'refresh' }), undefined)
+})
+test('每月签到补给涵盖五种专业的二阶材料，不额外提供招募券', () => {
+  const gifts = Array.from({ length: 31 }, (_, i) => attendanceGifts(i + 1))
+  assert.deepEqual(
+    gifts.flatMap((g) => Object.keys(g.stock)).slice(0, 5),
+    disciplines.map((d) => d + '-2'),
+  )
+  assert.ok(gifts.every((g) => g.coins === 1 && g.manuals === 2 && !g.tickets))
+  assert.equal(gifts.filter((g) => g.chips).length, 4)
+})

@@ -465,14 +465,10 @@ button.station-go:not(.chosen),
     scale: none;
     filter: brightness(0.85);
   }
-  .hall-quick button:hover,
   .station-gates button:hover:not(:disabled),
   .launch-game:hover > .dash,
   .pocket-tools .bare-control:last-child:hover svg {
     transform: none;
-  }
-  .hall-quick button:hover span {
-    transform: skew(-9deg);
   }
 }
 
@@ -584,9 +580,7 @@ button.blind-seat .face {
   padding: 0.6em 0.94em;
 }
 @media (hover: hover) {
-  .game > header button:is(.round, .city):hover,
-  .station-kit button:hover,
-  .game > header .home-brand:hover .back-symbol {
+  .game > header button:is(.round, .city):hover, .game > header .home-brand:hover .back-symbol {
     color: #ffe579;
     background: #ffe96c12;
     box-shadow: inset 0 -2px #ffde54;

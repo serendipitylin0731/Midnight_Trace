@@ -6,6 +6,7 @@ import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
 import type { Profile } from './hub/progress'
 import type { Apply } from './hub/useProfile'
+import { Attendance } from './hub/Attendance'
 import { Backpack } from './hub/Backpack'
 import { Missions } from './hub/Missions'
 import { Career } from './hub/Career'
@@ -27,6 +28,7 @@ import './hub/dossier.css'
 import './hub/concourse.css'
 import './hub/roster.css'
 import './hub/inventory.css'
+import './hub/platform.css'
 interface LobbyProps extends Controls {
   hidden: boolean
   landing: 'hall' | 'tasks' | 'story'
@@ -87,7 +89,7 @@ export function Lobby({
   useLayoutEffect(() => {
     const root = surface.current
     if (!root || (tab === 'hall' && !entrance.current)) return
-    const target = tab === 'hall' ? '[data-page="' + entrance.current + '"]' : '[data-page="hall"]'
+    const target = tab === 'hall' ? '[data-page="' + entrance.current + '"]' : '[data-back]'
     root.querySelector<HTMLButtonElement>(target)?.focus({ preventScroll: true })
   }, [tab])
   useEffect(() => {
@@ -95,6 +97,7 @@ export function Lobby({
       if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.veil') || suspended) return
       if (clean) hide(false)
       else if (tab === 'skins') go('heroes', at?.split('@')[0])
+      else if (tab === 'closet' && entrance.current === 'career') go('career')
       else if (tab !== 'hall') go('hall')
     }
     window.addEventListener('keydown', onKey)
@@ -118,6 +121,8 @@ export function Lobby({
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (
             <Barracks key={at} {...hub} start={at} />
+          ) : tab === 'calendar' ? (
+            <Attendance key={profile.day.key} {...hub} board={controls.board} />
           ) : tab === 'bag' ? (
             <Backpack {...hub} />
           ) : tab === 'skins' ? (
@@ -129,7 +134,7 @@ export function Lobby({
           ) : tab === 'draw' ? (
             <PoolPage key={at} {...hub} start={at} />
           ) : (
-            <Closet key={at} {...hub} start={at} />
+            <Closet key={at} {...hub} start={at} fromCareer={entrance.current === 'career'} />
           )}
         </div>
       )}

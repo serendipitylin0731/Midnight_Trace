@@ -1,0 +1,305 @@
+.attendance-status,
+.datebook footer,
+.datebook footer span,
+.monthly-pass h2,
+.pass-date {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.attendance-status {
+  font-size: 1.03em;
+  letter-spacing: 0.04em;
+}
+.attendance-status svg,
+.attendance-status strong,
+.datebook footer span {
+  color: #ffdb6d;
+}
+.attendance-status strong {
+  font: 900 italic 1.7em/1 Arial;
+}
+.calendar-sheet {
+  display: grid;
+  grid-template-columns: 29% minmax(0, 1fr);
+  gap: 1.35em;
+  flex: 1;
+  min-height: 0;
+  max-height: 75dvh;
+  margin-block: auto;
+}
+.monthly-pass {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #99c6f473;
+  box-shadow: 0 1rem 4rem #010b2440;
+  background: #0d1a2c;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(14px, 2.1vw, 40px);
+  clip-path: polygon(0 0, calc(100% - 1.8em) 0, 100% 1.8em, 100% 100%, 0 100%);
+}
+.monthly-pass .pass-art,
+.monthly-pass:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+}
+.monthly-pass:before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(
+    173deg,
+    #0612238f 2%,
+    transparent 27%,
+    #061730da 52%,
+    #09172cf5 72%,
+    #07182b 100%
+  );
+}
+.pass-date {
+  color: #fff;
+  align-self: flex-start;
+  text-shadow: 0 3px 20px #041023ad;
+  gap: 1em;
+}
+.pass-date > b {
+  font: 1000 italic clamp(44px, 10dvh, 124px)/0.88 Arial;
+  letter-spacing: -0.09em;
+}
+.pass-date span {
+  font: 800 italic 1.1em/1.15 Arial;
+  letter-spacing: 0.08em;
+}
+.pass-date span small {
+  display: block;
+  background: #ffe16c;
+  color: #0a1a32;
+  margin-top: 0.35em;
+  padding: 0.16em 0.38em;
+  text-shadow: none;
+}
+.monthly-pass section {
+  margin-top: auto;
+  padding-block: 1.05em;
+  border-top: 1px dashed #dcefff9e;
+  display: grid;
+  gap: 0.85em;
+}
+.monthly-pass h2 {
+  justify-content: space-between;
+  margin: 0;
+}
+.monthly-pass h2 small {
+  font: 600 0.64em/1.4 var(--display);
+  color: #fbe392;
+}
+.monthly-pass .resource-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.7em 1em;
+  font-size: 1em;
+}
+.monthly-pass .resource-row > span {
+  white-space: nowrap;
+}
+.pass-xp {
+  color: #bdd8f4;
+  font-weight: 650;
+  font-size: 0.88em;
+}
+.monthly-pass button {
+  gap: 0.6em;
+  width: 100%;
+}
+.monthly-pass button svg {
+  width: 1.32em;
+}
+.datebook {
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  row-gap: 1.2em;
+  background: linear-gradient(135deg, #101e34dc, #081628f5);
+  border: 1px solid #90b7d74e;
+  padding: 1.4em;
+}
+.weekday,
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.62em;
+}
+.weekday {
+  text-align: center;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  color: #a9c3e2;
+}
+.weekday span:nth-last-child(-n + 2) {
+  color: #ffdb7d;
+}
+.datebook .days button {
+  position: relative;
+  border: 1px solid #99bded33;
+  isolation: isolate;
+  background: linear-gradient(132deg, #2e4763, #192d46);
+  border-radius: 3px;
+  min-width: 0;
+  min-height: 0;
+  transition: filter 0.16s;
+}
+.datebook .days .boost {
+  background: linear-gradient(136deg, #423969, #29294e);
+}
+.days b {
+  position: absolute;
+  left: 0.48em;
+  top: 0.42em;
+  font: 800 italic 1.09em/1 Arial;
+  color: #e1eefb;
+}
+.days em {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #ffe06a;
+  color: #122139;
+  font: bold 0.78em/1.45 var(--display);
+  padding-inline: 0.36em;
+}
+.day-item {
+  height: 56%;
+  max-height: 3.3em;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  transform: translate(7%, 12%);
+  filter: drop-shadow(0 3px 3px #0f1d3b8c);
+}
+.day-item > .journey-coin,
+.day-item > .chip-symbol,
+.day-item > .material-pict {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+.day-item > .material-pict svg {
+  width: 74%;
+  height: 74%;
+}
+.day-item > .chip-symbol {
+  color: #dfa0ff;
+}
+.datebook .days .missed {
+  filter: saturate(0.28);
+  background: #162439;
+}
+.missed .day-item,
+.stamped .day-item {
+  opacity: 0.36;
+}
+.missed b {
+  color: #95abc6;
+}
+.day-stamp {
+  position: absolute;
+  inset: auto 0.3em 0.3em auto;
+  color: #66f8d0;
+  transform: rotate(-7deg);
+  display: grid;
+  place-items: center;
+}
+.datebook .days .stamped {
+  background: linear-gradient(130deg, #0a4a4c, #112f42);
+}
+.datebook .days button[aria-current] {
+  background: linear-gradient(127deg, #775624, #27768f);
+  border-color: #ffdd73;
+}
+.datebook .days button[aria-pressed='true'] {
+  outline: 2px solid #ffe06a;
+  outline-offset: 1px;
+}
+.datebook .days button:hover {
+  filter: brightness(1.23);
+}
+.datebook footer {
+  justify-content: space-between;
+  font-size: 0.96em;
+}
+.datebook footer i {
+  background: currentColor;
+  width: 0.52em;
+  height: 0.52em;
+  transform: rotate(45deg);
+}
+@media (max-height: 580px), (max-width: 920px) {
+  .hub-screen.attendance {
+    padding-inline: 3vw;
+    gap: 1em;
+    font-size: clamp(10.5px, 1.43vw, 14px);
+  }
+  .calendar-sheet {
+    max-height: none;
+    gap: 0.95em;
+    grid-template-columns: 30% minmax(0, 1fr);
+  }
+  .datebook {
+    padding: 0.94em;
+    gap: 0.8em;
+  }
+  .weekday,
+  .days {
+    gap: 0.5em;
+  }
+  .days em {
+    font-size: 0.8em;
+  }
+  .days b {
+    font-size: 1em;
+    left: 0.28em;
+    top: 0.27em;
+  }
+  .day-item {
+    transform: translate(10%, 12%);
+  }
+  .day-stamp svg {
+    width: 1.55em;
+    height: 1.55em;
+  }
+  .monthly-pass section {
+    gap: 0.63em;
+    padding-block: 0.84em;
+  }
+  .monthly-pass h2 {
+    font-size: 1.25em;
+  }
+  .monthly-pass .resource-row {
+    gap: 0.5em 0.78em;
+    font-size: 0.94em;
+  }
+}
+@media (max-height: 400px) {
+  .datebook {
+    padding: 0.7em;
+    gap: 0.6em;
+  }
+  .days b {
+    font-size: 0.87em;
+  }
+  .days em {
+    line-height: 1.04;
+  }
+  .monthly-pass {
+    padding: 1em;
+  }
+  .datebook .days button[aria-pressed='true'] {
+    outline-offset: 0;
+  }
+}

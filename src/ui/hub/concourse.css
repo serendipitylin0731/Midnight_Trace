@@ -217,115 +217,6 @@
 .bare-control:last-child:hover svg {
   transform: rotate(46deg);
 }
-.hall-quick {
-  display: flex;
-  flex-direction: column;
-  gap: clamp(0.62em, 2.7dvh, 2.2em);
-  position: absolute;
-  top: 40.8%;
-  left: var(--edge-x);
-  transform: translateY(-50%);
-  align-items: flex-start;
-}
-.hall-quick button {
-  position: relative;
-  justify-content: flex-start;
-  gap: 1.06em;
-  height: 3.56em;
-  color: #f6fbff;
-  font-weight: 800;
-  letter-spacing: 0.11em;
-  text-shadow:
-    0 2px 5px #020c1e,
-    0 0 16px #02081a;
-  isolation: isolate;
-  min-width: 8em;
-}
-.hall-quick button:before {
-  content: '';
-  position: absolute;
-  inset: 9% 0 9% 4%;
-  z-index: -1;
-  background:
-    linear-gradient(125deg, transparent 0 88%, #bfeaff1c 88.5% 92%, transparent 92.5% 95%, #bcf5ff26 96%),
-    linear-gradient(100deg, #19334ee8, #0a1b35dc);
-  border: 1px solid #bddfff42;
-  box-shadow:
-    inset 0 1px #ffffff0d,
-    inset 0 -2px #030f2761;
-  clip-path: polygon(0 0, 100% 0, 100% 75%, calc(100% - 0.55em) 100%, 0 100%);
-  transform: skew(-10deg);
-}
-.hall-quick button > span {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 3.2em;
-  height: 3.15em;
-  color: #d8f5ff;
-  background:
-    linear-gradient(118deg, #a5deff21 0 19%, transparent 20%), linear-gradient(137deg, #3b5f84, #0d2441 77%);
-  border: 1px solid #b0dcfd96;
-  box-shadow:
-    inset 0 1px #ecfaff42,
-    inset 0 -3px #000d2338,
-    3px 5px 12px #010d2266;
-  transition:
-    filter 0.18s,
-    transform 0.18s;
-  transform: skew(-9deg);
-  border-radius: 3px;
-}
-.hall-quick button > span:before {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 52%;
-  height: max(0.14em, 2px);
-  background: linear-gradient(
-    90deg,
-    currentColor 60%,
-    transparent 60% 72%,
-    currentColor 72% 83%,
-    transparent 83% 89%,
-    currentColor 89%
-  );
-  filter: drop-shadow(0 0 0.26em currentColor);
-}
-.hall-quick button svg {
-  width: 1.65em;
-  height: 1.65em;
-  stroke-width: 1.8;
-  transform: skew(9deg);
-}
-.hall-quick .available span {
-  color: #1e2841;
-  border-color: #fff78a;
-  background: var(--key-gold);
-  box-shadow:
-    inset 0 -3px #ad631d69,
-    0 0 1em #ffb7344d;
-}
-.hall-quick button.checkin:not(.available) {
-  padding-right: 0.78em;
-}
-.hall-quick button.available {
-  color: #fff1a2;
-}
-.hall-quick button.available:before {
-  border-color: #ffdf6380;
-  background: linear-gradient(110deg, #664225ea, #251d2ee8);
-}
-.hall-quick button:hover span {
-  filter: brightness(1.18);
-  transform: skew(-9deg) translateY(-0.12em);
-}
-.hall-quick button:hover {
-  color: #ffe276;
-  transform: translateX(5px);
-}
-.hall-quick .reward-dot,
 .gate-dossier .reward-dot {
   top: -4%;
   right: -5%;
@@ -428,46 +319,6 @@
   white-space: nowrap;
   text-shadow: 0 2px 6px #011126;
 }
-.station-kit {
-  position: absolute;
-  left: var(--edge-x);
-  bottom: var(--edge-y);
-  display: flex;
-  align-items: center;
-  gap: 1.36em;
-  font-size: 0.84em;
-}
-.station-kit button {
-  gap: 0.52em;
-  color: #d3e1f5;
-  font-weight: 600;
-  height: 2.54em;
-  padding-inline: 0.58em;
-  border-radius: 4px;
-  background: linear-gradient(112deg, #2745699e, #13234094);
-  box-shadow: inset 0 0 0 1px #a8d3ff44;
-  text-shadow: 0 1px 5px #031224;
-}
-.station-kit button svg {
-  width: 1.22em;
-  height: 1.22em;
-}
-.station-kit button:hover {
-  color: #ffe671;
-}
-.station-mark {
-  color: #ffde50;
-  font: 900 italic 1.42em/1 var(--display);
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 0.3em;
-  padding-right: 1em;
-  border-right: 1px solid #e7efff66;
-}
-.station-mark img {
-  width: 1.42em;
-}
 
 /* Station signs are the destinations. They are part of the home scene only. */
 .timetable {
@@ -514,8 +365,7 @@
   transform: translateX(-0.3em);
   filter: brightness(1.08);
 }
-.station-gates button > strong,
-.promo-body strong {
+.station-gates button > strong {
   font: 900 italic 1.5em/1.15 var(--display);
   letter-spacing: 0.04em;
 }
@@ -661,77 +511,6 @@
   height: 1.3em;
   transform: rotate(-15deg);
 }
-.station-gates .hall-promo {
-  grid-column: 1/-1;
-  color: #fff;
-  background: linear-gradient(
-    115deg,
-    #0c162a 13%,
-    color-mix(in srgb, var(--accent) 33%, #1a2130) 70%,
-    #15223b
-  );
-  border-left: 0.22em solid var(--accent);
-  padding-left: 1.35em;
-  clip-path: var(--notch);
-}
-.hall-promo:before {
-  content: '';
-  inset: 0;
-  background: repeating-linear-gradient(127deg, transparent 0 10px, #fff1 10px 11px);
-  mask-image: linear-gradient(90deg, transparent 27%, #000 75%);
-}
-.hall-promo img {
-  position: absolute;
-  z-index: -1;
-  right: 3%;
-  width: 46%;
-  height: auto;
-  top: -36%;
-  transition: transform 0.35s;
-}
-.hall-promo:hover img {
-  transform: scale(1.06);
-}
-.hall-promo > svg {
-  position: absolute;
-  top: 0.66em;
-  right: 0.75em;
-  width: 1.2em;
-  height: 1.2em;
-  filter: drop-shadow(0 2px 5px #030a188c);
-}
-.promo-body {
-  display: grid;
-  gap: 0.52em;
-}
-.promo-body small {
-  display: flex;
-  gap: 0.6em;
-  align-items: center;
-  font-size: 0.78em;
-  letter-spacing: 0.08em;
-  font-weight: 650;
-}
-.promo-body small b {
-  font: 900 italic 1em/1 Arial;
-  letter-spacing: 0.04em;
-  color: #261c11;
-  transform: skew(-9deg);
-  padding: 0.28em 0.56em;
-  background: #ffda63;
-}
-.promo-body strong {
-  font-size: 1.45em;
-}
-.promo-note {
-  position: absolute;
-  left: 39%;
-  bottom: 21%;
-  font-size: 0.8em;
-  font-weight: 600;
-  color: #ffebb3;
-  text-shadow: 0 2px 4px #15182d;
-}
 .embark {
   width: 100%;
   display: flex;
@@ -741,8 +520,7 @@
   isolation: isolate;
   filter: drop-shadow(0 0.4em 0.96em #040b2466);
 }
-.embark-city,
-.continue-trip {
+.embark-city {
   color: #f4faff;
   display: flex;
   align-items: center;
@@ -815,20 +593,6 @@
   z-index: -1;
   opacity: 0.97;
   mask-image: linear-gradient(90deg, transparent 2%, black 40%);
-}
-.continue-trip {
-  height: min(5.9dvh, 3.45em);
-  padding: 0 1.12em;
-  color: #95ffe3;
-  justify-content: flex-start;
-  background: linear-gradient(110deg, #0a362f, #143343f2);
-  border-color: #68ffd094;
-  white-space: nowrap;
-}
-.continue-trip span {
-  margin-left: auto;
-  font-size: 0.88em;
-  color: #edfffa;
 }
 .launch-game {
   height: min(11.45dvh, 7.2em);
@@ -1139,22 +903,6 @@
     width: 1.57em;
     height: 1.57em;
   }
-  .hall-quick {
-    gap: 1.42dvh;
-    top: 40%;
-  }
-  .hall-quick button {
-    height: 2.95em;
-    gap: 0.83em;
-  }
-  .hall-quick button > span {
-    height: 2.72em;
-    width: 2.72em;
-  }
-  .hall-quick button svg {
-    width: 1.49em;
-    height: 1.49em;
-  }
   .actor-tag {
     bottom: 13.5dvh;
   }
@@ -1182,16 +930,6 @@
   }
   .actor-tag p {
     display: none;
-  }
-  .station-kit {
-    font-size: 0.98em;
-    gap: 1em;
-  }
-  .station-mark {
-    font-size: 1.24em;
-  }
-  .station-kit button {
-    gap: 0.35em;
   }
   .station-gates {
     grid-template-rows: 17.5dvh 12.55dvh 11.6dvh;
@@ -1222,23 +960,8 @@
     font-size: 0.92em;
   }
 
-  .station-gates button > strong,
-  .promo-body strong {
+  .station-gates button > strong {
     font-size: 1.32em;
-  }
-  .station-gates .hall-promo {
-    padding-left: 1em;
-  }
-  .promo-body {
-    gap: 0.28em;
-  }
-  .promo-note {
-    left: 35%;
-    font-size: 0.9em;
-  }
-  .hall-promo img {
-    width: 43%;
-    top: -55%;
   }
   .embark {
     gap: 1.2dvh;
@@ -1259,10 +982,6 @@
   }
   .station-preview .mini-map {
     width: 53%;
-  }
-  .continue-trip {
-    font-size: 1em;
-    height: 7.7dvh;
   }
   .launch-game {
     height: 12.6dvh;
@@ -1320,17 +1039,12 @@
     --dock-width: 40vw;
     --unit: 10px;
   }
-  .station-mark,
   .station-format,
   .hall-id small,
   .actor-label b,
   .station-preview b svg,
-  .station-preview .mini-map,
-  .promo-note {
+  .station-preview .mini-map {
     display: none;
-  }
-  .hall-quick {
-    gap: 0.44em;
   }
   .actor-label strong {
     font-size: 2.6em;
@@ -1341,16 +1055,8 @@
   .pocket-balance {
     padding-right: 0.46em;
   }
-  .station-kit {
-    font-size: 1.14em;
-  }
   .hub-page .standby-roster {
     font-size: 11px;
-  }
-
-  .hall-promo img {
-    width: 50%;
-    top: -32%;
   }
   .station-preview {
     justify-content: center;
@@ -1400,10 +1106,8 @@
   }
   .hall-id .hub-identify b svg,
   .hall-id small,
-  .station-mark,
   .station-preview b svg,
   .station-format,
-  .promo-note,
   .checkin em {
     display: none;
   }
@@ -1440,20 +1144,6 @@
     width: 3em;
     height: 3em;
   }
-  .hall-quick {
-    top: 25dvh;
-    gap: min(1.28dvh, 0.9em);
-  }
-  .hall-quick button {
-    font-size: 0.97em;
-    gap: 0.52em;
-    height: 3.24em;
-    min-width: 6em;
-  }
-  .hall-quick button > span {
-    width: 2.84em;
-    height: 2.83em;
-  }
   .standby-touch {
     left: 27%;
     width: 55%;
@@ -1479,16 +1169,6 @@
   .actor-tag p {
     display: none;
   }
-  .station-kit {
-    bottom: max(1.25dvh, env(safe-area-inset-bottom));
-    width: var(--dock-width);
-    font-size: 1.04em;
-    gap: 2.8em;
-    justify-content: center;
-  }
-  .station-kit button {
-    height: 3.8dvh;
-  }
   .timetable {
     top: 48.6dvh;
     bottom: 7dvh;
@@ -1500,8 +1180,7 @@
     grid-template-rows: 11dvh 8dvh;
     gap: 0.79em;
   }
-  .station-gates .hall-story,
-  .station-gates .hall-promo {
+  .station-gates .hall-story {
     grid-column: auto;
     padding-left: 0.94em;
   }
@@ -1514,32 +1193,8 @@
   .hall-story .journey-legend {
     font-size: 0.83em;
   }
-  .station-gates .hall-story > svg,
-  .hall-promo > svg {
+  .station-gates .hall-story > svg {
     display: none;
-  }
-  .station-gates .hall-promo {
-    grid-column: 2;
-    grid-row: 1;
-    justify-content: center;
-  }
-  .promo-body {
-    gap: 0.4em;
-    text-shadow: 0 1px 4px #102042;
-  }
-  .promo-body strong {
-    font-size: 1.28em;
-  }
-  .promo-body small {
-    font-size: 0.82em;
-  }
-  .promo-body small b {
-    text-shadow: none;
-  }
-  .hall-promo img {
-    width: 78%;
-    right: -25%;
-    top: -9%;
   }
   .next-stop {
     max-width: 91%;
@@ -1564,10 +1219,6 @@
   }
   .embark {
     gap: 0.8dvh;
-  }
-  .continue-trip {
-    height: 4.9dvh;
-    font-size: 1.02em;
   }
   .embark-city {
     height: 6.6dvh;
@@ -1618,13 +1269,6 @@
   .hall-id .id-face {
     --side: 3.5em;
   }
-  .hall-quick {
-    gap: 0.42em;
-    top: 23.5dvh;
-  }
-  .hall-quick button {
-    height: 2.93em;
-  }
   .actor-tag {
     bottom: 53dvh;
   }
@@ -1666,8 +1310,7 @@
     animation: none;
   }
   .terminal .hub-cutout,
-  .story-paint,
-  .hall-promo img {
+  .story-paint {
     transition: none;
   }
 }
@@ -1736,9 +1379,6 @@
   .gate-files {
     width: 39%;
     top: 9%;
-  }
-  .station-kit button {
-    white-space: nowrap;
   }
   .station-gates .hall-story:before {
     background: linear-gradient(100deg, #08162be8, #07162a85 60%, #0d173447);
@@ -1827,70 +1467,10 @@
     display: none;
   }
 }
-
-.terminal .station-kit {
-  left: var(--edge-x);
-  bottom: var(--edge-y);
-  right: auto;
-  width: auto;
-  gap: 0;
-  pointer-events: none;
-  filter: drop-shadow(0 0.14em 0.55em #05142b);
-}
-.terminal .station-mark {
-  display: flex;
-  border: 0;
-  padding: 0;
-  gap: 0.36em;
-  font-size: clamp(19px, 2.45vw, 50px);
-  color: #f4fbff;
-  line-height: 1.09;
-  letter-spacing: 0.06em;
-  text-shadow: 0.045em 0.07em #193951;
-}
-.station-mark > span {
-  display: block;
-  transform: skew(-7deg);
-  font-weight: 1000;
-}
-.terminal .station-mark img {
-  width: 1.86em;
-  height: 1.86em;
-}
-.station-mark small {
-  display: block;
-  text-align: center;
-  color: #6bfae5;
-  font: 900 0.32em/1.35 Arial;
-  letter-spacing: 0.19em;
-  border-bottom: 0.23em solid #ffd35c;
-}
 .pocket-balance .journey-coin {
   height: 1.7em;
   width: 1.7em;
 }
 .embark-city .station-preview {
   padding-inline: 1.2em;
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .terminal .station-kit {
-    bottom: max(1.2dvh, env(safe-area-inset-bottom));
-  }
-  .terminal .station-mark {
-    font-size: clamp(14px, 3.48dvh, 21px);
-  }
-}
-@media (max-height: 380px) and (orientation: landscape) {
-  .terminal .station-mark small {
-    display: none;
-  }
-}
-
-@media (orientation: portrait) {
-  .terminal .station-kit {
-    bottom: max(1dvh, env(safe-area-inset-bottom));
-  }
-  .terminal .station-mark {
-    font-size: clamp(14px, min(2.85dvh, 4.8vw), 29px);
-  }
 }

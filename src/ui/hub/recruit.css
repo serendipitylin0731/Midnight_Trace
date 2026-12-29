@@ -41,7 +41,7 @@
   flex-direction: column;
   gap: 0.91em;
 }
-.banner-rail button {
+.banner-rail button[data-banner] {
   isolation: isolate;
   position: relative;
   display: flex;
@@ -60,7 +60,7 @@
   clip-path: var(--notch);
   border-left: 0.3em solid #476278;
 }
-.banner-rail button:before {
+.banner-rail button[data-banner]:before {
   content: '';
   position: absolute;
   inset: 0;
@@ -84,29 +84,29 @@
     opacity 0.3s,
     transform 0.32s;
 }
-.banner-rail button b {
+.banner-rail button[data-banner] b {
   font: 900 italic 1.4em/1.14 var(--display);
 }
-.banner-rail button small {
+.banner-rail button[data-banner] small {
   font: 800 0.85em/1.1 Arial;
   letter-spacing: 0.12em;
   color: var(--accent);
 }
-.banner-rail button span {
+.banner-rail button[data-banner] span {
   font-size: 0.93em;
   font-weight: 700;
 }
-.banner-rail button[aria-pressed='true'] {
+.banner-rail button[data-banner][aria-pressed='true'] {
   border-color: var(--accent);
   color: white;
   box-shadow: inset 0 0 0 1px var(--accent);
 }
-.banner-rail button[aria-pressed='true']:before {
+.banner-rail button[data-banner][aria-pressed='true']:before {
   background:
     linear-gradient(95deg, #091629 5%, #091629ad 55%, transparent),
     linear-gradient(10deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
 }
-.banner-rail button:is(:hover, [aria-pressed='true']) .face {
+.banner-rail button[data-banner]:is(:hover, [aria-pressed='true']) .face {
   opacity: 1;
   filter: none;
   transform: scale(1.06);
@@ -402,10 +402,11 @@
   width: 1.18em;
 }
 .banner-source {
-  position: absolute;
-  bottom: var(--margin-y);
-  left: 6vw;
-  width: 17%;
+  min-height: 2.35em;
+  flex: none;
+  background: #192e49de;
+  border: 1px solid #8db6e336;
+  border-radius: 3px;
   color: #c3dae8;
   text-align: left;
   line-height: 1.5;
@@ -450,16 +451,16 @@
   .banner-rail {
     gap: 0.6em;
   }
-  .banner-rail button {
+  .banner-rail button[data-banner] {
     padding: 0.59em;
     gap: 0.27em;
     flex-basis: 26%;
   }
-  .banner-rail button b {
+  .banner-rail button[data-banner] b {
     font-size: 1.17em;
   }
-  .banner-rail button small,
-  .banner-rail button span {
+  .banner-rail button[data-banner] small,
+  .banner-rail button[data-banner] span {
     font-size: 0.82em;
   }
   .banner-copy {
@@ -498,7 +499,6 @@
   }
   .banner-source {
     font-size: 0.88em;
-    left: var(--margin-x);
     line-height: 1.35;
   }
   .banner-headliners .face {
@@ -567,12 +567,12 @@
     flex-direction: row;
     gap: 0.46em;
   }
-  .banner-rail button {
+  .banner-rail button[data-banner] {
     flex: 1;
     padding: 0.48em 0.55em;
     gap: 0.18em;
   }
-  .banner-rail button b {
+  .banner-rail button[data-banner] b {
     font-size: clamp(12px, 3.4vw, 17px);
   }
   .banner-copy {
@@ -619,7 +619,7 @@
   overflow-y: auto;
   scrollbar-width: thin;
 }
-.banner-rail button {
+.banner-rail button[data-banner] {
   min-height: 0;
   flex: 1 1 0;
 }

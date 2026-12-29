@@ -1,0 +1,232 @@
+.page-hall .hall-profile {
+  display: flex;
+  align-items: stretch;
+  position: absolute;
+  left: var(--edge-x);
+  top: var(--edge-y);
+  gap: 0.2em;
+  z-index: 2;
+}
+.page-hall .hall-profile .hall-id {
+  position: relative;
+  inset: auto;
+}
+.hall-profile .calendar-key {
+  flex-direction: column;
+  color: #e0ebfa;
+  font-weight: 740;
+  font-size: 0.86em;
+  gap: 0.22em;
+  min-width: 5.1em;
+  letter-spacing: 0.1em;
+  clip-path: polygon(0.82em 0, 100% 0, calc(100% - 0.82em) 100%, 0 100%);
+  background: linear-gradient(112deg, #23405ce8, #0b1d38d9);
+  box-shadow:
+    inset 0 1px #cff2ff57,
+    inset 0 -1px #cff2ff57;
+}
+.hall-profile .calendar-key.available {
+  color: #ffe674;
+}
+.calendar-key span,
+.field-tools span {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.calendar-key span svg {
+  height: 1.9em;
+  width: 1.9em;
+}
+.calendar-key span svg + svg {
+  position: absolute;
+  width: 1.24em;
+  height: 1.24em;
+  right: -0.38em;
+  bottom: -0.3em;
+  color: #72ffc7;
+  background: #0a1932;
+  border-radius: 100%;
+}
+.calendar-key:hover {
+  filter: brightness(1.35);
+}
+.calendar-key .reward-dot,
+.field-tools .reward-dot {
+  top: -0.2em;
+  right: -0.35em;
+  width: 0.7em;
+  height: 0.7em;
+}
+.pocket-balance {
+  display: inline-flex;
+  align-items: center;
+}
+.page-hall .actor-tag {
+  bottom: var(--edge-y);
+}
+.page-hall .station-gates {
+  grid-template-rows: min(17.5dvh, 11em) min(11.5dvh, 7.4em) min(7.5dvh, 4.5em);
+}
+.page-hall .timetable {
+  top: max(21dvh, calc(var(--edge-y) + 3.45em));
+  bottom: max(var(--edge-y), 9dvh);
+}
+.field-tools {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  position: relative;
+  background: linear-gradient(103deg, #142a47f2, #0a1e38de);
+  border: 1px solid #afdcff61;
+  border-radius: 0.24em;
+  box-shadow: inset 0 -3px #00102447;
+}
+.field-tools:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 21%;
+  height: 58%;
+  width: 1px;
+  background: #a6c0e274;
+  transform: skew(-12deg);
+}
+.station-gates .field-tools button {
+  background: transparent;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.8em;
+  letter-spacing: 0.13em;
+  padding: 0;
+  box-shadow: none;
+  overflow: visible;
+  font: 800 1.21em/1 var(--display);
+}
+.station-gates .field-tools button:before,
+.station-gates .field-tools button:after {
+  display: none;
+}
+.station-gates .field-tools button:hover {
+  transform: none;
+  background: #9cc7ff1c;
+}
+.field-tools svg {
+  height: 1.43em;
+  width: 1.43em;
+  color: #b7e4ff;
+}
+.page-hall .embark {
+  display: grid;
+  grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr);
+  height: clamp(54px, 8.9dvh, 108px);
+  gap: 0.66em;
+}
+.page-hall .embark-city,
+.page-hall .launch-game {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+}
+.page-hall .embark-city .station-preview {
+  min-width: 0;
+  padding-left: 0.82em;
+}
+.page-hall .station-format {
+  display: none;
+}
+.page-hall .station-preview .mini-map {
+  width: 51%;
+  opacity: 0.82;
+  mask-image: linear-gradient(90deg, transparent 0%, black 69%);
+}
+.page-hall .launch-game {
+  gap: 0.33em;
+  --slant: 0.78em;
+  padding: 0 1.3em 0 0.2em;
+}
+.page-hall .launch-game b {
+  font-size: 1.78em;
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+}
+.page-hall .launch-game .run-emblem {
+  font-size: 1.65em;
+}
+.page-hall .launch-game > .dash {
+  width: 1.24em;
+  height: 1.24em;
+  right: 3.8%;
+}
+.career-page .collection-key {
+  display: flex;
+  gap: 0.72em;
+  padding: 0 1.06em;
+  height: 2.78em;
+  background: linear-gradient(110deg, #16375d 27%, #1f446f 28%, #10243c);
+  border-left: 0.2em solid #ffdc60;
+  box-shadow: inset 0 0 0 1px #a4ceef80;
+  letter-spacing: 0.08em;
+  color: #edf8ff;
+}
+.collection-key svg:first-child {
+  color: #ffdc60;
+  width: 1.35em;
+}
+.collection-key svg:last-child {
+  width: 1.05em;
+}
+.collection-key:hover {
+  filter: brightness(1.3);
+}
+@media (max-height: 590px), (max-width: 950px) {
+  .page-hall .timetable {
+    top: 17%;
+    bottom: var(--edge-y);
+  }
+  .page-hall .station-gates {
+    grid-template-rows: 18dvh 13.8dvh max(34px, 10.5dvh);
+  }
+  .page-hall .embark {
+    height: max(43px, 12dvh);
+  }
+  .page-hall .launch-game b {
+    font-size: 1.55em;
+  }
+  .page-hall .launch-game .run-emblem {
+    font-size: 1.4em;
+  }
+  .page-hall .station-preview b {
+    font-size: 1.07em;
+  }
+  .page-hall .station-preview small {
+    font-size: 0.85em;
+    white-space: nowrap;
+    letter-spacing: 0;
+  }
+  .page-hall .embark-city button:not(.station-preview) {
+    width: 2.56em;
+  }
+  .hall-profile .calendar-key {
+    font-size: 0.89em;
+    gap: 0.07em;
+  }
+  .hall-profile .calendar-key span svg:first-child {
+    height: 1.62em;
+    width: 1.62em;
+  }
+  .station-gates .field-tools button {
+    font-size: 1.16em;
+  }
+}
+@media (max-aspect-ratio: 1.42), (max-width: 700px) {
+  .page-hall .launch-game .run-emblem {
+    display: none;
+  }
+  .page-hall .launch-game b {
+    font-size: 1.42em;
+  }
+  .page-hall .station-preview b svg {
+    display: none;
+  }
+}

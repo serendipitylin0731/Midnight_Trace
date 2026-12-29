@@ -1,18 +1,15 @@
 import { useState } from 'react'
 import {
-  ArrowUpRight,
+  CalendarDays,
   Backpack,
   SlidersHorizontal,
   Check,
-  ChevronRight,
   ChevronsRight,
   ClipboardCheck,
   Eye,
-  Gift,
   MapPinned,
   RefreshCw,
   Settings,
-  Shirt,
   TrainFront,
 } from 'lucide-react'
 import { cityBoard, modes } from '../../maps/catalog'
@@ -23,11 +20,9 @@ import { MiniMap } from '../Setup'
 import { Dialog, Face, pad, teamName } from '../shared'
 import { sound } from '../sfx'
 import { CostumeArt, Insignia, lookStyle, useLook } from '../Look'
-import { banners, bonusRate, guarantee } from './banners'
-import { appearance } from '../appearance'
 import { byId, costumesFor } from './collection'
-import { Coin, Identity, tint, type HubState, type Tab } from './Kit'
-import { quests, ready, unclaimed, type Profile } from './progress'
+import { Coin, Identity, type HubState } from './Kit'
+import { unclaimed, type Profile } from './progress'
 import { cityScene } from './cities'
 import { heroIds, ownedCount, readyUpgrade } from './heroes'
 import { PassIcon } from './Resources'
@@ -117,7 +112,7 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
               <span className="station-format">{modes[map.mode!].name}</span>
             </b>
             <small>
-              {settings.runners} 逃 · {settings.hunters} 追　/　{settings.rounds} 轮
+              {settings.runners} vs {settings.hunters}　/　{settings.rounds} 轮
             </small>
           </span>
           <MiniMap map={map} />
@@ -139,24 +134,24 @@ function Departure({ board, show }: Controls & Pick<HubState, 'show'>) {
 }
 
 function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
-  const { profile, go, show } = hub
-  const balances: [string, number, React.ReactNode, Tab][] = [
-    ['招募券', profile.heroes.tickets, <PassIcon />, 'draw'],
-    ['行程币', profile.heroes.coins, <Coin />, 'bag'],
+  const { profile, show } = hub
+  const balances: [string, number, React.ReactNode][] = [
+    ['招募券', profile.heroes.tickets, <PassIcon />],
+    ['行程币', profile.heroes.coins, <Coin />],
   ]
   return (
     <div className="pocket-tools">
-      {balances.map(([name, count, icon, destination], i) => (
-        <button
+      {balances.map(([name, count, icon]) => (
+        <span
           key={name}
           className="pocket-balance"
+          role="img"
           title={name + ' × ' + count}
-          aria-label={name + ' ' + count + ' · ' + (i === 0 ? '特员招募' : '背包')}
-          onClick={() => go(destination)}
+          aria-label={name + ' ' + count}
         >
           {icon}
           <b>{count >= 10000 ? Math.floor(count / 1000) / 10 + '万' : count}</b>
-        </button>
+        </span>
       ))}
       <button className="bare-control" onClick={hide} aria-label="隐藏大厅界面" title="纯净欣赏">
         <Eye />
@@ -168,21 +163,10 @@ function Wallet({ hub, hide }: { hub: HubState; hide: () => void }) {
   )
 }
 
-function Duty({ hub }: { hub: HubState }) {
-  const { profile, go, show, apply } = hub
-  const check = quests(profile, 'day')[0]
+function Duty({ hub: { profile, go } }: { hub: HubState }) {
   const pending = unclaimed(profile).length
-  const collect = () => {
-    if (!ready(check)) {
-      go('tasks')
-      return
-    }
-    const { award } = apply({ type: 'claim', group: 'day', period: profile.day.key, id: check.id })
-    if (award) sound('card', hub.soundOn)
-    else go('tasks')
-  }
   return (
-    <div className="hall-quick">
+    <div className="field-tools">
       <button
         data-page="tasks"
         aria-label={'任务' + (pending ? ' · ' + pending + ' 个奖励待领' : '')}
@@ -194,21 +178,7 @@ function Duty({ hub }: { hub: HubState }) {
         </span>
         任务
       </button>
-      <button
-        className={'checkin' + (ready(check) ? ' available' : '')}
-        onClick={collect}
-        aria-label={ready(check) ? '每日签到 · 领取' : '今日已签到 · 查看任务'}
-      >
-        <span>{ready(check) ? <Gift /> : <Check />}</span>
-        {ready(check) ? '签到' : '已签到'}
-      </button>
-      <button data-page="closet" onClick={() => go('closet')}>
-        <span>
-          <Shirt />
-        </span>
-        收藏
-      </button>
-      <button data-page="bag" onClick={() => go('bag')} title="背包">
+      <button data-page="bag" onClick={() => go('bag')}>
         <span>
           <Backpack />
         </span>
@@ -217,7 +187,6 @@ function Duty({ hub }: { hub: HubState }) {
     </div>
   )
 }
-
 function GateCards({ specialist }: { specialist: string }) {
   const next = specialist === 'lucky' ? 'guide' : 'lucky'
   return (
@@ -277,11 +246,6 @@ function Destinations({ hub }: { hub: HubState }) {
   const lesson = lessons[p.story.lesson]
   const complete = passed(p.story) === stages.length
   const training = heroIds.filter((id) => readyUpgrade(p.heroes, id)).length
-  const remaining = banners.find((b) => b.bonus && !p.items.owned.includes(b.bonus))
-  const featured = remaining ?? banners.find((b) => !b.bonus) ?? banners[0]
-  const bonus = remaining?.bonus
-  const art = byId[bonus ?? 'portrait-' + featured.sr]
-  const offer = bonus ? '皮肤掉率 ' + bonusRate + '%' : guarantee - p.heroes.pity + ' 抽内获 SR'
   return (
     <div className="station-gates">
       <button className="hall-story" data-page="story" onClick={() => go('story')}>
@@ -305,27 +269,9 @@ function Destinations({ hub }: { hub: HubState }) {
       <button className="gate-recruit" data-page="draw" onClick={() => go('draw')}>
         <RecruitmentTickets />
         <strong>特员招募</strong>
-        <small>
-          <PassIcon /> {p.heroes.tickets}
-        </small>
+        <small>{!p.heroes.firstTrainUsed ? '新手十连半价' : '招募与皮肤'}</small>
       </button>
-      <button
-        className="hall-promo"
-        style={tint(art)}
-        onClick={() => go('draw', featured.id)}
-        aria-label={['招募池', featured.title, art.name, offer].join(' · ')}
-      >
-        <img src={asset(art.file ?? appearance(featured.sr).file)} alt="" />
-        <span className="promo-body">
-          <small>
-            <b>UP</b>
-            {featured.title}
-          </small>
-          <strong>{art.name.split(' · ').at(-1)}</strong>
-        </span>
-        <span className="promo-note">{offer}</span>
-        <ArrowUpRight />
-      </button>
+      <Duty hub={hub} />
     </div>
   )
 }
@@ -421,17 +367,31 @@ export function Home({
 }) {
   const { profile: p, go, show } = hub
   const [picking, pick] = useState(standby)
+  const signed = p.signIns.includes(p.day.key)
   const id = p.items.showcase,
     who = roles[id]
   const look = useLook(id, p.items.lobbyLook)
   return (
     <>
-      <button className="hall-id" data-page="career" onClick={() => go('career')} aria-label="查看个人生涯">
-        <Identity profile={p} />
-        <small>生涯</small>
-      </button>
+      <div className="hall-profile">
+        <button className="hall-id" data-page="career" onClick={() => go('career')} aria-label="查看个人生涯">
+          <Identity profile={p} />
+          <small>生涯</small>
+        </button>
+        <button
+          className={'calendar-key checkin' + (signed ? '' : ' available')}
+          data-page="calendar"
+          onClick={() => go('calendar')}
+          aria-label={signed ? '每月签到 · 今日已签到' : '每月签到 · 今日可领'}
+        >
+          <span>
+            <CalendarDays />
+            {signed ? <Check /> : <i className="reward-dot" />}
+          </span>
+          {signed ? '已签到' : '签到'}
+        </button>
+      </div>
       <Wallet hub={hub} hide={hide} />
-      <Duty hub={hub} />
       <button
         className="standby-touch"
         aria-label={'更换大厅展示特员 · ' + who.name}
@@ -454,14 +414,6 @@ export function Home({
           </button>
         </div>
         <p>“{profiles[id][1]}”</p>
-      </div>
-      <div className="station-kit">
-        <span className="station-mark">
-          <img src={asset('mark.svg')} alt="" />
-          <span>
-            零时暗线<small>MIDNIGHT TRACE</small>
-          </span>
-        </span>
       </div>
       <div className="timetable">
         <Destinations hub={hub} />

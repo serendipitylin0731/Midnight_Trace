@@ -1,3 +1,4 @@
+import { calendar } from './calendar'
 import { roles } from '../../game/roles'
 import { contracts } from '../contracts'
 import { stageById, stars, tutorialParts } from './campaign'
@@ -34,6 +35,13 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
   let tasks: Quest[] | undefined
   let hero: string | undefined
   switch (action.type) {
+    case 'attend': {
+      if (!next.signIns.includes(action.day) || before.signIns.includes(action.day)) return
+      const { month, date } = calendar(action.day)
+      title = '签到成功'
+      source = month + ' 月 ' + date + ' 日　·　本月已签到 ' + next.signIns.length + ' 天'
+      break
+    }
     case 'refresh':
     case 'claim': {
       const rollover = action.type === 'refresh'
@@ -43,8 +51,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
         return quests(before, g).filter((q) => ready(q) && (rollover || claimed.includes(q.id)))
       })
       if (!tasks.length) return
-      const check = tasks.length === 1 && tasks[0].id === 'day-check'
-      title = rollover ? '任务奖励补发' : check ? '签到成功' : '任务奖励'
+      title = rollover ? '任务奖励补发' : '任务奖励'
       source = rollover
         ? '上期已完成的任务 · ' + tasks.length + ' 项'
         : tasks.length === 1

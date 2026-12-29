@@ -1,3 +1,4 @@
+import { attendanceDays } from './calendar'
 import { loot, checkedStock } from './materials'
 import { checkedHeroes, remaining, bonus, lessonHeroes, baseUnit, type Supplies } from './heroes'
 import { checkedStory, stageById, type StoryReport } from './campaign'
@@ -153,6 +154,11 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   if (valid(raw.wearCount)) p.wearCount = raw.wearCount
   p.stats = counters(raw.stats)
   p.day = period(raw.day, p.day)
+  p.signIns = attendanceDays(raw.signIns, p.day.key)
+  if (p.day.claimed.includes('day-check')) {
+    if (!p.signIns.includes(p.day.key)) p.signIns.push(p.day.key)
+    p.day.claimed = p.day.claimed.filter((id) => id !== 'day-check')
+  }
   p.week = period(raw.week, p.week)
   p.road = tasks(raw.road)
   for (const [id, v] of Object.entries(raw.usage ?? {})) {

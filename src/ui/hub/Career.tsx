@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   HardDriveDownload,
+  GalleryVerticalEnd,
   PencilLine,
   BookOpen,
   History,
@@ -104,7 +105,13 @@ export function Career({ profile: p, go, show, apply, note, replays }: HubState 
   ]
   return (
     <section className="hub-screen career-page">
-      <HubTitle title="个人生涯" caption="CAREER" go={go}></HubTitle>
+      <HubTitle title="个人生涯" caption="CAREER" go={go}>
+        <button className="collection-key" data-page="closet" onClick={() => go('closet')}>
+          <GalleryVerticalEnd />
+          <b>我的收藏</b>
+          <ChevronRight />
+        </button>
+      </HubTitle>
       <div className="career-flow">
         <div className="career-main">
           <section className="pass-card">

@@ -340,6 +340,12 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
               <span>{b === beginner ? '十连必得 SR' : 'SR　' + roles[b.sr].name}</span>
             </button>
           ))}
+          {h.tickets < drawCost(banner.id, 10) && (
+            <button className="banner-source" onClick={() => hub.go('tasks')}>
+              还差 {drawCost(banner.id, 10) - h.tickets} 张十连 · 前往任务
+              <ChevronRight size={14} />
+            </button>
+          )}
         </div>
         <article className="banner-panel">
           <div className="banner-stage" key={banner.id}>
@@ -432,12 +438,7 @@ export function PoolPage({ start, ...hub }: HubState & { start?: string }) {
           </div>
         </article>
       </div>
-      {h.tickets < drawCost(banner.id, 10) && (
-        <button className="banner-source" onClick={() => hub.go('tasks')}>
-          还差 {drawCost(banner.id, 10) - h.tickets} 张十连 · 前往任务
-          <ChevronRight size={14} />
-        </button>
-      )}
+
       {view === 'rules' && (
         <Chances
           h={h}

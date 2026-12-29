@@ -1,0 +1,144 @@
+import { useState } from 'react'
+import { Check, Cpu, CalendarCheck, ChevronsRight, CalendarDays } from 'lucide-react'
+import { asset } from '../assets'
+import { pad } from '../shared'
+import { sound } from '../sfx'
+import { HubTitle, type HubState } from './Kit'
+import { Coin, Loot, MaterialIcon } from './Resources'
+import { stockEntries, materialById } from './materials'
+import { attendanceGifts, attendanceXP, calendar } from './calendar'
+import { cityScene } from './cities'
+import './attendance.css'
+
+export function Attendance({ profile: p, go, apply, soundOn, board }: HubState & { board: string }) {
+  const today = p.day.key
+  const { year, month, date, first, length, offset } = calendar(today)
+  const [preview, inspect] = useState(today)
+  const chosen = preview >= first && preview < first + length ? preview : today
+  const signed = p.signIns.includes(today)
+  const selected = chosen - first + 1
+  const status = (day: number) =>
+    p.signIns.includes(day) ? '已签到' : day === today ? '今日可领' : day < today ? '已错过' : '未到站'
+  function collect() {
+    const { award } = apply({ type: 'attend', day: today })
+    if (award) sound('card', soundOn)
+    inspect(today)
+  }
+  return (
+    <section className="hub-screen attendance">
+      <HubTitle title="每月签到" caption="DAILY PASS" go={go}>
+        <div className="attendance-status">
+          <CalendarDays />
+          本月已签到 <strong>{p.signIns.length}</strong> 天
+        </div>
+      </HubTitle>
+      <div className="calendar-sheet">
+        <aside className="monthly-pass">
+          <img className="pass-art" alt="" src={asset(cityScene(board).file)} />
+          <div className="pass-date">
+            <b>{pad(month)}</b>
+            <span>
+              {year}
+              <small>月 票</small>
+            </span>
+          </div>
+          <section aria-live="polite">
+            <h2>
+              {month} 月 {selected} 日 <small>{status(chosen)}</small>
+            </h2>
+            <Loot labels value={attendanceGifts(selected)} />
+            <span className="pass-xp">生涯经验 +{attendanceXP}</span>
+          </section>
+          <button
+            className={chosen === today ? 'signal-btn' : 'metal-btn'}
+            data-attend
+            disabled={chosen === today && signed}
+            onClick={chosen === today ? collect : () => inspect(today)}
+          >
+            {chosen !== today ? (
+              <>
+                <CalendarDays />
+                返回今天
+              </>
+            ) : signed ? (
+              <>
+                <Check />
+                今日已签到
+              </>
+            ) : (
+              <>
+                <CalendarCheck />
+                领取今日补给
+                <ChevronsRight />
+              </>
+            )}
+          </button>
+        </aside>
+        <div className="datebook">
+          <div className="weekday">
+            {Array.from('一二三四五六日', (d) => (
+              <span key={d}>周{d}</span>
+            ))}
+          </div>
+          <div
+            className="days"
+            style={{ gridTemplateRows: 'repeat(' + Math.ceil((offset + length) / 7) + ',minmax(0,1fr))' }}
+          >
+            {Array.from({ length }, (_, i) => {
+              const day = i + first,
+                n = i + 1
+              const bonus = attendanceGifts(n),
+                item = stockEntries(bonus.stock)[0]?.[0]
+              const special = !!item || !!bonus.chips
+              const done = p.signIns.includes(day)
+              const label =
+                month +
+                '月' +
+                n +
+                '日 · ' +
+                status(day) +
+                (item ? ' · ' + materialById[item].name : bonus.chips ? ' · 进阶芯片' : '')
+              return (
+                <button
+                  key={day}
+                  className={done ? 'stamped' : day < today ? 'missed' : special ? 'boost' : ''}
+                  title={label}
+                  aria-label={label}
+                  aria-pressed={chosen === day}
+                  aria-current={day === today ? 'date' : undefined}
+                  data-date={n}
+                  style={{ gridColumnStart: i === 0 ? offset + 1 : undefined }}
+                  onClick={() => inspect(day)}
+                >
+                  <b>{pad(n)}</b>
+                  {day === today && <em>今日</em>}
+                  <span className="day-item">
+                    {item ? (
+                      <MaterialIcon id={item} />
+                    ) : bonus.chips ? (
+                      <Cpu className="chip-symbol" />
+                    ) : (
+                      <Coin />
+                    )}
+                  </span>
+                  {done && (
+                    <span className="day-stamp">
+                      <Check strokeWidth={3.4} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <footer>
+            <span>
+              <i />
+              {date} 日 · {status(today)}
+            </span>
+            <small>每天 0 点更新，当日有效</small>
+          </footer>
+        </div>
+      </div>
+    </section>
+  )
+}
