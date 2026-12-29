@@ -2,32 +2,113 @@ import atlas from './atlas.json'
 import type { BoardMap, Mode } from '../game/types'
 import { boards, modes, scaleOf } from './catalog'
 
-// Labels can move to free up the delta. The geographic dot always stays
-// projected at the city's center. Intermediate points keep leaders distinct.
-type Guide = [labelX: number, labelY: number, ...bends: [number, number][]]
-const guides: Record<string, Guide> = {
-  beijing: [601, 117, [681, 190]],
-  shijiazhuang: [493, 184, [605, 273]],
-  zhengzhou: [411, 252, [554, 318]],
-  xian: [314, 328, [461, 357]],
-  chengdu: [292, 410, [420, 435]],
-  chongqing: [362, 493, [466, 496]],
-  wuhan: [499, 370, [588, 385]],
-  changsha: [493, 566, [605, 547]],
-  nanning: [429, 645],
-  guangzhou: [590, 697, [641, 668]],
-  shenzhen: [752, 697, [721, 661]],
-  nanchang: [743, 560],
-  tianjin: [1036, 94, [859, 184]],
-  qingdao: [1072, 159, [877, 247]],
-  xuzhou: [1087, 225, [883, 307]],
-  nanjing: [1095, 291, [883, 353]],
-  wuxi: [1095, 357, [895, 396]],
-  shanghai: [1095, 423, [914, 433]],
-  suzhou: [1095, 489, [905, 474]],
-  ningbo: [1095, 555, [901, 527]],
-  hangzhou: [1095, 621, [806, 525], [947, 621]],
+// Anchor each label directly to its pin. Small local offsets account for the
+// close pairs in the deltas without moving the geographic anchor itself.
+const offsets = {
+  left: [-168, 0],
+  right: [168, 0],
+  up: [0, -100],
+  down: [0, 100],
+} as const
+type Dock = keyof typeof offsets
+type Placement = readonly [key: string, label: Dock]
+type Sector = {
+  id: string
+  title: string
+  story: string
+  zoom: number
+  side: 'left' | 'right'
+  rise?: number
+  pins: Placement[]
 }
+const sectors: Sector[] = [
+  {
+    id: 'north',
+    title: '燕云战区',
+    story: '双环线绕过雪夜的街巷，末班车悄然改道。',
+    zoom: 13.2,
+    side: 'left',
+    pins: [
+      ['beijing', 'left'],
+      ['tianjin', 'left'],
+      ['shijiazhuang', 'right'],
+    ],
+  },
+  {
+    id: 'coast',
+    title: '海岱战区',
+    story: '从海湾到江岸，连续换乘甩开身后的追兵。',
+    zoom: 6,
+    side: 'right',
+    rise: -15,
+    pins: [
+      ['nanjing', 'right'],
+      ['xuzhou', 'left'],
+      ['qingdao', 'right'],
+    ],
+  },
+  {
+    id: 'east',
+    title: '东海战区',
+    story: '快线越过江南水网，在湖岸与海港之间交错。',
+    zoom: 13.35,
+    side: 'right',
+    pins: [
+      ['shanghai', 'right'],
+      ['suzhou', 'down'],
+      ['wuxi', 'left'],
+      ['hangzhou', 'left'],
+      ['ningbo', 'right'],
+    ],
+  },
+  {
+    id: 'south',
+    title: '岭南战区',
+    story: '湾区灯火渐亮，最后一班车即将发出。',
+    zoom: 5,
+    side: 'left',
+    pins: [
+      ['guangzhou', 'up'],
+      ['shenzhen', 'down'],
+      ['nanning', 'right'],
+    ],
+  },
+  {
+    id: 'river',
+    title: '江汉战区',
+    story: '大江穿城而过，抢在对手之前守住江岸。',
+    zoom: 7.1,
+    side: 'right',
+    rise: 30,
+    pins: [
+      ['wuhan', 'right'],
+      ['changsha', 'left'],
+      ['nanchang', 'right'],
+    ],
+  },
+  {
+    id: 'west',
+    title: '巴蜀战区',
+    story: '双城入夜，借环线快车穿过层叠山城。',
+    zoom: 12.8,
+    side: 'left',
+    pins: [
+      ['chengdu', 'up'],
+      ['chongqing', 'down'],
+    ],
+  },
+  {
+    id: 'core',
+    title: '关河战区',
+    story: '古城与枢纽之间，换线时机决定去向。',
+    zoom: 8,
+    side: 'left',
+    pins: [
+      ['xian', 'down'],
+      ['zhengzhou', 'up'],
+    ],
+  },
+]
 export const hue: Record<Mode, string> = {
   full: '#70e6fd',
   orbit: '#6bf5c8',
@@ -51,19 +132,31 @@ export function mapTags(map: BoardMap) {
             : '市域延伸'
   return [...info, trait]
 }
+
+export const nation = { w: 1050, h: 740 }
+export const detail = { w: 960, h: 760 }
+
 export const markers = boards.map(({ board, id, mode }) => {
   const key = id.split('-')[0]
   const [x, y] = (atlas.pins as Record<string, number[]>)[key]
-  const [u, v, ...bends] = guides[key]
-  return {
-    board,
-    id,
-    x,
-    y,
-    u,
-    v,
-    color: hue[mode],
-    d: 'M' + x + ' ' + y + bends.map(([i, j]) => 'L' + i + ' ' + j).join('') + 'L' + u + ' ' + v,
-  }
+  return { board, id, key, x, y, color: hue[mode] }
 })
 export const markerFor = (map: BoardMap) => markers.find((m) => m.id === map.id)!
+
+// Scale the same projection around a sector's bounding box, with no
+// stretching or city-by-city nudging. The national pin is the zoom center.
+export const zones = sectors.map(({ pins, zoom, side, rise = 0, ...info }, index) => {
+  const group = pins.map(([key]) => markers.find((m) => m.key === key)!)
+  const midpoint = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2
+  const x = midpoint(group.map((m) => m.x))
+  const y = midpoint(group.map((m) => m.y))
+  const maps = group.map((m, i) => {
+    const [dx, dy] = offsets[pins[i][1]]
+    const px = detail.w / 2 + (m.x - x) * zoom
+    const py = detail.h / 2 + (m.y - y) * zoom
+    return { ...m, px, py, u: px + dx, v: py + dy }
+  })
+  return { ...info, number: index + 1, x, y, zoom, u: x + (side === 'left' ? -119 : 119), v: y + rise, maps }
+})
+export type Zone = (typeof zones)[number]
+export const zoneFor = (id: string) => zones.find((zone) => zone.maps.some((m) => m.id === id))!
