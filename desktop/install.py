@@ -39,7 +39,10 @@ def windows_shortcut(icon):
         ico.write_bytes(struct.pack('<HHHBBBBHHII', 0, 1, 1, 0, 0, 0, 0, 1, 32, len(icon), 22) + icon)
         source = subprocess.check_output(['wslpath', '-w', str(ico)], text=True).strip()
         distro = os.environ['WSL_DISTRO_NAME']
-        args = f'-d "{distro}" -- "{OUTPUT}"'
+        # WSLg treats redundant quotes on the distro as part of its name.
+        # Quote only individual arguments that need it.
+        args = subprocess.list2cmdline(['-d', distro, '--', str(OUTPUT)])
+        old_args = f'-d "{distro}" -- "{OUTPUT}"'
         script = r"""
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -50,12 +53,13 @@ $desktop = [Environment]::GetFolderPath('DesktopDirectory')
 $folder = Join-Path $env:LOCALAPPDATA 'MidnightTrace'
 $icon = Join-Path $folder 'midnight-trace.ico'
 $appArgs = __ARGS__
+$oldArgs = __OLD_ARGS__
 $shell = New-Object -ComObject WScript.Shell
 foreach ($name in 'MidnightTrace.lnk','MidnightTrace-WSL.lnk') {
   $file = Join-Path $desktop $name
   $link = $shell.CreateShortcut($file)
   if ((Test-Path -LiteralPath $file) -and
-      (($link.TargetPath -ne $launcher) -or ($link.Arguments -ne $appArgs))) { continue }
+      (($link.TargetPath -ne $launcher) -or ($link.Arguments -notin @($appArgs, $oldArgs)))) { continue }
   [IO.Directory]::CreateDirectory($folder) | Out-Null
   Copy-Item -LiteralPath __SOURCE__ -Destination $icon -Force
   $link.TargetPath = $launcher
@@ -70,7 +74,8 @@ foreach ($name in 'MidnightTrace.lnk','MidnightTrace-WSL.lnk') {
   exit 0
 }
 throw 'Both desktop shortcut names are in use'
-""".replace('__ARGS__', quote(args)).replace('__SOURCE__', quote(source))
+""".replace('__SOURCE__', quote(source))
+        script = script.replace('__ARGS__', quote(args)).replace('__OLD_ARGS__', quote(old_args))
         payload = base64.b64encode(script.encode('utf-16le')).decode('ascii')
         subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-OutputFormat', 'Text',
                         '-EncodedCommand', payload],
