@@ -130,7 +130,7 @@ export function awardFor(before: Profile, next: Profile, action: Action): Award 
       const spent = before.heroes.vouchers - next.heroes.vouchers
       if (spent <= 0) return
       hero = action.id
-      title = '特员已入队'
+      title = before.heroes.units[hero] ? '同名卡已到账' : '特员已入队'
       source = `消耗特员兑换券 ×${spent}　·　剩余 ${next.heroes.vouchers}`
       break
     }

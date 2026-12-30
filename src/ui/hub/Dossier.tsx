@@ -25,7 +25,8 @@ export function TeamLinks({ hub, id, visit }: { hub: HubState; id: string; visit
   const partners = roleIds(side).filter((p) => p !== id && roles[p].org === choice)
   const selected = pairingByOrg(id, choice)!
   const active = bonds.includes(choice)
-  const days = unit ? undefined : daysToTrade(id, hub.profile.day.key)
+  const days = daysToTrade(id, hub.profile.day.key)
+  const canTrade = days === 0 && !hub.profile.day.trades?.includes(id)
   const partnerOrg = organizations[choice]
   function activate() {
     if (!confirm) return
@@ -96,19 +97,19 @@ export function TeamLinks({ hub, id, visit }: { hub: HubState; id: string; visit
             <>
               <span>
                 {unit ? '消耗 ' + name + '同名卡 ×1' : '请先获得' + name}
-                {!!days && ' · ' + days + ' 天后可兑换'}
+                {!unit && !!days && ' · ' + days + ' 天后可兑换'}
               </span>
               {copies > 0 ? (
                 <button className="signal-btn" data-activate-bond={choice} onClick={() => ask(copies)}>
                   激活特性
                 </button>
-              ) : unit || days !== 0 ? (
+              ) : !canTrade ? (
                 <button className="metal-btn" onClick={() => hub.go('draw')}>
                   前往招募 <ChevronRight size={14} />
                 </button>
               ) : (
                 <button className="metal-btn" data-bond-trade onClick={() => hub.go('shop', 'trade@' + id)}>
-                  兑换特员 <ChevronRight size={14} />
+                  {unit ? '兑换同名卡' : '兑换特员'} <ChevronRight size={14} />
                 </button>
               )}
             </>

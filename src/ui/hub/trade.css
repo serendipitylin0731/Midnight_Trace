@@ -50,6 +50,11 @@
   color: #b4c6de;
   white-space: nowrap;
 }
+.trade-reset span {
+  margin-left: 0.5em;
+  padding-left: 0.85em;
+  border-left: 1px solid #bbd4fc56;
+}
 .trade-counter .trade-title {
   background: linear-gradient(110deg, #2d4868, #1a334c);
   padding-inline: 0.85em;
@@ -150,7 +155,7 @@
   display: grid;
   flex: 1;
   min-height: 0;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
   gap: var(--trade-gap);
 }
@@ -224,6 +229,19 @@
   padding: 0.17em;
   border-bottom-left-radius: 0.51em;
 }
+.trade-owned {
+  position: absolute;
+  left: 0;
+  bottom: 30cqh;
+  font-size: clamp(10px, 6.5cqw, 0.9em);
+  line-height: 1.6;
+  padding-inline: 0.52em 0.78em;
+  background: #082735ed;
+  color: #9dffe0;
+  border-left: 2px solid currentColor;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.5em) 100%, 0 100%);
+  z-index: 1;
+}
 .trade-name {
   grid-area: 1 / 1;
   position: relative;
@@ -256,6 +274,39 @@
   font: 600 max(11px, 0.87em) var(--display);
   color: #cfddf0;
 }
+.trade-grid button:disabled {
+  opacity: 1;
+}
+.trade-grid button:disabled .trade-art {
+  filter: grayscale(1) brightness(0.66);
+}
+.trade-grid button:disabled .trade-cost {
+  justify-content: center;
+  color: #c6d8e7;
+  background: #24374a;
+  border-color: #91a7b9;
+  font-family: var(--display);
+}
+@container (max-width: 128px) {
+  .trade-name,
+  .trade-cost {
+    padding-inline: 3cqw;
+  }
+  .trade-owned {
+    bottom: calc(22px + 1.95em);
+  }
+}
+@container (max-width: 100px) {
+  .trade-name {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: end;
+    gap: 0;
+  }
+  .trade-owned {
+    bottom: calc(22px + 3.4em);
+  }
+}
 .trade-grid [data-affordable='true'] .trade-cost {
   background: #244955;
   color: #fff;
@@ -263,14 +314,14 @@
 .trade-grid [data-affordable='true'] .trade-cost span {
   color: #a7ffe1;
 }
-.trade-grid button:is(:hover, :focus-visible) {
+.trade-grid button:enabled:is(:hover, :focus-visible) {
   border-color: var(--rank);
 }
-.trade-grid button:is(:hover, :focus-visible) .trade-cost {
+.trade-grid button:enabled:is(:hover, :focus-visible) .trade-cost {
   background: var(--rank);
   color: #06172b;
 }
-.trade-grid button:is(:hover, :focus-visible) .trade-cost span {
+.trade-grid button:enabled:is(:hover, :focus-visible) .trade-cost span {
   color: inherit;
 }
 .trade-floor button[data-priority] {
@@ -287,7 +338,7 @@
     transition: transform 0.22s;
     transform-origin: 50% 25%;
   }
-  .trade-grid button:hover .costume-art {
+  .trade-grid button:enabled:hover .costume-art {
     transform: scale(1.05);
   }
 }
@@ -333,6 +384,9 @@
   color: #ffae9b;
 }
 @media (max-height: 550px), (max-width: 950px) {
+  .trade-reset span {
+    display: none;
+  }
   .trade-title h2 {
     font-size: 1.28em;
   }

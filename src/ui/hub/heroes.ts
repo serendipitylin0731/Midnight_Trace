@@ -21,19 +21,19 @@ export { supply, type Supplies } from './materials'
 
 export const starterHeroes = ['swift', 'hound']
 export const lessonHeroes = ['guide', 'scout', 'dispatch', 'guard']
-// Trading never advances recruitment pity or issues duplicate cards.
+// Trading uses vouchers and never advances recruitment pity.
 export const voucherYield: Record<Rank, number> = { B: 2, A: 6, S: 24, SR: 100 }
 export const voucherPrice: Record<Rank, number> = { B: 10, A: 40, S: 160, SR: 640 }
 
-// Four from each faction per shift. The same eight are listed all day,
-// with owned specialists removed and no rerolls after a redemption.
+// Each shift starts with the day's SR. The last pair adds one B from
+// each faction three days away from its regular appearance.
 const shifts: readonly (readonly string[])[] = [
-  ['lucky', 'skater', 'guide', 'medic', 'ace', 'vanguard', 'matrix', 'flame'],
-  ['radar', 'falcon', 'guard', 'ram', 'compass', 'scout', 'kite', 'mint'],
-  ['moon', 'amber', 'ferry', 'lamp', 'fox', 'helm', 'outpost', 'lynx'],
-  ['bastion', 'infra', 'heart', 'engineer', 'dealer', 'bandage', 'ink', 'comet'],
-  ['crane', 'clock', 'bridge', 'tide', 'doctor', 'sonar', 'dispatch', 'sleeper'],
-  ['nova', 'judge', 'lens', 'copper', 'rime', 'lark', 'swallow', 'pilot'],
+  ['lucky', 'skater', 'guide', 'medic', 'ace', 'vanguard', 'matrix', 'flame', 'comet', 'engineer'],
+  ['radar', 'falcon', 'guard', 'ram', 'compass', 'scout', 'kite', 'mint', 'bridge', 'sleeper'],
+  ['moon', 'amber', 'ferry', 'lamp', 'fox', 'helm', 'outpost', 'lynx', 'pilot', 'lens'],
+  ['bastion', 'infra', 'heart', 'engineer', 'dealer', 'bandage', 'ink', 'comet', 'medic', 'flame'],
+  ['crane', 'clock', 'bridge', 'tide', 'doctor', 'sonar', 'dispatch', 'sleeper', 'mint', 'ram'],
+  ['nova', 'judge', 'lens', 'copper', 'rime', 'lark', 'swallow', 'pilot', 'lamp', 'lynx'],
 ]
 export function tradeRoster(day: number) {
   return shifts[((day % shifts.length) + shifts.length) % shifts.length]
@@ -145,7 +145,7 @@ export type HeroAction =
   | { type: 'dispatchSupply'; id: string; key: string; previous: number }
   | { type: 'activateBond'; id: string; org: Organization; previous: number }
   | { type: 'convertCopies'; id: string; quantity: number; previous: number; balance: number }
-  | { type: 'redeemHero'; id: string; day: number; balance: number }
+  | { type: 'redeemHero'; id: string; day: number; balance: number; previous: number }
   | { type: 'upgrade'; id: string; level: number }
   | { type: 'equip'; id: string; skill: string }
 export function handleHero(
@@ -211,7 +211,15 @@ export function handleHero(
       return { ...h, units: { ...h.units, [id]: { ...unit, ability: action.skill } } }
     case 'redeemHero': {
       const price = voucherPrice[rank]
-      if (unit || h.vouchers < price || action.day !== localDay(at) || !tradeRoster(action.day).includes(id))
+      // -1 is a first unlock. If another tab has recruited the operator,
+      // require the player to confirm the new same-name card reward.
+      if (
+        action.previous !== (unit?.copies ?? -1) ||
+        (unit && !Number.isSafeInteger(unit.copies + 1)) ||
+        h.vouchers < price ||
+        action.day !== localDay(at) ||
+        !tradeRoster(action.day).includes(id)
+      )
         return h
       return grantHero({ ...h, vouchers: h.vouchers - price }, id).next
     }

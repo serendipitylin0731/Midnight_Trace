@@ -22,7 +22,7 @@ const midnight = new Date(2027, 0, 1).getTime()
 const day = newProfile(now).day.key
 const convert = { type: 'convertCopies', id: 'swift', previous: 3, quantity: 2, balance: 0 } as const
 const activate = { type: 'activateBond', id: 'swift', org: 'chart', previous: 3 } as const
-const redeem = { type: 'redeemHero', id: tradeRoster(day)[0], day, balance: 2000 } as const
+const redeem = { type: 'redeemHero', id: tradeRoster(day)[0], day, balance: 2000, previous: -1 } as const
 
 function reject(p: Profile, action: Action, at = now) {
   const next = updateProfile(p, action, at)
@@ -111,14 +111,27 @@ test('换券拒绝余额或卡数过期、重复提交、越界数量和溢出',
   reject(p, { ...convert, balance: p.heroes.vouchers })
 })
 
-test('每天八名特员，两阵营各四名，六天内覆盖除初始两名外的所有特员且不重复', () => {
+test('每日十人，两阵营各五名，固定一名 SR 和四至五名 B，六天覆盖全部可兑换特员', () => {
   const rotations = Array.from({ length: 6 }, (_, i) => tradeRoster(day + i))
   for (const [i, ids] of rotations.entries()) {
-    assert.equal(ids.length, 8)
+    assert.equal(ids.length, 10)
+    assert.equal(new Set(ids).size, 10)
+    assert.equal(ids.filter((id) => roles[id].rank === 'SR').length, 1)
+    assert.ok([4, 5].includes(ids.filter((id) => roles[id].rank === 'B').length))
     assert.deepEqual(tradeRoster(day + i + 6), ids)
-    for (const side of ['runner', 'hunter'])
-      assert.equal(ids.filter((id) => roles[id].side === side).length, 4)
-    for (const id of ids) assert.equal(daysToTrade(id, day), i)
+    for (const side of ['runner', 'hunter']) {
+      const members = ids.filter((id) => roles[id].side === side)
+      assert.equal(members.length, 5)
+      assert.ok(members.filter((id) => roles[id].rank === 'B').length >= 2)
+    }
+    for (const id of ids) {
+      assert.equal(daysToTrade(id, day + i), 0)
+      assert.equal(
+        daysToTrade(id, day),
+        rotations.findIndex((shift) => shift.includes(id)),
+      )
+      if (roles[id].rank !== 'B') assert.equal(rotations.filter((shift) => shift.includes(id)).length, 1)
+    }
   }
   const pool = new Set(rotations.flat())
   assert.equal(pool.size, 48)
@@ -126,7 +139,7 @@ test('每天八名特员，两阵营各四名，六天内覆盖除初始两名�
   for (const id of starterHeroes) assert.equal(daysToTrade(id, day), undefined)
 })
 
-test('当日轮换只兑换未拥有的特员，四档准确扣券并解锁头像，不消耗车票或改变保底', () => {
+test('首次兑换四档特员准确扣券并解锁头像，不消耗车票或改变保底，当日不能再次兑换', () => {
   assert.deepEqual(
     ranks.map((r) => voucherPrice[r]),
     [10, 40, 160, 640],
@@ -152,11 +165,45 @@ test('当日轮换只兑换未拥有的特员，四档准确扣券并解锁头�
       assert.equal(receipt.items.length, 1)
       assert.equal(receipt.items[0].kind, 'hero')
       assert.equal(receipt.items[0].id, id)
-      reject(next, order, at)
+      reject(next, { ...order, previous: 0 }, at)
       next.heroes.vouchers = price
-      reject(next, order, at)
+      reject(next, { ...order, previous: 0 }, at)
     }
   }
+})
+
+test('已拥有的 SR 兑换一张同名卡，保留等级和搭档，次数跨刷新和备份保留，下期恢复', () => {
+  const p = newProfile(now)
+  const id = redeem.id
+  assert.equal(roles[id].rank, 'SR')
+  const existing = { ...baseUnit(id), level: 5, copies: 2, bonds: [roles[id].org] }
+  p.heroes.units[id] = existing
+  p.heroes.vouchers = redeem.balance
+  reject(p, redeem)
+  const order = { ...redeem, previous: 2 }
+  const next = updateProfile(p, order, now)
+  assert.deepEqual(next.heroes.units[id], { ...existing, copies: 3 })
+  assert.equal(next.heroes.vouchers, redeem.balance - voucherPrice.SR)
+  assert.deepEqual(next.day.trades, [id])
+  const receipt = awardFor(p, next, order)!
+  assert.equal(receipt.title, '同名卡已到账')
+  assert.deepEqual(receipt.items, [
+    { kind: 'hero', name: roles[id].name + '同名卡', id, amount: 1, total: 3 },
+  ])
+  const loaded = parseBackup(backupData(next, now))!.profile
+  const second = { ...order, previous: 3, balance: next.heroes.vouchers }
+  reject(loaded, second)
+  const renewed = updateProfile(loaded, { ...second, day: day + 6 }, new Date(2027, 0, 6, 12).getTime())
+  assert.equal(renewed.heroes.units[id]!.copies, 4)
+  assert.equal(renewed.heroes.vouchers, redeem.balance - 2 * voucherPrice.SR)
+})
+
+test('不允许过期的同名卡数量和超出安全上限的重复兑换', () => {
+  const p = newProfile(now)
+  p.heroes.vouchers = redeem.balance
+  p.heroes.units[redeem.id] = { ...baseUnit(redeem.id), copies: Number.MAX_SAFE_INTEGER }
+  reject(p, { ...redeem, previous: 1 })
+  reject(p, { ...redeem, previous: Number.MAX_SAFE_INTEGER })
 })
 
 test('跨年零点换班，禁止非当日名单、旧确认、回拨时钟与陈旧余额', () => {

@@ -1,7 +1,7 @@
 import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
 import { credits, loot, checkedStock } from './materials'
-import { checkedHeroes, lessonHeroes, baseUnit, type Supplies } from './heroes'
+import { checkedHeroes, lessonHeroes, baseUnit, tradeRoster, type Supplies } from './heroes'
 import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
 import { roles } from '../../game/roles'
@@ -173,6 +173,11 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   p.day = period(raw.day, p.day)
   const purchases = checkedPurchases(raw.day?.purchases)
   if (purchases && p.day.key === raw.day.key) p.day.purchases = purchases
+  if (raw.day?.trades && raw.day.key === p.day.key) {
+    const today = tradeRoster(p.day.key)
+    const trades = checkedList(raw.day.trades, (id) => today.includes(id) && !!p.heroes.units[id])
+    if (trades.length) p.day.trades = trades
+  }
   if (rightDate(raw.staminaFullAt)) p.staminaFullAt = raw.staminaFullAt
   p.signIns = attendanceDays(raw.signIns, p.day.key)
   if (p.day.claimed.includes('day-check')) {

@@ -503,8 +503,11 @@ async function checkTradeShelf(q) {
 }
 async function dailyTrade(phone) {
   const p = newProfile(Date.now())
-  const [owned, ...today] = tradeRoster(p.day.key)
+  const today = tradeRoster(p.day.key)
+  const owned = today.find((id) => roles[id].rank === 'SR')
+  const reserve = tradeRoster(p.day.key + 1).find((id) => roles[id].rank === 'SR')
   p.heroes.units[owned] = baseUnit(owned)
+  p.heroes.units[reserve] = { ...baseUnit(reserve), copies: 7 }
   p.heroes.units.swift.copies = 4
   p.heroes.vouchers = 8
   const { page, q, click, read } = await open({
@@ -528,6 +531,8 @@ async function dailyTrade(phone) {
   const ids = () => q('[data-redeem]').evaluateAll((buttons) => buttons.map((b) => b.dataset.redeem).sort())
   assert.deepEqual(await ids(), today.slice().sort())
   await checkTradeShelf(q)
+  assert.equal(await q('[data-redeem=' + owned + '] .trade-owned').innerText(), '已拥有')
+  assert.ok(today.filter((id) => roles[id].rank === 'B').length >= 4)
   const id = today.find((n) => roles[n].rank === 'B')
   await click('[data-redeem=' + id + ']')
   assert.ok(await q('[data-trade-confirm=redeemHero]').isDisabled())
@@ -542,12 +547,25 @@ async function dailyTrade(phone) {
   await click('[data-trade-confirm=redeemHero]')
   assert.equal(await q('[data-reward=hero] strong').innerText(), roles[id].name)
   await click('.reward-actions button')
+  assert.equal((await read()).heroes.vouchers, 12 - voucherPrice.B)
+  assert.ok(await q('[data-redeem=' + id + ']').isDisabled())
+  await click('[data-convert=' + reserve + ']')
+  await click('[aria-label=全部换券]')
+  await click('[data-trade-confirm=convertCopies]')
+  await click('.reward-actions button')
+  await click('[data-redeem=' + owned + ']')
+  assert.match(await q('.trade-review p').innerText(), /同名卡/)
+  await click('[data-trade-confirm=redeemHero]')
+  assert.equal(await q('[data-reward=hero] strong').innerText(), roles[owned].name + '同名卡')
+  await click('.reward-actions button')
   const h = (await read()).heroes
-  assert.equal(h.vouchers, 12 - voucherPrice.B)
+  assert.equal(h.vouchers, 12 - voucherPrice.B + 700 - voucherPrice.SR)
+  assert.equal(h.units[owned].copies, 1)
+  assert.ok(await q('[data-redeem=' + owned + ']').isDisabled())
   assert.deepEqual(h.units[id], baseUnit(id))
   assert.deepEqual(h.units.swift.bonds, ['chart'])
   assert.equal(h.units.swift.copies, 1)
-  assert.deepEqual(await ids(), today.filter((n) => n !== id).sort())
+  assert.deepEqual(await ids(), today.slice().sort())
   await page.reload()
   await q('.page-hall').waitFor()
   assert.deepEqual((await read()).heroes, h)
@@ -568,7 +586,8 @@ async function dailyTrade(phone) {
     }
     await click('.fit-back')
     await click('[data-section=trade]')
-    await click('[data-redeem]')
+    assert.ok(await q('[data-redeem=' + owned + ']').isDisabled())
+    await click('[data-redeem]:enabled')
     const next = new Date()
     next.setHours(24, 0, 1)
     await page.clock.setFixedTime(next)
@@ -584,7 +603,7 @@ async function dailyTrade(phone) {
     )
     await checkTradeShelf(q)
     await q('[data-trade-filter=side]').selectOption('hunter')
-    assert.equal((await ids()).length, 4)
+    assert.equal((await ids()).length, 5)
     await checkTradeShelf(q)
     assert.equal((await read()).heroes.vouchers, h.vouchers)
   }

@@ -26,24 +26,26 @@ function Review({ order, hub, close }: { order: Order; hub: HubState; close: () 
   const { name, rank, side, org } = roles[id]
   const [quantity, setQuantity] = useState(1)
   const convert = type === 'convertCopies'
+  const duplicate = !convert && previous >= 0
   const cost = voucherPrice[rank]
   const after = convert ? balance + voucherYield[rank] * quantity : balance - cost
   const expired = !convert && hub.profile.day.key !== order.day
-  const stale = expired || (units[id]?.copies ?? -1) !== previous || vouchers !== balance
+  const redeemed = !convert && hub.profile.day.trades?.includes(id)
+  const stale = expired || redeemed || (units[id]?.copies ?? -1) !== previous || vouchers !== balance
   const disabled = stale || after < 0 || !Number.isSafeInteger(after)
   function confirm() {
     if (disabled) return
     const { award } = hub.apply(
       convert
         ? { type: 'convertCopies', id, quantity, previous, balance }
-        : { type: 'redeemHero', id, day: order.day, balance },
+        : { type: 'redeemHero', id, day: order.day, balance, previous },
     )
     close()
     if (award) sound('card', hub.soundOn)
     else hub.note('库存或本期名单已变化，请重新选择')
   }
   return (
-    <Dialog title={convert ? '同名卡换券' : '兑换特员'} close={close}>
+    <Dialog title={convert ? '同名卡换券' : duplicate ? '兑换同名卡' : '兑换特员'} close={close}>
       <div className="trade-review scroll-inner">
         <div className="trade-subject">
           <Face id={id} variant="" />
@@ -55,7 +57,7 @@ function Review({ order, hub, close }: { order: Order; hub: HubState; close: () 
               {teamName[side]}　/　{organizations[org].name}
             </small>
           </div>
-          <b>{convert ? '持有同名卡 ×' + previous : '未拥有'}</b>
+          <b>{previous >= 0 ? '持有同名卡 ×' + previous : '未拥有'}</b>
         </div>
         {convert ? (
           <>
@@ -88,13 +90,19 @@ function Review({ order, hub, close }: { order: Order; hub: HubState; close: () 
               消耗 {quantity} 张{name}同名卡，剩余 {previous - quantity} 张。同名卡还可用于激活搭档特性。
             </p>
           </>
+        ) : duplicate ? (
+          <p>
+            已拥有{name}，本次将获得 1 张{name}同名卡，持有量增至 {previous + 1} 张。每位特员每日限兑一次。
+          </p>
         ) : (
-          <p>兑换后{name}将以 Lv.1 加入特员列表，可直接出战。每位特员仅可兑换一次。</p>
+          <p>兑换后{name}将以 Lv.1 加入特员列表，可直接出战。每位特员每日限兑一次。</p>
         )}
         <div className="trade-tally" aria-live="polite">
           {stale ? (
             expired ? (
               '当期名单已更新，请重新选择'
+            ) : redeemed ? (
+              '今日已兑'
             ) : (
               '库存已变化，请重新选择'
             )
@@ -141,11 +149,12 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
     target && catalog.includes(target) ? [target, ...catalog.filter((id) => id !== target)] : catalog
   const copies = ordered.filter((id) => units[id]?.copies)
   const today = tradeRoster(day)
-  const available = ordered.filter((id) => !units[id] && today.includes(id))
-  const visible = available.filter(
-    (id) => (rank === 'all' || roles[id].rank === rank) && (side === 'all' || roles[id].side === side),
+  const visible = ordered.filter(
+    (id) =>
+      today.includes(id) &&
+      (rank === 'all' || roles[id].rank === rank) &&
+      (side === 'all' || roles[id].side === side),
   )
-  const complete = available.length === 0
   function choose(type: Order['type'], id: string) {
     review({ type, id, previous: units[id]?.copies ?? -1, balance: vouchers, day })
   }
@@ -213,6 +222,7 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
           <small className="trade-reset">
             <Clock3 size={14} />
             每日零点更新
+            <span>每位特员限兑一次</span>
           </small>
           <select
             data-trade-filter="side"
@@ -237,17 +247,22 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
           </select>
         </div>
         {visible.length ? (
-          <div className="trade-grid" key={[rank, side, day].join('-')} data-single-row={visible.length <= 4}>
+          <div className="trade-grid" key={[rank, side, day].join('-')} data-single-row={visible.length <= 5}>
             {visible.map((id) => {
               const role = roles[id]
               const price = voucherPrice[role.rank]
               const look = appearance(id)
+              const owned = !!units[id]
+              const redeemed = hub.profile.day.trades?.includes(id) ?? false
+              const reward = owned ? '同名卡' : '特员'
               return (
                 <button
                   key={id}
                   data-redeem={id}
+                  data-owned={owned}
+                  disabled={redeemed}
                   data-priority={id === target || undefined}
-                  data-affordable={vouchers >= price}
+                  data-affordable={!redeemed && vouchers >= price}
                   style={
                     {
                       ...lookStyle(look),
@@ -258,9 +273,12 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
                       '--art-height': 36 + look.width * 60 + '%',
                     } as CSSProperties
                   }
-                  aria-label={[role.name, role.rank, teamName[role.side], price + ' 张特员兑换券'].join(
-                    ' · ',
-                  )}
+                  aria-label={[
+                    role.name,
+                    role.rank,
+                    teamName[role.side],
+                    redeemed ? '今日已兑' : '兑换' + reward + ' · ' + price + ' 张特员兑换券',
+                  ].join(' · ')}
                   onClick={() => choose('redeemHero', id)}
                 >
                   <span className="trade-art">
@@ -268,24 +286,25 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
                   </span>
                   <i>{role.rank}</i>
                   <Insignia role={id} />
+                  {owned && !redeemed && <span className="trade-owned">已拥有</span>}
                   <span className="trade-name">
                     <strong>{role.name}</strong>
                     <small>{organizations[role.org].name}</small>
                   </span>
                   <span className="trade-cost">
-                    <VoucherIcon />
-                    {price}
-                    <span>兑换</span>
+                    {redeemed ? (
+                      '今日已兑'
+                    ) : (
+                      <>
+                        <VoucherIcon />
+                        {price}
+                        <span>{owned ? '同名卡' : '兑换'}</span>
+                      </>
+                    )}
                   </span>
                 </button>
               )
             })}
-          </div>
-        ) : complete ? (
-          <div className="trade-empty">
-            <Clock3 />
-            <strong>本期特员已全部拥有</strong>
-            <small>每日零点更新，未使用的兑换券会保留。</small>
           </div>
         ) : (
           <div className="trade-empty">

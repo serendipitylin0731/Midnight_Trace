@@ -49,7 +49,7 @@ function contents({ profile, go }: HubState) {
       amount: h.vouchers,
       tag: '特殊道具',
       icon: <VoucherIcon />,
-      detail: '由同名卡换得。在商城兑换当期尚未拥有的特员。名单每日零点更新，券可留到下期使用。',
+      detail: '由同名卡换得。在商城兑换当期特员，已拥有时获得 1 张同名卡。每位每日限兑一次，零点更新，余券保留。',
       jump: ['特员交易', () => go('shop', 'trade')],
     },
     {

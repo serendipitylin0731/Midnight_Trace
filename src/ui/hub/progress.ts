@@ -116,7 +116,7 @@ export interface Profile {
   stats: Totals
   signIns: number[]
   staminaFullAt: number
-  day: Period & { purchases?: Purchases }
+  day: Period & { purchases?: Purchases; trades?: string[] }
   week: Period
   road: string[]
   wearCount: number
@@ -496,10 +496,17 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
     case 'redeemHero':
     case 'dispatchSupply':
     case 'recruit': {
-      if (action.type === 'redeemHero' && action.day !== p.day.key) return p
+      if (action.type === 'redeemHero' && (action.day !== p.day.key || p.day.trades?.includes(action.id)))
+        return p
       const heroes = handleHero(p.heroes, action, now, random, p.items.owned)
       if (heroes === p.heroes) return p
-      if (action.type === 'redeemHero') return { ...p, heroes, items: unlockPortraits(p.items, [action.id]) }
+      if (action.type === 'redeemHero')
+        return {
+          ...p,
+          heroes,
+          items: unlockPortraits(p.items, [action.id]),
+          day: { ...p.day, trades: [...(p.day.trades ?? []), action.id] },
+        }
       if (action.type !== 'recruit') return { ...p, heroes }
       const pulls = heroes.journal.slice(0, action.count)
       const items = addItems(

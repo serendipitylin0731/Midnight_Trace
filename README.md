@@ -33,7 +33,7 @@
 
 **零时车票**用于招募和兑换皮肤，**行程币**用于特员升级、购买补给及其他外观。商城「外观」分为[大厅天幕](docs/appearance-sky.jpg)和[骰子](docs/appearance-dice.jpg)，可在当前地图预览细雨、薄雾和不同时段。4 款骰子在商城出售，另 4 款和全部 9 款装饰头像框可在「任务 → 生涯成就」领取。
 
-[背包](docs/bag.jpg)只展示已持有的零时车票、特员兑换券、培养材料和同名卡。零时车票的票面按设备本地时间显示时分，每分钟更新。[42 件培养物品](docs/materials-atlas.jpg)都有独立插画。在[培养计划](docs/upgrade-plan.jpg)中悬停或点击材料，可查[高掉率关卡与实战地图](docs/source.jpg)和[合成表](docs/recipe.jpg)。升级无需同名卡。用 1 张同名卡可为该特员永久激活一个[组织搭档](docs/organization.jpg)特性，也可以在背包[自选补给](docs/dispatch.jpg)。商城的[特员交易](docs/trade.jpg)支持同名卡换券，每日零点轮换名单，限兑换当期未拥有的特员。每张地图在选图及配队时都可查看[材料掉落](docs/drop-map.jpg)。
+[背包](docs/bag.jpg)只展示已持有的零时车票、特员兑换券、培养材料和同名卡。零时车票的票面按设备本地时间显示时分，每分钟更新。[42 件培养物品](docs/materials-atlas.jpg)都有独立插画。在[培养计划](docs/upgrade-plan.jpg)中悬停或点击材料，可查[高掉率关卡与实战地图](docs/source.jpg)和[合成表](docs/recipe.jpg)。升级无需同名卡。用 1 张同名卡可为该特员永久激活一个[组织搭档](docs/organization.jpg)特性，也可以在背包[自选补给](docs/dispatch.jpg)。商城的[特员交易](docs/trade.jpg)支持同名卡换券，每日零点轮换 10 位特员，其中有 1 位 SR 和 4 至 5 位 B。每位特员每日限兑一次，已拥有时获得 1 张同名卡。每张地图在选图及配队时都可查看[材料掉落](docs/drop-map.jpg)。
 
 头像旁是[每月签到](docs/checkin-phone.jpg)，点击今天的日期格可直接[领奖](docs/attendance-award.jpg)。点头像进入生涯，查看[行动统计](docs/stats.jpg)、收藏和城市护照里的[纪念票册](docs/album.jpg)。从大厅或生涯都能进入[全屏展示预览](docs/standby.jpg)，确认或返回后回到原处。
 
