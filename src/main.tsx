@@ -377,7 +377,8 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         if (modal) close()
         else if (document.querySelector('.veil'))
           document.querySelector<HTMLButtonElement>('.dialog-head .icon-btn')?.click()
-        else if (chosen || document.querySelector('.board .station-pop, .board .layer-panel')) select(null)
+        else if (e.defaultPrevented || chosen || document.querySelector('.board .station-pop, .board .layer-panel'))
+          select(null)
         else if (!s.winner) openSettings()
         return
       }

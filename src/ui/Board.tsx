@@ -438,6 +438,9 @@ export function Board({
   useEffect(() => {
     function escape(e: KeyboardEvent) {
       if (e.key === 'Escape') {
+        // React can remove the popup before the next window listener runs.
+        // Mark the key as handled while the board still owns it.
+        if (root.current?.querySelector('.station-pop,.layer-panel')) e.preventDefault()
         setSearch(false)
         setMenu(false)
         setInspect('')

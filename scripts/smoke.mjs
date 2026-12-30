@@ -1,6 +1,6 @@
 // Exercise the shipping UI. Use SMOKE_URL for a development or preview build.
 import { fixedScene, snapshot, fixtureRequest } from './scene.mjs'
-import { roleIds } from '../src/game/roles.ts'
+import { roleIds, roles } from '../src/game/roles.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { baseUnit } from '../src/ui/hub/heroes.ts'
@@ -109,6 +109,8 @@ async function checkCamera(page, actor) {
   await page.mouse.click(target.x, target.y)
   assert.ok((await page.locator('.station-pop').first().innerText()).includes(actor))
   await page.keyboard.press('Escape')
+  await page.locator('.station-pop').waitFor({ state: 'detached' })
+  assert.equal(await page.locator('.veil').count(), 0)
   await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false })
   await cdp.detach()
   const tapZoom = (name) =>
@@ -402,6 +404,7 @@ async function blindPick(page, compact) {
   const seed = 17423
   const draw = opening(map, map.settings, seed)
   const first = draw.runners[0]
+  let startingCard
   await q('.seed-setting input').fill(String(seed))
   await q('.launch-page footer button').click()
   for (const side of ['runner', 'hunter', 'runner', 'hunter']) {
@@ -453,10 +456,15 @@ async function blindPick(page, compact) {
       assert.equal(await q('.ability-options button:disabled').count(), 0)
       await graphics(page, '.cast-grid .face')
       if (!compact) {
-        await q('.cast-grid button:enabled').last().click()
+        if (side === 'runner') await q('.cast-grid [data-cast=guide]').click()
+        else await q('.cast-grid button:enabled').last().click()
         assert.ok(await q('.ability-options button').first().isEnabled())
         assert.equal(await q('.ability-options button:enabled').count(), 1)
         await q('.ability-options button').first().click()
+      }
+      if (side === 'runner') {
+        const id = await q('.cast-grid [aria-pressed=true]').getAttribute('data-cast')
+        startingCard = roles[id].openingCard
       }
       await q('.dialog-foot .primary').click()
       await click(page, '联动编排')
@@ -472,6 +480,8 @@ async function blindPick(page, compact) {
   assert.equal(await q('.home-brand,.new-btn').count(), 0)
   assert.equal(await q('.pin-hit').count(), 8)
   assert.equal(await q('.pin image').count(), 0)
+  assert.equal(await q('.inventory .empty-item').count(), startingCard ? 2 : 3)
+  if (startingCard) await graphics(page, '.inventory [data-card=' + startingCard + '] [data-tile]')
   assert.ok(await q('.meeting-mark').count())
   assert.ok((await q('.mini-overview').textContent()).includes('465'))
   assert.ok(await q('header img').evaluate((i) => i.naturalWidth > 0))
@@ -508,7 +518,6 @@ async function blindPick(page, compact) {
   await q('.turn-breakdown .ticket-value').waitFor()
   assert.deepEqual(await frame(), bounds)
   await q('.dialog-head .icon-btn').last().click()
-  await graphics(page, '.inventory [data-tile]')
   assert.equal(await status(page), null)
   await page.reload()
   await q('.page-hall').waitFor()
