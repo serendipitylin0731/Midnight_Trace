@@ -49,6 +49,7 @@ export async function fixedScene(page, scene, profile) {
   if (!inputs.has(page)) {
     await page.route(origin + '**', async (route) => {
       const path = new URL(route.request().url()).pathname
+      if (path === '/api/time') return route.fulfill({ json: { now: Date.now() } })
       let body = resources.get(path)
       if (path === '/') {
         const { scene, profile } = inputs.get(page)

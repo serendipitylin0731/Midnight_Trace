@@ -40,7 +40,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     fs: {
       // Keep the CLI referee's private checkpoint outside the web interface.
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/seat-run/**'],
+      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/seat-run/**', '**/tmp/recon/**'],
     },
   },
 }))

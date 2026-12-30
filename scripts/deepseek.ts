@@ -9,17 +9,18 @@ import { parseArgs } from 'node:util'
 import { mkdir, readFile, rename, writeFile, unlink } from 'node:fs/promises'
 import { boards } from '../src/maps/catalog'
 import { resizeTeams } from '../src/teamSizes'
-import { skillChoices, canCast, abilities } from '../src/game/abilities'
-import { canUseCard, castSkill, createGame, decide, move, probe, roll, useCard } from '../src/game/engine'
-import { footprint, scanBlock, sweepKinds, type ScanOrder } from '../src/game/intel'
+import { skillChoices, abilities } from '../src/game/abilities'
+import { createGame } from '../src/game/engine'
+import { chooseStart, deepSeekTurn, IllegalDecision } from '../src/game/deepseek'
+import type { Memories } from '../src/game/strategy/memory'
 import { opening, type Positions } from '../src/game/setup'
 import { score } from '../src/game/score'
 import { roles } from '../src/game/roles'
 import { network } from '../src/game/rail'
 import type { GameState, Settings } from '../src/game/types'
-import { draftQuestion, placementQuestion, decisionQuestion, tacticsQuestion, systemRules } from './seat'
+import { draftQuestion, systemRules } from './seat'
+import { model, liveRules, readDecision } from './liveAi'
 
-const model = 'deepseek-flash'
 const { values: v } = parseArgs({
   options: {
     map: { type: 'string', default: 'shanghai-full' },
@@ -101,8 +102,7 @@ const path =
   '.json'
 type Usage = { calls: number; tokens: number; replies: number; cached: number; invalid: number }
 type Position = {
-  aims: Record<string, string>
-  planned?: boolean
+  memories: Memories
   settings: Settings
   positions: Positions
   state?: GameState
@@ -120,7 +120,7 @@ const checkpoint = async (s: Position, index: number) => {
   await rename(path + '.part', path)
 }
 const limit = stage ? 180 : 440
-async function query(prompt: string, usage: Usage) {
+async function query(prompt: string, usage: Usage, live = false) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (usage.calls >= limit || usage.tokens >= 425000 || usage.replies >= 24000)
       throw Error('达到本局用量上限，停止请求')
@@ -139,7 +139,7 @@ async function query(prompt: string, usage: Usage) {
           response_format: { type: 'json_object' },
           max_tokens: 88,
           messages: [
-            { role: 'system', content: systemRules },
+            { role: 'system', content: live ? liveRules : systemRules },
             { role: 'user', content: prompt },
           ],
         }),
@@ -172,7 +172,8 @@ async function query(prompt: string, usage: Usage) {
     usage.replies += body.usage.completion_tokens
     usage.cached += body.usage.prompt_cache_hit_tokens ?? 0
     try {
-      const action = JSON.parse(body.choices[0].message.content)
+      const text = body.choices[0].message.content
+      const action = live ? readDecision(text) : JSON.parse(text)
       if (action && typeof action === 'object' && !Array.isArray(action)) return action as Reply
     } catch {
       /* Ask again. Never print raw text or confidential replies. */
@@ -194,7 +195,7 @@ async function ask(prompt: string, s: Position, submit: (action: Reply) => boole
   throw Error('连续四次非法操作，停止且保留断点')
 }
 const empty = (): Position => ({
-  aims: {},
+  memories: {},
   settings: { ...defaults, abilities: {}, runnerRoles: [], hunterRoles: [] },
   positions: { runners: [], hunters: [] },
   actions: 0,
@@ -205,6 +206,19 @@ const empty = (): Position => ({
   usage: { calls: 0, tokens: 0, replies: 0, cached: 0, invalid: 0 },
 })
 async function play(index: number, game: Position) {
+  game.memories ??= {}
+  const request = (prompt: string) => query(prompt, game.usage, true)
+  async function retry<T>(decide: () => Promise<T>): Promise<T> {
+    for (let i = 0; i < 4; i++) {
+      try {
+        return await decide()
+      } catch (e) {
+        if (!(e instanceof IllegalDecision)) throw e
+        game.usage.invalid++
+      }
+    }
+    throw Error('连续四次非法操作，停止且保留断点')
+  }
   const seed = stage ? base : (base + Math.imul(index, 0x9e3779b1)) >>> 0
   const cpu = stage ? (index === 0 ? 'runner' : 'hunter') : undefined
   if (stage) {
@@ -241,13 +255,8 @@ async function play(index: number, game: Position) {
               return true
             })
           } else {
-            const { prompt, available } = placementQuestion(map, s, side, i, o, positions)
-            await ask(prompt, game, (a) => {
-              const n = available[indexOf(a.start, available.length)]
-              if (!n) return false
-              positions.push(n)
-              return true
-            })
+            const options = side === 'runner' ? o.runners : o.hunters
+            positions.push(await retry(() => chooseStart(request, map, s, side, i, options, positions, o)))
           }
           await checkpoint(game, index)
         }
@@ -256,103 +265,45 @@ async function play(index: number, game: Position) {
     console.error(map.name + ' #' + (index + 1) + ' 已完成双盲选角和部署')
   }
   const bots = stage ? await import('../src/game/ai') : undefined
-  const seats = bots?.createAgents(game.state)
+  const seats = bots?.createAgents(game.state, game.memories)
   while (!game.state.winner) {
     const before: GameState = game.state
     const active = before.players[before.turn]
-    if (bots && seats && active.side === cpu) {
-      const { next, step } = bots.takeTurn(before, seats[active.id])
-      if (next === before || next.phase === 'choice') throw Error('电脑未完成本席操作')
-      const after = next.players[before.turn]
+    // The CLI uses the same seat projection and action planner as the client.
+    // A rejected reply retries the current choice, never a previously paid scan.
+    let events = 0,
+      emissions = 0
+    const playRemote = () => {
+      const run = deepSeekTurn(
+        before,
+        request,
+        (s, _menu, { next }) => {
+          events += Number(!!s.pending)
+          emissions += Math.max(0, next.intel.echoes.length - s.intel.echoes.length)
+        },
+        (game.memories[active.id] ??= {}),
+      )
+      return retry(() => run(() => true))
+    }
+    const local = bots && seats && active.side === cpu
+    const result = local ? bots.takeTurn(before, seats[active.id]) : await playRemote()
+    if (!result || result.next === before || result.next.phase === 'choice') throw Error('未完成本席操作')
+    const { next, step } = result
+    const after = next.players[before.turn]
+    if (before.phase !== 'choice') {
       game.actions++
-      game.stories += after.stats.finds - active.stats.finds
-      game.emissions += Math.max(0, next.intel.echoes.length - before.intel.echoes.length)
       game.cloaks += Number(after.hidden)
-      if (step && step.legs.length > 1 && after.stats.stops - active.stats.stops > step.legs[0].steps)
-        game.switches++
-      game.planned = false
-      game.state = next
-      await checkpoint(game, index)
-      continue
     }
-    const t = roll(game.state)
-    const player = t.players[t.turn]
-    if (!t.pending && !game.planned) {
-      const { prompt, names, usable } = tacticsQuestion(t, game.aims[player.id])
-      await ask(prompt, game, (a) => {
-        const aim = names[indexOf(a.aim, names.length)]
-        if (!aim) return false
-        let next = t
-        if (a.skill === true || a.skill === 1) {
-          if (!canCast(t)) return false
-          next = castSkill(t)
-        }
-        if (a.card != null && a.card !== -1) {
-          const card = usable[indexOf(a.card, usable.length)]
-          if (!card || !canUseCard(next, card)) return false
-          next = useCard(next, card)
-        }
-        if (a.scan && a.scan !== 'none') {
-          if (
-            typeof a.scan !== 'string' ||
-            !sweepKinds.includes(a.scan as ScanOrder['kind']) ||
-            typeof a.center !== 'string'
-          )
-            return false
-          const order: ScanOrder = {
-            kind: a.scan as ScanOrder['kind'],
-            center: a.center,
-            line: a.line == null ? undefined : String(a.line),
-          }
-          if (!footprint(next, order) || scanBlock(next, order.kind, order.center)) return false
-          const scanned = probe(next, order)
-          if (scanned === next) return false
-          next = scanned
-          // A scan with points left leads directly to the same seat's route
-          // decision, including after a checkpoint resume. Count the turn once.
-          game.planned = next.phase === 'move' && next.turn === t.turn && !next.winner
-          if (!game.planned) game.actions++
-        } else game.planned = true
-        game.emissions += Math.max(0, next.intel.echoes.length - t.intel.echoes.length)
-        game.state = next
-        game.aims[player.id] = aim
-        return true
-      })
-      await checkpoint(game, index)
-      continue
-    }
-    const { moves, prompt } = decisionQuestion(t, game.aims[player.id])
-    await ask(prompt, game, (a) => {
-      let next = t
-      if (t.phase === 'choice' && t.pending) {
-        next = decide(t, indexOf(a.choice, t.pending.options.length))
-        if (next !== t) game.stories++
-      } else {
-        const selected = moves[indexOf(a.move, moves.length)]
-        if (!selected) return false
-        next = move(t, selected)
-        if (
-          next !== t &&
-          selected.legs.length > 1 &&
-          next.players[t.turn].stats.stops - player.stats.stops > selected.legs[0].steps
-        )
-          game.switches++
-      }
-      if (next === t) return false
-      game.planned = false
-      if (next.turn !== t.turn || next.phase === 'choice' || next.winner) {
-        if (t.phase !== 'choice') {
-          game.actions++
-          game.cloaks += Number(next.players[t.turn].hidden)
-        }
-      }
-      game.emissions += Math.max(0, next.intel.echoes.length - t.intel.echoes.length)
-      game.state = next
-      return true
-    })
+    game.stories += local ? after.stats.finds - active.stats.finds : events
+    game.emissions += local ? Math.max(0, next.intel.echoes.length - before.intel.echoes.length) : emissions
+    if (step && step.legs.length > 1 && after.stats.stops - active.stats.stops > step.legs[0].steps)
+      game.switches++
+    game.state = next
     await checkpoint(game, index)
-    if (t.round !== game.state.round)
-      console.error('R' + t.round + ' 完成 / ' + game.actions + ' 次行动 / ' + game.usage.calls + ' 次请求')
+    if (before.round !== next.round)
+      console.error(
+        'R' + before.round + ' 完成 / ' + game.actions + ' 次行动 / ' + game.usage.calls + ' 次请求',
+      )
   }
   const t = game.state
   const scans = t.intel.reports.map((r) => [r.round, r.kind, r.cost, r.count, r.heat ?? r.mixed ?? null])

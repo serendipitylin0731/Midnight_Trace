@@ -11,6 +11,7 @@ import { storageKey, fresh, packSession } from '../src/ui/session.ts'
 import { cityBoard } from '../src/maps/catalog.ts'
 import { zoneFor, zones } from '../src/maps/markers.ts'
 import { roll } from '../src/game/engine.ts'
+import { openPatrol, currentPatrol } from '../src/game/patrol.ts'
 import { opening } from '../src/game/setup.ts'
 const browser = await launchBrowser()
 const offline = url.startsWith('file:')
@@ -232,15 +233,39 @@ async function reportFixture(page, listen) {
   s.players[2].station = '南京东路'
   s.players[2].hidden = true
   s.intel.echoes.push({ station: '人民广场', through: 2, kind: 'decoy', path: [] })
+  if (listen) {
+    s.round = 1
+    openPatrol(s)
+    s.round = 2
+    openPatrol(s)
+  }
   g.s = { ...roll(s), points: 1 }
   await fixedScene(page, packSession(g))
   await click(page, '进入我的回合')
   assert.equal((await snapshot(page)).viewer, 'hunter1')
+  if (listen) {
+    const circles = currentPatrol(s).circles
+    const hot = circles.filter((c) => c.count)
+    for (const expected of [hot.length, 0, circles.length]) {
+      await page.locator('.patrol-toggle').click()
+      assert.equal(await page.locator('[data-patrol]').count(), expected)
+    }
+    await page.locator('.patrol-read').click()
+    await page.locator('.patrol-time button').last().click()
+    assert.match(await page.locator('.patrol-summary').innerText(), /仅回顾上轮/)
+    await page.locator('.patrol-time button').first().click()
+    assert.equal(await page.locator('.patrol-list button').count(), circles.length)
+    await page.locator('.patrol-room .scope-footer button').click()
+    const view = await snapshot(page)
+    assert.deepEqual(view.s.intel, g.s.intel)
+    assert.equal(view.s.points, 1)
+  }
   await page.locator('.probe').click()
-  await page.locator('.near-report summary').click()
-  assert.match(await page.locator('.near-report').innerText(), /1 站有信号/)
-  assert.match(await page.locator('.near-report [data-contact=true]').innerText(), /人民广场/)
-  assert.doesNotMatch(await page.locator('.near-report').innerText(), /假人位于|隐身者位于/)
+  const near = page.locator('.near-report:not(.patrol-log)')
+  await near.locator('summary').click()
+  assert.match(await near.innerText(), /1 站有信号/)
+  assert.match(await near.locator('[data-contact=true]').innerText(), /人民广场/)
+  assert.doesNotMatch(await near.innerText(), /假人位于|隐身者位于/)
   await page.getByLabel('查找站点').fill('花桥')
   await page.getByLabel('查找站点').press('Enter')
   assert.match(await page.locator('.range-picker').innerText(), /超出投放范围/)
@@ -319,6 +344,11 @@ async function reportFixture(page, listen) {
   assert.match(await page.locator('.replay-breakdown').innerText(), /假信号 1 个/)
   assert.ok((await page.locator('.replay-scan circle').count()) > 1)
   if (listen) {
+    assert.equal(
+      await page.locator('.replay-patrol').count(),
+      currentPatrol(s).circles.filter((c) => c.count).length,
+    )
+    assert.match(await page.locator('.replay-tactic').innerText(), /巡检/)
     assert.equal(await page.locator('.replay-scan circle').count(), 7)
     assert.equal(await page.locator('.replay-scan path').count(), 1)
     assert.match(await page.locator('.replay-leg').innerText(), /2 号线监听 .*覆盖 7 站/)
@@ -427,7 +457,9 @@ async function blindPick(page, compact) {
       const list = page.getByLabel('本局候选站')
       await list.click()
       assert.deepEqual(
-        await q('.chart-search > div button').evaluateAll((rows) => rows.map((b) => b.firstChild.textContent)),
+        await q('.chart-search > div button').evaluateAll((rows) =>
+          rows.map((b) => b.firstChild.textContent),
+        ),
         side === 'runner' ? draw.runners : draw.hunters,
       )
       await list.click()
@@ -508,7 +540,11 @@ async function blindPick(page, compact) {
   await q('.dialog-head .icon-btn').last().click()
   await q('.order .portrait.hunter').first().click()
   await q('.profile-text .traits').waitFor()
-  assert.equal(await q('.profile-text .seat-effects').count(), 0, 'Private effects belong to the viewing seat')
+  assert.equal(
+    await q('.profile-text .seat-effects').count(),
+    0,
+    'Private effects belong to the viewing seat',
+  )
   await q('.dialog-head .icon-btn').last().click()
   await q('.mission').click()
   assert.match(await q('.origin').innerText(), /联络站/)

@@ -6,6 +6,7 @@ import { cityRules, validSave, validSettings } from '../src/ui/saves'
 import { checkedPassport, emptyPassport } from '../src/ui/passport'
 import { boards, cityBoard } from '../src/maps/catalog'
 import { probe, roll } from '../src/game/engine'
+import { openPatrol } from '../src/game/patrol'
 import { stories } from '../src/game/stories'
 import { draftLineup } from '../src/game/lineup'
 function persisted(v: Session): Session {
@@ -30,8 +31,12 @@ test('probed turns, choice screens and completed games survive reload', () => {
     const g = fresh(m, m.settings, [], 14140)
     g.s.round = 2
     g.s.turn = g.s.settings.runners
+    openPatrol(g.s)
     g.s = probe({ ...roll(g.s), points: 4 }, { kind: 'focus', center: g.s.players[g.s.turn].station })
     assert.ok(validSave(persisted(g), m))
+    const emptyFrame = persisted(g)
+    emptyFrame.s.intel.patrols![0].circles = []
+    assert.ok(!validSave(emptyFrame, m))
     const broken = persisted(g)
     broken.s.intel.reports[0].center = '不存在'
     assert.ok(!validSave(broken, m))

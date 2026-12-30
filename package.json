@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "tsx --test tests/*.test.ts",
+    "exam": "node --import tsx scripts/aiExam.ts",
     "simulate": "node --import tsx scripts/deepseek.ts",
     "offline": "tsc --noEmit && node scripts/offline.mjs",
     "perf": "tsx scripts/benchmark.mjs",

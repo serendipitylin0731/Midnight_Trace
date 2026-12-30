@@ -4,16 +4,19 @@ import { parseArgs } from 'node:util'
 import { mkdir, readFile, writeFile, rename, unlink, readdir } from 'node:fs/promises'
 import { EnvHttpProxyAgent, fetch } from 'undici'
 import { model, liveRules, readDecision } from './liveAi'
+import { priorPolicy } from './priorPolicy'
+import type { Memories } from '../src/game/strategy/memory'
+import { currentPatrol, patrolAreas } from '../src/game/patrol'
 import { fullMaps } from '../src/maps/full'
 import { chooseStart, deepSeekTurn, IllegalDecision, type Ask } from '../src/game/deepseek'
-import { createGame, visiblePlayers } from '../src/game/engine'
+import { createGame, legalMoves, visiblePlayers } from '../src/game/engine'
 import { draftLineup } from '../src/game/lineup'
 import { opening, type Positions } from '../src/game/setup'
 import { network } from '../src/game/rail'
 import { canCast } from '../src/game/abilities'
 import { localSignals } from '../src/game/sight'
 import { score } from '../src/game/score'
-import { scanBreakdown } from '../src/game/intel'
+import { coverage, scanBreakdown, type PatrolFrame } from '../src/game/intel'
 import { willEscape } from '../src/game/operations'
 import type { BoardMap, GameState } from '../src/game/types'
 
@@ -21,7 +24,7 @@ const { values: flags } = parseArgs({
   options: {
     play: { type: 'boolean' },
     cities: { type: 'string' },
-    arms: { type: 'string', default: 'base,sight,scan' },
+    arms: { type: 'string', default: 'quiet,published' },
     seed: { type: 'string', default: '123000' },
     repeats: { type: 'string', default: '1' },
     jobs: { type: 'string', default: '6' },
@@ -48,6 +51,12 @@ const variants: Record<string, BoardMap['recon']> = {
   double: undefined,
   trial: undefined,
   published: undefined,
+  quiet: undefined,
+  patrol: undefined,
+  dense: undefined,
+  sparse: undefined,
+  oldHunters: undefined,
+  oldRunners: undefined,
 }
 const arms = flags.arms.split(',')
 const cities = flags.cities
@@ -92,6 +101,7 @@ if (!flags.play) {
   console.log('Dry run. Add --play for paid calls.')
   process.exit()
 }
+const oldPolicy = arms.some((x) => x === 'oldHunters' || x === 'oldRunners') ? await priorPolicy() : undefined
 if (!process.env.DEEPSEEK_API && !process.env.DEEPSEEK_API_KEY) process.loadEnvFile('.env')
 const token = process.env.DEEPSEEK_API?.trim() || process.env.DEEPSEEK_API_KEY?.trim()
 if (!token) throw Error('需要 DeepSeek API')
@@ -114,7 +124,7 @@ async function write(file: string, value: object) {
   await rename(file + '.part', file)
 }
 for (const f of old.filter((n) => n.endsWith('.json'))) spent += units((await read(dir + '/' + f)).usage)
-function api(u: Usage): Ask {
+function api(u: Usage, rules = liveRules): Ask {
   return async (prompt) => {
     if (
       !prompt.startsWith('零时暗线 · ') ||
@@ -145,7 +155,7 @@ function api(u: Usage): Ask {
             response_format: { type: 'json_object' },
             max_tokens: 120,
             messages: [
-              { role: 'system', content: liveRules },
+              { role: 'system', content: rules },
               { role: 'user', content: prompt },
             ],
           }),
@@ -233,8 +243,62 @@ const fresh = () => ({
   stats: {} as Record<string, number>,
   history: {} as Record<string, string[]>,
   examples: {} as Record<string, string[]>,
+  memories: {} as Memories,
+  // Referee-only counters. No identifying ground truth is sent to a seat.
+  lost: {} as Record<string, number>,
+  lastBase: {} as Record<string, number>,
+  lastAssisted: {} as Record<string, number>,
+  shadow: undefined as PatrolFrame | undefined,
+  sampled: 0,
 })
 type RecordBook = ReturnType<typeof fresh>
+function measureContact(s: GameState, book: RecordBook, board: BoardMap) {
+  if (s.turn !== s.settings.runners || book.sampled === s.round) return
+  book.sampled = s.round
+  const inc = (key: string, n = 1) => {
+    book.stats[key] = (book.stats[key] ?? 0) + n
+  }
+  const zones = currentPatrol(s)?.circles ?? []
+  const all = new Set(zones.flatMap((c) => coverage(s.map, c)))
+  const local = new Set(s.players.filter((h) => h.side === 'hunter').flatMap((h) => localSignals(s, h)))
+  // Evaluate two sensors on exactly the same positions without running a
+  // second game or changing any decision. The clean comparison is conditional
+  // on the recorded positions, not an estimate of a counterfactual win rate.
+  const areas = patrolAreas(board, s.patrolSeed ?? 0, s.round, book.shadow)
+  const assisted = new Set(areas.flatMap((c) => coverage(board, c)))
+  book.shadow = { round: s.round, circles: areas.map((c) => ({ ...c, kind: 'focus', count: 0 })) }
+  inc('hunterPhases')
+  inc('circles', zones.length)
+  inc('covered', all.size)
+  inc('hotZones', zones.filter((c) => c.count > 0).length)
+  for (const p of s.players) {
+    if (p.side !== 'runner' || p.captured || p.escaped) continue
+    const previous = book.lost[p.id] ?? 0
+    const near = p.revealed || (!p.hidden && local.has(p.station))
+    const patrol = all.has(p.station) && !p.hidden
+    const found = near || patrol
+    const withPatrol = near || (!p.hidden && assisted.has(p.station))
+    if (book.lastBase[p.id]) {
+      inc('matchedLoss')
+      if (near) inc('matchedBase')
+      if (withPatrol) inc('matchedPatrol')
+    }
+    book.lastBase[p.id] = near ? 0 : (book.lastBase[p.id] ?? 0) + 1
+    book.lastAssisted[p.id] = withPatrol ? 0 : (book.lastAssisted[p.id] ?? 0) + 1
+    if (book.lastBase[p.id] >= 3) inc('matchedColdBase')
+    if (book.lastAssisted[p.id] >= 3) inc('matchedColdPatrol')
+    inc('runnerObservations')
+    if (previous) inc('afterLoss')
+    if (near) inc('knownAtStart')
+    if (patrol && !near) inc('onlyPatrol')
+    if (found) {
+      inc('contactAtStart')
+      if (previous) inc('recovered')
+      if (previous && !near) inc('patrolRecovery')
+    } else if (previous >= 2) inc('cold3')
+    book.lost[p.id] = found ? 0 : previous + 1
+  }
+}
 function watch(book: RecordBook): NonNullable<Parameters<typeof deepSeekTurn>[2]> {
   const { stats, examples } = book
   const inc = (key: string, n = 1) => {
@@ -253,6 +317,8 @@ function watch(book: RecordBook): NonNullable<Parameters<typeof deepSeekTurn>[2]
       inc('events')
       return
     }
+    if (menu.options?.length === 1) inc('singleOption')
+    else if (menu.options?.length > 1) inc('multipleOptions')
     if (menu.orders.length) inc('scanMenus')
     if (menu.prompt.includes('有侦察价值')) inc('surveySuggested')
     if (canCast(s)) inc('skillMenus')
@@ -264,9 +330,13 @@ function watch(book: RecordBook): NonNullable<Parameters<typeof deepSeekTurn>[2]
           .map((q) => q.station)
       : []
     const passes = (path: string[], opts: string[]) => path.some((n) => opts.includes(n))
-    const known = menu.moves.some((m) => passes(m.path, visible))
-    const signal = menu.moves.some((m) => passes(m.path, local))
-    const exit = !hunter && menu.moves.some((m) => willEscape(s, p, m))
+    // Use the referee's full public move list, not the shortened model menu,
+    // to catch mistakes in filtering as well as mistakes by a model.
+    const legal = legalMoves(s)
+    const known = legal.some((m) => passes(m.path, visible))
+    const signal = legal.some((m) => passes(m.path, local))
+    const exit = !hunter && legal.some((m) => willEscape(s, p, m))
+    if (!step && (exit || known)) note('delayedFinish')
     if (next.intel.reports.length > s.intel.reports.length) {
       const r = next.intel.reports.at(-1)!
       const { visible: v, decoys, cloaked } = scanBreakdown(s, r)
@@ -280,6 +350,18 @@ function watch(book: RecordBook): NonNullable<Parameters<typeof deepSeekTurn>[2]
       if (next.turn !== s.turn || next.winner) inc('spentTurn')
     }
     if (!step) return
+    if (menu.routes?.length) {
+      const chosen = menu.routes.find((r) => r.move === step)
+      const best = Math.max(...menu.routes.map((r) => r.value))
+      if (chosen) {
+        const gap = best - chosen.value
+        if (!chosen.decisive && gap > 1.5) note(side + 'WideGap', gap.toFixed(1))
+        if (hunter && chosen.approach !== undefined && chosen.approach < -0.75)
+          note('recede', chosen.intent.action)
+        if (!hunter && (chosen.risk ?? 0) > 0.8 && menu.routes.some((r) => (r.risk ?? 0) < 0.3))
+          note('exposedLanding')
+      }
+    }
     inc('moves')
     inc(side + 'Moves')
     if (menu.moves.length > 1) {
@@ -303,6 +385,25 @@ function watch(book: RecordBook): NonNullable<Parameters<typeof deepSeekTurn>[2]
     }
     if (hunter && next.players[s.turn].stats.catches > p.stats.catches) {
       inc(known ? 'seenCatch' : signal ? 'nearCatch' : 'blindCatch')
+      const target = s.players.find((q, i) => !q.captured && next.players[i].captured)
+      if (
+        target &&
+        !target.hidden &&
+        currentPatrol(s)?.circles.some((c) => c.count && coverage(s.map, c).includes(target.station))
+      ) {
+        inc('caughtInPatrol')
+        if (!known && !signal) inc('unseenPatrolCatch')
+      }
+    }
+    if (hunter) {
+      const zones = currentPatrol(s)?.circles.filter((c) => c.count > 0) ?? []
+      const region = new Set(zones.flatMap((c) => coverage(s.map, c)))
+      if (region.size) {
+        inc('hotTurn')
+        const canSweep = legal.some((m) => m.path.some((n) => region.has(n)))
+        if (canSweep) inc('canSweep')
+        if (step.path.some((n) => region.has(n))) inc('coveredOnPath')
+      }
     }
     if (!hunter && step.path.length && step.path.some((x) => s.ops.checkpoints.includes(x)))
       inc('stampedPath')
@@ -323,11 +424,22 @@ async function play({ board, seed, arm }: Task) {
   // current deployment pool, with all starts outside the widest patrol.
   const oldDie = board.compact ? (board.name === '徐州' ? 3 : 2) : board.name === '郑州' ? 4 : 3
   if (variants[arm]) settings.hunterDie = Math.min(6, oldDie + (boost[arm] ?? 0))
-  if (arm !== 'published' && board.settings.runners === 2) settings.runnerDie = 3
+  const rates: Record<string, number> = {
+    quiet: 0,
+    patrol: 0.4,
+    dense: 0.57,
+    sparse: 0.24,
+    oldHunters: 0,
+    oldRunners: 0,
+  }
+  if (arm !== 'published' && !(arm in rates) && board.settings.runners === 2) settings.runnerDie = 3
   if (arm === 'shorter') settings.runnerDie = 2
   if (arm === 'double') settings.contacts = 2
   const recon = arm === 'early' ? { ...board.recon!, early: true } : (variants[arm] ?? board.recon)
-  const map: BoardMap = { ...board, recon }
+  const map: BoardMap = {
+    ...board,
+    recon: arm === 'published' ? recon : { ...recon!, patrol: rates[arm] ?? 0 },
+  }
   if (!pairs.has(key)) pairs.set(key, placement(board, seed, key))
   const locked = await pairs.get(key)!
   let s = createGame(map, settings, seed, locked)
@@ -340,6 +452,7 @@ async function play({ board, seed, arm }: Task) {
   const audit = watch(book),
     { stats, history, examples, usage } = book
   const ask = api(usage)
+  const oldAsk = oldPolicy ? api(usage, oldPolicy.liveRules) : undefined
   const save = () => write(tmp, { s: { ...s, map: undefined }, book, usage })
   while (!s.winner) {
     const p = s.players[s.turn],
@@ -347,7 +460,11 @@ async function play({ board, seed, arm }: Task) {
       side = h ? 'H' : 'R'
     const trail = (history[p.id] ??= [p.station])
     const local = h ? localSignals(s, p) : []
-    const run = deepSeekTurn(s, ask, audit)
+    measureContact(s, book, board)
+    const legacy = h ? arm === 'oldHunters' : arm === 'oldRunners'
+    const run = legacy
+      ? oldPolicy!.api.deepSeekTurn(s, oldAsk!, audit)
+      : deepSeekTurn(s, ask, audit, (book.memories[p.id] ??= {}))
     const after = await legal(usage, () => run(() => true)).catch(async (e) => {
       await save()
       throw e
@@ -364,6 +481,11 @@ async function play({ board, seed, arm }: Task) {
     if (local.length) inc('contacts')
     if (!h && q.hidden) inc('cloaked')
     if (!h && q.visits.length > p.visits.length) inc('meetings')
+    if (step && after.intent?.target && stats[side + 'Turns'] < 60) {
+      ;(examples[side + 'Plans'] ??= []).push(
+        [s.round, p.role, p.station, q.station, after.intent.action, after.intent.target].join('/'),
+      )
+    }
     if (step?.path.length && q.station === trail.at(-2) && q.station !== p.station) {
       inc(side + 'Reverse')
       if (p.station === trail.at(-3)) {
