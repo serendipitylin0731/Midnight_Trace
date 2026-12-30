@@ -38,6 +38,7 @@ import { createRoot } from 'react-dom/client'
 import { ChevronRight, ArrowRight, LockKeyhole } from 'lucide-react'
 import { probe, legalMoves, move, roll, useCard, discardCard, castSkill, visiblePlayers } from './game/engine'
 import { clearRouteCache, createAgents, takeTurn } from './game/ai'
+import type { Intent, Memories } from './game/strategy/memory'
 import { network } from './game/rail'
 import { clearLayout } from './ui/layout'
 import { clearSearchIndex } from './ui/lineIndex'
@@ -142,12 +143,18 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const moves = useMemo(() => (human ? legalMoves(s) : []), [human, s])
   const computer = useComputer()
   const live = computer.remote && !blocked && !human && !s.winner
-  const job = useMemo(() => (live ? remoteJob(s) : null), [live, s])
+  // Private, per-match notebooks. Even replaying the same seed starts fresh.
+  const seats = useMemo(() => {
+    const memories: Memories = {}
+    const agents = createAgents(s, memories)
+    return { agents, memories }
+  }, [revision, s.map, s.settings])
+  const job = useMemo(() => (live ? remoteJob(s, seats.memories[active.id]) : null), [live, s, seats])
   useEffect(() => {
     setTrouble('')
     return job?.cancel
   }, [job])
-  const agents = useMemo(() => createAgents(s), [session.seed, s.map, s.settings])
+  const agents = seats.agents
   const entries = personalLogs(s, viewer)
   const info = s.players.find((p) => modal === 'player:' + p.id)
   const visible = visiblePlayers(s, player.side)
@@ -221,7 +228,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       seed: repeat ? session.seed : newSeed(),
     })
   }
-  function transition(next: GameState, step?: Move) {
+  function transition(next: GameState, step?: Move, intent?: Intent) {
     const actor = next.players[next.turn]
     const id = humans.includes(actor.id) && !next.winner ? actor.id : viewer
     const handover = id !== viewer && humans.length > 1
@@ -233,7 +240,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     if (goal && goal === next.players.find((p) => p.id === viewer)?.station) setGoal('')
     if (handover) tell(null)
     else if (event) tell(event)
-    const history = recordTrip(session.history, s, next, step)
+    const history = recordTrip(session.history, s, next, step, intent)
     const finished = {
       ...clock.capture(session, performance.now()),
       s: next,
@@ -335,7 +342,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         if (!playing()) return
         if (!job) {
           const action = takeTurn(s, agents[active.id])
-          transition(action.next, action.step)
+          transition(action.next, action.step, action.intent)
           return
         }
         let action
@@ -345,7 +352,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           if (current) setTrouble(failureText(error))
           return
         }
-        if (action && playing()) transition(action.next, action.step)
+        if (action && playing()) transition(action.next, action.step, action.intent)
       },
       turnDelay(watch, speed),
     )
@@ -377,7 +384,11 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         if (modal) close()
         else if (document.querySelector('.veil'))
           document.querySelector<HTMLButtonElement>('.dialog-head .icon-btn')?.click()
-        else if (e.defaultPrevented || chosen || document.querySelector('.board .station-pop, .board .layer-panel'))
+        else if (
+          e.defaultPrevented ||
+          chosen ||
+          document.querySelector('.board .station-pop, .board .layer-panel')
+        )
           select(null)
         else if (!s.winner) openSettings()
         return

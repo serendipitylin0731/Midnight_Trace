@@ -10,11 +10,13 @@ interface Edge {
 interface Timetable {
   byStop: Map<string, Map<string | null, Track>>
   tracks: Track[]
+  single: Map<string, Field>
 }
 export type Goal = { at: string; finish?: (line: string | null) => number }
 export interface Field {
   cost: (at: string, line?: string | null, credit?: number) => number
   trail: (at: string, line?: string | null, limit?: number) => string[]
+  goal: (at: string, line?: string | null) => string | undefined
 }
 const lines = new WeakMap<BoardMap, Map<string, Timetable>>()
 export function forgetTimetable(map: BoardMap) {
@@ -56,7 +58,7 @@ function timetable(map: BoardMap, die: number, transfer: number): Timetable {
     }
   }
   if (cache.size >= 4) cache.delete(cache.keys().next().value!)
-  const table = { tracks, byStop }
+  const table = { tracks, byStop, single: new Map<string, Field>() }
   cache.set(key, table)
   return table
 }
@@ -64,14 +66,20 @@ function timetable(map: BoardMap, die: number, transfer: number): Timetable {
 // A reverse shortest-path pass can answer every candidate landing at once.
 // Its seed costs encode the *next* obligation, with the correct arrival
 // platform. This also permits a ticket to be validated before either contact.
-export function routeField(s: GameState, side: Side) {
+export function routeField(s: Pick<GameState, 'map' | 'settings'>, side: Side) {
   const die = side === 'hunter' ? s.settings.hunterDie : s.settings.runnerDie
-  const { tracks, byStop } = timetable(s.map, die, s.settings.transfer)
+  const { tracks, byStop, single } = timetable(s.map, die, s.settings.transfer)
   const find = (at: string, line: string | null) => byStop.get(at)?.get(line) ?? byStop.get(at)?.get(null)
   return (goals: Goal[], hazard?: ReadonlyMap<string, number>): Field => {
+    // Reuse only neutral, public distances. Never cache a seat's risk,
+    // forecast or biased destination in a timetable shared with its rivals.
+    const key = !hazard && goals.length === 1 && !goals[0].finish ? goals[0].at : undefined
+    const previous = key && single.get(key)
+    if (previous) return previous
     const price = new Float64Array(tracks.length).fill(Infinity)
     const first = new Float32Array(tracks.length)
     const next = new Int32Array(tracks.length).fill(-1)
+    const goalsAt = new Int32Array(tracks.length).fill(-1)
     const pending = new Uint8Array(tracks.length),
       queue: Track[] = []
     for (const { at, finish } of goals) {
@@ -81,6 +89,7 @@ export function routeField(s: GameState, side: Side) {
         const d = finish?.(t.line) ?? 0
         if (!Number.isFinite(d) || d >= price[t.index]) continue
         price[t.index] = d
+        goalsAt[t.index] = t.index
         if (!pending[t.index]) queue.push(t)
         pending[t.index] = 1
       }
@@ -95,11 +104,16 @@ export function routeField(s: GameState, side: Side) {
         price[from.index] = cost + fare
         first[from.index] = change
         next[from.index] = stop.index
+        goalsAt[from.index] = goalsAt[stop.index]
         if (!pending[from.index]) queue.push(from)
         pending[from.index] = 1
       }
     }
-    return {
+    const field: Field = {
+      goal(at, line = null) {
+        const node = find(at, line)
+        return node && tracks[goalsAt[node.index]]?.at
+      },
       cost(at, line = null, credit = 0) {
         const t = find(at, line)
         return t ? price[t.index] - Math.min(credit, first[t.index]) : Infinity
@@ -114,6 +128,11 @@ export function routeField(s: GameState, side: Side) {
         return path
       },
     }
+    if (key) {
+      if (single.size >= 40) single.delete(single.keys().next().value!)
+      single.set(key, field)
+    }
+    return field
   }
 }
 export const targets = (stations: Iterable<string>): Goal[] => Array.from(stations, (at) => ({ at }))

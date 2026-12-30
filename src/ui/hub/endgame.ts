@@ -5,6 +5,7 @@ import { startOperations, type IncidentId } from '../../game/operations'
 import { daySeed, shuffled } from '../../game/random'
 import { refreshChances, remember } from '../../game/engine'
 import { log } from '../../game/effects'
+import { openPatrol } from '../../game/patrol'
 import { roleIds } from '../../game/roles'
 import { permittedSkill, type Roster } from '../../game/availability'
 import { type Brief, type Scene } from './missions'
@@ -319,6 +320,7 @@ function seat(t: Stage, s: GameState) {
   if (t.scene === 'blackout') s.players[0].revealed = true
   if (t.side === 'hunter') s.sightings.runner1 = { round: s.round - 1, station: a.clue, line: null }
   remember(s)
+  openPatrol(s)
   refreshChances(s, false)
   log(s, 'system', t.id + ' · ' + t.title + '　剩余 ' + t.rounds + ' 轮')
   log(s, 'system', conditions[t.scene].note, t.side)

@@ -41,6 +41,14 @@ export interface ScanReport extends Footprint {
   heat?: boolean
   mixed?: boolean
 }
+export interface PatrolCircle extends Footprint {
+  kind: 'focus'
+  count: number
+}
+export interface PatrolFrame {
+  round: number
+  circles: PatrolCircle[]
+}
 export interface Intelligence {
   /** Seat observation only. Never persisted or forwarded to another seat. */
   local?: string[]
@@ -49,6 +57,9 @@ export interface Intelligence {
   ready: Record<string, number>
   noise: number
   reports: ScanReport[]
+  patrols?: PatrolFrame[]
+  /** The hunters' own completed routes this phase. Keep the original counts frozen. */
+  checked?: { stops: string[]; arrests: string[] }
   echoes: Echo[]
   intercepted?: Footprint
 }
@@ -61,12 +72,13 @@ export const newIntel = (map?: BoardMap): Intelligence => ({
   echoes: [],
 })
 export function intelView(s: GameState, side: Side): Intelligence {
-  const { energy, next, ready, noise, reports, echoes, intercepted } = s.intel
+  const { energy, next, ready, noise, reports, patrols, checked, echoes, intercepted } = s.intel
   return side === 'hunter'
-    ? { energy, next, ready, noise, reports, echoes: [] }
+    ? { energy, next, ready, noise, reports, patrols, checked, echoes: [] }
     : { ...newIntel(s.map), echoes, intercepted }
 }
 export function tickIntel(s: GameState) {
+  delete s.intel.checked
   s.intel.energy = Math.min(10, s.intel.energy + 1)
   s.intel.echoes = s.intel.echoes
     .filter((e) => e.through >= s.round)

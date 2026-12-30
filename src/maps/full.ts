@@ -282,7 +282,7 @@ export const fullMaps: BoardMap[] = cities.map(
       hunterStarts: [],
       chanceStarts: [],
       exits: [],
-      recon: { sightBonus, scanCost: 1 },
+      recon: { sightBonus, scanCost: 1, patrol: compact ? 0.4 : 0.57 },
       deployment: {
         min,
         max,

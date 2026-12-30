@@ -381,10 +381,31 @@ export function publicFares(
   current: string | null,
   modifier: number,
   limit: number,
+  rules?: Travel,
 ) {
   const prices = new Map<string, number>([[from, 0]])
-  for (const v of explore(map, from, current, { modifier }, limit).values()) {
+  for (const v of explore(map, from, current, rules ?? { modifier }, limit).values()) {
     if (v.spent < (prices.get(v.at) ?? Infinity)) prices.set(v.at, v.spent)
   }
   return prices
+}
+
+// Hypothetical journeys for inference. The inputs are entirely public and
+// there's no player/collision query. Preserve validation detours and the
+// arrival platform when advancing a runner hypothesis.
+export function publicJourneys(
+  map: BoardMap,
+  from: string,
+  current: string | null,
+  limit: number,
+  rules: Travel,
+  checkpoints: string[],
+) {
+  const routes = explore(map, from, current, rules, limit, undefined, [], undefined, checkpoints)
+  const list: Move[] = [{ to: from, line: current, path: [], legs: [], cost: 0, transfer: 0 }]
+  for (const cursor of routes.values()) {
+    const m = trace(cursor, map)
+    if (m.legs.length <= 1 || new Set(m.path).size === m.path.length) list.push(m)
+  }
+  return list
 }

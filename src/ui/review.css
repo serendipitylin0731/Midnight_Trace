@@ -266,3 +266,15 @@
 .replay-breakdown b {
   color: #60f1d0;
 }
+.replay-tactic {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #92caff;
+}
+.replay-tactic strong {
+  color: #ffb476;
+  font-weight: 600;
+}

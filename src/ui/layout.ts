@@ -257,18 +257,14 @@ export function getLayout(
       const track = [...index.around(p, tw + 42 * k, th + 32 * k)].filter(
         ([a, b]) => lineDistance(p, a, b) < tw + 32 * k,
       )
-      for (const dir of dirs) {
-        const dx = dir.includes('w') ? -1 : dir.includes('e') ? 1 : 0,
-          dy = dir.includes('n') ? -1 : dir.includes('s') ? 1 : 0
-        if (rank === 5 && dy < 0 && !dx) continue
-        const x = p.x + dx * (tw / 2 + (rank === 5 ? 36 * k : (dy ? 0.76 : 1) * r)) - tw / 2
-        const y = p.y + dy * (th / 2 + (rank === 5 ? 21 * k : (dx ? 0.76 : 1) * r)) - th / 2
+      function consider(x: number, y: number, penalty: number) {
         const box = { x, y, w: tw, h: th, font, bold }
         const off = x < 3 || x + tw > w - 3 || y < 3 || y + th > h - 3
-        let score = (off ? 7000 : 0) + (dir === def ? 0 : rank === 5 && dir === 's' ? 0 : dx && dy ? 12 : 10)
+        let score = (off ? 7000 : 0) + penalty
         for (const b of nearby) {
           const area = overlap(box, b)
           if (area > 0.00001) score += 2000 + (area * 50) / k / k
+          if (score >= min || (score >= 1500 && rank < 4)) return
         }
         for (const [a, b] of track) {
           for (let i = 0; i < name.length; i++) {
@@ -280,7 +276,23 @@ export function getLayout(
           best = box
           min = score
         }
-        if (!score) break
+      }
+      for (const dir of dirs) {
+        const dx = dir.includes('w') ? -1 : dir.includes('e') ? 1 : 0,
+          dy = dir.includes('n') ? -1 : dir.includes('s') ? 1 : 0
+        if (rank === 5 && dy < 0 && !dx) continue
+        const x = p.x + dx * (tw / 2 + (rank === 5 ? 36 * k : (dy ? 0.76 : 1) * r)) - tw / 2
+        const y = p.y + dy * (th / 2 + (rank === 5 ? 21 * k : (dx ? 0.76 : 1) * r)) - th / 2
+        consider(x, y, dir === def || (rank === 5 && dir === 's') ? 0 : dx && dy ? 12 : 10)
+        if (!min) break
+      }
+      // In a crowded junction a centered label can collide at either end.
+      // Slide along its baseline while keeping the station under the text.
+      if (min >= 1500 && w * z >= 2240 && rank < 4) {
+        for (const ratio of [0.25, 0.75, 0.1, 0.9]) {
+          consider(p.x - tw * ratio, p.y - r - th, 15)
+          consider(p.x - tw * ratio, p.y + r, 15)
+        }
       }
       if (best && (min < 1500 || rank >= 4)) {
         labels[name] = best

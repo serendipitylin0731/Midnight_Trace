@@ -3,7 +3,8 @@ import { roles } from './roles'
 import { localSignals, nearStations, reachLabel } from './sight'
 import { devices, visibleDevices } from './devices'
 import { coverage, reportText } from './intel'
-import { meetingRule, objectives, needsMeeting, needsStamp } from './operations'
+import { availableMeetings, meetingRule, objectives, needsMeeting, needsStamp } from './operations'
+import { currentPatrol, patrolRate } from './patrol'
 import { score } from './score'
 import type { BoardMap, GameState, Side, Settings } from './types'
 
@@ -99,13 +100,23 @@ export function situation(s: GameState) {
         ]),
       )
   if (runner) {
+    if (patrolRate(map))
+      context.push(
+        '己方全部行动后会有随机巡检，覆盖约' +
+          Math.round(100 * patrolRate(map)) +
+          '%车站。对方只收到区域信号数，隐身免检，假人会计入。',
+      )
     context.push(
       '已联络 ' +
         (p.visits.join('/') || '0') +
         '。' +
         meetingRule(s) +
-        '当前要' +
-        (needsStamp(s, p) ? '先途经验票站' : needsMeeting(s, p) ? '停靠联络站' : '停在出口') +
+        (needsMeeting(s, p)
+          ? '下次有效联络须停在 ' + availableMeetings(s, p).join('/') + '。'
+          : '联络已满足。') +
+        (needsStamp(s, p)
+          ? '还需途经任一验票站，联络前后均可，也可在撤离路上验票'
+          : '验票要求已满足，完成联络后停在开放出口') +
         '。隐身可躲过近距视野和常规扫描，仍能被经过的追方抓获，避免停在追方可达范围。',
     )
     if (s.intel.echoes.length) context.push('己方假人 ' + s.intel.echoes.map((e) => e.station).join('/'))
@@ -129,7 +140,34 @@ export function situation(s: GameState) {
           .join('/'),
     )
     for (const r of s.intel.reports.slice(-2)) context.push(reportText(r, s.map))
+    const patrol = currentPatrol(s)
+    if (patrol) {
+      const active = patrol.circles.filter((c) => c.count)
+      context.push('本轮免费巡检 ' + patrol.circles.length + ' 圈。早于全队行动，含假人，不含隐身。')
+      for (const c of active) {
+        const members = coverage(map, c)
+        const remaining = members.filter((n) => !s.intel.checked?.stops.includes(n))
+        const caught = s.intel.checked?.arrests.filter((n) => members.includes(n)).length ?? 0
+        context.push(
+          '原有' +
+            c.count +
+            '个信号' +
+            (caught ? '，圈内已抓' + caught + '人' : '') +
+            '，' +
+            (remaining.length ? '待查 ' + remaining.join('/') : '已查完'),
+        )
+      }
+      if (!active.length) context.push('所有巡检圈都未发现信号，继续查找未覆盖方向。')
+    }
   }
-  if (s.ops.shift) context.push('R' + s.ops.shift.round + '关闭' + s.ops.shift.closing.join('/'))
+  if (s.ops.shift)
+    context.push(
+      'R' +
+        s.ops.shift.round +
+        '关闭' +
+        s.ops.shift.closing.join('/') +
+        '，新开' +
+        s.ops.shift.opening.join('/'),
+    )
   return { context, foes, targets }
 }

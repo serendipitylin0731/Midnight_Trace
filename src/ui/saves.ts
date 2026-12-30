@@ -170,6 +170,25 @@ export function validSave(match: Session, map: BoardMap) {
   if (
     !isRecord(intel) ||
     'local' in intel ||
+    (s.patrolSeed !== undefined && !whole(s.patrolSeed, 0, 0xffffffff)) ||
+    (intel.checked !== undefined &&
+      (!isRecord(intel.checked) ||
+        !stations(intel.checked.stops) ||
+        !stations(intel.checked.arrests) ||
+        intel.checked.arrests.some((n) => !intel.checked!.stops.includes(n)))) ||
+    (intel.patrols !== undefined &&
+      (!Array.isArray(intel.patrols) ||
+        intel.patrols.length > 2 ||
+        intel.patrols.some(
+          (f) =>
+            !f ||
+            !whole(f.round, 1, s.round) ||
+            !Array.isArray(f.circles) ||
+            !whole(f.circles.length, 1, 100) ||
+            f.circles.some(
+              (c) => !area(c) || c.kind !== 'focus' || c.round !== f.round || !whole(c.count, 0, 100),
+            ),
+        ))) ||
     !whole(intel.energy, 0, 10) ||
     !whole(intel.noise, 0, 2) ||
     !whole(intel.next, 2, rounds + 2) ||

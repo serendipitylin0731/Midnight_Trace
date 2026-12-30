@@ -5,7 +5,7 @@ import { loadEnv, type Plugin, type PreviewServer, type ViteDevServer } from 'vi
 export const model = 'deepseek-flash'
 const maxBytes = 48 * 1024
 export const liveRules =
-  '你是《零时暗线》的一名玩家。只为当前席位选择合法行动，争取本队胜利。按提示返回一个严格 JSON 对象，无解释。夜渡盟要完成联络并停在出口，每个出口限用一次。过半撤离获胜，恰半平局。巡轨署经过对手所在站即可抓获。出发站只记录起点，近距信号可能是假人。先后行动时注意队友的位置和分工。'
+  '你是《零时暗线》的一名玩家。只为当前席位选择行动，按提示返回严格 JSON，无解释。每轮夜渡盟先行动，巡轨署随后行动。过半撤离胜，恰半平。每人须完成自己的联络、验票要求，停在开放出口。每口限用一次。巡轨署路过即抓，站位可堵路。出发站和过往巡检都是历史记录。信号含假人，无法显示隐身。联络进度相互保密。路线和分工是推测，行动编号与优劣无关。'
 
 function localRequest(req: IncomingMessage) {
   const host = req.headers.host ?? ''

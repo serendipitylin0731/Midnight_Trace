@@ -1,7 +1,8 @@
 import { requiredGates, teamOptions } from '../teamSizes'
 import { drawCheckpoints } from './operations'
 import type { BoardMap, Settings, DeploymentZone, Side } from './types'
-import { baseLine, bearing, distance, distances, network, rideFare } from './rail'
+import { baseLine, bearing, bearingNames, distance, distances, network, rideFare } from './rail'
+import { routeField } from './strategy/railCost'
 import { random, shuffled } from './random'
 import { reachFor } from './sight'
 
@@ -335,11 +336,15 @@ export function rankStarts(
   const allies = locked.filter(Boolean)
   const graph = network(map)
   const hunter = side === 'hunter'
+  const center = map.runnerStarts[0]
+  const coveredSectors = allies.map((at) => bearing(map, center, at))
+  const field = routeField({ map, settings: map.settings }, side)
   const { sight, cast } = reachFor(role ?? (hunter ? 'hound' : 'swift'), map)
   const gate = gaps(map, goals.exits)
   const objectives = [...goals.meetings, ...(goals.checkpoints ?? [])]
   const targets = (objectives.length ? objectives : goals.exits).map((at) => ({
     at,
+    routes: field([{ at }]),
     kind: goals.meetings.includes(at) ? '联络' : goals.checkpoints?.includes(at) ? '验票' : '出口',
     covered: Math.min(...allies.map((n) => distance(map, at, n))),
     onward: goals.exits.length ? gate(at) : 0,
@@ -350,10 +355,12 @@ export function rankStarts(
       const lines = graph.lines.get(station) ?? []
       const hub = graph.hubs.has(station)
       const spacing = Math.min(...allies.map((n) => distance(map, n, station)))
+      const sector = bearing(map, center, station)
+      const arc = Math.min(...coveredSectors.map((a) => sectorDistance(a, sector)))
       const exit = goals.exits.length ? gate(station) : 0
       // Prefer an uninterrupted ride, including express and ring discounts.
       const routes = targets
-        .map(({ at, kind, covered, onward }) => {
+        .map(({ at, kind, covered, onward, routes }) => {
           const stops = distance(map, at, station)
           let direct = Infinity
           for (const line of lines) {
@@ -366,7 +373,7 @@ export function rankStarts(
               rideFare(line.service, line.loop ? Math.min(steps, line.stops.length - steps) : steps),
             )
           }
-          const fare = Math.min(stops + 1, direct)
+          const fare = Math.min(routes.cost(station), direct)
           // Hunters can cut the onward route from a contact to an exit. Give
           // priority to targets outside the reach of already deployed allies.
           const detour = Math.max(0, stops + exit - onward)
@@ -388,8 +395,10 @@ export function rankStarts(
       const junction = hub ? 0.8 + Math.min(4, lineCount) * 0.2 : 0
       const passive = (role === 'matrix' || role === 'bridge') && lineCount >= 3 ? 2 : 0
       const crowd = Math.max(0, (hunter ? 6 : 3) - spacing)
-      const value = (best?.priority ?? 0) + alternatives + junction + passive - crowd * 1.4
+      const overlap = hunter ? (arc === 0 ? 4.2 : arc === 1 ? 1.35 : 0) : arc === 0 ? 0.8 : 0
+      const value = (best?.priority ?? 0) + alternatives + junction + passive - crowd * 1.4 - overlap
       const hint = [
+        bearingNames[sector] + '侧' + (hunter && allies.length ? (arc === 0 ? '已有布防' : '未布防') : ''),
         best?.hint,
         objectives.length && goals.exits.length ? '出口' + exit + '站' : '',
         hub ? '枢纽' : '',
@@ -397,7 +406,7 @@ export function rankStarts(
       ]
         .filter(Boolean)
         .join('·')
-      return { station, value, hint }
+      return { station, value, hint, sector, spacing }
     })
     .sort((a, b) => b.value - a.value || (a.station < b.station ? -1 : a.station > b.station ? 1 : 0))
 }

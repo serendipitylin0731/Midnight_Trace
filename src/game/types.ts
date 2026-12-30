@@ -61,7 +61,7 @@ export interface BoardMap {
   river?: string
   settings: Settings
   mode?: Mode
-  recon?: { sightBonus: 0 | 1 | 2; scanCost: 1 | 2; early?: boolean }
+  recon?: { sightBonus: 0 | 1 | 2; scanCost: 1 | 2; early?: boolean; patrol?: number }
   // Hand-made test boards can specify their own fixed start positions.
   deployment?: DeploymentZone
   // A complete, short network may have only six independent termini.
@@ -286,6 +286,8 @@ export interface GameState {
   ops: Operations
   settings: Settings
   seed: number
+  /** Independent referee stream for passive sweeps. Omitted from seat views. */
+  patrolSeed?: number
   round: number
   players: Player[]
   turn: number

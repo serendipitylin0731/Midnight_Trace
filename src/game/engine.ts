@@ -32,6 +32,7 @@ import {
 } from './intel'
 import { deployment, type Positions } from './setup'
 import { score, onBoard } from './score'
+import { openPatrol } from './patrol'
 import { legalRoutes, hasChange, matchMove, fareThrough } from './planner'
 import { sameLine, isInterchange, network, lineName } from './rail'
 export { isInterchange, sameLine } from './rail'
@@ -243,6 +244,7 @@ export function createGame(
     ops: { now: null, next: null, shift: null, checkpoints: [] },
     settings: { ...settings },
     seed: seed >>> 0,
+    patrolSeed: (seed ^ 0x5d91e3f7) >>> 0,
     round: 1,
     turn: 0,
     players,
@@ -446,6 +448,7 @@ function nextTurn(s: GameState) {
   s.points = 0
   s.die = 0
   s.phase = 'roll'
+  openPatrol(s)
 }
 
 export function move(state: GameState, choice: Move): GameState {
@@ -484,6 +487,21 @@ export function move(state: GameState, choice: Move): GameState {
   }
   if (s.mods.double)
     s.intel.echoes = [...s.intel.echoes, { kind: 'double', station: p.station, through: s.round, path: [] }]
+  if (p.side === 'hunter' && index) {
+    // A capture cuts the planned path short. Share only the visited stations,
+    // with no disclosure of whether the arrested player was cloaked.
+    const prior = s.intel.checked
+    s.intel.checked = {
+      stops: [
+        ...new Set([
+          ...(prior?.stops ?? []),
+          state.players[state.turn].station,
+          ...route.path.slice(0, index),
+        ]),
+      ],
+      arrests: hit ? [...(prior?.arrests ?? []), p.station] : (prior?.arrests ?? []),
+    }
+  }
   p.stats.stops += index
   const sweep = turnSweep(s)
   const from = state.players[s.turn].station

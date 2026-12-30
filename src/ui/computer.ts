@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { deepSeekTurn, IllegalDecision, type Ask } from '../game/deepseek'
 import type { GameState } from '../game/types'
+import type { SeatMemory } from '../game/strategy/memory'
 import { read, save } from './session'
 
 export type Computer = ReturnType<typeof useComputer>
@@ -69,10 +70,10 @@ export function requestDecision(signal: AbortSignal): Ask {
 
 // A pause or modal detaches the UI from the pending decision. Only a
 // different turn, a closed match or a provider change discards the task.
-export function remoteJob(s: GameState) {
+export function remoteJob(s: GameState, memory?: SeatMemory) {
   const controller = new AbortController()
   return {
-    run: deepSeekTurn(s, requestDecision(controller.signal)),
+    run: deepSeekTurn(s, requestDecision(controller.signal), undefined, memory),
     cancel: () => controller.abort(),
   }
 }

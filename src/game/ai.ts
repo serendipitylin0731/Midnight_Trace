@@ -19,6 +19,7 @@ import {
 } from './engine'
 import type { BoardMap, CardId, GameState, Move } from './types'
 import { think } from './strategy/tactics'
+import { rememberTurn, type Memories, type Observation, type SeatMemory } from './strategy/memory'
 import { forgetTimetable } from './strategy/railCost'
 
 function planEvent(state: GameState) {
@@ -65,6 +66,7 @@ export interface Agent {
   chooseSkill(state: GameState): boolean
   chooseMove(state: GameState): Move
   chooseCard(state: GameState): CardId | null
+  remember?(state: GameState, actual: string, step?: Move): Observation
 }
 
 type Preference = (m: Move, chances: string[]) => number
@@ -181,17 +183,22 @@ export function observe(game: GameState, id: string): GameState {
   }
 }
 
-function createAgent(map: BoardMap, id: string, role: string): Agent {
+function createAgent(map: BoardMap, id: string, role: string, memory: SeatMemory = {}): Agent {
   const prefer = preference(map, role)
   const advice = new WeakMap<GameState, ReturnType<typeof think>>()
   function plan(game: GameState) {
     const previous = advice.get(game)
     if (previous) return previous
-    const choice = think(observe(game, id), prefer)
+    const choice = think(observe(game, id), prefer, memory)
     advice.set(game, choice)
     return choice
   }
   return {
+    remember(game, actual, step) {
+      const seen = plan(game).observation
+      rememberTurn(memory, game, actual, seen, step)
+      return seen
+    },
     chooseScan: (game) => plan(game).scan,
     chooseEvent: (game) => planEvent(observe(game, id)),
     chooseSkill: (game) => plan(game).skill,
@@ -200,8 +207,10 @@ function createAgent(map: BoardMap, id: string, role: string): Agent {
   }
 }
 
-export function createAgents(game: GameState): Record<string, Agent> {
-  return Object.fromEntries(game.players.map((p) => [p.id, createAgent(game.map, p.id, p.role)]))
+export function createAgents(game: GameState, memories: Memories = {}): Record<string, Agent> {
+  return Object.fromEntries(
+    game.players.map((p) => [p.id, createAgent(game.map, p.id, p.role, (memories[p.id] ??= {}))]),
+  )
 }
 
 // Convenience entry points for a single active seat.
@@ -218,30 +227,40 @@ export function chooseMove(state: GameState) {
 // Offline play only. API matches use a separate referee, with no bot fallback.
 export function takeTurn(state: GameState, agent: Agent) {
   let s = roll(state)
-  if (agent.chooseSkill(s)) s = castSkill(s)
-  // Reassess after each use. Avoid chasing a draw chain back to the same card.
-  const spent = new Set(s.playedCards)
-  while (s.players[s.turn].hand.length) {
+  // A draw or a scan changes what can be done next. Re-evaluate the full
+  // decision after each effect. Bound only automated draw chains.
+  for (let i = 0; i < 9; i++) {
+    if (!s.cast && agent.chooseSkill(s)) {
+      const next = castSkill(s)
+      if (next !== s) {
+        s = next
+        continue
+      }
+    }
     const card = agent.chooseCard(s)
-    if (!card || spent.has(card)) break
-    const next = useCard(s, card)
-    if (next === s) break
-    spent.add(card)
-    s = next
-    if (cards[card].effect.charge && !s.cast && agent.chooseSkill(s)) s = castSkill(s)
-  }
-  const order = agent.chooseScan(s)
-  if (order) {
+    if (card) {
+      const next = useCard(s, card)
+      if (next !== s) {
+        s = next
+        continue
+      }
+    }
+    const order = agent.chooseScan(s)
+    if (!order) break
     const next = probe(s, order)
-    if (next.phase !== 'move') return { next, step: undefined }
-    // Replan once with the anonymous report and the remaining action budget.
+    if (next === s) break
+    if (next.phase !== 'move') {
+      agent.remember?.(s, s.players[s.turn].station)
+      return { next, step: undefined }
+    }
     s = next
   }
   const step = agent.chooseMove(s)
   let next = move(s, step)
   if (next.phase === 'choice') next = decide(next, agent.chooseEvent(next))
   if (next === s) throw Error('自动决策提交的行程无效 ' + s.players[s.turn].id)
-  return { next, step }
+  const intent = agent.remember?.(s, next.players[s.turn].station, step).intent
+  return { next, step, intent }
 }
 
 export function clearRouteCache(map: BoardMap) {

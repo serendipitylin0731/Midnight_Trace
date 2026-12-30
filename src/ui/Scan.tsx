@@ -23,6 +23,7 @@ import { lineName, network } from '../game/rail'
 import { localSignals, nearStations, reachFor, projection, centerBlock } from '../game/sight'
 import { visibleDevices, devices } from '../game/devices'
 import { roles } from '../game/roles'
+import { currentPatrol } from '../game/patrol'
 import { cards } from '../game/cards'
 import type { BoardMap, GameState, Player } from '../game/types'
 import { Dialog, teamColor } from './shared'
@@ -107,6 +108,7 @@ interface Control {
 }
 export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Control) {
   const { map, intel } = s
+  const patrol = p.side === 'hunter' ? currentPatrol(s) : undefined
   const active = p.id === s.players[s.turn].id
   const [history, show] = useState<number | null>(null)
   const [center, select] = useState(p.station)
@@ -316,6 +318,22 @@ export function Scan({ initialKind, s, p, close, choose, send, closeUp }: Contro
             </>
           )}
           {!old && <Proximity s={s} p={p} locate={locate} />}
+          {patrol && (
+            <details className="near-report patrol-log">
+              <summary>本轮免费巡检 · {patrol.circles.filter((c) => c.count).length} 圈有信号</summary>
+              <p>点圈心站名可预览手动扫描。巡检只提供本轮开始追捕时的区域总数。</p>
+              <div>
+                {[...patrol.circles]
+                  .sort((a, b) => b.count - a.count)
+                  .map((c) => (
+                    <button key={c.center} data-contact={!!c.count} onClick={() => locate(c.center)}>
+                      <span>{c.center}</span>
+                      <strong>{c.count} 个信号</strong>
+                    </button>
+                  ))}
+              </div>
+            </details>
+          )}
           <details className="scan-coverage" key={area?.center + ':' + area?.kind}>
             <summary>范围内的 {stations.length} 个车站</summary>
             <div>

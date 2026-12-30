@@ -16,6 +16,8 @@ import {
   willEscape,
 } from '../game/operations'
 import { coverage } from '../game/intel'
+import { currentPatrol } from '../game/patrol'
+import { PatrolMarks, PatrolBadges, PatrolHud, projectCircle } from './Patrol'
 import { DispatchButton } from './Dispatch'
 import { RouteGlyph, RouteIcon, routeColors, routeNames, type RouteKind } from './RouteIcon'
 import { sites } from '../game/stories'
@@ -571,6 +573,13 @@ export function Board({
       : pawnTags(units, screen, focus.id, human, modelScale, w, h, stopsToFind, (p) => roles[p.role].name)
   const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
   const report = side === 'hunter' ? s.intel.reports.at(-1) : s.intel.intercepted
+  const patrol = side === 'hunter' ? currentPatrol(s) : undefined
+  const [lens, setLens] = useState<'all' | 'hot' | 'off'>('all')
+  const patrolAt = useMemo(
+    () => new Map(patrol?.circles.flatMap((c) => coverage(map, c).map((n) => [n, c] as const))),
+    [map, patrol],
+  )
+  const circle = patrolAt.get(hit)
   const lastZone = useMemo(
     () => new Set(report && report.round === s.round ? coverage(map, report) : []),
     [map, report, s.round],
@@ -752,6 +761,7 @@ export function Board({
               {trains && !suspended && (!canMove || !!line) && (
                 <Traffic paths={paths} selected={line} k={trackK} />
               )}
+              {patrol && <PatrolMarks patrol={patrol} frame={frame} positions={pos} lens={lens} />}
               {report?.kind === 'line' && lastZone.size > 1 && (
                 <path
                   d={trackPath([...lastZone].map((n) => pos[n]))}
@@ -1158,6 +1168,20 @@ export function Board({
                   </g>
                 )
               })}
+              {patrol && lens !== 'off' && (
+                <PatrolBadges
+                  patrol={patrol}
+                  frame={frame}
+                  positions={pos}
+                  zoom={z}
+                  labels={labels}
+                  numbers={numbers}
+                  k={k}
+                  screen={screen}
+                  w={w}
+                  h={h}
+                />
+              )}
               {fallback &&
                 units
                   .filter((u) => u.id !== pin?.id)
@@ -1324,6 +1348,12 @@ export function Board({
             <div className="station-explain" style={{ color: contacts.has(hit) ? '#ffc369' : '#8fcbff' }}>
               个人视野 · 相距 {nearby.get(hit)} 站 · {contacts.has(hit) ? '有敌方信号' : '无敌方信号'}
               {side === 'hunter' && '（隐身免显，假人也可触发）'}
+            </div>
+          )}
+          {circle && (
+            <div className="station-explain" style={{ color: circle.count ? '#ffb074' : '#8fcbff' }}>
+              R{circle.round} 巡检 · {circle.center}一带共 {circle.count} 个信号
+              {s.intel.checked?.stops.includes(hit) ? ' · 本站已查' : ''}
             </div>
           )}
           {observers.length > 0 && (
@@ -1667,6 +1697,20 @@ export function Board({
               {[...lastZone].map((n) => (
                 <circle key={n} cx={map.stations[n][0]} cy={map.stations[n][1]} r="8" fill="#5bffda" />
               ))}
+              {lens !== 'off' &&
+                patrol?.circles
+                  .filter((c) => c.count)
+                  .map((c) => (
+                    <circle
+                      key={c.center}
+                      cx={map.stations[c.center][0]}
+                      cy={map.stations[c.center][1]}
+                      r={c.radius}
+                      fill="#ff984f47"
+                      stroke="#ffae72"
+                      strokeWidth="9"
+                    />
+                  ))}
               {Array.from(markers, ([n, kind]) => (
                 <g
                   key={n}
@@ -1768,7 +1812,34 @@ export function Board({
           换乘站
         </span>
       </button>
-      {side === 'hunter' && report && 'count' in report && (
+      {patrol && (
+        <PatrolHud
+          key={patrol.round}
+          s={s}
+          patrol={patrol}
+          lens={lens}
+          setLens={setLens}
+          intel={intel}
+          locate={(c, station) => {
+            if (station) return jump(station)
+            setInspect('')
+            setLine('')
+            const { x, y, rx, ry } = projectCircle(c, { frame, positions: pos })
+            fly(
+              frameStops(
+                [
+                  { x: x - rx, y: y - ry },
+                  { x: x + rx, y: y + ry },
+                ],
+                w,
+                h,
+                maxZoom,
+              ),
+            )
+          }}
+        />
+      )}
+      {!patrol && side === 'hunter' && report && 'count' in report && (
         <div className="history hud candidates">
           <button onClick={intel} className="intel-open">
             <ScanLine size={14} />R{report.round} · {report.center} · {Number(report.count)} 个信号{' '}
@@ -1786,7 +1857,7 @@ export function Board({
           </button>
         </div>
       )}
-      {!report && history.length > 0 && (
+      {!patrol && !report && history.length > 0 && (
         <div className="history hud">
           <ScanLine size={15} />
           {history

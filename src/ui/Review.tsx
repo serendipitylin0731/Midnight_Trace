@@ -112,6 +112,7 @@ function Scene({
   }
   const scale = range[2] / 620
   const actor = players[item.turn]
+  const patrol = actor.side === 'hunter' ? history.patrols?.find((f) => f.round === item.round) : undefined
   const ends = item.stops.at(-1)!
   const [x, y] = map.stations[ends]
   const [u, v] = map.stations[item.stops[0]]
@@ -125,6 +126,19 @@ function Scene({
       aria-label={scan ? reportText(scan, map) : roles[actor.role].name + ' 从' + item.stops[0] + '到' + ends}
     >
       <Base map={map} />
+      {patrol?.hot.map((c) => (
+        <circle
+          className="replay-patrol"
+          key={c.center}
+          cx={map.stations[c.center][0]}
+          cy={map.stations[c.center][1]}
+          r={c.radius}
+          stroke="#ff9b60"
+          strokeWidth={1.5 * scale}
+          fill="#ff9b60"
+          fillOpacity={0.11}
+        />
+      ))}
       {s.meetings.map((n) => (
         <rect
           key={n}
@@ -280,6 +294,7 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
   const area = step.scan === undefined ? undefined : s.intel.reports[step.scan]
   const p = s.players[step.turn],
     caught = step.out === undefined ? null : s.players[step.out]
+  const patrol = p.side === 'hunter' ? history.patrols?.find((f) => f.round === step.round) : undefined
   return (
     <Dialog wide title={s.map.title + ' · 路线复盘'} close={back}>
       <div className="scroll-inner replay">
@@ -349,6 +364,21 @@ export function Review({ s, history, back }: { s: GameState; history: Footage; b
             <em style={{ color: '#62dcff' }}>◆ 完成联络</em>
           ) : null}
         </div>
+        {(step.tactic || patrol) && (
+          <div className="replay-tactic">
+            {step.tactic && (
+              <span>
+                电脑路线 · {step.tactic.action}
+                {step.tactic.target ? ' · 方向 ' + step.tactic.target : ''}
+              </span>
+            )}
+            {patrol && (
+              <strong>
+                巡检 {patrol.hot.length} / {patrol.total} 圈有信号
+              </strong>
+            )}
+          </div>
+        )}
         {step.debrief && (
           <div className="replay-breakdown">
             <b>赛后还原</b>
