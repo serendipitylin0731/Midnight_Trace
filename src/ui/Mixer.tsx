@@ -17,7 +17,7 @@ import { Dialog } from './shared'
 import { asset } from './assets'
 import { Fullscreen } from './Desktop'
 import { useDaylight } from './hub/Daylight'
-import { useTicketTime } from './hub/localClock'
+import { useServerTime, useTicketTime } from './hub/localClock'
 import { times } from './hub/cityRoutes'
 import { switchCityMotion, useCityMotion } from './hub/CityMotion'
 import './mixer.css'
@@ -129,6 +129,7 @@ export function Mixer({
   const motion = useCityMotion()
   const { period } = useDaylight()
   const time = useTicketTime()
+  const synced = useServerTime()
   const playing = status === 'playing'
   const label = {
     idle: '已暂停',
@@ -242,9 +243,9 @@ export function Mixer({
           </button>
         </div>
         <section className="daylight-setting">
-          <b>大厅时间</b>
+          <b>北京时间</b>
           <small>
-            <time dateTime={time}>{time}</time> · {times[period]} · 与设备同步
+            <time dateTime={time}>{time}</time> · {times[period]} · {synced ? '服务器校时' : '设备换算'}
           </small>
           <Fullscreen variant="settings" />
         </section>

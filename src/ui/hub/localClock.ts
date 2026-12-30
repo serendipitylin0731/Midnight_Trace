@@ -1,12 +1,15 @@
 import { useSyncExternalStore } from 'react'
+import { gameNow, hasServerTime, onClockSync } from '../gameClock'
+import { beijingHour, beijingTime } from './calendar'
 
-// Tickets and local daylight share a single minute boundary timer.
+// Tickets and hall daylight share a single minute boundary timer.
 const listeners = new Set<() => void>()
 let timer: number | undefined
+let unsubscribe: (() => void) | undefined
 
 function schedule() {
   window.clearTimeout(timer)
-  if (!document.hidden) timer = window.setTimeout(sync, 60_000 - (Date.now() % 60_000))
+  if (!document.hidden) timer = window.setTimeout(sync, 60_000 - (gameNow() % 60_000))
 }
 function sync() {
   schedule()
@@ -15,6 +18,7 @@ function sync() {
 function subscribe(notify: () => void) {
   listeners.add(notify)
   if (listeners.size === 1) {
+    unsubscribe = onClockSync(sync)
     document.addEventListener('visibilitychange', sync)
     window.addEventListener('focus', sync)
     window.addEventListener('pageshow', sync)
@@ -23,21 +27,22 @@ function subscribe(notify: () => void) {
   return () => {
     listeners.delete(notify)
     if (listeners.size) return
+    unsubscribe?.()
     window.clearTimeout(timer)
     document.removeEventListener('visibilitychange', sync)
     window.removeEventListener('focus', sync)
     window.removeEventListener('pageshow', sync)
   }
 }
-function localMinute() {
-  const now = new Date()
-  return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
-}
+const minute = () => beijingTime(gameNow())
 export function useTicketTime() {
-  return useSyncExternalStore(subscribe, localMinute)
+  return useSyncExternalStore(subscribe, minute)
 }
 
-const localHour = () => new Date().getHours()
-export function useLocalHour() {
-  return useSyncExternalStore(subscribe, localHour)
+const hour = () => beijingHour(gameNow())
+export function useBeijingHour() {
+  return useSyncExternalStore(subscribe, hour)
+}
+export function useServerTime() {
+  return useSyncExternalStore(subscribe, hasServerTime)
 }

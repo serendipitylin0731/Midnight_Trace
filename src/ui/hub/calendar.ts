@@ -1,19 +1,25 @@
 import { credits, disciplines, loot, type Material } from './materials'
 
 const ms = 86400000
-export function localDay(now: number) {
-  const d = new Date(now)
-  return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / ms)
+const offset = 8 * 3600000
+export function beijingDay(now: number) {
+  return Math.floor((now + offset) / ms)
 }
-// Align the last background check of the day with local midnight. Calendar days
-// may be shorter or longer than 24 hours when the clock changes.
-export function nextCheckDelay(now: number) {
-  const midnight = new Date(now)
-  midnight.setHours(24, 0, 0, 0)
-  return Math.min(60_000, midnight.getTime() - now)
+export function beijingMidnight(day: number) {
+  return day * ms - offset
+}
+export function beijingHour(now: number) {
+  return Math.floor(((now + offset) % ms) / 3600000)
+}
+export function beijingTime(now: number, seconds = false) {
+  return new Date((now % ms) + offset).toISOString().slice(11, seconds ? 19 : 16)
 }
 
-// Day numbers are already projected into the player's local civil calendar.
+export function nextCheckDelay(now: number) {
+  return Math.min(60_000, beijingMidnight(beijingDay(now) + 1) - now)
+}
+
+// Day numbers are already projected into the Beijing calendar.
 export function calendar(day: number) {
   const stamp = new Date(day * ms)
   const year = stamp.getUTCFullYear(),

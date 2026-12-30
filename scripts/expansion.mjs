@@ -11,6 +11,7 @@ import { network } from '../src/game/rail.ts'
 import { fresh, packSession, storageKey, resumeSession } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
+import { beijingMidnight } from '../src/ui/hub/calendar.ts'
 import { transmissions } from '../src/ui/hub/transmissions.ts'
 import {
   stages,
@@ -587,10 +588,12 @@ async function dailyTrade(phone) {
     await click('.fit-back')
     await click('[data-section=trade]')
     assert.ok(await q('[data-redeem=' + owned + ']').isDisabled())
-    await click('[data-redeem]:enabled')
-    const next = new Date()
-    next.setHours(24, 0, 1)
-    await page.clock.setFixedTime(next)
+    const affordable = today.find((n) => roles[n].rank === 'B' && n !== id)
+    await click('[data-redeem=' + affordable + ']')
+    assert.ok(await q('[data-trade-confirm=redeemHero]').isEnabled())
+    const next = beijingMidnight(p.day.key + 1) + 1000
+    if (offline) await page.clock.setFixedTime(next)
+    else await page.route('**/api/time', (route) => route.fulfill({ json: { now: next } }))
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await q('[data-trade-confirm=redeemHero]:disabled').waitFor()
     assert.match(await q('.trade-tally').innerText(), /名单已更新/)

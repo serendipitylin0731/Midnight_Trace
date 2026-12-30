@@ -10,6 +10,7 @@ import { fresh, packSession, storageKey } from '../src/ui/session.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { emptyPassport } from '../src/ui/passport.ts'
 import { newProfile } from '../src/ui/hub/progress.ts'
+import { calendar } from '../src/ui/hub/calendar.ts'
 import { stages, tutorialParts } from '../src/ui/hub/campaign.ts'
 import { baseUnit } from '../src/ui/hub/heroes.ts'
 import { byId, storePrice } from '../src/ui/hub/collection.ts'
@@ -309,9 +310,10 @@ async function lifecycle(width, height, motion = false) {
   await click('.launch-return')
   await click('.checkin')
   const days = await q('[data-date]').count()
-  assert.equal(days, new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate())
+  const today = calendar(start.day.key)
+  assert.equal(days, today.length)
   await q('[data-date]')
-    .nth(new Date().getDate() === 1 ? 1 : 0)
+    .nth(today.date === 1 ? 1 : 0)
     .click()
   assert.match(await q('[data-attend]').innerText(), /返回今天/)
   await click('[data-attend]')
@@ -747,13 +749,24 @@ async function migrationAndPrivacy() {
   await memory.close()
   console.log('Passed old profile, hidden hotseat handover and unavailable storage checks')
 }
+async function testClock(page, initial) {
+  let now = Date.parse(initial + '+08:00')
+  // The browser clock is deliberately years ahead of the game server.
+  await page.clock.install({ time: offline ? now : Date.parse('2036-03-01T01:12:00Z') })
+  if (!offline) await page.route('**/api/time', (route) => route.fulfill({ json: { now } }))
+  return async (stamp) => {
+    now = Date.parse(stamp + '+08:00')
+    if (offline) await page.clock.setSystemTime(now)
+  }
+}
 async function liveTicketTime() {
   for (const phone of [false, true]) {
+    let setClock
     const page = await freshPage(
       phone ? 844 : 1366,
       phone ? 390 : 768,
       async (p) => {
-        await p.clock.install({ time: new Date(2026, 11, 30, 23, 58, 39) })
+        setClock = await testClock(p, '2026-12-30T23:58:39')
         // A legacy fixed daylight preference must never override the hall.
         await p.addInitScript(
           (key) => localStorage.setItem(key, JSON.stringify('day')),
@@ -775,6 +788,7 @@ async function liveTicketTime() {
     await click('.hall-settings')
     assert.equal(await q('.mixer [data-time]').count(), 0)
     assert.match(await q('.daylight-setting').innerText(), /23:58 · 夜晚/)
+    assert.match(await q('.daylight-setting').innerText(), offline ? /设备换算/ : /服务器校时/)
     await click('.dialog-head [aria-label=关闭]')
     await page.reload()
     await q('.station-setting[data-period=night]').waitFor()
@@ -787,14 +801,19 @@ async function liveTicketTime() {
     await check('23:59', 2)
     await page.clock.fastForward(60_000)
     await check('00:00', 2)
-    await page.clock.setSystemTime(new Date(2026, 11, 31, 8, 5, 12))
+    if (!offline) {
+      await page.clock.setSystemTime(Date.parse('2021-03-14T08:59:00Z'))
+      await page.clock.fastForward(1000)
+      await check('00:00', 2)
+    }
+    await setClock('2026-12-31T08:05:12')
     await q('body').evaluate(() => window.dispatchEvent(new Event('focus')))
     await check('08:05', 2)
     await click('.ticket-actions .signal-btn')
     await check('08:05', 2)
     await click('.banner-page [data-page=hall]')
     await q('.station-setting[data-period=day]').waitFor()
-    await page.clock.setSystemTime(new Date(2026, 11, 31, 16, 59, 42))
+    await setClock('2026-12-31T16:59:42')
     await q('body').evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
     await check('16:59', 1)
     await page.clock.fastForward(19_000)
@@ -807,10 +826,13 @@ async function liveTicketTime() {
 }
 async function calendarClaims() {
   for (const phone of [false, true]) {
+    let setClock
     const page = await freshPage(
       phone ? 844 : 1366,
       phone ? 390 : 768,
-      (p) => p.clock.install({ time: new Date(2026, 11, 30, 23, 59, 35) }),
+      async (p) => {
+        setClock = await testClock(p, '2026-12-30T23:59:35')
+      },
       phone,
     )
     const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
@@ -838,6 +860,7 @@ async function calendarClaims() {
     const signed = await read(page)
     assert.equal(signed.heroes.coins, 20)
     assert.equal(signed.signIns.length, 2)
+    await setClock('2026-12-31T00:00:10')
     await page.reload()
     await click('[data-page=calendar]')
     assert.equal(await q('.day-stamp').count(), 2)
@@ -955,7 +978,10 @@ async function measureHub(width, height, phone = false) {
   return rows
 }
 try {
-  if (process.argv.includes('--perf')) {
+  if (process.argv.includes('--clock')) {
+    await liveTicketTime()
+    await calendarClaims()
+  } else if (process.argv.includes('--perf')) {
     console.table([...(await measureHub(1440, 900)), ...(await measureHub(844, 390, true))])
   } else {
     await desktopViewport()

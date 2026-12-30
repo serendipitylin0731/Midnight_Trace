@@ -43,13 +43,13 @@ export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubS
     const { award, next } = apply({ type: 'attend', day: today })
     if (award) sound('card', soundOn)
     else if (today !== next.day.key) note('已跨日，请领取今天的补给')
-    else if (!next.signIns.includes(today)) note('签到日期不符，请检查设备时间')
+    else if (!next.signIns.includes(today)) note('签到日期与北京时间不符，请联网校时后重试')
     inspect(today)
   }
   return (
     <section className="hub-screen attendance">
       <HubTitle title="每月签到" caption="DAILY PASS" go={go}>
-        <div className="attendance-status">
+        <div className="attendance-status" title="每天北京时间零点刷新">
           <CalendarDays />
           本月已签到 <strong>{p.signIns.length}</strong> 天
         </div>

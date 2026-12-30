@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { previewGallery } from './scripts/gallery'
+import { gameTime } from './scripts/gameTime'
 import { liveAi } from './scripts/liveAi'
 import { publicAssets } from './scripts/publicAssets'
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), publicAssets(), previewGallery(), liveAi()],
+  plugins: [react(), publicAssets(), previewGallery(), gameTime(), liveAi()],
   build: {
     copyPublicDir: false,
     cssCodeSplit: false,

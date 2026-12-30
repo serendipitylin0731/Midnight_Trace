@@ -1,17 +1,26 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attendanceDays, attendanceGifts, calendar, nextCheckDelay } from '../src/ui/hub/calendar'
-import { newProfile, periodKeys, updateProfile, type Profile } from '../src/ui/hub/progress'
+import {
+  attendanceDays,
+  attendanceGifts,
+  beijingDay,
+  beijingHour,
+  beijingTime,
+  calendar,
+  nextCheckDelay,
+} from '../src/ui/hub/calendar'
+import { alignServerDay, newProfile, periodKeys, updateProfile, type Profile } from '../src/ui/hub/progress'
 import { awardFor } from '../src/ui/hub/rewards'
 import { checkedProfile } from '../src/ui/hub/profileStore'
 import { emptyPassport } from '../src/ui/passport'
 import { disciplines } from '../src/ui/hub/materials'
+import { staminaCap, staminaInterval } from '../src/ui/hub/campaign'
 
-const at = (year: number, month: number, date: number) => new Date(year, month - 1, date, 12).getTime()
+const at = (year: number, month: number, date: number) => Date.UTC(year, month - 1, date, 4)
 const day = (year: number, month: number, date: number) => periodKeys(at(year, month, date)).day
-test('每分钟检查日期，跨月、跨年和闰日到本地零点立即刷新', () => {
-  for (const end of [new Date(2026, 11, 30), new Date(2027, 0, 1), new Date(2028, 2, 1)]) {
-    const midnight = end.getTime()
+test('每分钟检查日期，跨月、跨年和闰日到北京时间零点立即刷新', () => {
+  for (const end of ['2026-12-30', '2027-01-01', '2028-03-01']) {
+    const midnight = Date.parse(end + 'T00:00:00+08:00')
     assert.equal(nextCheckDelay(midnight - 61_000), 60_000)
     assert.equal(nextCheckDelay(midnight - 35_020), 35_020)
     assert.equal(nextCheckDelay(midnight - 1), 1)
@@ -20,7 +29,7 @@ test('每分钟检查日期，跨月、跨年和闰日到本地零点立即刷�
 })
 
 test('跨日时旧按钮失效，今日格和领取按钮共用一次到账记录', () => {
-  const midnight = new Date(2026, 11, 30).getTime()
+  const midnight = Date.parse('2026-12-30T00:00:00+08:00')
   const before = newProfile(midnight - 1)
   const stale = { type: 'attend', day: before.day.key } as const
   const today = updateProfile(before, stale, midnight)
@@ -87,4 +96,35 @@ test('每月签到补给涵盖五种专业的二阶材料，不额外提供零�
   )
   assert.ok(gifts.every((g) => g.coins === 10 && g.manuals === 2 && !g.tickets))
   assert.equal(gifts.filter((g) => g.chips).length, 4)
+})
+
+test('北京时间的车票、昼夜和游戏日期同时跨年，与主机时区无关', () => {
+  const midnight = Date.parse('2026-12-31T16:00:00Z')
+  assert.equal(beijingTime(midnight - 1, true), '23:59:59')
+  assert.equal(beijingHour(midnight - 1), 23)
+  assert.equal(beijingTime(midnight), '00:00')
+  assert.equal(beijingHour(midnight), 0)
+  assert.equal(beijingDay(midnight), day(2027, 1, 1))
+  assert.equal(beijingDay(midnight - 1), day(2026, 12, 31))
+})
+
+test('校正旧版的未来日期保留签到与限购，不发放第二次奖励', () => {
+  const now = at(2026, 12, 30)
+  const future = at(2027, 1, 5)
+  const p = newProfile(future)
+  p.staminaFullAt = future + staminaInterval
+  p.day.purchases = { manuals: 1 }
+  p.day.trades = ['bastion']
+  const claimed = updateProfile(p, { type: 'attend', day: p.day.key }, future)
+  const fixed = alignServerDay(claimed, now)
+  assert.deepEqual(fixed.heroes, claimed.heroes)
+  assert.equal(fixed.day.key, beijingDay(now))
+  assert.equal(fixed.week.key, periodKeys(now).week)
+  assert.equal(fixed.staminaFullAt, now + staminaCap * staminaInterval)
+  assert.deepEqual(fixed.day.purchases, p.day.purchases)
+  assert.deepEqual(fixed.day.trades, p.day.trades)
+  assert.deepEqual(fixed.signIns, [fixed.day.key])
+  assert.equal(alignServerDay(fixed, now), fixed)
+  assert.equal(updateProfile(fixed, { type: 'attend', day: fixed.day.key }, now), fixed)
+  assert.equal(alignServerDay(fixed, future), fixed)
 })

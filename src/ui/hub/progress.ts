@@ -4,6 +4,7 @@ import {
   supply,
   todayChips,
   newHeroes,
+  tradeRoster,
   trained,
   type Heroes,
   type HeroAction,
@@ -15,6 +16,7 @@ import {
   stageById,
   stageCost,
   staminaAt,
+  staminaCap,
   staminaInterval,
   unlocked,
   prizeFor,
@@ -26,7 +28,7 @@ import {
   type Story,
   type StoryReport,
 } from './campaign'
-import { attendanceDays, attendanceGifts, attendanceXP, calendar, localDay } from './calendar'
+import { attendanceDays, attendanceGifts, attendanceXP, beijingDay, calendar } from './calendar'
 import { score } from '../../game/score'
 import type { Player, Side } from '../../game/types'
 import type { Passport } from '../passport'
@@ -152,7 +154,7 @@ export function validName(name: string) {
 }
 // Calendar ordinals instead of elapsed 24-hour windows. Weeks start Monday.
 export function periodKeys(now: number) {
-  const day = localDay(now)
+  const day = beijingDay(now)
   return { day, week: day - ((((day + 3) % 7) + 7) % 7) }
 }
 export function period(key: number): Period {
@@ -309,6 +311,25 @@ function claim(p: Profile, g: Group, id?: string) {
     result.items = addItems(p.items, milestoneItems(ids))
   } else result[g] = { ...p[g], claimed: [...p[g].claimed, ...ids] }
   return result
+}
+// Earlier builds used the browser's date. Only a trusted clock may correct
+// a future period. Carry its spending and claims over without a second payout.
+export function alignServerDay(p: Profile, now: number): Profile {
+  const { day, week } = periodKeys(now)
+  if (p.day.key <= day) return p
+  const { trades, ...daily } = p.day
+  const roster = tradeRoster(day)
+  const kept = trades?.filter((id) => roster.includes(id))
+  const signIns = attendanceDays(p.signIns, day)
+  if (p.signIns.includes(p.day.key) && !signIns.includes(day)) signIns.push(day)
+  return {
+    ...p,
+    // A wrong clock must never leave stamina frozen for more than a full refill.
+    staminaFullAt: Math.min(p.staminaFullAt, now + staminaCap * staminaInterval),
+    day: { ...daily, key: day, ...(kept?.length ? { trades: kept } : {}) },
+    week: { ...p.week, key: week },
+    signIns,
+  }
 }
 export function refresh(p: Profile, now: number): Profile {
   const { day, week } = periodKeys(now)

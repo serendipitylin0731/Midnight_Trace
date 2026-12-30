@@ -10,6 +10,7 @@ import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { useProfile } from './ui/hub/useProfile'
+import { syncGameClock } from './ui/gameClock'
 import { LobbyAward, RewardDialog } from './ui/hub/RewardDialog'
 import type { Award } from './ui/hub/rewards'
 import { Costumes } from './ui/Look'
@@ -821,4 +822,5 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   )
 }
 const root = document.getElementById('root')!
-if (!openLandscape(root)) createRoot(root).render(<App />)
+// Read the clock before the first profile load can settle daily rewards.
+if (!openLandscape(root)) void syncGameClock().then(() => createRoot(root).render(<App />))

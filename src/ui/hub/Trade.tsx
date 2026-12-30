@@ -221,7 +221,7 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
           </b>
           <small className="trade-reset">
             <Clock3 size={14} />
-            每日零点更新
+            北京时间零点更新
             <span>每位特员限兑一次</span>
           </small>
           <select

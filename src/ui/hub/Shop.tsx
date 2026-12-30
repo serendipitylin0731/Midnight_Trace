@@ -419,7 +419,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
         <div className="sky-copy">
           <h2>{sky.name}</h2>
           <p>{sky.text}</p>
-          <small>时段仅供预览。大厅始终跟随设备时间。</small>
+          <small>时段仅供预览。大厅始终跟随北京时间。</small>
         </div>
         <div className="market-grid sky-samples" data-shelf="scene">
           {skies.map((item) => (

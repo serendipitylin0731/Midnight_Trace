@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { ArrowLeft, ChevronRight, Star, CloudRain, CloudFog, Sun } from 'lucide-react'
 import { weatherFor } from './cityRoutes'
+import { beijingDay, beijingTime, calendar } from './calendar'
 import { asset } from '../assets'
 import { Face, pad } from '../shared'
 import { dieStyle } from '../Feedback'
@@ -119,10 +120,10 @@ export function HubTitle({
   )
 }
 export function When({ at }: { at: number }) {
-  const t = new Date(at)
+  const { month, date } = calendar(beijingDay(at))
   return (
-    <time dateTime={t.toISOString()}>
-      {pad(t.getMonth() + 1)}/{pad(t.getDate())}　{pad(t.getHours())}:{pad(t.getMinutes())}
+    <time dateTime={new Date(at).toISOString()}>
+      {pad(month)}/{pad(date)}　{beijingTime(at)}
     </time>
   )
 }

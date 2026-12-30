@@ -1,7 +1,7 @@
 import { roles, teams, type Organization, type Rank } from '../../game/roles'
 import { maxLevel, knownSkills, type Roster, type Member } from '../../game/availability'
 import { randomUnit } from './collection'
-import { localDay } from './calendar'
+import { beijingDay } from './calendar'
 import { beginner, bannerById, bonusRate, drawCost, guarantee, highGuarantee, roll } from './banners'
 import {
   upgradeStock,
@@ -217,7 +217,7 @@ export function handleHero(
         action.previous !== (unit?.copies ?? -1) ||
         (unit && !Number.isSafeInteger(unit.copies + 1)) ||
         h.vouchers < price ||
-        action.day !== localDay(at) ||
+        action.day !== beijingDay(at) ||
         !tradeRoster(action.day).includes(id)
       )
         return h

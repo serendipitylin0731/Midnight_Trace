@@ -1,12 +1,12 @@
-import { useLocalHour } from './localClock'
+import { useBeijingHour } from './localClock'
 import { periodAt, times, type TimeSetting } from './cityRoutes'
 
 export function useDaylight() {
-  return { period: periodAt(useLocalHour()) }
+  return { period: periodAt(useBeijingHour()) }
 }
 
 // Only the shop owns a temporary time selection. Closing its preview
-// leaves the hall, character showcase and ticket clock on local time.
+// leaves the hall, character showcase and ticket clock on Beijing time.
 export function PreviewTimePicker({
   value,
   change,

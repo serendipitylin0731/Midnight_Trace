@@ -7,7 +7,7 @@ import { newProfile, updateProfile } from '../src/ui/hub/progress'
 import { awardFor } from '../src/ui/hub/rewards'
 import { offers, stockOf, type Order } from '../src/ui/hub/store'
 
-const now = new Date(2026, 11, 27, 23, 59).getTime()
+const now = Date.parse('2026-12-27T23:59:00+08:00')
 const later = now + 60_000
 const start = () => {
   const p = newProfile(now)

@@ -30,7 +30,7 @@ import {
   type Profile,
 } from '../src/ui/hub/progress'
 
-const day = (date: number, hour = 9) => new Date(2026, 11, date, hour).getTime()
+const day = (date: number, hour = 9) => Date.UTC(2026, 11, date, hour - 8)
 const now = day(28)
 const last = () => 0.999
 const roundTrip = (p: Profile) => checkedProfile(JSON.parse(JSON.stringify(p)), emptyPassport(), now)
@@ -226,7 +226,7 @@ test('每日、每周和成长任务可单领与一键领取，同一奖励只�
   assert.equal(updateProfile(p, { type: 'claim' }, now), p)
   assert.deepEqual(roundTrip(p), p)
 })
-test('按本地自然日和周一换期，跨年补发已完成的奖励，不倒退或重复发放', () => {
+test('按北京时间自然日和周一换期，跨年补发已完成的奖励，不倒退或重复发放', () => {
   const p = newProfile(day(28, 23))
   const next = updateProfile(p, { type: 'refresh' }, day(29, 0))
   assert.equal(next.heroes.coins, 0)
@@ -247,7 +247,8 @@ test('按本地自然日和周一换期，跨年补发已完成的奖励，不�
   const rotated = new Set(Array.from({ length: 5 }, (_, i) => quests(newProfile(day(28 + i)), 'day')[2].id))
   assert.equal(rotated.size, 5)
   assert.equal(
-    periodKeys(new Date(2026, 2, 9, 0).getTime()).day - periodKeys(new Date(2026, 2, 8, 1).getTime()).day,
+    periodKeys(Date.parse('2026-03-09T00:00:00+08:00')).day -
+      periodKeys(Date.parse('2026-03-08T01:00:00+08:00')).day,
     1,
   )
 })

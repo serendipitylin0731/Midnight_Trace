@@ -17,8 +17,8 @@ import { newProfile, updateProfile, type Action, type Profile } from '../src/ui/
 import { awardFor } from '../src/ui/hub/rewards'
 import { emptyPassport } from '../src/ui/passport'
 
-const now = new Date(2026, 11, 31, 23, 59).getTime()
-const midnight = new Date(2027, 0, 1).getTime()
+const now = Date.parse('2026-12-31T23:59:00+08:00')
+const midnight = Date.parse('2027-01-01T00:00:00+08:00')
 const day = newProfile(now).day.key
 const convert = { type: 'convertCopies', id: 'swift', previous: 3, quantity: 2, balance: 0 } as const
 const activate = { type: 'activateBond', id: 'swift', org: 'chart', previous: 3 } as const
@@ -145,7 +145,7 @@ test('首次兑换四档特员准确扣券并解锁头像，不消耗车票或�
     [10, 40, 160, 640],
   )
   for (let offset = 0; offset < 6; offset++) {
-    const at = new Date(2026, 11, 31 + offset, 12).getTime()
+    const at = Date.UTC(2026, 11, 31 + offset, 4)
     for (const id of tradeRoster(day + offset)) {
       const p = newProfile(at)
       const price = voucherPrice[roles[id].rank]
@@ -193,7 +193,7 @@ test('已拥有的 SR 兑换一张同名卡，保留等级和搭档，次数跨�
   const loaded = parseBackup(backupData(next, now))!.profile
   const second = { ...order, previous: 3, balance: next.heroes.vouchers }
   reject(loaded, second)
-  const renewed = updateProfile(loaded, { ...second, day: day + 6 }, new Date(2027, 0, 6, 12).getTime())
+  const renewed = updateProfile(loaded, { ...second, day: day + 6 }, Date.UTC(2027, 0, 6, 4))
   assert.equal(renewed.heroes.units[id]!.copies, 4)
   assert.equal(renewed.heroes.vouchers, redeem.balance - 2 * voucherPrice.SR)
 })

@@ -7,7 +7,7 @@ import { lessonRecruit, tutorialParts, stages, prizeFor } from '../src/ui/hub/ca
 import { newProfile, updateProfile, type Action, type Profile } from '../src/ui/hub/progress'
 import { awardFor } from '../src/ui/hub/rewards'
 
-const now = new Date(2026, 11, 27, 23, 55).getTime()
+const now = Date.parse('2026-12-27T23:55:00+08:00')
 function submit(p: Profile, action: Action, date = now, random?: () => number) {
   const next = updateProfile(p, action, date, random)
   const receipt = awardFor(p, next, action)
