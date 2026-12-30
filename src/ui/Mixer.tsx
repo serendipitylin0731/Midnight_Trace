@@ -279,7 +279,7 @@ export function Mixer({
             <time dateTime={time}>{time}</time> · {times[period]} ·{' '}
             {synced ? (desktop ? '应用校时' : '服务器校时') : '设备换算'}
           </small>
-          <Fullscreen variant="settings" />
+          <Fullscreen />
         </section>
         <div className="window-controls">
           {career && (

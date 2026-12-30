@@ -5,7 +5,7 @@ import { profiles, badgeCode } from './profiles'
 import { cityBoard } from '../../maps/catalog'
 import { reachLabel } from '../../game/sight'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { openGallery } from '../transit'
+import type { useHubTransition } from '../transit'
 import {
   ArrowUp,
   BookOpenText,
@@ -411,7 +411,16 @@ function RecordCard({
     </article>
   )
 }
-export function Barracks({ start, board, ...hub }: HubState & { start?: string; board: string }) {
+export function Barracks({
+  start,
+  board,
+  transition,
+  ...hub
+}: HubState & {
+  start?: string
+  board: string
+  transition: ReturnType<typeof useHubTransition>
+}) {
   const entry = start?.startsWith('bond:') ? start.slice(5) : start
   const [page, change] = useState<PanelName>(entry !== start ? '组织搭档' : '战术技能')
   const h = hub.profile.heroes
@@ -462,7 +471,7 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
   list.sort(ownedFirst(h.units, priority))
   const visit = useCallback(
     (id: string) => {
-      openGallery(
+      transition(
         'dossier',
         () => {
           if (roles[id].side !== side) {
@@ -478,7 +487,7 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
         roles[id].name,
       )
     },
-    [side],
+    [side, transition],
   )
   function reset() {
     choose('全部')

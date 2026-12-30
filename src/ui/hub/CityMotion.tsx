@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useDaylight } from './Daylight'
 import type { TimeOfDay } from './cityRoutes'
 import type { Waterfront } from './landmarks'
@@ -32,8 +32,14 @@ type Props = {
   index: number
   theme: string
   previewPeriod?: TimeOfDay
+  monitor?: HTMLCanvasElement | null
 }
-export function CityMotion({ board, paused, title, index, theme, previewPeriod }: Props) {
+type Station = Pick<Props, 'board' | 'title' | 'index'> & {
+  scene: typeof import('./paintConcourse')
+  waterfront: Waterfront
+}
+
+export function CityMotion({ board, paused, title, index, theme, previewPeriod, monitor }: Props) {
   const active = useDaylight()
   const period = previewPeriod ?? active.period
   const base = useRef<HTMLCanvasElement>(null)
@@ -41,42 +47,70 @@ export function CityMotion({ board, paused, title, index, theme, previewPeriod }
   const ref = useRef<HTMLCanvasElement>(null)
   const enabled = useCityMotion()
   const time = useRef(2.7)
-  const [renderer, ready] = useState<{ scene: typeof import('./paintConcourse'); waterfront: Waterfront }>()
+  const [renderer, ready] = useState<Station>()
+  const project = useRef<((time: number) => void) | undefined>(undefined)
+
+  // Leave the last complete station playing while the next city's art decodes.
+  // An older request must never repaint a later selection or a cancelled draft.
   useEffect(() => {
-    const element = base.current
-    const front = glass.current
-    if (!element || !front) return
+    const element = base.current!
     let cancelled = false
-    let stop: (() => void) | undefined
     element.dataset.preparing = ''
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
         const waterfront = await scene.prepareStation(board, theme, period)
-        if (cancelled) return
-        stop = scene.buildStation(element, front, board, title, index, waterfront)
-        if (stop) ready({ scene, waterfront })
-        else element.hidden = true
+        if (!cancelled) ready({ scene, waterfront, board, title, index })
       })
       .catch(() => {
-        if (!cancelled) element.hidden = true
-      })
-      .finally(() => {
         if (!cancelled) delete element.dataset.preparing
       })
     return () => {
       cancelled = true
-      stop?.()
     }
   }, [board, index, title, theme, period])
-  useEffect(() => {
+
+  useLayoutEffect(() => {
+    if (!renderer) return
+    const { scene, board, title, index, waterfront } = renderer
+    const element = base.current!
+    const stop = scene.buildStation(element, glass.current!, board, title, index, waterfront)
+    delete element.dataset.preparing
+    if (!stop) element.hidden = true
+    return stop
+  }, [renderer])
+
+  // The atlas borrows the same three layers and train clock. Closing the
+  // drawer just disconnects the small screen, leaving the scene in place.
+  useLayoutEffect(() => {
+    if (!monitor || !renderer) return
+    const ctx = monitor.getContext('2d', { alpha: false })
+    if (!ctx) return
+    const layers = [base.current, ref.current, glass.current]
+    let next = 0
+    project.current = (t) => {
+      if (t < next) return
+      next = t + 1 / 30
+      for (const layer of layers) if (layer) ctx.drawImage(layer, 0, 0, monitor.width, monitor.height)
+    }
+    project.current(0)
+    monitor.dataset.built = renderer.board
+    return () => {
+      project.current = undefined
+    }
+  }, [enabled, monitor, renderer])
+
+  useLayoutEffect(() => {
     if (!renderer || !enabled || paused || !ref.current) return
-    return renderer.scene.animateCity(ref.current, board, time, index, renderer.waterfront)
-  }, [board, index, enabled, renderer, paused])
+    const { scene, board, index, waterfront } = renderer
+    return scene.animateCity(ref.current, board, time, index, waterfront, project)
+  }, [enabled, renderer, paused])
   return (
     <>
       <canvas ref={base} aria-hidden className="station-setting" data-city={board} />
-      {enabled && renderer && <canvas ref={ref} aria-hidden className="station-motion" data-harbor={board} />}
+      {enabled && renderer && (
+        <canvas ref={ref} aria-hidden className="station-motion" data-harbor={renderer.board} />
+      )}
       <canvas ref={glass} aria-hidden className="station-glass" />
     </>
   )

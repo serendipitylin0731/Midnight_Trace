@@ -548,12 +548,12 @@
   border: 0;
   overflow: hidden;
 }
-.map-info .chart-paint {
-  object-position: 80% 41%;
+.map-info .station-feed {
+  object-position: 50% 32%;
 }
 .map-info::before {
   background:
-    linear-gradient(0deg, #0c2236 0%, #051428c9 31%, #08162e48 78%, #08162e62),
+    linear-gradient(0deg, #0c2236 0%, #051428c9 31%, #08162e0a 74%, #08162e48),
     linear-gradient(110deg, #071930a6, transparent 75%);
 }
 .region-series {

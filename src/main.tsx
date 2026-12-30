@@ -29,7 +29,7 @@ import { FieldLesson, practices } from './ui/hub/FieldLesson'
 import { StageTracker } from './ui/hub/Story'
 import { Tutorial } from './ui/hub/Tutorial'
 import { validStage, tutorialParts, type Stage } from './ui/hub/campaign'
-import { boards, cityBoard } from './maps/catalog'
+import { boards } from './maps/catalog'
 import { Encounter } from './ui/Encounter'
 import { decide } from './game/engine'
 import { CharacterTraits } from './ui/Loadout'
@@ -86,6 +86,9 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   useEffect(() => {
     save('lobby-map', nextCity)
   }, [nextCity])
+  // Only a confirmed choice is persisted or used to start a match.
+  const [mapDraft, previewMap] = useState<string>()
+  const [mapScreen, setMapScreen] = useState<HTMLCanvasElement | null>(null)
   const [lesson, setLesson] = useState<number>()
   const [earned, markEarned] = useState<{ id?: string; award: Award }>()
   const challenge = validStage(session)
@@ -180,6 +183,10 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const visible = visiblePlayers(s, player.side)
   const timer = useRef<number>(0)
   const close = () => show('')
+  const closeMap = () => {
+    previewMap(undefined)
+    close()
+  }
   const openSettings = () => show('sound')
   const returnHome = () => loadPage('hall', () => returnToLobby('hall'))
   function returnToLobby(destination: 'hall' | 'tasks' | 'story') {
@@ -496,10 +503,12 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           saved={profileSaved}
           apply={apply}
           enabled={enabled}
-          close={() => {
-            setLesson(undefined)
-            land('story')
-          }}
+          close={() =>
+            loadPage('story', () => {
+              setLesson(undefined)
+              land('story')
+            })
+          }
         />
         {settings}
       </>
@@ -512,10 +521,16 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         units={profile.heroes.units}
         start={start}
         cancel={() => {
-          setBrief(null)
-          if (!brief.stage) show('setup')
-          else if (!home) returnToLobby('story')
-          else land('story')
+          if (brief.stage) {
+            loadPage('story', () => {
+              setBrief(null)
+              if (!home) returnToLobby('story')
+              else land('story')
+            })
+          } else {
+            setBrief(null)
+            show('setup')
+          }
         }}
       />
     )
@@ -549,13 +564,13 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           play={beginStage}
           tutorial={(part) => loadPage('training', () => setLesson(part))}
           show={show}
-          suspended={overlay || away || !!modal}
+          suspended={overlay || away || (!!modal && !mapScreen)}
           enabled={enabled}
           profile={profile}
           saved={profileSaved}
           apply={apply}
-          board={nextCity}
-          chooseCity={chooseCity}
+          board={mapDraft ?? nextCity}
+          mapScreen={mapScreen}
           replays={[session, ...recent.map((e) => e.match)].filter(
             (g) => g.s.winner && g.history?.steps.length,
           )}
@@ -683,17 +698,13 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         <MapDrawer
           record={record}
           current={nextCity}
-          close={close}
+          id={mapDraft ?? nextCity}
+          select={previewMap}
+          screen={setMapScreen}
+          close={closeMap}
           confirm={(id) => {
-            if (id === nextCity) return close()
-            loadPage(
-              'hall',
-              () => {
-                chooseCity(id)
-                close()
-              },
-              cityBoard(id).title,
-            )
+            chooseCity(id)
+            closeMap()
           }}
         />
       )}
@@ -860,7 +871,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
             staminaFullAt={profile.staminaFullAt}
             home={returnHome}
             tasks={() => returnToLobby('tasks')}
-            backToStory={() => returnToLobby('story')}
+            backToStory={() => loadPage('story', () => returnToLobby('story'))}
             reward={profile.matches.find((m) => m.id === session.runId)}
             ready={unclaimed(profile).length}
             recent={recent}

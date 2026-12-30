@@ -241,6 +241,7 @@ export function animateCity(
   time: { current: number },
   index: number,
   waterfront: Waterfront,
+  projectFrame: { current: ((time: number) => void) | undefined },
 ) {
   const ctx = element.getContext('2d')
   if (!ctx) return
@@ -263,11 +264,12 @@ export function animateCity(
     railWindow(ctx)
     drawTrain(ctx, route, t, cab)
     ctx.restore()
+    projectFrame.current?.(t)
   }
   const fit = () => {
     const { w, h } = canvasScale(element)
-    if (!w || !h || (element.width === w && element.height === h)) return
-    project(element, ctx, w, h)
+    if (!w || !h) return
+    if (element.width !== w || element.height !== h) project(element, ctx, w, h)
     paint(time.current)
   }
   const resize = new ResizeObserver(fit)

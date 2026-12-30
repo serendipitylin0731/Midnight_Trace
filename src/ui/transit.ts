@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useCallback, useRef, useSyncExternalStore } from 'react'
 import { flushSync } from 'react-dom'
 import { showArt, hideArt } from './loadingArt'
+import type { Tab } from './hub/Kit'
 import './transit.css'
 
 const stops = {
@@ -9,6 +10,7 @@ const stops = {
   brief: '阵容盲选',
   match: '实战',
   training: '零点试车',
+  story: '主线行动',
   heroes: '特员档案',
   dossier: '特员数据',
   draw: '特员招募',
@@ -18,20 +20,27 @@ const stops = {
 
 type Stop = keyof typeof stops
 
-// Only the first batch of full portraits or the first 3D model needs a cover.
-// This lasts for the current client session, never across a reload.
-type Gallery = 'heroes' | 'dossier' | 'draw' | 'shop'
-const visited = new Set<Gallery>()
-export function openGallery(to: Gallery, change: () => void, title?: string) {
-  if (visited.has(to)) return change()
-  loadPage(
-    to,
-    () => {
-      change()
-      visited.add(to)
-    },
-    title,
-  )
+// Gallery assets stay warm for one launch. Pair an illustrated entrance with
+// a single trip home, even if a portrait or outfit was opened in between.
+const galleries = new Set<'heroes' | 'dossier'>()
+export function useHubTransition(landing: Tab) {
+  const illustrateReturn = useRef(landing === 'story')
+  return useCallback((to: Tab | 'dossier', change: () => void, title?: string) => {
+    if (to === 'hall') {
+      const cover = illustrateReturn.current
+      illustrateReturn.current = false
+      return cover ? loadPage(to, change) : change()
+    }
+    if (to === 'heroes' || to === 'dossier') {
+      if (galleries.has(to)) return change()
+      galleries.add(to)
+    } else if (to !== 'shop' && to !== 'draw' && to !== 'story') {
+      if (to !== 'skins') illustrateReturn.current = false
+      return change()
+    }
+    illustrateReturn.current = true
+    loadPage(to, change, title)
+  }, [])
 }
 
 type Trip = { to: Stop; change: () => void; title?: string; before?: () => Promise<void> }

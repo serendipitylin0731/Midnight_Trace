@@ -3,7 +3,7 @@ import { Check, EyeOff, Play, UserRound, UserRoundMinus } from 'lucide-react'
 import { performances, releases } from './skinSeries'
 import type { Session } from './session'
 import { sound } from './sfx'
-import { openGallery } from './transit'
+import { useHubTransition } from './transit'
 import { Standby, type PreviewLook } from './hub/Standby'
 import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
@@ -37,6 +37,7 @@ import './hub/nightfall.css'
 import './hub/gates.css'
 import './hub/shop.css'
 interface LobbyProps extends Controls {
+  mapScreen: HTMLCanvasElement | null
   hidden: boolean
   landing: 'hall' | 'tasks' | 'story'
   play: (stage: Stage, role: string, skill: string) => void
@@ -61,9 +62,11 @@ export function Lobby({
   apply,
   play,
   tutorial,
+  mapScreen,
   ...controls
 }: LobbyProps) {
   const [tab, setTab] = useState<Tab>(landing)
+  const transition = useHubTransition(landing)
   const [at, focus] = useState<string>()
   const [preview, setPreview] = useState<PreviewLook>()
   const returnTo = useRef<HTMLElement | null>(null)
@@ -87,10 +90,8 @@ export function Lobby({
   }
   const go: HubState['go'] = (next, selected) => {
     const change = () => switchTab(next, selected)
-    if (next === 'heroes') return openGallery(selected ? 'dossier' : 'heroes', change)
-    if (next === 'draw' || (next === 'shop' && (!selected || selected === 'star')))
-      return openGallery(next, change)
-    change()
+    if (next === 'hall' && selected === 'standby') return change()
+    transition(next === 'heroes' && selected ? 'dossier' : next, change)
   }
   const switchTab: HubState['go'] = (next, selected) => {
     if (next === 'hall' && selected === 'standby') {
@@ -158,6 +159,7 @@ export function Lobby({
       }
     >
       <Scene
+        mapScreen={mapScreen}
         paused={suspended || hidden}
         actorHidden={clean && scenery}
         cue={scene ? cue : 0}
@@ -214,7 +216,7 @@ export function Lobby({
           ) : tab === 'story' ? (
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (
-            <Barracks key={at} {...hub} board={controls.board} start={at} />
+            <Barracks key={at} {...hub} board={controls.board} start={at} transition={transition} />
           ) : tab === 'shop' ? (
             <Shop
               board={controls.board}

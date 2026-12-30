@@ -19,7 +19,7 @@ function watchFullscreen(react: () => void) {
   document.addEventListener('fullscreenchange', react)
   return () => document.removeEventListener('fullscreenchange', react)
 }
-export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover' }) {
+export function Fullscreen() {
   const desktop = window.nightline
   const [native, setNative] = useState(false)
   useLayoutEffect(() => desktop?.watchFullscreen(setNative), [desktop])
@@ -46,13 +46,13 @@ export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover
     <>
       <button
         type="button"
-        className={'fullscreen-action ' + (variant === 'match' ? 'icon-btn' : 'signal-btn')}
+        className="fullscreen-action signal-btn"
         onClick={toggle}
         aria-label={label}
         title={desktop ? label + ' · F11 / Alt + Enter' : label}
       >
         {active ? <Minimize size={19} /> : <Maximize size={19} />}
-        {variant !== 'match' && label}
+        {label}
       </button>
       {failure &&
         createPortal(
@@ -102,7 +102,7 @@ export function SizeCover() {
           <MonitorUp size={15} />
           横向窗口 · 至少 800 × 450
         </small>
-        <Fullscreen variant="cover" />
+        <Fullscreen />
       </div>
     </section>,
     document.body,

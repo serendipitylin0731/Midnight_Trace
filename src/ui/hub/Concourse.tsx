@@ -33,7 +33,6 @@ import { profiles, badgeCode } from './profiles'
 
 export type Controls = {
   board: string
-  chooseCity: (id: string) => void
 }
 
 function CityArt({ board }: { board: string }) {
@@ -54,6 +53,7 @@ export function Scene({
   profile,
   front,
   board,
+  mapScreen,
   paused,
   actorHidden,
   cue,
@@ -63,6 +63,7 @@ export function Scene({
   profile: Profile
   front: boolean
   board: string
+  mapScreen: HTMLCanvasElement | null
   paused: boolean
   actorHidden: boolean
   cue: number
@@ -78,7 +79,7 @@ export function Scene({
       {!front && <CityArt board={board} />}
       {/* Keep the painted station while browsing. Only the visible hall animates. */}
       <CityMotion
-        key={board}
+        monitor={mapScreen}
         board={board}
         paused={paused || !front}
         title={cityBoard(board).title}
@@ -88,7 +89,12 @@ export function Scene({
       <div className="hub-vignette" />
       {front && (
         <>
-          <CostumeArt className="hub-cutout" look={look} paused={paused || actorHidden} play={cue} />
+          <CostumeArt
+            className="hub-cutout"
+            look={look}
+            paused={paused || actorHidden || !!mapScreen}
+            play={cue}
+          />
           <div className="hub-fade" />
         </>
       )}

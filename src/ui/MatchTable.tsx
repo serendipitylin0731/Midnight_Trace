@@ -1,17 +1,8 @@
 import type { ComponentProps, RefObject } from 'react'
-import {
-  ChevronDown,
-  FlagTriangleRight,
-  Settings,
-  ChevronRight,
-  Map as MapIcon,
-  House,
-  Flag,
-} from 'lucide-react'
+import { ChevronDown, Settings, ChevronRight, Map as MapIcon, House, Flag } from 'lucide-react'
 import { modes } from '../maps/catalog'
 import { roles } from '../game/roles'
 import { asset } from './assets'
-import { Fullscreen } from './Desktop'
 import { useTravelling } from './transit'
 import { Board } from './Board'
 import type { PaneSize } from './camera'
@@ -136,16 +127,16 @@ export function MatchTable({
         {/* During a lesson the usable controls live above the coaching mask. */}
         {!framing && (
           <nav>
-            <Fullscreen variant="match" />
             {!!humans.length && !s.winner && (
               <button
                 className="icon-btn resign-btn"
                 aria-label="投降"
                 title="投降"
+                aria-haspopup="dialog"
                 disabled={rolling}
                 onClick={() => show('resign')}
               >
-                <FlagTriangleRight size={18} />
+                <SurrenderFlag />
               </button>
             )}
             <MatchSettingsButton open={() => show('sound')} />
@@ -190,6 +181,33 @@ export function MatchTable({
         />
       </div>
     </>
+  )
+}
+
+function SurrenderFlag() {
+  return (
+    <svg className="surrender-flag" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M7.5 5v23" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" />
+      <path d="M5.6 25h3.8v3.4a1.9 1.9 0 0 1-3.8 0Z" fill="#d8b773" />
+      <circle cx="7.5" cy="3.1" r="2.1" fill="#ffdb8c" />
+      <path
+        d="M9.3 7.1c4.8-3.6 8.1-2.9 12.3-.9 2.5 1.2 4.9 1 7.3-.3l-2 6.5 1.6 5.3c-3.9 2.4-6.4 1.4-10.1 0-3.2-1.2-5.4-1.2-9.1 1.4Z"
+        fill="currentColor"
+        stroke="currentColor"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M18.3 5.5c3.2.6 3.7 3.9 2.5 7.8-.6 2.1-.6 4.2 1.1 5.5l-3.8-1.6c-2.7-1.5.7-8 .2-11.7Z"
+        fill="#546d8e"
+        opacity=".62"
+      />
+      <path
+        d="M9.6 15.8c3.5-2.3 6.3-2.6 8.2-1.7l-.2 2.6c-2.3-1-4.8-.6-8 1.5Zm12 .6c1.8.8 4.1.5 5.8-.7l.5 1.7c-1.8 1.3-4.5 1.6-6.4.5Z"
+        fill="#6885a9"
+        opacity=".45"
+      />
+      <path d="M11.1 8.1v3.2m0 1.5v.7" stroke="#7188a5" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
   )
 }
 

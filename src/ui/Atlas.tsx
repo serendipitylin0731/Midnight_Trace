@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -135,15 +135,7 @@ const place = (u: number, v: number, size: typeof nation) => ({
 })
 const paint = (id: string) => asset(cityScene(id).file)
 
-function Overview({
-  zone,
-  record,
-  enter,
-}: {
-  zone: Zone
-  record: Passport
-  enter: (z: Zone) => void
-}) {
+function Overview({ zone, record, enter }: { zone: Zone; record: Passport; enter: (z: Zone) => void }) {
   const seen = zone.maps.filter((m) => record.boards.includes(m.id)).length
   return (
     <>
@@ -269,10 +261,12 @@ function Region({
 
 function MapBrief({
   map,
+  screen,
   record,
   confirm,
 }: {
   map: BoardMap
+  screen: Ref<HTMLCanvasElement>
   record: Passport
   confirm: (id: string) => void
 }) {
@@ -286,7 +280,7 @@ function MapBrief({
       style={{ '--map-key': markerFor(map).color } as CSSProperties}
     >
       <header className="map-info" aria-live="polite">
-        <img className="chart-paint" src={paint(map.id)} alt="" draggable={false} />
+        <canvas className="chart-paint station-feed" ref={screen} width={960} height={540} aria-hidden />
         <div className="region-series">
           <span className="series-code">MAP {pad(boards.findIndex((b) => b.id === map.id) + 1)}</span>
           <span className="map-achievement">
@@ -351,16 +345,21 @@ function MapBrief({
 
 export function MapDrawer({
   current,
+  id,
+  select,
+  screen,
   record,
   confirm,
   close,
 }: {
   current: string
+  id: string
+  select: (id: string) => void
+  screen: Ref<HTMLCanvasElement>
   record: Passport
   confirm: (id: string) => void
   close: () => void
 }) {
-  const [id, select] = useState(current)
   const [zone, setZone] = useState(() => zoneFor(current))
   const [regional, zoom] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -426,7 +425,7 @@ export function MapDrawer({
       window.removeEventListener('keydown', keys, true)
       last?.focus({ preventScroll: true })
     }
-  }, [])
+  }, [select])
   useLayoutEffect(() => {
     const key = regional ? '[data-map][aria-pressed=true]' : '[data-zone][aria-pressed=true]'
     panel.current?.querySelector<HTMLButtonElement>(key)?.focus({ preventScroll: true })
@@ -484,7 +483,7 @@ export function MapDrawer({
           {regional ? (
             <>
               <Region zone={zone} id={id} current={current} select={select} switchZone={enter} />
-              <MapBrief map={cityBoard(id)} record={record} confirm={confirm} />
+              <MapBrief map={cityBoard(id)} record={record} confirm={confirm} screen={screen} />
             </>
           ) : (
             <Overview zone={zone} record={record} enter={enter} />
