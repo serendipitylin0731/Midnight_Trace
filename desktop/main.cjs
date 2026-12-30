@@ -11,11 +11,19 @@ const scheme = 'nightline'
 const home = 'nightline://game/'
 const title = '零时暗线'
 const site = join(__dirname, 'game')
+const windows = process.platform === 'win32'
+const checking = windows && process.argv.includes('--verify-install')
 app.setName(title)
-app.setPath('userData', join(app.getPath('appData'), 'midnight-trace'))
+if (windows) app.setAppUserModelId('MidnightTrace.Game')
+app.setPath(
+  'userData',
+  checking
+    ? join(app.getPath('temp'), 'midnight-check-' + process.pid)
+    : join(app.getPath('appData'), 'midnight-trace'),
+)
 app.enableSandbox()
 app.commandLine.appendSwitch('lang', 'zh-CN')
-if (process.env.WSL_DISTRO_NAME && process.env.DISPLAY) {
+if (!windows && process.env.WSL_DISTRO_NAME && process.env.DISPLAY) {
   // XWayland honours window sizes and keyboard focus on WSLg.
   app.commandLine.appendSwitch('ozone-platform', 'x11')
 }
@@ -46,7 +54,7 @@ function credential() {
 }
 
 function serve() {
-  const service = seatService(credential())
+  const service = seatService(checking ? undefined : credential())
   app.once('will-quit', () => void service.close())
   const noStore = { 'Cache-Control': 'no-store' }
   const refuse = (status) => new Response(null, { status })
@@ -131,6 +139,7 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
+      backgroundThrottling: !checking,
       spellcheck: false,
       devTools: false,
       webviewTag: false,
@@ -162,6 +171,30 @@ function createWindow() {
     }
     return win.isFullScreen()
   })
+  // Exercise the shipped protocol, preload, game and illustrations without
+  // presenting a window, touching the player's career or submitting AI turns.
+  if (checking) {
+    setTimeout(() => app.exit(12), 30000)
+    contents.once('render-process-gone', () => app.exit(13))
+    win
+      .loadURL(home)
+      .then(() =>
+        contents.executeJavaScript(`(async () => {
+          const panel = document.getElementById('route-loading')
+          while (!panel.hidden) await new Promise(done => setTimeout(done, 60))
+          const clock = await (await fetch('./api/time')).json()
+          return Boolean(
+            window.nightline && clock.now && panel.dataset.scene &&
+            document.querySelector('.page-hall .launch-game') &&
+            document.querySelector('.hall-settings') &&
+            document.querySelector('.station-setting[data-built]')
+          )
+        })()`),
+      )
+      .then((ready) => app.exit(ready ? 0 : 14))
+      .catch(() => app.exit(15))
+    return
+  }
   win.once('ready-to-show', () => {
     if (!process.argv.includes('--windowed')) win.setFullScreen(true)
     present()
@@ -173,7 +206,7 @@ function createWindow() {
   })
 }
 
-if (!app.requestSingleInstanceLock()) {
+if (!checking && !app.requestSingleInstanceLock()) {
   app.quit()
 } else {
   app.on('second-instance', present)

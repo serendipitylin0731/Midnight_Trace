@@ -8,11 +8,13 @@
 
 ## 进入游戏
 
-- **桌面版**　在 Windows 桌面双击 `MidnightTrace.lnk`，或在 WSLg 的项目目录运行 `./MidnightTrace.AppImage`。默认全屏，F11、Alt + Enter 或设置中的按钮可切换全屏。加 `--windowed` 可直接以窗口启动。设置中也可以最小化和退出。首次使用需先[构建桌面版](#构建桌面版)。
+- **Windows x64**　双击游戏目录中的 `MidnightTrace.exe`，无需安装、WSL 或网页服务。移动游戏时请复制整个目录，保留 `resources`、`locales` 和运行库。
+- **Linux 和 WSLg**　运行 `./MidnightTrace.AppImage`。WSLg 用户还可以安装 Windows 桌面快捷方式 `MidnightTrace.lnk`。
+- **桌面控制**　默认全屏，F11、Alt + Enter 或设置中的按钮可切换全屏。加 `--windowed` 可直接以窗口启动。设置中也可以最小化和退出。首次从源码运行请先[构建桌面版](#构建桌面版)。
 - **网页**　启动预览后打开 [localhost:4173](http://localhost:4173/)。也可在浏览器打开[截图图册](http://localhost:4173/docs/gallery.html)，或直接打开仓库中的 [gallery.html](docs/gallery.html)。已有旧版页面时可以用 Ctrl + F5 刷新。
 - **窗口**　电脑网页支持从设置进入全屏，至少需要 800 × 450 和 6∶5 的宽高比。缩得太小时游戏会暂停。桌面版会限制最小窗口。在设置中关闭「专属光标」可恢复系统指针。
 - **手机**　自动使用横屏界面，支持触控和双指缩放。当前提供同屏轮流操作与对战电脑，跨设备联机尚未开放。
-- **进度**　桌面、不同浏览器和不同网址各自保存生涯。要迁移进度，在原来的大厅打开「设置 → 迁移生涯 → 发送生涯」，复制生涯码。在新端选择「接收生涯」，粘贴后核对并确认替换。迁移后两端分别记录，不会合并。关闭窗口或刷新页面会结束当前对局。
+- **进度**　Windows、WSLg、不同浏览器和不同网址各自保存生涯。要迁移进度，在原来的大厅打开「设置 → 迁移生涯 → 发送生涯」，复制生涯码。在新端选择「接收生涯」，粘贴后核对并确认替换。迁移后两端分别记录，不会合并。关闭窗口或刷新页面会结束当前对局。
 
 第一次玩，点 **主线行动 → 第零章 → 开始教学**。先看短讲解，再在完整界面里操作发光的控件。选站时可以平移、缩放或收起提示，迷路时点提示上的定位按钮。[八节短练习](docs/lessons.jpg)依次教移动、联络、换乘、隐身、假人、扫描、验票和撤离。
 
@@ -110,7 +112,21 @@ npm run preview
 
 ### 构建桌面版
 
-在 x86-64 Linux 或带 WSLg 的 WSL 2 中运行。需要 Node.js、Python 3.11 以上、curl、支持 SVG 的 FFmpeg 和 squashfs-tools。首次拉取代码先运行 `npm ci`。
+在 x86-64 Linux 或带 WSLg 的 WSL 2 中构建桌面版。需要 Node.js、Python 3.11 或更高版本、curl 和支持 SVG 的 FFmpeg。首次拉取代码先运行 `npm ci`。
+
+#### Windows 免安装版
+
+```sh
+npm run desktop:windows
+```
+
+默认输出到 `release/MidnightTrace/`。在 WSL 中可用 `npm run desktop:windows -- --output /mnt/e/midnight_trace` 指定 E 盘上的新目录。打包脚本会校验 Windows 运行时并写入游戏图标与版本信息。为保留已有文件，输出目录必须尚未创建。构建产物未签名。
+
+在 Windows 中双击 `MidnightTrace.exe`。生涯保存在 `%APPDATA%\midnight-trace`。打包不会复制开发目录中的 `.env`。若需使用 DeepSeek，可在 Windows 的生涯目录放置自己的 `.env`，配置 `DEEPSEEK_API` 或 `DEEPSEEK_API_KEY` 后重启游戏。未配置时可以直接使用本地电脑对手。
+
+#### Linux 和 WSLg 版
+
+构建 AppImage 还需安装 squashfs-tools。
 
 ```sh
 npm run desktop

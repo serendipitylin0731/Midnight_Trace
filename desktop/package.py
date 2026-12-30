@@ -14,14 +14,18 @@ OUTPUT = ROOT / 'MidnightTrace.AppImage'
 VERSION = '45.8.3'
 
 
+def verify_archive(file, sha):
+    with file.open('rb') as source:
+        if hashlib.file_digest(source, 'sha256').hexdigest() != sha:
+            raise RuntimeError(f'Checksum mismatch for {file.name}')
+    return file
+
+
 def download(folder, name, url, sha):
     file = folder / name
     subprocess.run(['curl', '-fLsS', '--max-time', '300', '--retry', '2', '--proto', '=https',
                     '-H', 'Accept: application/octet-stream', '-o', file, url], check=True)
-    with file.open('rb') as source:
-        if hashlib.file_digest(source, 'sha256').hexdigest() != sha:
-            raise RuntimeError(f'Checksum mismatch for {name}')
-    return file
+    return verify_archive(file, sha)
 
 
 def icon_png():
@@ -30,7 +34,7 @@ def icon_png():
                                     '-c:v', 'png', '-f', 'image2pipe', 'pipe:1'])
 
 
-def appdir(folder, archive):
+def unpack_electron(folder, archive, *, linux=False):
     with zipfile.ZipFile(archive) as z:
         for member in z.infolist():
             name = member.filename
@@ -39,7 +43,12 @@ def appdir(folder, archive):
             if name.startswith('locales/') and name not in ('locales/zh-CN.pak', 'locales/en-US.pak'):
                 continue
             dest = Path(z.extract(member, folder))
-            dest.chmod((member.external_attr >> 16) & 0o777)
+            if linux:
+                dest.chmod((member.external_attr >> 16) & 0o777)
+
+
+def appdir(folder, archive):
+    unpack_electron(folder, archive, linux=True)
     (folder / 'electron').rename(folder / 'midnight-trace')
     shutil.copyfile('desktop/AppRun', folder / 'AppRun')
     (folder / 'AppRun').chmod(0o755)
@@ -47,6 +56,10 @@ def appdir(folder, archive):
     icon = folder / 'midnight-trace.png'
     icon.write_bytes(icon_png())
     (folder / '.DirIcon').symlink_to(icon.name)
+    install_game(folder, icon)
+
+
+def install_game(folder, icon):
     target = folder / 'resources/app'
     target.mkdir(parents=True)
     shutil.copyfile(icon, target / 'icon.png')
