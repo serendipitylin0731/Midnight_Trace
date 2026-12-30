@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
 
-// Serve only gallery captures and the self-contained vision study.
+// Serve only gallery captures and the bundled study reports.
 // Keep all documentation outside the playable bundle.
 export function previewGallery(): Plugin {
   return {
@@ -14,8 +14,8 @@ export function previewGallery(): Plugin {
       server.middlewares.use('/docs/', async (req, res, next) => {
         const file = req.url?.split('?')[0].slice(1)
         if (!file || !['GET', 'HEAD'].includes(req.method ?? '')) return next()
-        const html = file === 'gallery.html' || file === 'vision-study.html'
-        const csv = file === 'vision-study.csv'
+        const html = file === 'gallery.html' || file === 'vision-study.html' || file === 'patrol-study.html'
+        const csv = file === 'vision-study.csv' || file === 'patrol-study.csv'
         if (!html && !csv && !allowed.has(file)) return next()
         try {
           let body = await readFile(resolve(root, file))

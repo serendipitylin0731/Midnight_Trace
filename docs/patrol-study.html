@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全网巡检复测 · 零时暗线</title>
+<style>
+:root{color-scheme:dark;--muted:#a3b8cb;--sky:#92c4fc;--amber:#ffb571;--border:#27435a}
+*{box-sizing:border-box}
+body{margin:0;color:#eef8ff;font:15px/1.7 system-ui,"Microsoft YaHei",sans-serif;background:radial-gradient(ellipse at 83% 0,#193f54,transparent 40rem),#091320}
+main{width:min(1100px,93%);margin:0 auto 6em}
+nav,.toolbar,header,.readings,footer{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+nav,footer{border-bottom:1px solid var(--border);padding:16px 0}
+nav b{letter-spacing:.13em;margin-right:auto}
+nav b:before{content:'//';color:var(--amber);margin-right:10px}
+a{color:#aee2ff;text-underline-offset:4px}
+header{justify-content:space-between;margin:2em 0 1.5em}
+header div{max-width:700px;flex:1 1 350px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.7rem,4vw,2.45rem);letter-spacing:.02em}
+h2{font-size:1.12rem}
+small,p,footer{color:var(--muted)}
+header img{width:clamp(200px,25vw,310px);border:1px solid #426583;border-radius:8px;display:block}
+button,select{font:inherit;cursor:pointer;background:#112435;border:1px solid var(--border);border-radius:6px;color:#b5cee5;padding:6px 15px}
+button[aria-pressed=true]{color:#0c1b2a;background:#a6e1ff;font-weight:700}
+button:hover,select:hover{border-color:#8fc7eb}
+select{margin-left:auto}
+.readings{align-items:stretch;margin:18px 0}
+article,.table-box{min-width:0;background:#102235de;border:1px solid var(--border);border-radius:10px;padding:18px}
+article{flex:1 1 270px}
+article p{font-size:13px;line-height:1.55}
+.stats{margin:14px 0}
+.row{display:flex;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums;font-size:13px;color:var(--sky)}
+.row.after{color:var(--amber)}
+.row b{font-size:16px}
+.row b span{font-weight:400;font-size:13px;margin-right:10px}
+.track{height:7px;background:#213e57;border-radius:2px;margin:4px 0 12px}
+.track i{display:block;height:100%;border-radius:2px;background:var(--sky);transition:width .22s}
+.track i.after{background:var(--amber)}
+.legend{font-size:13px;font-weight:400;color:var(--muted);margin:0 0 18px}
+.table-box{padding:15px 18px}
+.scroll{overflow:auto}
+table{width:100%;text-align:right;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:9px 12px;border-bottom:1px solid #243a51}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:nth-child(4){color:var(--sky)}
+td:nth-child(5){color:var(--amber)}
+th{color:#adbed2;font-weight:500}
+tbody tr:hover{background:#1b354a}
+.notes{margin:26px 0 18px}
+.notes p{margin:8px 0}
+footer{border-bottom:none;border-top:1px solid var(--border);font-size:13px}
+@media(max-width:640px){header img{width:100%;max-width:360px}select{margin-left:0}button,select{font-size:13px;padding:7px 10px}.toolbar{gap:6px}nav{font-size:13px}.table-box{padding:12px}td,th{padding:8px}}
+@media(prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<nav><b>零时暗线</b><a href="gallery.html#patrol">实战截图</a><a href="patrol-study.csv" download>下载 42 局摘要</a><a href="../">进游戏 →</a></nav>
+<header>
+<div>
+<small>2026.12.30　/　DeepSeek 分席对局　/　8 张地图</small>
+<h1>失联以后，还能找回信号吗？</h1>
+<p>巡检能让追捕者更快缩小搜索范围。能否赶到现场，还要看换乘距离、对手的隐身和假人，以及队友是否提前封住去路。</p>
+</div>
+<a href="patrol-view.jpg"><img src="patrol-view.jpg" alt="点击查看巡检面板大图"></a>
+</header>
+<div class="toolbar" aria-label="筛选分组">
+<button data-set="both" aria-pressed="true">全部对照</button>
+<button data-set="verify" aria-pressed="false">第一批</button>
+<button data-set="aware" aria-pressed="false">第二批</button>
+<select aria-label="按地图筛选"><option value="">所有地图</option></select>
+</div>
+<section class="readings">
+<article><h2>次轮重新收到信号</h2><div class="stats" id="recovery"></div><p>上一轮没有近距信号或公开暴露，本轮仍在场。对同样的实际走位分别读取两种结果。</p></article>
+<article><h2>连续三轮以上失联</h2><div class="stats" id="cold"></div><p>占全部在场观察次数的比例。连续失联四轮计两次，数值越低，长时间失联越少。</p></article>
+<article><h2>实战抓获率</h2><div class="stats" id="caught"></div><p>抓获人数占出发人数的比例。两局沿用同一阵容与落点，模型决策、骰点和路线可能不同。</p></article>
+</section>
+<p class="legend" id="sample" aria-live="polite">正在载入配对记录…</p>
+<section class="table-box">
+<h2>逐局对照</h2>
+<p>同一行均按关闭 → 开启排列。信号统计由裁判按实际位置核对，赛中只给区域总数。</p>
+<div class="scroll">
+<table><thead><tr><th>地图</th><th>批次</th><th>种子</th><th>关闭时重获</th><th>开启时重获</th><th>抓获人数</th><th>对局轮数</th></tr></thead><tbody></tbody></table>
+</div>
+</section>
+<section class="notes">
+<h2>怎样理解这组数据</h2>
+<p>图表包含 10 组、20 局配对实战。第一批调整了分区拦截和队友查站记录。第二批还让夜渡盟根据公开的覆盖率评估风险，并让巡轨署补读自己行动后才到达的报告。页面顶部可分批查看。</p>
+<p>观察时间在每轮夜渡盟全部走完后、巡轨署首席行动前。以一名在场特员在一轮的状态为一次观察。主动扫描发生在此之后，未计入这次读数。假人能影响决策，不算找回真人。</p>
+<p>同一局内的多次观察有关联。10 组对照中有 4 组多抓、4 组持平、2 组少抓。样本不足以确定各图胜率或长期平衡。下载表另含 4 局预试、12 局密度比较、6 局新旧策略换边，均未混入上方统计。</p>
+</section>
+<footer>每席独立决策 · 未使用本地算法替代接口行动 <a href="patrol-board.jpg">棋盘原图</a><a href="patrol-phone.jpg">手机横屏</a><a href="vision-study.html">早期视野测试</a></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s)
+const sum=(rows,key)=>rows.reduce((t,r)=>t+Number(r[key]),0)
+const text=(tag,content)=>{const el=document.createElement(tag);el.textContent=content;return el}
+function chart(id,counts){
+  const body=$(id)
+  body.replaceChildren()
+  counts.forEach(([n,d],i)=>{
+    const pct=d?100*n/d:0
+    const row=text('div',i?'开启巡检':'关闭巡检')
+    row.className=i?'row after':'row'
+    const stat=text('b',d?pct.toFixed(1)+'%':'—')
+    stat.prepend(text('span',n+' / '+d))
+    row.append(stat)
+    const bar=text('div','')
+    bar.className='track'
+    const fill=text('i','')
+    fill.className=i?'after':''
+    fill.style.width=pct+'%'
+    bar.append(fill)
+    body.append(row,bar)
+  })
+}
+async function init(){
+ const res=await fetch('patrol-study.csv')
+ if(!res.ok)throw Error()
+ const [head,...records]=(await res.text()).trim().split(/\r?\n/).map(r=>r.split(','))
+ const data=records.map(cols=>Object.fromEntries(head.map((k,i)=>[k,cols[i]]))).filter(r=>['verify','aware'].includes(r.batch))
+ if(data.length!==20) throw Error()
+ let batch='both'
+ function refilter(){
+   const scope=data.filter(r=>batch==='both'||r.batch===batch)
+   const titles=[...new Set(scope.map(r=>r.title))]
+   const select=$('select'),old=select.value
+   select.replaceChildren(new Option('所有地图',''),...titles.map(t=>new Option(t,t)))
+   select.value=titles.includes(old)?old:''
+   const rows=scope.filter(r=>!select.value||r.title===select.value)
+   const plain=rows.filter(r=>r.arm==='quiet')
+   const tested=rows.filter(r=>r.arm==='published')
+   const lost=sum(rows,'matchedLoss'),all=sum(rows,'runnerObservations')
+   chart('#recovery',['matchedBase','matchedPatrol'].map(key=>[sum(rows,key),lost]))
+   chart('#cold',['matchedColdBase','matchedColdPatrol'].map(key=>[sum(rows,key),all]))
+   chart('#caught',[plain,tested].map(list=>[sum(list,'caught'),sum(list,'total')]))
+   $('#sample').textContent='当前筛选　'+tested.length+' 组 · '+rows.length+' 局 · '+all+' 次观察 · '+lost+' 次失联后机会'
+   $('tbody').replaceChildren()
+   for(const g of tested){
+     const old=plain.find(r=>r.seed===g.seed&&r.map===g.map)
+     const pair=[g,old]
+     const tr=document.createElement('tr')
+     const f=k=>sum(pair,k)+' / '+sum(pair,'matchedLoss')
+     const vs=k=>old[k]+' → '+g[k]
+     tr.append(...[g.title,g.batch==='aware'?'二':'一',g.seed,f('matchedBase'),f('matchedPatrol'),vs('caught')+'　共 '+g.total+' 人',vs('rounds')].map(t=>text('td',t)))
+     $('tbody').append(tr)
+   }
+ }
+ for(const button of document.querySelectorAll('.toolbar button'))button.onclick=()=>{
+   batch=button.dataset.set
+   for(const b of document.querySelectorAll('.toolbar button'))b.setAttribute('aria-pressed',String(button===b))
+   refilter()
+ }
+ $('select').onchange=refilter
+ refilter()
+}
+init().catch(()=>{$('#sample').textContent='无法读取数据，请通过游戏预览服务打开此页，或下载 42 局摘要。'})
+</script>
+</body>
+</html>
