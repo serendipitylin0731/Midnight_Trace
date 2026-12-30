@@ -3,7 +3,7 @@ import { createAtlas, type Pose } from './pawnAtlas'
 
 type Deliver = (image: ImageBitmap | null) => void
 
-// One painter per active board, retained across chapters of the tutorial.
+// Retain the painter across a draft, seat handovers and the resulting match.
 // At most one frame per mounted board is outstanding. The game keeps moving
 // the tile positions while the worker produces the next pose.
 export class PawnPainter {
@@ -14,7 +14,14 @@ export class PawnPainter {
   private disposed = false
   private fallback?: { atlas: NonNullable<ReturnType<typeof createAtlas>>; canvas: HTMLCanvasElement }
   private timeout = 0
-  private async boot() {
+  private firstFrame = true
+
+  // Prepare a public starter while the player makes their blind selection.
+  // Never spin up a main-thread renderer just to warm the GPU.
+  prepare(pose: Pose) {
+    this.ready ??= this.boot(pose)
+  }
+  private async boot(primer?: Pose) {
     if (typeof OffscreenCanvas === 'undefined' || typeof Worker === 'undefined') return
     try {
       const entry =
@@ -25,6 +32,7 @@ export class PawnPainter {
       const thread = (this.worker = new entry.default())
       thread.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
         if (!data) return this.stopWorker()
+        this.firstFrame = false
         const deliver = this.frames.shift()
         if (deliver) deliver(data)
         else data.close()
@@ -35,6 +43,7 @@ export class PawnPainter {
         this.stopWorker()
       }
       thread.onmessageerror = () => this.stopWorker()
+      if (primer) thread.postMessage({ poses: [primer], dpr: this.dpr, warmup: true })
     } catch {
       this.stopWorker()
     }
@@ -49,7 +58,10 @@ export class PawnPainter {
     await (this.ready ??= this.boot())
     if (this.worker && !this.disposed) {
       const bitmap = await new Promise<ImageBitmap | null>((resolve) => {
-        if (!this.frames.length) this.timeout = window.setTimeout(() => this.stopWorker(), 3000)
+        // Creating a context and compiling the first shaders can exceed
+        // the normal frame timeout on WSLg, especially on a large board.
+        if (!this.frames.length)
+          this.timeout = window.setTimeout(() => this.stopWorker(), this.firstFrame ? 5500 : 3000)
         this.frames.push(resolve)
         try {
           this.worker!.postMessage({ poses, dpr: this.dpr })

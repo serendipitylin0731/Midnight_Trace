@@ -48,6 +48,7 @@ export function CityMotion({ board, paused, title, index, theme, previewPeriod }
     if (!element || !front) return
     let cancelled = false
     let stop: (() => void) | undefined
+    element.dataset.preparing = ''
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
@@ -59,6 +60,9 @@ export function CityMotion({ board, paused, title, index, theme, previewPeriod }
       })
       .catch(() => {
         if (!cancelled) element.hidden = true
+      })
+      .finally(() => {
+        if (!cancelled) delete element.dataset.preparing
       })
     return () => {
       cancelled = true
@@ -92,11 +96,18 @@ export function SkyCover({
   const canvas = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let cancelled = false
-    import('./paintConcourse').then(async (scene) => {
-      if (cancelled) return
-      const art = await scene.prepareStation(board, theme, period)
-      if (!cancelled && canvas.current) scene.drawCover(canvas.current, board, art)
-    })
+    const el = canvas.current!
+    el.dataset.preparing = ''
+    import('./paintConcourse')
+      .then(async (scene) => {
+        if (cancelled) return
+        const art = await scene.prepareStation(board, theme, period)
+        if (!cancelled) scene.drawCover(el, board, art)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) delete el.dataset.preparing
+      })
     return () => {
       cancelled = true
     }

@@ -199,7 +199,7 @@
 }
 .reward-tasks summary {
   list-style: none;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   color: #b5d0eb;
   min-height: 2.25em;
 }

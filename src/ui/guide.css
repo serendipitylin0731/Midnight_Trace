@@ -156,7 +156,7 @@
   margin-right: 10px;
 }
 .guide summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   list-style: none;
   gap: 10px;
   font-size: 13px;

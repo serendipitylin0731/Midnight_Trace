@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { fixedScene, snapshot, fixtureRequest } from './scene.mjs'
 import { roles } from '../src/game/roles.ts'
-import { launchBrowser, previewUrl as url } from './browser.mjs'
+import { launchBrowser, previewUrl as url, pageReady, clickControl } from './browser.mjs'
 import { cityBoard } from '../src/maps/catalog.ts'
 import { zoneFor, zones } from '../src/maps/markers.ts'
 import { fresh, packSession, storageKey } from '../src/ui/session.ts'
@@ -54,6 +54,7 @@ async function freshPage(width = 1366, height = 768, init, phone = false) {
     })
   if (init) await init(page)
   await page.goto(url)
+  await pageReady(phone ? page.frameLocator('#phone-game') : page)
   return page
 }
 const read = (page, k = key) => page.evaluate((key) => JSON.parse(localStorage.getItem(key)), k)
@@ -61,10 +62,13 @@ const tab = async (page, index) => {
   const name = ['hall', 'tasks', 'career', 'draw', 'closet', 'story', 'heroes', 'bag'][index]
   const q = (s) => page.locator(s)
   if (await q('.page-closet [data-back][data-page=career]').count())
-    await q('.page-closet [data-back]').click()
+    await clickControl(page)('.page-closet [data-back]')
   if (!(await q('.page-hall').count())) {
     const backToList = q('[data-back][aria-label=返回列表]')
-    if (await backToList.isVisible()) await backToList.click()
+    if (await backToList.isVisible()) {
+      await backToList.click()
+      await pageReady(page)
+    }
     await q('[data-page=hall]').click()
   }
   if (name === 'closet') {
@@ -72,6 +76,7 @@ const tab = async (page, index) => {
     await q('.collection-key').click()
   } else if (name !== 'hall') await q('.page-hall [data-page="' + name + '"]').click()
   await q('.page-' + name).waitFor()
+  await pageReady(page)
 }
 const closeDialog = (page) => page.locator('.dialog-head .icon-btn').last().click()
 async function fits(page, selector, allowOverflow = false) {
@@ -138,6 +143,7 @@ async function dimensions() {
   )
   await page.reload()
   await q('.page-hall').waitFor()
+  await pageReady(page)
   assert.equal(await q('.continue-trip,.station-kit,.hall-promo').count(), 0)
   await tab(page, 6)
   const portraits = []
@@ -277,7 +283,7 @@ async function dimensions() {
 async function lifecycle(width, height, motion = false) {
   const page = await freshPage(width, height)
   const q = (s) => page.locator(s)
-  const click = (selector) => q(selector).first().click()
+  const click = clickControl(page)
   const profile = () => read(page)
   await q('.launch-game').waitFor()
   assert.equal(await q('.hub-tabs').count(), 0)
@@ -482,7 +488,7 @@ async function wardrobe() {
     )
   })
   const q = (s) => page.locator(s)
-  const click = (s) => q(s).first().click()
+  const click = clickControl(page)
   const outfits = async (who, skins) => {
     await tab(page, 6)
     await click('[data-faction=' + roles[who].side + ']')
@@ -600,7 +606,7 @@ async function finish() {
     ),
   )
   const q = (s) => page.locator(s)
-  const click = (selector) => q(selector).first().click()
+  const click = clickControl(page)
   await q('.page-hall').waitFor()
   await q('.pocket-balance[aria-label="行程币 200"]').waitFor()
   assert.equal((await read(page)).version, 4)
@@ -720,6 +726,7 @@ async function migrationAndPrivacy() {
   assert.equal(await q('.continue-trip,.board,.handover').count(), 0)
   await page.reload()
   await q('.page-hall').waitFor()
+  await pageReady(page)
   assert.equal(await q('.continue-trip,.board,.handover').count(), 0)
   assert.equal((await read(page)).record.played, 4)
   assert.deepEqual(await read(page, storageKey('passport')), passport)
@@ -776,7 +783,7 @@ async function liveTicketTime() {
       phone,
     )
     const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
-    const click = (s) => (phone ? q(s).tap() : q(s).click())
+    const click = clickControl(phone ? page.frameLocator('#phone-game') : page, phone)
     const check = async (time, count) => {
       await q('.midnight-ticket[aria-label="零时车票 · ' + time + '"]')
         .first()
@@ -836,7 +843,7 @@ async function calendarClaims() {
       phone,
     )
     const q = (s) => (phone ? page.frameLocator('#phone-game') : page).locator(s)
-    const click = (s) => (phone ? q(s).tap() : q(s).click())
+    const click = clickControl(phone ? page.frameLocator('#phone-game') : page, phone)
     const today = '.days [aria-current="date"]'
     const close = '.reward-actions button'
     await click('[data-page=calendar]')
@@ -936,6 +943,7 @@ async function measureHub(width, height, phone = false) {
   const q = (s) => page.locator(s)
   const rows = []
   async function sample(scene, ms = 1700, delay = 500) {
+    await pageReady(page)
     if (delay) await page.waitForTimeout(delay)
     const stats = await page.evaluate(async (duration) => {
       const frame = () => new Promise((done) => requestAnimationFrame(() => done(performance.now())))

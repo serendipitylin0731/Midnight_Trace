@@ -101,15 +101,15 @@
 }
 .music-volume,
 .fx-setting {
-  margin: 12px 0;
-  padding: 14px 3px;
+  margin: 4px 0;
+  padding: 10px 3px;
   font-size: 13px;
 }
 .music-volume input {
   flex: 1;
   min-width: 30px;
   accent-color: var(--yellow);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .music-volume output {
   width: 3.4em;
@@ -118,7 +118,7 @@
 }
 .fx-setting {
   border-top: 1px solid var(--rail);
-  padding-top: 22px;
+  padding-top: 12px;
 }
 .fx-setting small {
   display: block;
@@ -271,5 +271,88 @@
   .match-controls small {
     order: -1;
     flex-basis: 100%;
+  }
+}
+
+.window-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.window-controls small {
+  margin-right: auto;
+}
+.window-controls .secondary {
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 13px;
+  gap: 6px;
+}
+.window-controls .secondary:has(.lucide-power) {
+  --key-line: #ff93974a;
+  --key-type: #ffb4ab;
+}
+
+.mixer .window-controls {
+  justify-content: space-between;
+  margin: 4px 0 9px;
+}
+.mixer .window-controls small {
+  margin: 0 0 0 auto;
+}
+.mixer .window-controls button:has(.lucide-arrow-left-right) {
+  margin-right: auto;
+}
+.transfer .travel-id {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #071321a6;
+  border-left: 3px solid var(--aqua);
+  padding: 12px;
+  margin: 16px 0 0;
+  flex-wrap: wrap;
+}
+.transfer .travel-id > span {
+  color: #c5d8ec;
+  font-size: 13px;
+}
+.transfer .travel-id + p + .travel-id {
+  border-color: var(--yellow);
+}
+.transfer textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  color: #c0d5ea;
+  background: #071423;
+  border: 1px solid #57748d;
+  border-radius: 4px;
+  font: 12px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+  resize: none;
+  user-select: text;
+}
+.transfer textarea:focus {
+  outline: 1px solid var(--aqua);
+}
+.transfer .link-btn {
+  margin-top: 12px;
+}
+.transfer [role='status']:not(:empty) {
+  margin-top: 14px;
+  color: var(--yellow);
+}
+@media (max-height: 760px) {
+  .mixer .record-sleeve {
+    padding: 10px 14px;
+  }
+  .mixer:is(.scroll-inner) {
+    padding: 13px 20px;
+  }
+  .mixer :is(.music-volume, .fx-setting, .daylight-setting) {
+    margin: 3px 0;
+    padding: 7px 3px;
   }
 }

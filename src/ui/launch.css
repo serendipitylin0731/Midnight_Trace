@@ -239,7 +239,7 @@
   font-size: 0.92em;
 }
 .seed-setting summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .seed-setting input {
   margin: 0.6em 1em 0.1em 0;

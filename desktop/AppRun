@@ -1,0 +1,9 @@
+#!/bin/sh
+# Editors can pass their own Electron runtime mode down to terminals.
+unset ELECTRON_RUN_AS_NODE ELECTRON_NO_ASAR NODE_OPTIONS NODE_PATH
+if [ -n "${WSL_DISTRO_NAME:-}" ] && [ -z "${GALLIUM_DRIVER:-}" ] && [ -z "${LIBGL_ALWAYS_SOFTWARE:-}" ] &&
+   [ -r /dev/dxg ] && [ -f /usr/lib/wsl/lib/libd3d12.so ] && [ -f /usr/lib/x86_64-linux-gnu/dri/d3d12_dri.so ]; then
+  # Some WSLg images select llvmpipe on XWayland even when a GPU is available.
+  export GALLIUM_DRIVER=d3d12
+fi
+exec "${APPDIR:-$(dirname "$0")}/midnight-trace" "$@"

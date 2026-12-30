@@ -131,7 +131,7 @@
 }
 .hero-filters select {
   width: 100%;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .hero-filters option {
   background: #0b2037;

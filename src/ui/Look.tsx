@@ -74,6 +74,7 @@ export function CostumeArt({
       style={lookStyle(look)}
       data-look={look.variant ?? look.role}
       data-live={live || undefined}
+      data-live-ready={live && !paused && ready?.file === look.file ? '' : undefined}
       aria-hidden
     >
       {ready && ready.file !== look.file && (

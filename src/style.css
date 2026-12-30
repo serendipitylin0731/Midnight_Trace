@@ -1,10 +1,3 @@
-@font-face {
-  font-family: 'Smiley Sans';
-  src: url('./ui/fonts/SmileySans.woff2') format('woff2');
-  font-display: swap;
-  font-style: normal;
-  font-weight: 400;
-}
 :root {
   --title: 'Smiley Sans', var(--display);
   --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
@@ -40,7 +33,7 @@ button {
   border: none;
   padding: 0;
   margin: 0;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -64,7 +57,7 @@ button:active:not(:disabled) {
   transition-duration: 65ms;
 }
 button:disabled {
-  cursor: default;
+  cursor: var(--cursor-not-allowed, default);
   opacity: 0.52;
 }
 button:focus-visible,
@@ -317,11 +310,11 @@ nav {
   position: absolute;
   inset: 0;
   display: block;
-  cursor: grab;
+  cursor: var(--cursor-grab, grab);
   touch-action: none;
 }
 .map:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 .stop-label {
   paint-order: stroke;
@@ -332,7 +325,7 @@ nav {
 }
 .station,
 .pin-hit {
-  cursor: pointer;
+  cursor: var(--cursor-crosshair, pointer);
   outline: none;
 }
 .station:hover .stop-label {
@@ -1889,7 +1882,7 @@ h3 {
 }
 .mini-overview svg {
   width: 100%;
-  cursor: crosshair;
+  cursor: var(--cursor-crosshair, crosshair);
 }
 .mini-overview button {
   border-top: 1px solid #304155;
@@ -2222,7 +2215,7 @@ h3 {
   font-variant-numeric: tabular-nums;
 }
 .passage-fares summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   color: #9cd8fa;
 }
 .passage-fares b {

@@ -103,7 +103,7 @@ export function Dialog({
           if (e.key !== 'Tab') return
           const buttons = Array.from(
             e.currentTarget.querySelectorAll<HTMLElement>(
-              'button:not(:disabled),input:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]',
+              'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]',
             ),
           ).filter((b) => b.getClientRects().length > 0)
           const first = buttons.at(0),

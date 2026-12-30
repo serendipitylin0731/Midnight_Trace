@@ -121,7 +121,7 @@
 .replay-slider input {
   flex: 1;
   min-width: 70px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   accent-color: #ffdc48;
 }
 .replay-slider span {
@@ -237,7 +237,7 @@
   margin-bottom: 4px;
 }
 .replay-hops summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   width: fit-content;
 }
 .replay-hops p {

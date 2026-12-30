@@ -675,9 +675,9 @@ button.target-more > svg,
 }
 .public-seats button:disabled {
   opacity: 0.7;
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }
 .blind-list button.blind-seat:disabled {
   opacity: 0.86;
-  cursor: default;
+  cursor: var(--cursor-default, default);
 }

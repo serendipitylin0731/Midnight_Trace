@@ -3,6 +3,7 @@ import { Check, EyeOff, Play, UserRound, UserRoundMinus } from 'lucide-react'
 import { performances, releases } from './skinSeries'
 import type { Session } from './session'
 import { sound } from './sfx'
+import { loadPage } from './transit'
 import { Standby, type PreviewLook } from './hub/Standby'
 import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
@@ -46,7 +47,7 @@ interface LobbyProps extends Controls {
   profile: Profile
   saved: boolean
   apply: Apply
-  show: (s: string) => void
+  show: (s: string, origin: Tab) => void
   enabled: boolean
 }
 export function Lobby({
@@ -82,10 +83,15 @@ export function Lobby({
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
   const closePreview = () => {
-    setPreview(undefined)
+    loadPage(tab, () => setPreview(undefined))
     sound('select', enabled)
   }
   const go: HubState['go'] = (next, selected) => {
+    const target =
+      next === 'hall' && selected === 'standby' ? 'standby' : next === 'heroes' && selected ? 'dossier' : next
+    loadPage(target, () => switchTab(next, selected))
+  }
+  const switchTab: HubState['go'] = (next, selected) => {
     if (next === 'hall' && selected === 'standby') {
       returnTo.current = document.activeElement as HTMLElement
       setPreview({ id: profile.items.showcase, variant: profile.items.lobbyLook })
@@ -107,7 +113,7 @@ export function Lobby({
     profile,
     apply,
     go,
-    show,
+    show: (name) => show(name, tab),
     note,
     soundOn: enabled,
   }

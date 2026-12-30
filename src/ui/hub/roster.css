@@ -56,7 +56,7 @@
   border-radius: 2px;
   height: 3.05em;
   padding-inline: 0.84em;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   min-height: 32px;
 }
 .phone-play .file-toolbar .hero-filters select {
@@ -126,7 +126,7 @@
   border: 1px solid #aac3dd4f;
   border-radius: 2px;
   container-type: inline-size;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   transition: border-color 150ms;
 }
 .file-card .file-print {
@@ -288,7 +288,7 @@
   opacity: 0.44;
 }
 .hero-shelf-scroll[data-dragging] .file-card {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 @media (hover: hover) {
   .terminal .hero-shelf-scroll:not([data-dragging]) .file-card:hover {
@@ -339,7 +339,7 @@
   padding: 0;
   margin: 0 0.7em 0 0;
   accent-color: var(--rail-gold);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .file-nav input::-webkit-slider-thumb {
   appearance: none;

@@ -12,6 +12,7 @@ import { modes } from '../maps/catalog'
 import { roles } from '../game/roles'
 import { asset } from './assets'
 import { Fullscreen } from './Desktop'
+import { useTravelling } from './transit'
 import { Board } from './Board'
 import type { PaneSize } from './camera'
 import { Panel } from './Panel'
@@ -53,6 +54,7 @@ export function MatchTable({
   pane,
   ...panel
 }: TableProps) {
+  const loading = useTravelling()
   const { s, player, human, moves, chosen, select, confirm, rolling, show } = panel
   const viewer = player.id,
     active = s.players[s.turn]
@@ -156,7 +158,7 @@ export function MatchTable({
           setGoal={setGoal}
           key={framing ? revision : revision + viewer}
           clip={clip}
-          suspended={suspended}
+          suspended={suspended || loading}
           framing={framing}
           pane={pane}
           state={s}

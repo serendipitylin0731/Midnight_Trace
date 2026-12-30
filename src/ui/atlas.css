@@ -205,7 +205,7 @@
 .zone-dot .pin-touch,
 .city-dot .pin-touch {
   pointer-events: all;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .pin-reticle {
   animation: reticle-spin 16s linear infinite;
@@ -678,10 +678,10 @@
   touch-action: none;
 }
 .rail-lens[data-magnified='true'] {
-  cursor: grab;
+  cursor: var(--cursor-grab, grab);
 }
 .rail-lens[data-magnified='true']:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 .rail-lens > div,
 .rail-lens svg {

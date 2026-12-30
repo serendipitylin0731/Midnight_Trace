@@ -164,7 +164,7 @@
   border-radius: 9px;
 }
 .scan-coverage summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 11px;
 }
 .scan-coverage > div {
@@ -408,7 +408,7 @@
   color: #b9d2df;
 }
 .near-report summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   color: #a6d6fd;
   padding: 9px;
   border: 1px solid #344b65;

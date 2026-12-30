@@ -1642,7 +1642,7 @@ header .story-hud svg {
 }
 
 .chapters button:disabled {
-  cursor: not-allowed;
+  cursor: var(--cursor-not-allowed, not-allowed);
   opacity: 0.54;
 }
 .crew-limit {

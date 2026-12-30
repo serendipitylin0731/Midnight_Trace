@@ -6,11 +6,12 @@ tmp/
 playwright-report/
 test-results/
 
-# Generated single-file edition (npm run offline)
-/地铁追逃.html
-/零时暗线.html
-/地铁追逃.zip
-/零时暗线.zip
+# Generated releases and archived offline builds
+/MidnightTrace.html
+/MidnightTrace.zip
+/MidnightTrace.AppImage
+/archives/
+/desktop/__pycache__/
 
 # Local credentials
 .env

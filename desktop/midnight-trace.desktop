@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=零时暗线
+Name[en]=Midnight Trace
+Comment=沿城市轨道追踪、封锁和撤离
+Exec=midnight-trace
+Icon=midnight-trace
+Terminal=false
+Categories=Game;StrategyGame;
+StartupWMClass=midnight-trace
+StartupNotify=true

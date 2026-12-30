@@ -14,7 +14,7 @@ export function useComputer() {
   const [enabled, enable] = useState(() => read<boolean>('deepseek', true) !== false)
   useEffect(() => {
     if (
-      !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname) ||
+      (!window.nightline && !['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) ||
       new URLSearchParams(location.search).get('ai') === 'local'
     ) {
       setAvailable(false)

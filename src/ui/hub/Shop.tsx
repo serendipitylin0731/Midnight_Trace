@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { loadPage } from '../transit'
 import { CityMotion, SkyCover } from './CityMotion'
 import { useDaylight, PreviewTimePicker } from './Daylight'
 import { times, type TimeSetting } from './cityRoutes'
@@ -202,10 +203,14 @@ function SkinRack({ hub }: { hub: HubState }) {
   const [t, select] = useState<ShopSkin>()
   const [original, compare] = useState(false)
   const open = (next?: ShopSkin) => {
-    if (next) last.current = next.id
-    select(next)
-    compare(false)
-    perform(0)
+    const update = () => {
+      if (next) last.current = next.id
+      select(next)
+      compare(false)
+      perform(0)
+    }
+    if (!!next !== !!t) loadPage(next ? 'skins' : 'shop', update, next?.name)
+    else update()
   }
   useLayoutEffect(() => {
     const rail = row.current

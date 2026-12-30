@@ -7,7 +7,7 @@
   background: none;
   border: 0;
   box-shadow: none;
-  cursor: zoom-in;
+  cursor: var(--cursor-zoom-in, zoom-in);
   transform: none;
 }
 @media (orientation: landscape), (min-width: 991px) {
@@ -134,7 +134,7 @@
   touch-action: none;
   scrollbar-width: none;
   overscroll-behavior: contain;
-  cursor: zoom-in;
+  cursor: var(--cursor-zoom-in, zoom-in);
 }
 .portrait-stage::-webkit-scrollbar {
   display: none;
@@ -148,11 +148,11 @@
   filter: drop-shadow(0.6em 1em 1.3em #02112566);
 }
 .portrait-stage.magnified {
-  cursor: grab;
+  cursor: var(--cursor-grab, grab);
   mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
 }
 .portrait-stage.magnified:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 .portrait-stage.magnified .costume-art {
   height: 220dvh;

@@ -63,7 +63,8 @@ export async function fixedScene(page, scene, profile) {
           .get('/index.html')
           .replace('<head>', () => '<head><script>' + seed + 'window.__initialScene=' + data + '</script>')
       }
-      if (!body && /^\/[\w.-]+\.(webp|svg|mp3)$/.test(path)) body = await readFile('public' + path)
+      if (!body && /^\/(?:loading\/)?[\w.-]+\.(webp|svg|mp3)$/.test(path))
+        body = await readFile('public' + path)
       if (!body) throw Error('Missing scene resource: ' + path)
       const kind = path.split('.').at(-1)
       const contentType =
@@ -80,6 +81,7 @@ export async function fixedScene(page, scene, profile) {
   }
   inputs.set(page, { scene, profile })
   await page.goto(origin)
+  await page.locator('#route-loading').waitFor({ state: 'hidden' })
 }
 export function snapshot(surface) {
   return surface.locator('body').evaluate(() => window.__readScene())

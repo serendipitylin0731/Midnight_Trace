@@ -429,7 +429,7 @@
 }
 .stock-preview summary {
   color: #bdd5eb;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   padding: 6px 0;
 }
 .stock-preview p {

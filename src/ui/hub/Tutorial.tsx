@@ -1,4 +1,5 @@
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { loadPage } from '../transit'
 import type { PaneSize } from '../camera'
 import { PawnPainter, SharedPainter } from '../paintPawns'
 import { ArrowRight, Check, RotateCcw } from 'lucide-react'
@@ -51,8 +52,8 @@ export function Tutorial({ first, ...props }: Academy) {
         {...props}
         part={part}
         pane={pane}
-        repeat={() => startTransition(() => again((n) => n + 1))}
-        next={() => (part === tutorialParts - 1 ? props.close() : startTransition(() => open(part + 1)))}
+        repeat={() => loadPage('training', () => again((n) => n + 1))}
+        next={() => (part === tutorialParts - 1 ? props.close() : loadPage('training', () => open(part + 1)))}
       />
     </SharedPainter.Provider>
   )

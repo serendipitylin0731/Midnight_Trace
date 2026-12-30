@@ -114,7 +114,7 @@
   stroke: transparent;
   stroke-width: 112px;
   pointer-events: all !important;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .academy .map circle[data-coached] {
   stroke-width: 32px;

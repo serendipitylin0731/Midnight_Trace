@@ -30,6 +30,7 @@ import { createGame } from '../game/engine'
 import { distance } from '../game/rail'
 import type { Side, Settings } from '../game/types'
 import { asset } from './assets'
+import { loadPage } from './transit'
 import { cityScene } from './hub/cities'
 import { FactionMark } from './Look'
 import { modes } from '../maps/catalog'
@@ -113,7 +114,14 @@ function Deployment({
     Promise.all(sides.map(plan))
       .then(() => {
         if (controller.signal.aborted) return
-        launch.current({ ...fresh(map, settings, humans, seed, starts, units), stage: ticket.stage })
+        loadPage(
+          'match',
+          () => {
+            if (!controller.signal.aborted)
+              launch.current({ ...fresh(map, settings, humans, seed, starts, units), stage: ticket.stage })
+          },
+          map.title,
+        )
       })
       .catch((error) => {
         if (controller.signal.aborted) return
@@ -202,6 +210,10 @@ export function Blind(props: Props) {
   }
   function confirm() {
     if (deploying && !done) return
+    if (!both && !deploying) return loadPage('deploy', nextStep)
+    nextStep()
+  }
+  function nextStep() {
     advance(step + 1)
     activate(undefined)
     select('')

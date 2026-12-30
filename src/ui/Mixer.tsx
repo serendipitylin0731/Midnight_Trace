@@ -1,12 +1,16 @@
 import type { Computer } from './computer'
 import {
+  ArrowLeftRight,
   AudioLines,
   Bot,
   Bell,
   Headphones,
   LogOut,
+  Minus,
+  MousePointer2,
   Pause,
   Play,
+  Power,
   TrainFront,
   Volume2,
   VolumeX,
@@ -20,6 +24,7 @@ import { useDaylight } from './hub/Daylight'
 import { useServerTime, useTicketTime } from './hub/localClock'
 import { times } from './hub/cityRoutes'
 import { switchCityMotion, useCityMotion } from './hub/CityMotion'
+import { CareerTransfer, type Career } from './CareerTransfer'
 import './mixer.css'
 
 type TrackState = 'idle' | 'loading' | 'playing' | 'blocked' | 'error'
@@ -117,7 +122,9 @@ export function Mixer({
   theme,
   toggleEffects,
   exit,
+  career,
 }: {
+  career?: Career
   close: () => void
   computer: Computer
   effects: boolean
@@ -130,6 +137,10 @@ export function Mixer({
   const { period } = useDaylight()
   const time = useTicketTime()
   const synced = useServerTime()
+  const desktop = window.nightline
+  const [cursor, setGameCursor] = useState(() => !document.documentElement.hasAttribute('data-native-cursor'))
+  const [transfer, setTransfer] = useState(false)
+  if (transfer && career) return <CareerTransfer career={career} back={() => setTransfer(false)} />
   const playing = status === 'playing'
   const label = {
     idle: '已暂停',
@@ -242,14 +253,56 @@ export function Mixer({
             <i />
           </button>
         </div>
+        <div className="fx-setting cursor-setting">
+          <MousePointer2 size={17} />
+          <div>
+            <b>专属光标</b>
+            <small>选站时切换为准星，拖动时显示方向</small>
+          </div>
+          <button
+            className="fx-toggle"
+            role="switch"
+            aria-label="专属光标"
+            aria-checked={cursor}
+            onClick={() => {
+              document.documentElement.toggleAttribute('data-native-cursor', cursor)
+              save('native-cursor', cursor)
+              setGameCursor(!cursor)
+            }}
+          >
+            <i />
+          </button>
+        </div>
         <section className="daylight-setting">
           <b>北京时间</b>
           <small>
-            <time dateTime={time}>{time}</time> · {times[period]} · {synced ? '服务器校时' : '设备换算'}
+            <time dateTime={time}>{time}</time> · {times[period]} ·{' '}
+            {synced ? (desktop ? '应用校时' : '服务器校时') : '设备换算'}
           </small>
           <Fullscreen variant="settings" />
         </section>
-        <small>离开页面时自动暂停配乐。</small>
+        <div className="window-controls">
+          {career && (
+            <button className="secondary" onClick={() => setTransfer(true)}>
+              <ArrowLeftRight size={15} /> 迁移生涯
+            </button>
+          )}
+          {desktop ? (
+            <>
+              <button className="secondary" onClick={() => void desktop.minimize()}>
+                <Minus size={15} /> 最小化
+              </button>
+              {!exit && (
+                <button className="secondary" onClick={() => void desktop.quit()}>
+                  <Power size={15} /> 退出游戏
+                </button>
+              )}
+            </>
+          ) : (
+            <small>离开页面时自动暂停配乐。</small>
+          )}
+        </div>
+        {desktop && <small>F11 / Alt + Enter 切换全屏</small>}
       </section>
       {exit && (
         <div className="dialog-foot match-controls">

@@ -25,3 +25,17 @@ export const launchBrowser = () =>
     executablePath: process.env.CHROMIUM_PATH || cachedChrome(),
     args: ['--enable-unsafe-swiftshader'],
   })
+
+// A route can already be mounted under its loading screen. Test only
+// after the screen has finished and keyboard/pointer control is restored.
+export const pageReady = (surface) =>
+  surface.locator('#route-loading').waitFor({ state: 'hidden', timeout: 15000 })
+
+export function clickControl(surface, touch = false) {
+  return async (selector) => {
+    const control = surface.locator(selector).first()
+    if (touch) await control.tap()
+    else await control.click()
+    await pageReady(surface)
+  }
+}

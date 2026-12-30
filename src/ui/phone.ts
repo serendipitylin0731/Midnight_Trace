@@ -2,7 +2,7 @@
 // and WebGL projections in one landscape coordinate system. Only the outer
 // shell rotates. The game inside it stays mounted throughout a device turn.
 export function openLandscape(root: HTMLElement) {
-  if (window.self !== window.top) return false
+  if (window.nightline || window.self !== window.top) return false
   const touch = navigator.maxTouchPoints > 0 || matchMedia('(pointer:coarse)').matches
   if (
     !touch ||

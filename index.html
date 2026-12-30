@@ -10,6 +10,21 @@
   </head>
   <body style="margin: 0; background: #0c121b">
     <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="route-loading" role="status" aria-live="polite" data-route="boot" data-phase="prepare">
+      <div class="loading-art" aria-hidden="true"></div>
+      <div class="loading-footer">
+        <div class="loading-credit" aria-hidden="true">
+          <strong></strong>
+          <span></span>
+        </div>
+        <div class="loading-stop">
+          <span>正在载入</span>
+          <strong>零时暗线</strong>
+          <i aria-hidden="true"></i>
+        </div>
+        <div class="loading-rail" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+    <script type="module" src="/src/entry.ts"></script>
   </body>
 </html>

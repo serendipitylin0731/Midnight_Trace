@@ -5,6 +5,7 @@ import { profiles, badgeCode } from './profiles'
 import { cityBoard } from '../../maps/catalog'
 import { reachLabel } from '../../game/sight'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { loadPage } from '../transit'
 import {
   ArrowUp,
   BookOpenText,
@@ -461,15 +462,21 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
   list.sort(ownedFirst(h.units, priority))
   const visit = useCallback(
     (id: string) => {
-      if (roles[id].side !== side) {
-        filter(roles[id].side)
-        group('all')
-        search('')
-        choose('全部')
-      }
-      change('战术技能')
-      select(id)
-      open(true)
+      loadPage(
+        'dossier',
+        () => {
+          if (roles[id].side !== side) {
+            filter(roles[id].side)
+            group('all')
+            search('')
+            choose('全部')
+          }
+          change('战术技能')
+          select(id)
+          open(true)
+        },
+        roles[id].name,
+      )
     },
     [side],
   )
@@ -484,8 +491,10 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
     fn()
   }
   function back() {
-    open(false)
-    if (!list.length) reset()
+    loadPage('heroes', () => {
+      open(false)
+      if (!list.length) reset()
+    })
   }
   useEffect(() => {
     if (!opened) return

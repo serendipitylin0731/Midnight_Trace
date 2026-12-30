@@ -212,7 +212,7 @@
   left: 26%;
   width: 24%;
   height: 61%;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .standby-touch:focus-visible {
   outline: 2px dashed #fff7;

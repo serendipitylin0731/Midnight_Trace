@@ -1,0 +1,31 @@
+/* The OS draws each cursor. No animated DOM overlay, mouse tracking or hit testing. */
+:root:not([data-native-cursor]) {
+  --cursor-default: url('./cursors/arrow.svg') 2 2, default;
+  --cursor-pointer: url('./cursors/action.svg') 2 2, pointer;
+  --cursor-press: url('./cursors/press.svg') 2 2, pointer;
+  --cursor-crosshair: url('./cursors/aim.svg') 16 16, crosshair;
+  --cursor-grab: url('./cursors/pan.svg') 16 16, grab;
+  --cursor-grabbing: url('./cursors/drag.svg') 16 16, grabbing;
+  --cursor-zoom-in: url('./cursors/zoom.svg') 12 12, zoom-in;
+  --cursor-not-allowed: url('./cursors/locked.svg') 2 2, not-allowed;
+  cursor: var(--cursor-default);
+}
+:where(a[href], summary, [role='button'], select, label[for], input:is([type='checkbox'], [type='radio'])) {
+  cursor: var(--cursor-pointer, pointer);
+}
+button:enabled:active,
+summary:active {
+  --cursor-pointer: var(--cursor-press, pointer);
+}
+.camera-layer.moving .map,
+.camera-layer.moving .map :is(.station, .pin-hit) {
+  cursor: var(--cursor-grabbing, grabbing);
+}
+:where(input:not([type]), input:is([type='text'], [type='search'], [type='number']), textarea) {
+  cursor: text;
+}
+@media (hover: none) and (pointer: coarse) {
+  .fx-setting.cursor-setting {
+    display: none;
+  }
+}

@@ -20,16 +20,21 @@ function watchFullscreen(react: () => void) {
   return () => document.removeEventListener('fullscreenchange', react)
 }
 export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover' }) {
-  const active = useSyncExternalStore(watchFullscreen, () => !!document.fullscreenElement)
+  const desktop = window.nightline
+  const [native, setNative] = useState(false)
+  useLayoutEffect(() => desktop?.watchFullscreen(setNative), [desktop])
+  const web = useSyncExternalStore(watchFullscreen, () => !!document.fullscreenElement)
+  const active = desktop ? native : web
   const [failure, tell] = useState(false)
   const notice = useRef(0)
   useLayoutEffect(() => () => clearTimeout(notice.current), [])
-  if (phoneViewport || (!document.fullscreenEnabled && !active)) return null
+  if (phoneViewport || (!desktop && !document.fullscreenEnabled && !active)) return null
   const label = active ? '退出全屏' : '进入全屏'
   async function toggle() {
     tell(false)
     try {
-      if (document.fullscreenElement) await document.exitFullscreen()
+      if (desktop) await desktop.toggle()
+      else if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
     } catch {
       tell(true)
@@ -44,7 +49,7 @@ export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover
         className={'fullscreen-action ' + (variant === 'match' ? 'icon-btn' : 'signal-btn')}
         onClick={toggle}
         aria-label={label}
-        title={label}
+        title={desktop ? label + ' · F11 / Alt + Enter' : label}
       >
         {active ? <Minimize size={19} /> : <Maximize size={19} />}
         {variant !== 'match' && label}
@@ -52,7 +57,7 @@ export function Fullscreen({ variant }: { variant: 'settings' | 'match' | 'cover
       {failure &&
         createPortal(
           <div className="fullscreen-message" role="status">
-            浏览器未允许切换全屏，请用浏览器的全屏命令。
+            {desktop ? '切换全屏未成功，请按 F11 重试。' : '浏览器未允许切换全屏，请用浏览器的全屏命令。'}
           </div>,
           document.body,
         )}

@@ -5,7 +5,7 @@ import { newProfile } from '../src/ui/hub/progress.ts'
 import { profileKey } from '../src/ui/hub/profileStore.ts'
 import { baseUnit } from '../src/ui/hub/heroes.ts'
 // Playwright's ephemeral context is closed without traces, videos or snapshots.
-import { launchBrowser, previewUrl as url } from './browser.mjs'
+import { launchBrowser, previewUrl as url, pageReady } from './browser.mjs'
 import assert from 'node:assert/strict'
 import { storageKey, fresh, packSession } from '../src/ui/session.ts'
 import { cityBoard } from '../src/maps/catalog.ts'
@@ -359,11 +359,14 @@ async function starterSeats() {
   observe(page)
   const q = (s) => page.locator(s)
   await page.goto(url)
+  await pageReady(page)
   await q('.launch-game').click()
+  await pageReady(page)
   await click(page, '同屏轮流')
   assert.equal(await q('.public-seats button[aria-pressed=true]').count(), 2)
   assert.equal(await q('.public-seats button:enabled').count(), 2)
   await q('.launch-page footer button').click()
+  await pageReady(page)
   for (const id of ['swift', 'hound']) {
     await q('.private-curtain .primary').click()
     await q('.blind-seat:enabled').first().click()
@@ -374,6 +377,7 @@ async function starterSeats() {
     await click(page, '随机阵容')
     assert.ok(await q('.blind-seat').first().isEnabled())
     await q('.blind-lock .primary').click()
+    await pageReady(page)
   }
   assert.equal(await status(page), null)
   await page.close()
@@ -393,8 +397,10 @@ async function blindPick(page, compact) {
     assert.equal(await first.getAttribute('aria-pressed'), 'true')
     assert.equal(await q('.rail-lens [data-track]').count(), cityBoard(id).lines.length)
     await q('.map-confirm').click()
+    await pageReady(page)
     assert.equal(await q('.station-setting').getAttribute('data-city'), id)
     await q('.launch-game').click()
+    await pageReady(page)
     assert.equal(await q('[role=dialog]').count(), 0)
     await fits(page, '.launch-page footer button')
   }
@@ -406,6 +412,7 @@ async function blindPick(page, compact) {
   assert.ok(await page.getByLabel('4 名巡轨署特员').isDisabled())
   assert.equal(await q('.public-seats button').count(), 5)
   await q('.launch-return').click()
+  await pageReady(page)
   await pickMap('shanghai-full')
   assert.match(await q('.network-pane h2').innerText(), /浦江纵横/)
   assert.equal(await q('.mode-options').count(), 0)
@@ -437,6 +444,7 @@ async function blindPick(page, compact) {
   let startingCard
   await q('.seed-setting input').fill(String(seed))
   await q('.launch-page footer button').click()
+  await pageReady(page)
   for (const side of ['runner', 'hunter', 'runner', 'hunter']) {
     const which = side === 'runner' ? '夜渡盟' : '巡轨署'
     await q('.private-curtain').waitFor()
@@ -504,6 +512,7 @@ async function blindPick(page, compact) {
       await q('.dialog-head .icon-btn').last().click()
     }
     await q('.blind-lock .primary').click()
+    await pageReady(page)
   }
   await click(page, '进入我的回合')
   await q('.pawn-stage[data-renderer]:not([data-pending]) canvas.figures').first().waitFor()
@@ -556,6 +565,7 @@ async function blindPick(page, compact) {
   await q('.dialog-head .icon-btn').last().click()
   assert.equal(await status(page), null)
   await page.reload()
+  await pageReady(page)
   await q('.page-hall').waitFor()
   assert.equal(await q('.panel,.handover,.continue-trip').count(), 0)
   assert.equal(await status(page), null)
@@ -577,6 +587,7 @@ try {
       [storageKey(profileKey), profile],
     )
     await page.goto(url)
+    await pageReady(page)
     await page.locator('.station-setting[data-built]').waitFor()
     await fits(page, '.terminal')
     await fits(page, '.launch-game')

@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import type { Plugin } from 'vite'
+import { scenes } from '../src/ui/loadingScenes'
 
 // The old faction-coloured sheets are art references in the repository.
 // Both production bundles use the individual cutouts. At 320 x 480 the
@@ -87,6 +88,10 @@ export function publicAssets(): Plugin {
         fileName: 'licenses/SmileySans-OFL.txt',
         source: await readFile('src/ui/fonts/OFL.txt'),
       })
+      for (const [id] of scenes) {
+        const fileName = 'loading/' + id + '.webp'
+        this.emitFile({ type: 'asset', fileName, source: await readFile('public/' + fileName) })
+      }
       for (const file of (await readdir('public')).sort()) {
         if (!/\.(webp|svg|mp3)$/.test(file) || sources.test(file)) continue
         this.emitFile({ type: 'asset', fileName: file, source: await readFile('public/' + file) })

@@ -35,5 +35,5 @@ const result = html
     /<script type="module"[^>]*><\/script>/,
     () => '<script type="module">' + boot + js.replace(/<\/script/gi, '<\\/script') + '</script>',
   )
-await writeFile('零时暗线.html', result)
-console.log('零时暗线.html · ' + (Buffer.byteLength(result) / 1048576).toFixed(1) + ' MiB')
+await writeFile('MidnightTrace.html', result)
+console.log('MidnightTrace.html · ' + (Buffer.byteLength(result) / 1048576).toFixed(1) + ' MiB')

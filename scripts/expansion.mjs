@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { zoneFor, zones } from '../src/maps/markers.ts'
 import { fixedScene, fixtureRequest, snapshot } from './scene.mjs'
-import { launchBrowser, previewUrl as url } from './browser.mjs'
+import { launchBrowser, previewUrl as url, pageReady, clickControl } from './browser.mjs'
 import { boards, cityBoard } from '../src/maps/catalog.ts'
 import { roles, ranks } from '../src/game/roles.ts'
 import { reachFor, withinStops } from '../src/game/sight.ts'
@@ -62,11 +62,7 @@ async function open({ phone = false, viewport = defaults, init, scene, motion = 
   else await page.goto(url)
   const surface = phone ? page.frameLocator('#phone-game') : page
   const q = (selector) => surface.locator(selector)
-  const tap = async (selector) => {
-    const locator = q(selector).first()
-    if (phone) await locator.tap()
-    else await locator.click()
-  }
+  const tap = clickControl(surface, phone)
   const click = async (selector) => {
     if (selector.startsWith('[data-page=') && selector !== '[data-page=hall]') {
       await q('.terminal').waitFor()
@@ -80,6 +76,7 @@ async function open({ phone = false, viewport = defaults, init, scene, motion = 
   }
   const read = (name = key) => q('body').evaluate((_, id) => JSON.parse(localStorage.getItem(id)), name)
   await q(scene ? '.game' : '.terminal').waitFor()
+  await pageReady(surface)
   return { page, q, click, read, shot: () => snapshot(surface) }
 }
 async function cityLife() {
@@ -900,7 +897,10 @@ async function rosterNavigation(phone) {
   assert.equal(await q('.barracks [data-page=hall]').count(), 0)
   assert.equal(await q('.hero-id-banner button').filter({ hasText: '列表' }).count(), 0)
   if (phone) await click('[data-back][aria-label=返回列表]')
-  else await page.keyboard.press('Escape')
+  else {
+    await page.keyboard.press('Escape')
+    await pageReady(page)
+  }
   await shelf.waitFor()
   assert.equal(await q('.hero-reader').count(), 0)
   assert.equal(await q('.hub-heading [data-back]').getAttribute('aria-label'), '返回大厅')

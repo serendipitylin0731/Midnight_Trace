@@ -4,13 +4,13 @@ import { turnDelay } from './pace'
 import { acknowledge } from './ui/actionFacts'
 import { recordTrip } from './ui/review'
 import { MatchSettingsButton, MatchTable } from './ui/MatchTable'
+import { PawnPainter, SharedPainter } from './ui/paintPawns'
 import { highlight, type Alert } from './ui/alerts'
 import { useDialogOpen } from './ui/dialogs'
 import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { useProfile } from './ui/hub/useProfile'
-import { syncGameClock } from './ui/gameClock'
 import { LobbyAward, RewardDialog } from './ui/hub/RewardDialog'
 import type { Award } from './ui/hub/rewards'
 import { Costumes } from './ui/Look'
@@ -48,7 +48,7 @@ import { Destinations } from './ui/Destinations'
 import { MapLegend } from './ui/MapLegend'
 import { Setup } from './ui/Setup'
 import { MapDrawer } from './ui/Atlas'
-import { Dialog, Face, UnitName, LogList, teamName } from './ui/shared'
+import { Dialog, Face, UnitName, LogList, teamName, teamColor } from './ui/shared'
 import { type Session, type Preparation, newSeed, save, read, lobbySession, personalLogs } from './ui/session'
 import { hasStarted, rememberResult, type Recent } from './ui/recent'
 import { sound } from './ui/sfx'
@@ -56,10 +56,14 @@ import { useTheme, Mixer } from './ui/Mixer'
 import './style.css'
 import './ui/hub/chrome.css'
 import { SizeCover, useSmallDesktop } from './ui/Desktop'
-import { openLandscape } from './ui/phone'
+import { loadPage, useTravelling } from './ui/transit'
+import type { Tab } from './ui/hub/Kit'
 import './ui/phone.css'
 import './ui/controls.css'
 import './ui/briefing.css'
+import './ui/cursors.css'
+
+document.documentElement.toggleAttribute('data-native-cursor', read<boolean>('native-cursor', false) === true)
 
 function App() {
   const career = useProfile()
@@ -72,6 +76,8 @@ function App() {
   )
 }
 function GameView({ career, constrained }: { career: ReturnType<typeof useProfile>; constrained: boolean }) {
+  const loading = useTravelling()
+  const origin = useRef<Tab>('hall')
   const [session, setSession] = useState(lobbySession)
   const [home, setHome] = useState(true)
   const [nextCity, chooseCity] = useState(() => {
@@ -87,6 +93,20 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const [practice, train] = useState(false)
   const [landing, land] = useState<'hall' | 'tasks' | 'story'>('hall')
   const [brief, setBrief] = useState<Preparation | null>(null)
+  const boardSeed = brief?.seed ?? (home ? null : session.seed)
+  const painter = useMemo(() => (boardSeed === null ? null : new PawnPainter()), [boardSeed])
+  useEffect(() => () => painter?.close(), [painter])
+  useEffect(() => {
+    if (brief)
+      painter?.prepare({
+        role: 'swift',
+        side: 'runner',
+        color: teamColor.runner,
+        angle: 0,
+        time: 0,
+        moving: false,
+      })
+  }, [brief, painter])
   const [receipt, setReceipt] = useState<ScanReport | null>(null)
   const [recent, setRecent] = useState<Recent[]>([])
   const { s, humans, viewer, pass } = session
@@ -127,6 +147,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const blocked = !!(home || brief || receipt)
   const [trouble, setTrouble] = useState('')
   const timing =
+    !loading &&
     !trouble &&
     !blocked &&
     (hasStarted(session) || rolling || !human) &&
@@ -162,7 +183,16 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const close = () => show('')
   const openSettings = () => show('sound')
   const returnHome = () => leaveBoard('hall')
+  function openPage(next: string, from: Tab = 'hall') {
+    if (next === 'setup' || next.startsWith('setup:') || next.startsWith('contract:')) {
+      origin.current = from
+      loadPage('setup', () => show(next))
+    } else show(next)
+  }
   function leaveBoard(destination: 'hall' | 'tasks' | 'story') {
+    loadPage(destination, () => returnToLobby(destination))
+  }
+  function returnToLobby(destination: 'hall' | 'tasks' | 'story') {
     close()
     clearTimeout(timer.current)
     setRolling(false)
@@ -179,15 +209,19 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     apply({ type: 'refresh' })
   }
   function beginStage(t: Stage, role: string, skill: string, seed = newSeed()) {
-    const { before, next } = apply({ type: 'enterStage', id: t.id, role })
-    if (next.staminaFullAt === before.staminaFullAt) return
-    land('story')
-    start(startStage(t, role, next.heroes.units, seed, skill))
+    loadPage('stage', () => {
+      const { before, next } = apply({ type: 'enterStage', id: t.id, role })
+      if (next.staminaFullAt === before.staminaFullAt) return
+      land('story')
+      start(startStage(t, role, next.heroes.units, seed, skill))
+    })
   }
   function prepare(t: Preparation) {
-    setBrief({ ...t, humans: fitHumans(t.settings, t.humans, profile.heroes.units) })
-    close()
-    setRolling(false)
+    loadPage(t.humans.length ? 'brief' : 'match', () => {
+      setBrief({ ...t, humans: fitHumans(t.settings, t.humans, profile.heroes.units) })
+      close()
+      setRolling(false)
+    })
   }
   function start(next: Session) {
     setHome(false)
@@ -323,6 +357,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   }, [notice])
   useEffect(() => {
     if (
+      loading ||
       blocked ||
       human ||
       s.winner ||
@@ -362,6 +397,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     }
   }, [
     s,
+    loading,
     blocked,
     pass,
     modal,
@@ -422,7 +458,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         initialCity={home ? nextCity : undefined}
         initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
         go={prepare}
-        close={() => show(!home && s.winner ? 'end' : '')}
+        close={() => (home ? loadPage(origin.current, close) : show(s.winner ? 'end' : ''))}
         tickets={record.tickets}
         request={contracts.find((c) => modal === 'contract:' + c.id)}
       />
@@ -430,6 +466,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   if (setupPage && !home) return setupPage
   const settings = inSettings && (
     <Mixer
+      career={home && lesson === undefined ? career : undefined}
       computer={computer}
       close={close}
       effects={enabled}
@@ -469,10 +506,12 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           saved={profileSaved}
           apply={apply}
           enabled={enabled}
-          close={() => {
-            setLesson(undefined)
-            land('story')
-          }}
+          close={() =>
+            loadPage('story', () => {
+              setLesson(undefined)
+              land('story')
+            })
+          }
         />
         {settings}
       </>
@@ -484,13 +523,15 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         ticket={brief}
         units={profile.heroes.units}
         start={start}
-        cancel={() => {
-          setBrief(null)
-          if (brief.stage) {
-            if (!home) leaveBoard('story')
-            else land('story')
-          } else show('setup')
-        }}
+        cancel={() =>
+          loadPage(brief.stage ? 'story' : 'setup', () => {
+            setBrief(null)
+            if (brief.stage) {
+              if (!home) returnToLobby('story')
+              else land('story')
+            } else show('setup')
+          })
+        }
       />
     )
   const scanReport = receipt && <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
@@ -521,8 +562,8 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           hidden={!!setupPage}
           landing={landing}
           play={beginStage}
-          tutorial={setLesson}
-          show={show}
+          tutorial={(part) => loadPage('training', () => setLesson(part))}
+          show={openPage}
           suspended={overlay || away || !!modal}
           enabled={enabled}
           profile={profile}
@@ -535,55 +576,57 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           )}
         />
       ) : (
-        <MatchTable
-          computer={computer}
-          trouble={trouble}
-          retry={() => setTrouble('')}
-          dieSkin={byId[profile.items.equipped.die]}
-          revision={revision}
-          humans={humans}
-          stage={challenge?.id}
-          returnHome={returnHome}
-          goal={goal}
-          setGoal={setGoal}
-          clip={clip}
-          suspended={overlay || away || !!receipt}
-          spotlight={spotlight}
-          notice={notice}
-          speed={speed}
-          faster={() => {
-            const n = speed === 4 ? 1 : speed * 2
-            setSpeed(n)
-            save('speed', n)
-          }}
-          s={s}
-          player={player}
-          human={human}
-          entries={entries}
-          moves={moves}
-          chosen={chosen}
-          select={select}
-          confirm={confirm}
-          throwDie={throwDie}
-          rolling={rolling}
-          show={show}
-          card={(id) => activate(useCard(s, id))}
-          discard={(id) => {
-            if (!human || pass || rolling || active.id !== viewer) return
-            const next = discardCard(s, id)
-            if (next === s) return
-            setSession({ ...session, s: next })
-            tell({
-              kind: 'card',
-              card: id,
-              text: '已丢弃 · 手牌 ' + next.players[next.turn].hand.length + '/3',
-            })
-            sound('select', enabled)
-          }}
-          cast={() => activate(castSkill(s))}
-          paused={paused}
-          toggle={() => setPaused(!paused)}
-        />
+        <SharedPainter.Provider value={painter}>
+          <MatchTable
+            computer={computer}
+            trouble={trouble}
+            retry={() => setTrouble('')}
+            dieSkin={byId[profile.items.equipped.die]}
+            revision={revision}
+            humans={humans}
+            stage={challenge?.id}
+            returnHome={returnHome}
+            goal={goal}
+            setGoal={setGoal}
+            clip={clip}
+            suspended={overlay || away || !!receipt}
+            spotlight={spotlight}
+            notice={notice}
+            speed={speed}
+            faster={() => {
+              const n = speed === 4 ? 1 : speed * 2
+              setSpeed(n)
+              save('speed', n)
+            }}
+            s={s}
+            player={player}
+            human={human}
+            entries={entries}
+            moves={moves}
+            chosen={chosen}
+            select={select}
+            confirm={confirm}
+            throwDie={throwDie}
+            rolling={rolling}
+            show={show}
+            card={(id) => activate(useCard(s, id))}
+            discard={(id) => {
+              if (!human || pass || rolling || active.id !== viewer) return
+              const next = discardCard(s, id)
+              if (next === s) return
+              setSession({ ...session, s: next })
+              tell({
+                kind: 'card',
+                card: id,
+                text: '已丢弃 · 手牌 ' + next.players[next.turn].hand.length + '/3',
+              })
+              sound('select', enabled)
+            }}
+            cast={() => activate(castSkill(s))}
+            paused={paused}
+            toggle={() => setPaused(!paused)}
+          />
+        </SharedPainter.Provider>
       )}
       {scanReport}
       {setupPage}
@@ -657,8 +700,15 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           current={nextCity}
           close={close}
           confirm={(id) => {
-            chooseCity(id)
-            close()
+            if (id === nextCity) return close()
+            loadPage(
+              'hall',
+              () => {
+                chooseCity(id)
+                close()
+              },
+              cityBoard(id).title,
+            )
           }}
         />
       )}
@@ -796,7 +846,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       {modal === 'passport' && (
         <PassportBook
           record={record}
-          play={(id) => show('contract:' + id)}
+          play={(id) => openPage('contract:' + id, 'career')}
           close={() => show(s.winner && !home ? 'end' : '')}
         />
       )}
@@ -825,7 +875,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
             session={session}
             passport={record}
             close={close}
-            setup={() => show('setup')}
+            setup={() => openPage('setup')}
             again={again}
             openBook={() => show('passport')}
           />
@@ -833,6 +883,6 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
     </div>
   )
 }
-const root = document.getElementById('root')!
-// Read the clock before the first profile load can settle daily rewards.
-if (!openLandscape(root)) void syncGameClock().then(() => createRoot(root).render(<App />))
+export function mount(root: HTMLElement) {
+  createRoot(root).render(<App />)
+}

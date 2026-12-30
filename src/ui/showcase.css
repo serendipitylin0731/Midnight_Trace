@@ -22,10 +22,10 @@
   position: absolute;
   inset: 0;
   touch-action: none;
-  cursor: grab;
+  cursor: var(--cursor-grab, grab);
 }
 .showcase canvas:active {
-  cursor: grabbing;
+  cursor: var(--cursor-grabbing, grabbing);
 }
 .showcase-floor {
   position: absolute;
@@ -187,7 +187,7 @@
   background: linear-gradient(110deg, #113044ed, #061426e3);
   font: 600 clamp(11px, 1.55dvh, 16px)/1.4 sans-serif;
   clip-path: polygon(0 0, 100% 0, 100% 76%, 90% 100%, 0 100%);
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .showcase[data-expanded] > .model-zoom:is(:focus-visible, :hover) {
   background: #1a4f62;
@@ -216,7 +216,7 @@
   align-items: center;
   gap: 0.45em;
   padding: 0.54em 1.05em 0.54em 0.7em;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
   font: 600 clamp(11px, 1.56dvh, 16px)/1.4 sans-serif;
   letter-spacing: 0.04em;
   color: inherit;

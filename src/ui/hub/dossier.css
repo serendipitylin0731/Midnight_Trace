@@ -234,7 +234,7 @@
   border: 0;
   padding: 0.42em 0.2em;
   color: white;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .vital-stats {
   display: grid;

@@ -1,0 +1,178 @@
+/* The whole illustration belongs to this cover, outside the React tree. */
+#route-loading {
+  --signal: #ffe6a6;
+  --progress: 0.14;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: 2147483600;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 72% 4%, #213a50, #0a111c 74%);
+  color: white;
+  user-select: none;
+  touch-action: none;
+  font-family: 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  contain: layout paint;
+  cursor: var(--cursor-default, progress);
+}
+#route-loading[hidden],
+#route-loading [hidden] {
+  display: none;
+}
+#route-loading[data-cover='pending']:not([data-route='boot']) {
+  opacity: 0;
+}
+#route-loading .loading-art {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+}
+#route-loading .loading-art img {
+  position: absolute;
+  display: block;
+  object-fit: cover;
+}
+#route-loading .loading-edge {
+  width: 100%;
+  height: 100%;
+  filter: blur(3vmax) brightness(0.58);
+  transform: scale(1.16);
+}
+#route-loading .loading-art[data-extend='sides'] img:last-child {
+  mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+}
+#route-loading .loading-art[data-extend='ends'] img:last-child {
+  mask-image: linear-gradient(transparent, black 5%, black 95%, transparent);
+}
+#route-loading .loading-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #030713ec, #05102596 9%, #0611242e 20%, transparent 32%);
+}
+#route-loading .loading-footer {
+  position: absolute;
+  left: 4.2%;
+  right: 4.2%;
+  bottom: 4.7%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: clamp(11px, 1.8vh, 30px);
+  text-shadow: 0 1px 7px #020a1cb0;
+}
+#route-loading .loading-credit {
+  display: flex;
+  gap: clamp(12px, 1.25vw, 26px);
+  align-items: baseline;
+}
+#route-loading .loading-credit strong {
+  font:
+    400 clamp(21px, min(2.5vw, 4.3vh), 64px)/1.08 'Smiley Sans',
+    'Microsoft YaHei',
+    sans-serif;
+  letter-spacing: 0.1em;
+}
+#route-loading .loading-credit span:not(:empty) {
+  border-left: 1px solid #fff8;
+  padding-left: clamp(12px, 1.25vw, 26px);
+  font-size: clamp(12px, min(1.12vw, 2.4vh), 26px);
+  letter-spacing: 0.12em;
+}
+#route-loading .loading-stop {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding-bottom: 0.1em;
+  font-size: clamp(12px, min(1.04vw, 2.1vh), 26px);
+  letter-spacing: 0.1em;
+}
+#route-loading .loading-stop span {
+  color: #e4e8ef;
+}
+#route-loading .loading-stop strong {
+  font:
+    400 1.48em/1.1 'Smiley Sans',
+    'Microsoft YaHei',
+    sans-serif;
+}
+#route-loading .loading-stop i {
+  width: 1.45em;
+  height: 0.94em;
+  transform: skewX(-25deg);
+  background: linear-gradient(
+    90deg,
+    #ffedbe55 20%,
+    transparent 20% 40%,
+    #ffedbeae 40% 60%,
+    transparent 60% 80%,
+    var(--signal) 80%
+  );
+  animation: stop-signal 1s ease-in-out infinite alternate;
+}
+#route-loading .loading-rail {
+  grid-column: 1 / -1;
+  height: clamp(2px, 0.24vh, 4px);
+  background: #ffffff47;
+}
+#route-loading .loading-rail i {
+  display: block;
+  position: relative;
+  height: 100%;
+  transform: scaleX(var(--progress));
+  transform-origin: left;
+  background: linear-gradient(90deg, #fffdf8, var(--signal));
+  transition: transform 900ms cubic-bezier(0.24, 0.48, 0.28, 1);
+}
+#route-loading .loading-rail i::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 95%;
+  background: white;
+  box-shadow: 0 0 9px 1px #ffd581aa;
+}
+#route-loading[data-phase='assets'] {
+  --progress: 0.48;
+}
+#route-loading[data-phase='paint'] {
+  --progress: 0.81;
+}
+#route-loading[data-phase='done'] {
+  --progress: 1;
+}
+#route-loading[data-phase='done'] .loading-rail i {
+  transition-duration: 130ms;
+}
+#route-loading.depart {
+  opacity: 0;
+  transition: opacity 150ms ease-in-out;
+}
+@keyframes stop-signal {
+  from {
+    opacity: 0.48;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #route-loading .loading-stop i {
+    animation: none;
+  }
+  #route-loading .loading-rail i,
+  #route-loading.depart {
+    transition: none;
+  }
+}
+
+.loading-retry {
+  position: fixed;
+  inset: 0;
+  background: #0a111c;
+  color: #ffe6a6;
+  border: 0;
+  font-size: clamp(16px, 2vw, 25px);
+  cursor: pointer;
+}

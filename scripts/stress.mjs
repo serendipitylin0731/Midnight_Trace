@@ -3,7 +3,7 @@ import { storageKey } from '../src/ui/session.ts'
 // to collect garbage before each sample, so retained contexts can be counted.
 import { boards } from '../src/maps/catalog.ts'
 import { zoneFor } from '../src/maps/markers.ts'
-import { launchBrowser, previewUrl as url } from './browser.mjs'
+import { launchBrowser, previewUrl as url, pageReady } from './browser.mjs'
 import { strict as assert } from 'node:assert'
 const browser = await launchBrowser()
 const page = await browser.newPage({
@@ -81,6 +81,7 @@ async function deploy() {
   await page.locator('.blind-lock .primary').click()
   await page.getByText('一键部署').click()
   await page.locator('.blind-lock .primary').click()
+  await pageReady(page)
 }
 try {
   await page.goto(url)
@@ -94,7 +95,16 @@ try {
     const key = await page.evaluate(
       async ({ id, zone, current, recent }) => {
         const press = (selector, j = 0) => document.querySelectorAll(selector)[j].click()
-        const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())))
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+        const settle = async () => {
+          await frame()
+          const until = performance.now() + 15000
+          while (document.querySelector('#route-loading:not([hidden])')) {
+            if (performance.now() > until) throw Error('Transition did not finish')
+            await frame()
+          }
+          await frame()
+        }
         press('.resign-btn')
         await settle()
         press('.dialog-foot .primary')
