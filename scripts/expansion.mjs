@@ -190,23 +190,32 @@ async function dynamicOutfit(phone) {
   const projection = q('.hub-cutout canvas.live-art')
   await projection.waitFor()
   assert.equal(await q('.performance-replay').getAttribute('aria-label'), title)
-  // Reduced motion suppresses the idle loop but a manual replay should animate.
-  await click('.performance-replay')
-  const changed = await projection.evaluate(async (canvas) => {
-    const sample = document.createElement('canvas')
-    sample.width = 96
-    sample.height = 144
-    const ctx = sample.getContext('2d')
-    const frame = () => {
-      ctx.clearRect(0, 0, 96, 144)
+  // Only count opaque silhouette changes around the elbow and sleeve.
+  // A rotating prop, sparkles or a moving background alone cannot pass.
+  const sleeve = () =>
+    projection.evaluate((canvas) => {
+      const sample = document.createElement('canvas')
+      sample.width = 96
+      sample.height = 144
+      const ctx = sample.getContext('2d')
       ctx.drawImage(canvas, 0, 0, 96, 144)
-      return sample.toDataURL()
-    }
-    const initial = frame()
-    await new Promise((resolve) => setTimeout(resolve, 420))
-    return frame() !== initial
-  })
-  assert.ok(changed, title)
+      const left = canvas.dataset.performance === 'origami' ? 68 : 0
+      const pixels = ctx.getImageData(left, 57, 28, 39).data
+      return Array.from(
+        pixels.filter((_, i) => i % 4 === 3),
+        (alpha) => alpha > 210,
+      )
+    })
+  await q('.hub-cutout canvas.live-art[data-painted]').waitFor()
+  const rest = await sleeve()
+  assert.ok(rest.some(Boolean), title)
+  await click('.performance-replay')
+  let changed = 0
+  for (let i = 0; i < 12 && changed < 52; i++) {
+    await page.waitForTimeout(180)
+    changed = (await sleeve()).filter((opaque, j) => opaque !== rest[j]).length
+  }
+  assert.ok(changed >= 52, title + ' · sleeve did not move')
   await click('.city-alone')
   assert.equal(await projection.isVisible(), false)
   assert.equal(await q('.performance-replay').count(), 0)

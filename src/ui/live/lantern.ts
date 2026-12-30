@@ -1,19 +1,18 @@
-import { blink, glint, light, pendant, step, turn, type Brush, type Lid, type Point } from './paint'
+import { Joint, type Acting } from './acting'
+import { expression } from './expression'
+import { pin } from './puppet'
+import { glint, light, pendant, step, turn, type Brush, type Lid, type Point } from './paint'
 
 const eyes: Lid[] = [
   {
     start: [532, 219],
     end: [599, 252],
-    top: [582, 223],
-    closed: [561, 265],
     skin: ['#ec9d79', '#f4aa82', '#ffc49a'],
     outer: 'start',
   },
   {
     start: [624, 269],
     end: [660, 266],
-    top: [648, 249],
-    closed: [637, 297],
     skin: ['#b56754', '#da8369', '#f7a979'],
     outer: 'end',
   },
@@ -160,7 +159,7 @@ function streamer(g: Brush, t: number, gust: number) {
     const wave = Math.sin(a)
     const wind = (30 + gust * 31) * u * u
     const h = (5 + 4 * u) * Math.sin(1.14 + a + 1.4 * u)
-    const x = 415 - 382 * u - 11 * Math.sin(9 * u) + u * u * 18 * wave
+    const x = 415 - 305 * u - 11 * Math.sin(9 * u) + u * u * 18 * wave
     const y = 157 + 310 * u - 156 * u * u - 42 * Math.sin(7.1 * u) * u + wind * wave
     return [x + d * h * (1 - u), y + d * h * u]
   }
@@ -197,43 +196,37 @@ function streamer(g: Brush, t: number, gust: number) {
   glint(g, ...side(1, 0), 8)
   g.restore()
 }
-export function lantern(g: Brush, t: number, show: number) {
-  const age = show / 3.85
-  const lift = step(age * 2.6) * (1 - step((age - 0.52) / 0.48))
-  const bank = lift * Math.sin(age * turn)
-  const x = 866 + 9 * Math.sin(t * 1.64) - 49 * lift - 40 * bank
-  const y = 318 + 13 * Math.cos(t * 2.36) - 164 * lift
+export function lantern(g: Brush, t: number, show: number, actor: Acting) {
+  const { lift, angle: bank } = actor.prop
+  const [palmX, palmY] = pin(actor, 875, 425)
+  const x = palmX - 9 + 9 * Math.sin(t * 1.64) - 30 * lift - 33 * bank
+  const y = palmY - 107 + 12 * Math.cos(t * 2.36) - 87 * lift
   const shimmer = 0.5 + 0.5 * Math.sin(t * 2.15)
   light(g, x, y, 130, '#ffb641', 0.38 + shimmer * 0.13)
-  light(g, 885, 420, 115, '#ffbb32', 0.31 * (1 - lift))
+  light(g, palmX, palmY, 115, '#ffbb32', 0.31 * (1 - lift))
   for (let k = 0; k < 23; k++) {
     const a = (t * 0.31 + k * 0.547) % 1
-    const u = 879 + (46 + a * 92) * Math.sin(k * 28.8 + t * 0.95)
-    glint(g, u, 422 - a * (232 + 143 * lift), Math.sin(a * Math.PI) * (k % 3 ? 5 : 11), '#ffe795')
+    const u = palmX + (46 + a * 92) * Math.sin(k * 28.8 + t * 0.95)
+    glint(g, u, palmY - a * (202 + 95 * lift), Math.sin(a * Math.PI) * (k % 3 ? 5 : 11), '#ffe795')
   }
   goldCrane(g, x, y, t, lift, bank)
+  g.save()
+  g.globalCompositeOperation = 'destination-over'
   fireworks(g, 178, 461, (show - 0.68) / 1.65, 135)
   fireworks(g, 890, 195, (show - 1.16) / 1.56, 125)
   fireworks(g, 143, 824, (show - 1.85) / 1.52, 132)
+  g.restore()
   for (const [k, [u, v]] of inlay.entries()) {
     const pulse = Math.max(0, Math.cos(2.4 * t - k * 1.13)) ** 12
-    light(g, u, v, 52, '#ffc25d', pulse * 0.46)
-    glint(g, u, v, 19 * pulse)
+    const [px, py] = pin(actor, u, v)
+    light(g, px, py, 52, '#ffc25d', pulse * 0.46)
+    glint(g, px, py, 19 * pulse)
   }
-  // Warm light follows the creases in the wind-blown ribbon.
   g.save()
-  g.beginPath()
-  g.moveTo(415, 158)
-  g.bezierCurveTo(358, 215, 341, 272, 267, 316)
-  g.bezierCurveTo(191, 355, 118, 261, 25, 323)
-  g.lineWidth = 2.7
-  g.setLineDash([28, 431])
-  g.lineDashOffset = -t * 120
-  g.strokeStyle = '#ffe897'
-  g.stroke()
-  g.restore()
+  actor.attach(g, Joint.Head, 40)
   streamer(g, t, lift)
   pendant(g, [420, 182], t, lift, '#ee293e')
   pendant(g, [448, 315], t + 0.24, lift, '#088378')
-  blink(g, eyes, t, show)
+  expression(g, 'origami', t, show, eyes)
+  g.restore()
 }

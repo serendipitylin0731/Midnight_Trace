@@ -66,18 +66,18 @@ export function CostumeArt({
   paused?: boolean
   thumbnail?: boolean
 }) {
-  const [ready, show] = useState(look.file)
-  const [painted, reveal] = useState('')
+  const [ready, show] = useState<{ file: string; image: HTMLImageElement }>()
   const live = look.variant && releases[look.variant]?.performance
   return (
     <span
       className={'costume-art ' + className}
       style={lookStyle(look)}
       data-look={look.variant ?? look.role}
+      data-live={live || undefined}
       aria-hidden
     >
-      {ready !== look.file && (
-        <img key={ready} className="previous-art" src={asset(ready)} alt="" draggable={false} />
+      {ready && ready.file !== look.file && (
+        <img key={ready.file} className="previous-art" src={asset(ready.file)} alt="" draggable={false} />
       )}
       <img
         key={look.file}
@@ -86,14 +86,11 @@ export function CostumeArt({
         fetchPriority={thumbnail ? 'auto' : 'high'}
         loading={thumbnail ? 'lazy' : 'eager'}
         draggable={false}
-        onLoad={() => {
-          show(look.file)
-          reveal(look.file)
-        }}
+        onLoad={(event) => show({ file: look.file, image: event.currentTarget })}
       />
-      {live && painted === look.file && (
+      {live && ready?.file === look.file && (
         <Suspense fallback={null}>
-          <LiveArt key={look.file} kind={live} play={play} paused={paused} />
+          <LiveArt key={look.file} source={ready.image} kind={live} play={play} paused={paused} />
         </Suspense>
       )}
     </span>

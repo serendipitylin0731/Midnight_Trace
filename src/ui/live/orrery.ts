@@ -1,19 +1,18 @@
-import { blink, glint, light, pendant, step, turn, type Brush, type Lid, type Point } from './paint'
+import { Joint, type Acting } from './acting'
+import { expression } from './expression'
+import { pin } from './puppet'
+import { glint, light, pendant, step, turn, type Brush, type Lid, type Point } from './paint'
 
 const eyes: Lid[] = [
   {
     start: [493, 296],
     end: [545, 300],
-    top: [519, 278],
-    closed: [514, 334],
     outer: 'start',
     skin: ['#b46558', '#e69077', '#ffc097'],
   },
   {
     start: [581, 285],
     end: [648, 255],
-    top: [589, 231],
-    closed: [623, 285],
     outer: 'end',
     skin: ['#e99376', '#ffb092', '#ffc096'],
   },
@@ -171,13 +170,20 @@ function dial(
   }
 }
 
-function mechanism(g: Brush, t: number, burst: number, angle: number) {
+function mechanism(g: Brush, t: number, burst: number, angle: number, [tipX, tipY]: Point) {
   g.save()
   // The base rests above the pointer with room for a full orbital sweep.
-  const y = 222 + 5 * Math.sin(2.56 * t) - 34 * burst
-  const x = 151 + 4 * Math.cos(1.53 * t) + 10 * burst
-  light(g, 148, 367, 72, '#ffc84e', 0.38 + burst * 0.32)
+  const y = tipY - 144 + 5 * Math.sin(2.56 * t) - 23 * burst
+  const x = Math.max(113, tipX + 7 + 4 * Math.cos(1.53 * t) + 10 * burst)
+  light(g, tipX, tipY, 72, '#ffc84e', 0.38 + burst * 0.32)
   light(g, x, y, 157, '#54bbff', 0.46 + burst * 0.15)
+  g.beginPath()
+  g.moveTo(tipX, tipY)
+  g.quadraticCurveTo(tipX + 12 * burst, tipY - 19, x, y + 117)
+  g.strokeStyle = '#ffe68a'
+  g.lineWidth = 1.6 + burst * 1.7
+  g.stroke()
+  glint(g, tipX, tipY, 9 + burst * 7)
   g.translate(x, y)
   const time = t * 0.91
   const crank = 0.23 * Math.sin(t * 0.83)
@@ -279,13 +285,22 @@ function comet(g: Brush, u: number, dx: number, dy: number) {
   glint(g, x, y, 15)
   g.restore()
 }
-export function orrery(g: Brush, t: number, show: number) {
-  const burst = step(show / 0.98) * (1 - step((show - 2.44) / 1.39))
-  const angle = step((show - 0.23) / 3.1) * turn
+export function orrery(g: Brush, t: number, show: number, actor: Acting) {
+  const { lift: burst, angle } = actor.prop
   // A full turn is continuous as the automatic performance loops.
-  mechanism(g, t, burst, angle)
-  trace(g, chart, step((show - 0.37) / 1.46), burst)
-  trace(g, coat, step((show - 1.12) / 1.75), burst)
+  mechanism(g, t, burst, angle, pin(actor, 144, 367))
+  trace(
+    g,
+    chart.map(([x, y]) => pin(actor, x, y)),
+    step((show - 0.37) / 1.46),
+    burst,
+  )
+  trace(
+    g,
+    coat.map(([x, y]) => pin(actor, x, y)),
+    step((show - 1.12) / 1.75),
+    burst,
+  )
   comet(g, (show - 1.35) / 1.14, 367, 75)
   comet(g, (show - 1.78) / 0.94, 320, 42)
   comet(g, (show - 2.03) / 1, 871, 646)
@@ -300,10 +315,13 @@ export function orrery(g: Brush, t: number, show: number) {
     ] as Point[]
   ).entries()) {
     const k = Math.max(0, Math.sin(2.95 * t + i * 3.4)) ** 7
-    light(g, x, y, 42 + burst * 25, '#ffbd42', 0.5 * k + 0.41 * burst)
-    glint(g, x, y, 15 * k + burst * 10)
+    const [px, py] = pin(actor, x, y)
+    light(g, px, py, 42 + burst * 25, '#ffbd42', 0.5 * k + 0.41 * burst)
+    glint(g, px, py, 15 * k + burst * 10)
   }
+  g.save()
+  actor.attach(g, Joint.Head, 40)
   pendant(g, [698, 348], t, burst, '#127987')
-  glint(g, 597, 274, 2.4 + 1.8 * burst)
-  blink(g, eyes, t, show)
+  expression(g, 'orrery', t, show, eyes)
+  g.restore()
 }

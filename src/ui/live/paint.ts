@@ -34,59 +34,9 @@ export function light(g: Brush, x: number, y: number, r: number, tint: string, s
 export type Lid = {
   start: Point
   end: Point
-  top: Point
-  closed: Point
   skin: [string, string, string]
   outer: 'start' | 'end'
 }
-export function blink(g: Brush, eyes: Lid[], t: number, special: number) {
-  const beat = (at: number) => step((at + 0.082) / 0.081) * (1 - step((at - 0.024) / 0.11))
-  const w = t % 11
-  const p = Math.max(
-    beat(w - 2.25),
-    beat(w - 6.12),
-    beat(w - 6.41) * 0.9,
-    beat(w - 9.82),
-    beat(special - 0.28),
-  )
-  if (p < 0.03) return
-  g.save()
-  for (const { start: a, end: b, top, closed, skin, outer } of eyes) {
-    const x = top[0] + (closed[0] - top[0]) * p
-    const y = top[1] + (closed[1] - top[1]) * p
-    const grad = g.createLinearGradient(top[0], top[1], ...closed)
-    grad.addColorStop(0, skin[0] + '00')
-    grad.addColorStop(0.19, skin[0])
-    grad.addColorStop(0.52, skin[1])
-    grad.addColorStop(1, skin[2])
-    g.beginPath()
-    g.moveTo(...a)
-    g.quadraticCurveTo(...top, ...b)
-    g.quadraticCurveTo(x, y, ...a)
-    g.fillStyle = grad
-    g.fill()
-    g.beginPath()
-    const [o, i] = outer === 'start' ? [a, b] : [b, a]
-    const d = outer === 'start' ? 1 : -1
-    g.moveTo(...o)
-    const weight = Math.min(1, Math.hypot(o[0] - i[0], o[1] - i[1]) / 66)
-    g.quadraticCurveTo(x, y + 3.5 * weight, ...i)
-    g.quadraticCurveTo(x - d * 3, y - 6.6 * weight, ...o)
-    g.fillStyle = '#28131b'
-    g.fill()
-    for (const q of [0.15, 0.22, 0.29]) {
-      const bx = (1 - q) ** 2 * o[0] + 2 * q * (1 - q) * x + q ** 2 * i[0]
-      const by = (1 - q) ** 2 * o[1] + 2 * q * (1 - q) * y + q ** 2 * i[1]
-      g.beginPath()
-      g.moveTo(bx, by)
-      g.quadraticCurveTo(bx - d * 1.3, by + 1.2, bx - d * 6 * weight, by + weight * (-3 + p * 6))
-      g.quadraticCurveTo(bx - d * 2.1, by + 1.8, bx + d * 2.6, by)
-      g.fill()
-    }
-  }
-  g.restore()
-}
-
 // Build a flexible pendant downwards from its pin, with a phase delay at
 // each joint. The tip follows the head bead after the gust has passed.
 export function pendant(g: Brush, pin: Point, t: number, gust: number, tone: string) {
