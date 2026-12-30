@@ -8,7 +8,7 @@
   --station: var(--lit);
   --gate-cut: polygon(0 0.63em, 0.63em 0, 100% 0, 100% calc(100% - 0.63em), calc(100% - 0.63em) 100%, 0 100%);
 }
-.terminal:is(.page-calendar, .page-tasks) {
+.terminal.page-tasks {
   --station: #ffd36b;
 }
 .terminal:is(.page-bag, .page-closet) {
@@ -165,8 +165,7 @@
   background-color: #86dcff19;
   color: white;
 }
-.terminal:not(.page-hall)
-  :is(.task-scroll, .inventory-grid, .chapters, .career-flow, .shelf, .hero-info) {
+.terminal:not(.page-hall) :is(.task-scroll, .inventory-grid, .chapters, .career-flow, .shelf, .hero-info) {
   scrollbar-color: #87bed996 #08192972;
   scrollbar-width: thin;
 }
@@ -184,16 +183,7 @@
     transform-origin: left;
   }
   .terminal:not(.page-hall)
-    :is(
-      .task-scroll,
-      .inventory-detail,
-      .usage-grid,
-      .tally-grid,
-      .task-rail,
-      .monthly-pass,
-      .roster-layout,
-      .wardrobe
-    ) {
+    :is(.task-scroll, .inventory-detail, .usage-grid, .tally-grid, .task-rail, .roster-layout, .wardrobe) {
     animation: station-card-in 0.32s ease-out both;
   }
   .terminal:not(.page-hall) .hub-screen :is(.metal-btn, .signal-btn):enabled:active {
@@ -228,7 +218,6 @@
     .career-data,
     .inventory-main,
     .inventory-detail,
-    .datebook,
     .wardrobe,
     .fitting
   ) {
@@ -335,104 +324,6 @@
   }
 }
 
-/* Calendar: one perforated monthly pass and a stamp book. */
-@media (min-height: 581px) and (min-width: 921px) {
-  .terminal .calendar-sheet {
-    max-height: 81dvh;
-  }
-}
-.terminal .monthly-pass {
-  border-color: #bce6ff59;
-  box-shadow: inset 0 3px var(--station);
-}
-.terminal .monthly-pass:before {
-  background: linear-gradient(170deg, #041222cc, transparent 33%, #0511259b 53%, #071426f2 72%, #111f36);
-}
-.terminal .monthly-pass section {
-  position: relative;
-  border-color: #bedffa87;
-}
-.terminal .monthly-pass section:before,
-.terminal .monthly-pass section:after {
-  content: '';
-  position: absolute;
-  width: 1.6em;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  top: -0.8em;
-  border: 1px solid #aecde85e;
-  background: #031227;
-}
-.terminal .monthly-pass section:before {
-  left: calc(-1 * clamp(14px, 2.1vw, 40px) - 0.8em);
-}
-.terminal .monthly-pass section:after {
-  right: calc(-1 * clamp(14px, 2.1vw, 40px) - 0.8em);
-}
-.ticket-bars {
-  position: absolute;
-  top: clamp(22px, 2.5vw, 52px);
-  right: clamp(16px, 2.2vw, 50px);
-  width: 23%;
-  height: 7%;
-  background: repeating-linear-gradient(
-    90deg,
-    #dcecff 0 1px,
-    transparent 1px 4px,
-    #dcecff 4px 6px,
-    transparent 6px 8px,
-    #dcecff 8px 12px,
-    transparent 12px 15px
-  );
-  opacity: 0.78;
-}
-.terminal .datebook .days button {
-  border-radius: 1px;
-  background: linear-gradient(143deg, #315169, #162f4e);
-  box-shadow:
-    inset 0 1px #def0fe13,
-    inset 0 -2px #84c1f026;
-  transition:
-    filter 0.17s,
-    border-color 0.17s;
-}
-.terminal .datebook .days .missed {
-  filter: none;
-  background: linear-gradient(110deg, #1a344b, #11233a);
-}
-.terminal .datebook .missed b {
-  color: #9fbcd3;
-}
-.terminal .datebook .missed .day-item {
-  opacity: 0.53;
-  filter: saturate(0.65);
-}
-.terminal .datebook .days .boost {
-  background: linear-gradient(138deg, #574e86, #242953);
-  border-color: #bca2ff77;
-}
-.terminal .datebook .days .stamped {
-  background: linear-gradient(145deg, #216265, #112d44);
-  border-color: #67ffdc80;
-}
-.terminal .datebook .days button[aria-current] {
-  background: radial-gradient(circle, #b47424 0, #743d23 64%, #462d1d);
-  box-shadow:
-    inset 0 1px #ffeab7,
-    0 0 1em #ffa60030;
-}
-.terminal .datebook .days button:is(:hover, :focus-visible) {
-  border-color: #9ed7ff;
-  filter: brightness(1.2);
-}
-.terminal .datebook .days button[aria-pressed='true'] {
-  outline-color: var(--station);
-}
-@media (max-width: 720px) {
-  .ticket-bars {
-    display: none;
-  }
-}
 /* Player pass and train log */
 .terminal .career-main {
   border-top: 2px solid var(--station);
@@ -623,11 +514,9 @@
   color: #cde2f5;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .terminal .datebook .days .day-item,
   .terminal .inventory-grid .bag-object {
     transition: scale 0.2s ease;
   }
-  .terminal .datebook .days button:hover .day-item,
   .terminal .inventory-grid button:hover .bag-object {
     scale: 1.07;
   }

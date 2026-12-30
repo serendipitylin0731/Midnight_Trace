@@ -22,7 +22,7 @@
 
 ### 转场插画
 
-[浏览全部 24 张插画和八种光标](docs/loading.md)。每轮随机排出 12 张特员故事和 12 张风景，全部看过才重新洗牌。每张插画完整显示至少 1.2 秒，切换时同步准备下一页面的图片、字体和模型。缩放窗口时会按每张画的构图保留人物和地标。
+[浏览全部 24 张插画和八种光标](docs/loading.md)。每轮随机排出 12 张特员故事和 12 张风景，全部看过才重新洗牌。启动、切换城市、进入作战和重建大厅时会展示插画，特员列表、3D 档案、招募和皮肤展柜仅在本次启动后初次打开时展示。每张插画完整显示至少 1.2 秒，期间同步准备图片、字体和模型。缩放窗口时会按每张画的构图保留人物和地标。
 
 [![失窃前夜，三名特员在车站调查一张金色车票](docs/loading-cast.jpg)](docs/loading.md)
 
@@ -44,7 +44,7 @@
 
 [背包](docs/bag.jpg)只展示已持有的零时车票、特员兑换券、培养材料和同名卡。零时车票的票面按北京时间显示时分，每分钟更新。[42 件培养物品](docs/materials-atlas.jpg)都有独立插画。在[培养计划](docs/upgrade-plan.jpg)中悬停或点击材料，可查[高掉率关卡与实战地图](docs/source.jpg)和[合成表](docs/recipe.jpg)。升级无需同名卡。用 1 张同名卡可为该特员永久激活一个[组织搭档](docs/organization.jpg)特性，也可以在背包[自选补给](docs/dispatch.jpg)。商城的[特员交易](docs/trade.jpg)支持同名卡换券，每天北京时间零点轮换 10 位特员，其中有 1 位 SR 和 4 至 5 位 B。每位特员每日限兑一次，已拥有时获得 1 张同名卡。每张地图在选图及配队时都可查看[材料掉落](docs/drop-map.jpg)。
 
-头像旁是[每月签到](docs/checkin-phone.jpg)，点击今天的日期格可直接[领奖](docs/attendance-award.jpg)。点头像进入生涯，查看[行动统计](docs/stats.jpg)、收藏和城市护照里的[纪念票册](docs/album.jpg)。从大厅或生涯都能进入[全屏展示预览](docs/standby.jpg)，确认或返回后回到原处。
+点击头像旁的签到按钮直接弹出[当月日历](docs/checkin-phone.jpg)，点今天的日期格即可[领奖](docs/attendance-award.jpg)。确认后回到日历，点空白处、右上角关闭键或按 Esc 回到大厅。点头像进入生涯，查看[行动统计](docs/stats.jpg)、收藏和城市护照里的[纪念票册](docs/album.jpg)。从大厅或生涯都能进入[全屏展示预览](docs/standby.jpg)，确认或返回后回到原处。
 
 [关卡清单](docs/chapters.md) · [招募、皮肤、背包与养成](docs/hub.md) · [全员立绘与皮肤](docs/specialists.jpg) · [精修前后对照](docs/portrait-detail.jpg) · [3D 棋子](docs/characters.png) · [技能、道具和事件图鉴](docs/handbook.md)
 

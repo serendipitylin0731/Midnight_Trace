@@ -5,7 +5,7 @@ import { profiles, badgeCode } from './profiles'
 import { cityBoard } from '../../maps/catalog'
 import { reachLabel } from '../../game/sight'
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
-import { loadPage } from '../transit'
+import { openGallery } from '../transit'
 import {
   ArrowUp,
   BookOpenText,
@@ -462,7 +462,7 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
   list.sort(ownedFirst(h.units, priority))
   const visit = useCallback(
     (id: string) => {
-      loadPage(
+      openGallery(
         'dossier',
         () => {
           if (roles[id].side !== side) {
@@ -491,10 +491,8 @@ export function Barracks({ start, board, ...hub }: HubState & { start?: string; 
     fn()
   }
   function back() {
-    loadPage('heroes', () => {
-      open(false)
-      if (!list.length) reset()
-    })
+    open(false)
+    if (!list.length) reset()
   }
   useEffect(() => {
     if (!opened) return

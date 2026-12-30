@@ -105,7 +105,7 @@ export function Dialog({
             e.currentTarget.querySelectorAll<HTMLElement>(
               'button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href],summary,[tabindex="0"]',
             ),
-          ).filter((b) => b.getClientRects().length > 0)
+          ).filter((b) => b.tabIndex >= 0 && b.getClientRects().length > 0)
           const first = buttons.at(0),
             last = buttons.at(-1)
           if (!first || !last) return

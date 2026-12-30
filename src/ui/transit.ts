@@ -6,27 +6,34 @@ import './transit.css'
 const stops = {
   boot: '零时暗线',
   hall: '行动大厅',
-  setup: '实战准备',
   brief: '阵容盲选',
-  deploy: '选择出生站',
   match: '实战',
-  story: '主线行动',
   training: '零点试车',
   heroes: '特员档案',
   dossier: '特员数据',
-  skins: '特员服装',
   draw: '特员招募',
   shop: '商城',
-  bag: '背包',
-  tasks: '任务',
-  calendar: '签到',
-  career: '个人生涯',
-  closet: '收藏',
-  standby: '大厅展示',
   stage: '主线作战',
 } as const
 
 type Stop = keyof typeof stops
+
+// Only the first batch of full portraits or the first 3D model needs a cover.
+// This lasts for the current client session, never across a reload.
+type Gallery = 'heroes' | 'dossier' | 'draw' | 'shop'
+const visited = new Set<Gallery>()
+export function openGallery(to: Gallery, change: () => void, title?: string) {
+  if (visited.has(to)) return change()
+  loadPage(
+    to,
+    () => {
+      change()
+      visited.add(to)
+    },
+    title,
+  )
+}
+
 type Trip = { to: Stop; change: () => void; title?: string; before?: () => Promise<void> }
 const listeners = new Set<() => void>()
 let travelling = false

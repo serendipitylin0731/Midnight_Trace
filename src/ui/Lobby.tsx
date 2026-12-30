@@ -3,13 +3,12 @@ import { Check, EyeOff, Play, UserRound, UserRoundMinus } from 'lucide-react'
 import { performances, releases } from './skinSeries'
 import type { Session } from './session'
 import { sound } from './sfx'
-import { loadPage } from './transit'
+import { openGallery } from './transit'
 import { Standby, type PreviewLook } from './hub/Standby'
 import { Home, Scene, type Controls } from './hub/Concourse'
 import type { Tab, HubState } from './hub/Kit'
 import type { Profile } from './hub/progress'
 import type { Apply } from './hub/useProfile'
-import { Attendance } from './hub/Attendance'
 import { Backpack } from './hub/Backpack'
 import { Shop } from './hub/Shop'
 import { Missions } from './hub/Missions'
@@ -47,7 +46,7 @@ interface LobbyProps extends Controls {
   profile: Profile
   saved: boolean
   apply: Apply
-  show: (s: string, origin: Tab) => void
+  show: HubState['show']
   enabled: boolean
 }
 export function Lobby({
@@ -83,13 +82,15 @@ export function Lobby({
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
   const closePreview = () => {
-    loadPage(tab, () => setPreview(undefined))
+    setPreview(undefined)
     sound('select', enabled)
   }
   const go: HubState['go'] = (next, selected) => {
-    const target =
-      next === 'hall' && selected === 'standby' ? 'standby' : next === 'heroes' && selected ? 'dossier' : next
-    loadPage(target, () => switchTab(next, selected))
+    const change = () => switchTab(next, selected)
+    if (next === 'heroes') return openGallery(selected ? 'dossier' : 'heroes', change)
+    if (next === 'draw' || (next === 'shop' && (!selected || selected === 'star')))
+      return openGallery(next, change)
+    change()
   }
   const switchTab: HubState['go'] = (next, selected) => {
     if (next === 'hall' && selected === 'standby') {
@@ -113,7 +114,7 @@ export function Lobby({
     profile,
     apply,
     go,
-    show: (name) => show(name, tab),
+    show,
     note,
     soundOn: enabled,
   }
@@ -214,8 +215,6 @@ export function Lobby({
             <StoryPage key={at} {...hub} start={at} tutorial={tutorial} play={play} />
           ) : tab === 'heroes' ? (
             <Barracks key={at} {...hub} board={controls.board} start={at} />
-          ) : tab === 'calendar' ? (
-            <Attendance key={profile.day.key} {...hub} board={controls.board} />
           ) : tab === 'shop' ? (
             <Shop
               board={controls.board}

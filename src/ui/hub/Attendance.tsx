@@ -1,9 +1,9 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, CalendarCheck, ChevronsRight, CalendarDays } from 'lucide-react'
 import { asset } from '../assets'
-import { pad } from '../shared'
+import { Dialog, pad } from '../shared'
 import { sound } from '../sfx'
-import { HubTitle, type HubState } from './Kit'
+import type { HubState } from './Kit'
 import { Coin, Loot, MaterialIcon } from './Resources'
 import { SupplyArt } from './SupplyArt'
 import { stockEntries, materialById } from './materials'
@@ -11,8 +11,11 @@ import { attendanceGifts, attendanceXP, calendar } from './calendar'
 import { cityScene } from './cities'
 import './attendance.css'
 
-export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubState & { board: string }) {
+type Props = Pick<HubState, 'profile' | 'apply' | 'soundOn'> & { board: string; close: () => void }
+
+export function Attendance({ profile: p, apply, soundOn, board, close }: Props) {
   const today = p.day.key
+  const [message, note] = useState('')
   const { year, month, date, first, length, offset } = calendar(today)
   // A preview of another day expires at midnight, even within the same month.
   const [preview, setPreview] = useState({ today, day: today })
@@ -47,13 +50,17 @@ export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubS
     inspect(today)
   }
   return (
-    <section className="hub-screen attendance">
-      <HubTitle title="每月签到" caption="DAILY PASS" go={go}>
+    <Dialog
+      wide
+      title="每月签到"
+      close={close}
+      actions={
         <div className="attendance-status" title="每天北京时间零点刷新">
           <CalendarDays />
           本月已签到 <strong>{p.signIns.length}</strong> 天
         </div>
-      </HubTitle>
+      }
+    >
       <div className="calendar-sheet">
         <aside className="monthly-pass">
           <img className="pass-art" alt="" src={asset(cityScene(board).file)} />
@@ -154,10 +161,10 @@ export function Attendance({ profile: p, go, apply, note, soundOn, board }: HubS
               <i />
               {date} 日 · {status(today)}
             </span>
-            <small>每天 0 点更新，当日有效</small>
+            <small role="status">{message || '北京时间 0 点更新，当日有效'}</small>
           </footer>
         </div>
       </div>
-    </section>
+    </Dialog>
   )
 }

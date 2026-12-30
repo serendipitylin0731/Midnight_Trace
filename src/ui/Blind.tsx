@@ -210,10 +210,6 @@ export function Blind(props: Props) {
   }
   function confirm() {
     if (deploying && !done) return
-    if (!both && !deploying) return loadPage('deploy', nextStep)
-    nextStep()
-  }
-  function nextStep() {
     advance(step + 1)
     activate(undefined)
     select('')

@@ -76,16 +76,15 @@ export function Scene({
       aria-hidden="true"
     >
       {!front && <CityArt board={board} />}
-      {front && (
-        <CityMotion
-          key={board}
-          board={board}
-          paused={paused}
-          title={cityBoard(board).title}
-          index={1 + boards.findIndex((b) => b.id === board)}
-          theme={scene.id}
-        />
-      )}
+      {/* Keep the painted station while browsing. Only the visible hall animates. */}
+      <CityMotion
+        key={board}
+        board={board}
+        paused={paused || !front}
+        title={cityBoard(board).title}
+        index={1 + boards.findIndex((b) => b.id === board)}
+        theme={scene.id}
+      />
       <div className="hub-vignette" />
       {front && (
         <>
@@ -280,7 +279,8 @@ export function Home({ hub, controls, hide }: { hub: HubState; controls: Control
         <button
           className={'calendar-key checkin' + (signed ? '' : ' available')}
           data-page="calendar"
-          onClick={() => go('calendar')}
+          aria-haspopup="dialog"
+          onClick={() => show('calendar')}
           aria-label={signed ? '每月签到 · 今日已签到' : '每月签到 · 今日可领'}
         >
           <span>

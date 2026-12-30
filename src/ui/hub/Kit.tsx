@@ -10,17 +10,7 @@ import { levelOf, type Profile } from './progress'
 import type { Apply } from './useProfile'
 
 export type Tab =
-  | 'hall'
-  | 'calendar'
-  | 'tasks'
-  | 'career'
-  | 'draw'
-  | 'closet'
-  | 'heroes'
-  | 'story'
-  | 'bag'
-  | 'skins'
-  | 'shop'
+  'hall' | 'tasks' | 'career' | 'draw' | 'closet' | 'heroes' | 'story' | 'bag' | 'skins' | 'shop'
 export interface HubState {
   profile: Profile
   apply: Apply

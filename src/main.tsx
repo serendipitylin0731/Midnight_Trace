@@ -11,6 +11,7 @@ import { tripForView, type Clip } from './ui/motion'
 import { Showcase } from './ui/Showcase'
 import { Result, PassportBook } from './ui/Outcome'
 import { useProfile } from './ui/hub/useProfile'
+import { Attendance } from './ui/hub/Attendance'
 import { LobbyAward, RewardDialog } from './ui/hub/RewardDialog'
 import type { Award } from './ui/hub/rewards'
 import { Costumes } from './ui/Look'
@@ -57,7 +58,6 @@ import './style.css'
 import './ui/hub/chrome.css'
 import { SizeCover, useSmallDesktop } from './ui/Desktop'
 import { loadPage, useTravelling } from './ui/transit'
-import type { Tab } from './ui/hub/Kit'
 import './ui/phone.css'
 import './ui/controls.css'
 import './ui/briefing.css'
@@ -77,7 +77,6 @@ function App() {
 }
 function GameView({ career, constrained }: { career: ReturnType<typeof useProfile>; constrained: boolean }) {
   const loading = useTravelling()
-  const origin = useRef<Tab>('hall')
   const [session, setSession] = useState(lobbySession)
   const [home, setHome] = useState(true)
   const [nextCity, chooseCity] = useState(() => {
@@ -182,16 +181,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
   const timer = useRef<number>(0)
   const close = () => show('')
   const openSettings = () => show('sound')
-  const returnHome = () => leaveBoard('hall')
-  function openPage(next: string, from: Tab = 'hall') {
-    if (next === 'setup' || next.startsWith('setup:') || next.startsWith('contract:')) {
-      origin.current = from
-      loadPage('setup', () => show(next))
-    } else show(next)
-  }
-  function leaveBoard(destination: 'hall' | 'tasks' | 'story') {
-    loadPage(destination, () => returnToLobby(destination))
-  }
+  const returnHome = () => loadPage('hall', () => returnToLobby('hall'))
   function returnToLobby(destination: 'hall' | 'tasks' | 'story') {
     close()
     clearTimeout(timer.current)
@@ -458,7 +448,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         initialCity={home ? nextCity : undefined}
         initialSide={modal === 'setup:hunter' ? 'hunter' : modal === 'setup:runner' ? 'runner' : undefined}
         go={prepare}
-        close={() => (home ? loadPage(origin.current, close) : show(s.winner ? 'end' : ''))}
+        close={() => show(!home && s.winner ? 'end' : '')}
         tickets={record.tickets}
         request={contracts.find((c) => modal === 'contract:' + c.id)}
       />
@@ -506,12 +496,10 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           saved={profileSaved}
           apply={apply}
           enabled={enabled}
-          close={() =>
-            loadPage('story', () => {
-              setLesson(undefined)
-              land('story')
-            })
-          }
+          close={() => {
+            setLesson(undefined)
+            land('story')
+          }}
         />
         {settings}
       </>
@@ -523,15 +511,12 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
         ticket={brief}
         units={profile.heroes.units}
         start={start}
-        cancel={() =>
-          loadPage(brief.stage ? 'story' : 'setup', () => {
-            setBrief(null)
-            if (brief.stage) {
-              if (!home) returnToLobby('story')
-              else land('story')
-            } else show('setup')
-          })
-        }
+        cancel={() => {
+          setBrief(null)
+          if (!brief.stage) show('setup')
+          else if (!home) returnToLobby('story')
+          else land('story')
+        }}
       />
     )
   const scanReport = receipt && <Receipt report={receipt} s={s} close={() => setReceipt(null)} />
@@ -563,7 +548,7 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           landing={landing}
           play={beginStage}
           tutorial={(part) => loadPage('training', () => setLesson(part))}
-          show={openPage}
+          show={show}
           suspended={overlay || away || !!modal}
           enabled={enabled}
           profile={profile}
@@ -846,11 +831,18 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
       {modal === 'passport' && (
         <PassportBook
           record={record}
-          play={(id) => openPage('contract:' + id, 'career')}
+          play={(id) => show('contract:' + id)}
           close={() => show(s.winner && !home ? 'end' : '')}
         />
       )}
       {modal === 'stage' && challenge && <StageTracker session={session} close={close} />}
+      {home &&
+        modal === 'calendar' &&
+        (career.pending ? (
+          <RewardDialog award={career.pending} close={career.dismiss} saved={profileSaved} />
+        ) : (
+          <Attendance profile={profile} apply={apply} board={nextCity} soundOn={enabled} close={close} />
+        ))}
       {home && !modal && career.pending && (
         <LobbyAward award={career.pending} close={career.dismiss} saved={profileSaved} />
       )}
@@ -867,15 +859,15 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
           <Result
             staminaFullAt={profile.staminaFullAt}
             home={returnHome}
-            tasks={() => leaveBoard('tasks')}
-            backToStory={() => leaveBoard('story')}
+            tasks={() => returnToLobby('tasks')}
+            backToStory={() => returnToLobby('story')}
             reward={profile.matches.find((m) => m.id === session.runId)}
             ready={unclaimed(profile).length}
             recent={recent}
             session={session}
             passport={record}
             close={close}
-            setup={() => openPage('setup')}
+            setup={() => show('setup')}
             again={again}
             openBook={() => show('passport')}
           />

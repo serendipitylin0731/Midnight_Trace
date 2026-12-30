@@ -65,6 +65,9 @@
   --slant: clamp(12px, 1.4vw, 26px);
   font-size: var(--unit);
 }
+.concourse.quiet > :is(.station-setting, .station-motion, .station-glass) {
+  visibility: hidden;
+}
 .concourse .hub-cutout {
   position: absolute;
   left: 37.7%;
