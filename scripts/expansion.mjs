@@ -476,6 +476,31 @@ async function shopAndCollection(phone) {
       (phone ? 'touch' : 'desktop'),
   )
 }
+async function checkTradeShelf(q) {
+  const layout = await q('.trade-grid').evaluate(async (grid) => {
+    const cards = Array.from(grid.querySelectorAll('[data-redeem]'))
+    await Promise.all(cards.map((b) => b.querySelector('.trade-art img').decode()))
+    const frame = grid.getBoundingClientRect()
+    return {
+      fits: grid.scrollHeight <= grid.clientHeight && grid.scrollWidth <= grid.clientWidth,
+      visible: cards.every((b) => {
+        const art = b.querySelector('.trade-art')
+        const card = b.getBoundingClientRect()
+        const cost = b.querySelector('.trade-cost').getBoundingClientRect()
+        return (
+          art.querySelector('[data-look]').dataset.look === b.dataset.redeem &&
+          art.clientHeight > 60 &&
+          b.clientHeight > 90 &&
+          card.left >= frame.left - 1 &&
+          card.right <= frame.right + 1 &&
+          cost.bottom <= card.bottom + 1 &&
+          card.bottom <= frame.bottom + 1
+        )
+      }),
+    }
+  })
+  assert.deepEqual(layout, { fits: true, visible: true })
+}
 async function dailyTrade(phone) {
   const p = newProfile(Date.now())
   const [owned, ...today] = tradeRoster(p.day.key)
@@ -502,14 +527,7 @@ async function dailyTrade(phone) {
   await q('[data-convert=swift][data-priority]').waitFor()
   const ids = () => q('[data-redeem]').evaluateAll((buttons) => buttons.map((b) => b.dataset.redeem).sort())
   assert.deepEqual(await ids(), today.slice().sort())
-  assert.ok(
-    await q('[data-redeem]').evaluateAll((buttons) =>
-      buttons.every((b) => {
-        const cost = b.querySelector('.trade-cost').getBoundingClientRect()
-        return b.clientHeight > 90 && cost.bottom <= b.getBoundingClientRect().bottom + 1
-      }),
-    ),
-  )
+  await checkTradeShelf(q)
   const id = today.find((n) => roles[n].rank === 'B')
   await click('[data-redeem=' + id + ']')
   assert.ok(await q('[data-trade-confirm=redeemHero]').isDisabled())
@@ -535,6 +553,20 @@ async function dailyTrade(phone) {
   assert.deepEqual((await read()).heroes, h)
   if (!phone) {
     await click('[data-page=shop]')
+    for (const selector of ['.skin-rack', '.fit-strip']) {
+      const rail = q(selector)
+      await rail.hover()
+      assert.equal(await rail.evaluate((el) => getComputedStyle(el).scrollbarWidth), 'none')
+      // A fine wheel step used to snap straight back to the first card.
+      await page.mouse.wheel(0, 36)
+      await page.waitForFunction((s) => document.querySelector(s).scrollLeft > 0, selector, { timeout: 2000 })
+      await page.mouse.wheel(0, -36)
+      await page.waitForFunction((s) => document.querySelector(s).scrollLeft === 0, selector, {
+        timeout: 2000,
+      })
+      if (selector === '.skin-rack') await click('.skin-rack [data-offer]')
+    }
+    await click('.fit-back')
     await click('[data-section=trade]')
     await click('[data-redeem]')
     const next = new Date()
@@ -550,6 +582,10 @@ async function dailyTrade(phone) {
         .slice()
         .sort(),
     )
+    await checkTradeShelf(q)
+    await q('[data-trade-filter=side]').selectOption('hunter')
+    assert.equal((await ids()).length, 4)
+    await checkTradeShelf(q)
     assert.equal((await read()).heroes.vouchers, h.vouchers)
   }
   await page.close()
@@ -2075,6 +2111,9 @@ try {
   } else if (process.argv.includes('--costumes')) {
     await dynamicOutfit(false)
     await dynamicOutfit(true)
+  } else if (process.argv.includes('--market')) {
+    await dailyTrade(false)
+    await dailyTrade(true)
   } else {
     await landscape(390, 844, true)
     await landscape(320, 568, false)

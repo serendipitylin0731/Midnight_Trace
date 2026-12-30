@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
 import { useDaylight, PreviewTimePicker } from './Daylight'
 import { times, type TimeSetting } from './cityRoutes'
@@ -176,6 +176,27 @@ function SkinRack({ hub }: { hub: HubState }) {
   const ownedSkins = offers.filter((skin) => items.owned.includes(skin.id))
   const rack = [...offers.filter((skin) => !items.owned.includes(skin.id)), ...ownedSkins]
   const row = useRef<HTMLDivElement>(null)
+  // Keep native horizontal panning and zoom. A vertical wheel anywhere on
+  // the collection or fitting panel moves its own rail, including fine steps.
+  const wheelArea = useCallback((area: HTMLElement | null) => {
+    if (!area) return
+    const wheel = (e: WheelEvent) => {
+      const rail = row.current
+      if (
+        !rail ||
+        rail.scrollWidth <= rail.clientWidth ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        Math.abs(e.deltaX) >= Math.abs(e.deltaY)
+      )
+        return
+      e.preventDefault()
+      const unit = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? rail.clientWidth : 1
+      rail.scrollLeft += e.deltaY * unit
+    }
+    area.addEventListener('wheel', wheel, { passive: false })
+    return () => area.removeEventListener('wheel', wheel)
+  }, [])
   const last = useRef('')
   const [play, perform] = useState(0)
   const [t, select] = useState<ShopSkin>()
@@ -189,22 +210,23 @@ function SkinRack({ hub }: { hub: HubState }) {
   useLayoutEffect(() => {
     const rail = row.current
     const card = rail?.querySelector<HTMLElement>('[data-offer="' + last.current + '"]')
-    if (rail && card) rail.scrollLeft = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2
+    if (rail && card) {
+      const stride = card.offsetWidth + parseFloat(getComputedStyle(rail).columnGap)
+      const center = card.offsetLeft - (rail.clientWidth - card.offsetWidth) / 2
+      rail.scrollLeft = Math.round(center / stride) * stride
+    }
   }, [t, line, ownedSkins.length])
   const scroll = (dir: number) => {
     const rail = row.current
     if (!rail) return
-    rail.scrollBy({
-      left: dir * rail.clientWidth * 0.94,
+    // The gap after the sixth card is outside the viewport. Account for
+    // rounded scroll offsets when paging after a partial wheel movement.
+    const page = rail.clientWidth + parseFloat(getComputedStyle(rail).columnGap)
+    const start = dir > 0 ? Math.floor((rail.scrollLeft + 1) / page) : Math.ceil((rail.scrollLeft - 1) / page)
+    rail.scrollTo({
+      left: (start + dir) * page,
       behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth',
     })
-  }
-  const railProps = {
-    ref: row,
-    onWheel: (event: React.WheelEvent<HTMLDivElement>) => {
-      if (!event.ctrlKey && !event.shiftKey && !event.deltaX)
-        event.currentTarget.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 32 : 1)
-    },
   }
   useEffect(() => {
     if (!t) return
@@ -222,7 +244,7 @@ function SkinRack({ hub }: { hub: HubState }) {
     const look = appearance(t.role, original ? '' : t.id)
     const performance = releases[t.id]?.performance
     return (
-      <article className="skin-fit" data-series={skinSeries(t.id)} style={tint(t)}>
+      <article className="skin-fit" ref={wheelArea} data-series={skinSeries(t.id)} style={tint(t)}>
         <div className="fit-stage">
           <CostumeArt look={look} play={play} />
           <button className="metal-btn fit-back" onClick={() => open()}>
@@ -256,7 +278,7 @@ function SkinRack({ hub }: { hub: HubState }) {
             <h2>{original ? look.name : t.name.split(' · ').at(-1)}</h2>
             <p>{original ? '当前为原装预览，兑换的是「' + t.name.split(' · ').at(-1) + '」。' : t.text}</p>
           </div>
-          <div className="fit-strip" {...railProps}>
+          <div className="fit-strip" ref={row}>
             {rack.map((skin) => (
               <button
                 key={skin.id}
@@ -279,7 +301,7 @@ function SkinRack({ hub }: { hub: HubState }) {
     )
   }
   return (
-    <div className="skin-collection">
+    <div className="skin-collection" ref={wheelArea}>
       <div className="stock-header skin-lines">
         {(['all', ...lines] as const).map((key) => (
           <button
@@ -309,7 +331,7 @@ function SkinRack({ hub }: { hub: HubState }) {
           </>
         )}
       </div>
-      <div className="market-grid skin-rack" data-shelf="star" {...railProps}>
+      <div className="market-grid skin-rack" data-shelf="star" ref={row}>
         {rack.map((skin) => {
           const owned = items.owned.includes(skin.id)
           return (

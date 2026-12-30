@@ -312,6 +312,10 @@
   gap: 1.65em;
   padding: 5% 8%;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+.outfit-select::-webkit-scrollbar {
+  display: none;
 }
 .outfit-header {
   justify-content: space-between;

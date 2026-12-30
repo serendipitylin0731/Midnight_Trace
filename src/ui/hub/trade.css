@@ -75,8 +75,7 @@
 .trade-title select:hover {
   border-color: var(--station);
 }
-.trade-stack,
-.trade-grid {
+.trade-stack {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -86,8 +85,6 @@
   gap: var(--trade-gap);
   flex: 1;
   align-content: start;
-}
-.trade-stack {
   padding: 0 0.65em var(--trade-gap);
 }
 .trade-stack button {
@@ -150,27 +147,62 @@
   margin-top: 0.65em;
 }
 .trade-grid {
+  display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  padding-right: 0.36em;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--trade-gap);
+}
+.trade-grid[data-single-row='true'] {
+  grid-template-columns: none;
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 32%);
+  justify-content: center;
 }
 .trade-grid button {
   position: relative;
   isolation: isolate;
-  display: block;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: stretch;
+  gap: 0;
+  container-type: size;
   min-width: 0;
+  min-height: 0;
   overflow: hidden;
   border: 1px solid #97bddb5e;
-  background: #122940;
+  background: #10243b;
   border-radius: 2px;
   color: white;
   text-align: left;
 }
-.trade-grid .face {
-  display: block;
-  border-radius: 0;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1.12;
+.trade-art {
+  grid-area: 1 / 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  background:
+    linear-gradient(118deg, transparent 24%, #ffffff19 24% 32%, transparent 32% 74%, #0a142f42 74%),
+    repeating-linear-gradient(118deg, transparent 0 5px, #ffffff0a 5px 6px),
+    radial-gradient(
+      ellipse at 49% 38%,
+      color-mix(in srgb, var(--signal) 72%, white),
+      color-mix(in srgb, var(--ink) 82%, #395379) 60%,
+      #08182d 105%
+    );
+}
+.trade-art .costume-art {
+  position: absolute;
+  height: clamp(100%, 202cqw, var(--art-height));
+  aspect-ratio: 2 / 3;
+  left: 50%;
+  top: 3%;
+  translate: var(--focus) var(--crop);
+  mask-image: linear-gradient(black 84%, transparent);
+  filter: drop-shadow(0.2em 0.25em 0.36em #06152e94);
 }
 .trade-grid i,
 .trade-grid .insignia {
@@ -181,36 +213,40 @@
 .trade-grid i {
   padding: 0.19em 0.85em 0.19em 0.45em;
   left: 0;
-  font: italic 900 1.13em/1.15 Arial;
+  font: italic 900 clamp(12px, 8cqw, 1.2em)/1.15 Arial;
   color: var(--rank);
   border-left: 3px solid;
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.52em) 100%, 0 100%);
 }
 .trade-grid .insignia {
   right: 0;
-  width: 1.88em;
+  width: clamp(18px, 14cqw, 2em);
   padding: 0.17em;
   border-bottom-left-radius: 0.51em;
 }
 .trade-name {
+  grid-area: 1 / 1;
   position: relative;
-  height: 3.9em;
-  margin-top: -3.9em;
+  align-self: end;
+  height: 41cqh;
   align-items: flex-end;
   justify-content: space-between;
-  padding: 0 0.55em 0.45em;
-  background: linear-gradient(transparent, #061223f7 90%);
+  gap: 0.18em;
+  padding: 0 4.5cqw clamp(4px, 3cqh, 0.7em);
+  background: linear-gradient(transparent, #051025b0 51%, #061321f7 95%);
   white-space: nowrap;
+  text-shadow: 0 1px 3px #001;
 }
 .trade-name strong {
-  font: 400 1.42em/1.1 var(--title);
-  text-shadow: 1px 2px 3px #000;
+  font: 400 clamp(14px, 11cqw, 1.65em)/1.05 var(--title);
 }
 .trade-name small {
-  color: #bcfff0;
+  color: #e0edff;
+  font-size: clamp(10px, 6.3cqw, 0.95em);
 }
 .trade-cost {
-  padding: 0.43em 0.58em;
+  height: clamp(22px, 15cqh, 2.65em);
+  padding: 0 4.5cqw;
   border-top: 2px solid var(--rank);
   font: 700 1em var(--mono);
   color: #f6dfaf;
@@ -247,11 +283,11 @@
   color: #91ffe0;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .trade-grid .face {
+  .trade-art .costume-art {
     transition: transform 0.22s;
     transform-origin: 50% 25%;
   }
-  .trade-grid button:hover .face {
+  .trade-grid button:hover .costume-art {
     transform: scale(1.05);
   }
 }
@@ -295,11 +331,6 @@
 }
 .trade-tally strong {
   color: #ffae9b;
-}
-@media (max-width: 850px) {
-  .trade-name small {
-    font-size: 0.82em;
-  }
 }
 @media (max-height: 550px), (max-width: 950px) {
   .trade-title h2 {
@@ -366,12 +397,5 @@
   .trade-floor {
     grid-template-columns: 31% minmax(0, 1fr);
     gap: 0.75em;
-  }
-  .trade-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .trade-name,
-  .trade-cost {
-    padding-inline: 0.42em;
   }
 }

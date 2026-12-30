@@ -1,7 +1,8 @@
 import { useState, type CSSProperties } from 'react'
 import { ArrowRight, ChevronRight, Clock3, Layers3, Minus, Plus } from 'lucide-react'
 import { organizations, rankColor, ranks, roles, teamName } from '../../game/roles'
-import { Insignia } from '../Look'
+import { CostumeArt, Insignia, lookStyle } from '../Look'
+import { appearance } from '../appearance'
 import { Dialog, Face } from '../shared'
 import { sound } from '../sfx'
 import type { HubState } from './Kit'
@@ -236,23 +237,35 @@ export function Trade({ hub, target }: { hub: HubState; target?: string }) {
           </select>
         </div>
         {visible.length ? (
-          <div className="trade-grid" key={[rank, side, day].join('-')}>
+          <div className="trade-grid" key={[rank, side, day].join('-')} data-single-row={visible.length <= 4}>
             {visible.map((id) => {
               const role = roles[id]
               const price = voucherPrice[role.rank]
+              const look = appearance(id)
               return (
                 <button
                   key={id}
                   data-redeem={id}
                   data-priority={id === target || undefined}
                   data-affordable={vouchers >= price}
-                  style={{ '--rank': rankColor[role.rank] } as CSSProperties}
+                  style={
+                    {
+                      ...lookStyle(look),
+                      '--rank': rankColor[role.rank],
+                      '--focus': -look.focus + '%',
+                      '--crop': -look.top * 0.42 + '%',
+                      // Retain the pose while centering the eyes on long and short crops.
+                      '--art-height': 36 + look.width * 60 + '%',
+                    } as CSSProperties
+                  }
                   aria-label={[role.name, role.rank, teamName[role.side], price + ' 张特员兑换券'].join(
                     ' · ',
                   )}
                   onClick={() => choose('redeemHero', id)}
                 >
-                  <Face id={id} variant="" />
+                  <span className="trade-art">
+                    <CostumeArt look={look} thumbnail />
+                  </span>
                   <i>{role.rank}</i>
                   <Insignia role={id} />
                   <span className="trade-name">

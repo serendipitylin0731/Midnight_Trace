@@ -469,7 +469,8 @@
   }
 }
 
-/* Six permanent skins share a single uninterrupted fitting rail. */
+/* Six cards per view. Keep the rail free of snap points so short wheel
+   deltas aren't swallowed when the nearest card hasn't changed. */
 .skin-collection,
 .skin-fit,
 .sky-shop {
@@ -494,11 +495,15 @@
   grid-auto-columns: calc((100% - 5vw) / 6);
   gap: 1vw;
   overflow: auto hidden;
-  scroll-snap-type: x proximity;
-  padding: 0 0 0.35em;
+  padding: 0;
 }
-.skin-rack button {
-  scroll-snap-align: start;
+.market-grid.skin-rack,
+.fit-strip {
+  scrollbar-width: none;
+}
+.skin-rack::-webkit-scrollbar,
+.fit-strip::-webkit-scrollbar {
+  display: none;
 }
 .skin-lines button {
   background: #0c2137dd;
@@ -835,10 +840,7 @@
   grid-template-rows: auto;
   overflow: auto hidden;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: #86a1c4 #071527;
   flex-shrink: 0;
-  padding-bottom: 0.5em;
   gap: 0.55em;
   margin: 0 1.85em 2em;
 }

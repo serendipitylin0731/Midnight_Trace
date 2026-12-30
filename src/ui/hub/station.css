@@ -166,7 +166,7 @@
   color: white;
 }
 .terminal:not(.page-hall)
-  :is(.task-scroll, .inventory-grid, .chapters, .career-flow, .shelf, .hero-info, .outfit-select) {
+  :is(.task-scroll, .inventory-grid, .chapters, .career-flow, .shelf, .hero-info) {
   scrollbar-color: #87bed996 #08192972;
   scrollbar-width: thin;
 }
