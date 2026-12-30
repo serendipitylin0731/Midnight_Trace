@@ -1,4 +1,5 @@
-import { requiredGates } from '../teamSizes'
+import { requiredGates, teamOptions } from '../teamSizes'
+import { drawCheckpoints } from './operations'
 import type { BoardMap, Settings, DeploymentZone, Side } from './types'
 import { baseLine, bearing, distance, distances, network, rideFare } from './rail'
 import { random, shuffled } from './random'
@@ -42,6 +43,7 @@ export interface Positions {
 export interface Opening extends Positions {
   exits: string[]
   meetings: string[]
+  checkpoints: string[]
   gap: number
 }
 
@@ -92,6 +94,26 @@ function contactSites(map: BoardMap, settings: Settings, seed: number, starts: s
   return { meetings: chosen, gap }
 }
 
+// Reserve room for several directions, then fill the other slots at random.
+// Even a station in a sparse direction can be absent from the next draw.
+function sampleStarts(map: BoardMap, stream: Seed, pool: string[], count: number) {
+  const draw = shuffled(stream, pool)
+  const selected = new Set<string>()
+  const directions = new Set<number>()
+  for (const n of draw) {
+    const sector = bearing(map, map.runnerStarts[0], n)
+    if (directions.has(sector)) continue
+    directions.add(sector)
+    selected.add(n)
+    if (selected.size >= Math.min(4, Math.ceil(count / 2))) break
+  }
+  for (const n of draw) {
+    if (selected.size >= count) break
+    selected.add(n)
+  }
+  return [...selected]
+}
+
 export function opening(map: BoardMap, settings: Settings, seed: number): Opening {
   const area = map.deployment
   if (!area)
@@ -100,6 +122,7 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
       hunters: map.hunterStarts.slice(),
       exits: map.exits.slice(),
       meetings: [],
+      checkpoints: drawCheckpoints({ map, settings, seed, exits: map.exits, meetings: [] }),
       gap: 0,
     }
   const count = Math.min(
@@ -117,15 +140,20 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
   const core = distances(map, map.runnerStarts[0])
   const spots = Object.keys(map.stations)
   const rng = { seed: (seed ^ 0xa15a83c2) >>> 0 }
-  const target = map.compact?.starts ?? Math.min(36, Math.max(24, Math.round(spots.length / 13)))
+  const target = map.compact?.starts ?? Math.min(18, Math.max(12, Math.round(spots.length / 26)))
   const candidates = shuffled(rng, spots)
-    .filter((n) => gate(n) >= 5 && core.get(n)! <= Math.max(6, area.min - 1))
+    .filter((n) => gate(n) >= 5 && core.get(n)! < area.min)
     .sort((a, b) => centers(a) - centers(b) || core.get(a)! - core.get(b)!)
-  const runners = candidates.slice(0, target)
+  const central = candidates.slice(0, map.compact ? target + 3 : target * 2)
   const { meetings, gap } =
-    settings.contacts === 0 ? { meetings: [], gap: 0 } : contactSites(map, settings, seed, runners, exits)
-  const near = gaps(map, runners)
-  const size = Math.min(108, Math.max(60, Math.round(spots.length / 3)))
+    settings.contacts === 0 ? { meetings: [], gap: 0 } : contactSites(map, settings, seed, central, exits)
+  const checkpoints = drawCheckpoints({ map, settings, seed, exits, meetings })
+  const blocked = new Set([...meetings, ...checkpoints, ...exits])
+  const eligible = central.filter((n) => !blocked.has(n))
+  const outer = spots.filter((n) => {
+    const range = core.get(n)!
+    return range >= area.min && range <= area.max && gate(n) >= 3 && !blocked.has(n)
+  })
   // Discounted rides (including a single free transfer) can cross the
   // nominal ring. Test every possible center, never a secret spawn.
   const quick = new Set<string>()
@@ -143,35 +171,43 @@ export function opening(map: BoardMap, settings: Settings, seed: number): Openin
       }
     }
   }
-  for (const start of runners) reach(start, area.buffer ?? 4, true)
-  const possible = shuffled(rng, spots).filter(
-    (n) =>
-      !quick.has(n) &&
-      !meetings.includes(n) &&
-      gate(n) >= 3 &&
-      near(n) >= (area.minGap ?? 4) &&
-      core.get(n)! >= area.min,
-  )
-  const hunters = possible
-    .sort((a, b) => Math.max(0, core.get(a)! - area.max) - Math.max(0, core.get(b)! - area.max))
-    .slice(0, size)
+  const maxTeam = Math.max(...teamOptions(map).map((team) => team.hunters))
+  let runners: string[] = []
+  let possible: string[] = []
+  // On narrow boards a central draw can block a whole branch. Redraw the
+  // public options before either team sees them, keeping the safety gap.
+  for (let attempt = 0; attempt < 8 && possible.length < maxTeam + 2; attempt++) {
+    const picks = sampleStarts(map, rng, eligible, target)
+    const near = gaps(map, picks)
+    quick.clear()
+    for (const start of new Set([...map.runnerStarts, ...picks])) reach(start, area.buffer ?? 4, true)
+    const safe = outer.filter((n) => !quick.has(n) && near(n) >= (area.minGap ?? 4))
+    if (safe.length > possible.length) {
+      runners = picks
+      possible = safe
+    }
+  }
+  const size = map.compact ? map.compact.hunters * 2 : Math.min(18, target + 3)
+  const limit = Math.min(size, Math.max(maxTeam + 1, Math.floor(possible.length * 0.7)))
+  const hunters = sampleStarts(map, rng, possible, limit)
   if (
     hunters.length < settings.hunters ||
     runners.length < settings.runners ||
     exits.length < requiredGates(map, settings.runners, settings.hunters)
   )
     throw Error(map.title + ' 缺少安全出生站或撤离点')
-  return { runners, hunters, exits, meetings, gap }
+  return { runners, hunters, exits, meetings, checkpoints, gap }
 }
 
 export function checkPositions(options: Opening, settings: Settings, picked: Positions) {
+  const blocked = new Set([...options.meetings, ...options.checkpoints, ...options.exits])
   for (const team of ['runners', 'hunters'] as const) {
     const list = picked[team]
     if (
       !Array.isArray(list) ||
       list.length !== settings[team] ||
       new Set(list).size !== list.length ||
-      list.some((n) => !options[team].includes(n))
+      list.some((n) => blocked.has(n) || !options[team].includes(n))
     )
       throw new RangeError('只能选择本方候选站，每个站限一人')
   }

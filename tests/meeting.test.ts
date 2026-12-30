@@ -9,6 +9,29 @@ import { fresh } from '../src/ui/session'
 
 const map = cityBoard('shanghai')
 const seed = 421
+test('验票图开局时预览与实战共用本局抽选，不能部署在目标站或借用另一局的候选站', () => {
+  const board = cityBoard('姑苏水巷')
+  const cfg = board.settings
+  const draw = opening(board, cfg, seed)
+  const other = opening(board, cfg, seed + 1)
+  const picks = {
+    runners: draw.runners.slice(0, cfg.runners),
+    hunters: draw.hunters.slice(0, cfg.hunters),
+  }
+  const game = createGame(board, cfg, seed, picks)
+  assert.ok(draw.checkpoints.length && draw.meetings.length)
+  assert.deepEqual(game.ops.checkpoints, draw.checkpoints)
+  assert.deepEqual(game.meetings, draw.meetings)
+  for (const side of ['runners', 'hunters'] as const) {
+    const stale = other[side].find((n) => !draw[side].includes(n))
+    assert.ok(stale)
+    for (const spot of [draw.meetings[0], draw.checkpoints[0], draw.exits[0], stale]) {
+      const invalid = { ...picks, [side]: [spot, ...picks[side].slice(1)] }
+      assert.throws(() => createGame(board, cfg, seed, invalid), RangeError)
+    }
+  }
+})
+
 function stage(contacts: number) {
   const s = createGame(map, { ...map.settings, contacts, chances: 0 }, seed)
   s.turn = 0

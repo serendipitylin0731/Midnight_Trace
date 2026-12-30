@@ -212,7 +212,7 @@ async function placement(board: BoardMap, seed: number, key: string) {
   }
   const settings = draftLineup(board.settings, seed)
   const opts = opening(board, settings, seed)
-  const { checkpoints } = createGame(board, settings, seed).ops
+  const { meetings, exits, checkpoints } = opts
   const ask = api(usage)
   for (const side of ['runner', 'hunter'] as const) {
     const k = side === 'runner' ? 'runners' : 'hunters'
@@ -220,7 +220,7 @@ async function placement(board: BoardMap, seed: number, key: string) {
     for (let i = list.length; i < settings[k]; i++) {
       list.push(
         await legal(usage, () =>
-          chooseStart(ask, board, settings, side, i, opts[k], list, { ...opts, checkpoints }),
+          chooseStart(ask, board, settings, side, i, opts[k], list, { meetings, exits, checkpoints }),
         ),
       )
       await write(file, { usage, locked })

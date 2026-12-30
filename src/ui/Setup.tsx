@@ -346,7 +346,7 @@ export function Setup({
               aria-label="开局种子"
               onChange={(e) => setSeed(e.target.value)}
             />
-            <span>{ok ? '仅复现公共站点和可选区域' : '请输入 0 到 4294967295 的整数'}</span>
+            <span>{ok ? '相同种子复现公共站点和出生候选名单' : '请输入 0 到 4294967295 的整数'}</span>
           </details>
         </section>
       </div>

@@ -69,12 +69,10 @@ function Deployment({
   settings,
   positions,
   zones,
-  checkpoints,
 }: Props & {
   positions: Positions
   settings: Settings
   zones: Opening
-  checkpoints: string[]
 }) {
   const { map, seed, humans } = ticket
   // Keep completed choices private. A retry or a change of controller
@@ -93,7 +91,8 @@ function Deployment({
     if (computer.available === null) return
     const controller = new AbortController()
     const ask = requestDecision(controller.signal)
-    const goals = { meetings: zones.meetings, exits: zones.exits, checkpoints }
+    const { meetings, exits, checkpoints } = zones
+    const goals = { meetings, exits, checkpoints }
     async function plan(side: Side) {
       const key = field(side)
       const locked = starts[key]
@@ -178,7 +177,6 @@ export function Blind(props: Props) {
         settings={allowedLineup(settings, roster, humans)}
         zones={zones}
         positions={positions}
-        checkpoints={preview.ops.checkpoints}
       />
     )
   const side = teams[step % teams.length],
@@ -210,7 +208,7 @@ export function Blind(props: Props) {
     cover(both)
   }
   function assign() {
-    if (!target || chosen.some((n, i) => n === target && i !== seat)) return
+    if (!available) return
     const next = [...chosen]
     next[seat] = target
     update({ ...positions, [key]: next })
@@ -227,7 +225,7 @@ export function Blind(props: Props) {
   const nearest = target
     ? zones.meetings.slice().sort((a, b) => distance(map, a, target) - distance(map, b, target))[0]
     : ''
-  const available = target && !chosen.some((n, i) => n === target && i !== seat)
+  const available = options.includes(target) && !chosen.some((n, i) => n === target && i !== seat)
   if (restarting)
     return (
       <section className="handover private-curtain" style={style}>
@@ -321,7 +319,7 @@ export function Blind(props: Props) {
         <div className="blind-city">
           <div className="blind-legend">
             <span style={{ color: accent }}>
-              ● {runner ? '中心' : '外围'}候选 {options.length}
+              ● {runner ? '中心' : '外围'}抽选 {options.length} 站
             </span>
             {!!zones.meetings.length && (
               <span style={{ color: routeColors.meeting }}>
@@ -331,7 +329,7 @@ export function Blind(props: Props) {
             <span style={{ color: routeColors.exit }}>
               <RouteIcon kind="exit" size={15} /> 出口 {zones.exits.length}
             </span>
-            {preview.ops.checkpoints.length > 0 && (
+            {zones.checkpoints.length > 0 && (
               <span style={{ color: routeColors.stamp }}>
                 <RouteIcon kind="stamp" size={15} /> 验票
               </span>
@@ -344,7 +342,7 @@ export function Blind(props: Props) {
             options={options}
             meetings={zones.meetings}
             exits={zones.exits}
-            tickets={preview.ops.checkpoints}
+            tickets={zones.checkpoints}
             chances={preview.chances}
             target={target}
             pick={select}
@@ -403,14 +401,14 @@ export function Blind(props: Props) {
               }}
             >
               <Shuffle size={14} />
-              {!deploying ? '随机阵容' : done ? '重新随机' : chosen.some(Boolean) ? '补齐空位' : '一键部署'}
+              {!deploying ? '随机阵容' : done ? '重排落点' : chosen.some(Boolean) ? '补齐空位' : '一键部署'}
             </button>
           </div>
           <p>
             {deploying
               ? players.length === 1
-                ? '点地图上的候选站或搜索站名，为自己的特员选择出生站。'
-                : '选中玩家席位，再点候选站或搜索站名。每站限一人。'
+                ? '从本局随机抽出的候选站中点选或搜索。联络站、验票站不可选。'
+                : '先选席位，再点本局抽中的站。每站限一人，联络站和验票站不可选。'
               : '点击席位配置特员和技能。搭档联动需在特员档案中激活。'}
           </p>
           <div className="blind-list">

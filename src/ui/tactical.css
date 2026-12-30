@@ -51,6 +51,29 @@
   width: min(224px, 75%);
   z-index: 2;
 }
+.blind-room .chart-search label {
+  padding-right: 80px;
+}
+.chart-candidates {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  padding: 0 5px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  border-radius: 3px;
+  font-size: 12px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.chart-candidates:is(:hover, [aria-expanded=true]) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.chart-candidates[aria-expanded=true] svg {
+  transform: rotate(180deg);
+}
 .chart-search > div {
   margin-top: 5px;
   max-height: min(30vh, 220px);

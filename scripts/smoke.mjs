@@ -11,6 +11,7 @@ import { storageKey, fresh, packSession } from '../src/ui/session.ts'
 import { cityBoard } from '../src/maps/catalog.ts'
 import { zoneFor, zones } from '../src/maps/markers.ts'
 import { roll } from '../src/game/engine.ts'
+import { opening } from '../src/game/setup.ts'
 const browser = await launchBrowser()
 const offline = url.startsWith('file:')
 const errors = []
@@ -397,7 +398,11 @@ async function blindPick(page, compact) {
   assert.equal(await q('.public-seats [aria-pressed=true]').count(), 8)
   assert.match(await q('.launch-figures').innerText(), /22 轮/)
   await q('.seed-setting summary').click()
-  await q('.seed-setting input').fill('17423')
+  const map = cityBoard('shanghai-full')
+  const seed = 17423
+  const draw = opening(map, map.settings, seed)
+  const first = draw.runners[0]
+  await q('.seed-setting input').fill(String(seed))
   await q('.launch-page footer button').click()
   for (const side of ['runner', 'hunter', 'runner', 'hunter']) {
     const which = side === 'runner' ? '夜渡盟' : '巡轨署'
@@ -416,17 +421,24 @@ async function blindPick(page, compact) {
     )
     if (await q('.blind-room.planning').count()) {
       assert.ok(await q('.blind-lock .primary').isDisabled())
+      const list = page.getByLabel('本局候选站')
+      await list.click()
+      assert.deepEqual(
+        await q('.chart-search > div button').evaluateAll((rows) => rows.map((b) => b.firstChild.textContent)),
+        side === 'runner' ? draw.runners : draw.hunters,
+      )
+      await list.click()
       if (side === 'runner') {
-        await page.getByLabel('查找站点').fill('人民广场')
+        await page.getByLabel('查找站点').fill(first)
         await page.getByLabel('查找站点').press('Enter')
         await q('.birth-site .secondary').click()
-        assert.match(await q('.assigned').first().innerText(), /人民广场/)
-        await page.getByLabel('查找站点').fill('人民广场')
+        assert.equal(await q('.assigned').first().innerText(), first)
+        await page.getByLabel('查找站点').fill(first)
         await page.getByLabel('查找站点').press('Enter')
         assert.ok(await q('.birth-site .secondary').isDisabled())
       }
       await click(page, side === 'runner' ? '补齐空位' : '一键部署')
-      if (side === 'runner') assert.equal(await q('.assigned').first().innerText(), '人民广场')
+      if (side === 'runner') assert.equal(await q('.assigned').first().innerText(), first)
       assert.equal(await q('.assigned').getByText('待选出生站').count(), 0)
       assert.equal(
         await q('.assigned').evaluateAll((nodes) => new Set(nodes.map((n) => n.innerText)).size),
@@ -465,7 +477,7 @@ async function blindPick(page, compact) {
   assert.ok(await q('header img').evaluate((i) => i.naturalWidth > 0))
   if (!compact) {
     await checkHeader(page)
-    await checkCamera(page, '人民广场')
+    await checkCamera(page, first)
   }
   const frame = () =>
     page.evaluate(() => {

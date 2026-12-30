@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Crosshair, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-react'
+import { ChevronDown, Crosshair, LocateFixed, MapPin, Minus, Plus, Search } from 'lucide-react'
 import type { BoardMap } from '../game/types'
 import { coverage, type Footprint } from '../game/intel'
 import { network } from '../game/rail'
@@ -96,6 +96,7 @@ export function TacticalChart({
   }, [])
   const [hover, setHover] = useState('')
   const [query, search] = useState('')
+  const [browsing, browse] = useState(false)
   const active = useRef(new Map<number, Pointer>())
   const dragged = useRef(false)
   const origin = useRef({ x: 0, y: 0 })
@@ -107,6 +108,7 @@ export function TacticalChart({
     setHover('')
     pick(n)
     search('')
+    browse(false)
   }
   const graph = network(map)
   const all = useMemo(() => Object.keys(map.stations), [map])
@@ -167,7 +169,9 @@ export function TacticalChart({
         )
         .sort((a, b) => Number(b.toLowerCase() === filter) - Number(a.toLowerCase() === filter))
         .slice(0, 24)
-    : []
+    : browsing
+      ? options
+      : []
   const paths = useMemo(
     () =>
       map.lines.map((l) => {
@@ -271,6 +275,7 @@ export function TacticalChart({
         }}
         aria-label={label ?? (scanning ? '选择扫描中心' : '选择本方出生站')}
         onPointerDown={(e) => {
+          browse(false)
           if (!active.current.size) {
             dragged.current = false
             origin.current = { x: e.clientX, y: e.clientY }
@@ -306,6 +311,7 @@ export function TacticalChart({
           active.current.delete(e.pointerId)
           if (dragged.current) return
           const stop = document.elementFromPoint(e.clientX, e.clientY)?.getAttribute('data-chart-stop')
+          if (!scanning && stop && !selected.has(stop)) return
           const n = stop && selected.has(stop) ? stop : near(e.clientX, e.clientY, options)
           if (n) {
             pick(n)
@@ -395,6 +401,7 @@ export function TacticalChart({
               )}
               <circle
                 data-chart-stop={n}
+                data-candidate={highlight || undefined}
                 r={highlight ? 6 : inside ? 5 : 2.55}
                 fill={inside || highlight ? accent : chances.includes(n) ? '#bd8cff' : '#72869e'}
                 stroke="#07111d"
@@ -466,30 +473,52 @@ export function TacticalChart({
           </g>
         ))}
       </svg>
-      <div className="chart-search">
+      <div
+        className="chart-search"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) browse(false)
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && (query || browsing)) {
+            e.preventDefault()
+            e.stopPropagation()
+            search('')
+            browse(false)
+          }
+        }}
+      >
         <label>
           <Search size={15} />
           <input
             value={query}
-            placeholder={scanning ? '站名或线路编号' : '搜索可部署站 / 线路'}
+            placeholder={scanning ? '站名或线路编号' : '站名或线路'}
             aria-label="查找站点"
             onChange={(e) => search(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && found.length && !e.nativeEvent.isComposing) jump(found[0])
-              if (e.key === 'Escape' && query) {
-                e.preventDefault()
-                e.stopPropagation()
-                search('')
-              }
             }}
           />
         </label>
-        {filter && (
+        {!scanning && (
+          <button
+            className="chart-candidates"
+            aria-label="本局候选站"
+            aria-expanded={!!filter || browsing}
+            onClick={() => {
+              search('')
+              browse(!browsing && !filter)
+            }}
+          >
+            候选 {options.length} <ChevronDown size={13} />
+          </button>
+        )}
+        {(filter || browsing) && (
           <div>
             {found.map((n) => (
-              <button key={n} onClick={() => jump(n)}>
+              <button key={n} onPointerDown={(e) => e.preventDefault()} onClick={() => jump(n)}>
                 {n}
                 <small>
+                  {!scanning && pins.some((p) => p.station === n) && '已选 · '}
                   {scope && (scope.has(n) ? scope.get(n) + ' 站 · ' : '超距 · ')}
                   {graph.lines
                     .get(n)

@@ -270,7 +270,7 @@ export function createGame(
     winner: null,
     reason: '',
   }
-  startOperations(s)
+  startOperations(s, board.checkpoints)
   refreshChances(s, true)
   remember(s)
   log(s, 'system', map.title + ' · 追逃开始，夜渡盟先行动')

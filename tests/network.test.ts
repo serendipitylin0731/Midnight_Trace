@@ -66,8 +66,24 @@ for (const map of fullMaps)
     }
     assert.ok(map.exits.length > map.settings.gates)
     const choices = new Set<string>()
+    const center = distances(map, map.runnerStarts[0])
+    const { min, max } = map.deployment!
+    const sets = { runners: new Set<string>(), hunters: new Set<string>() }
     for (const seed of [0, 32, 874, 0xffffffff]) {
+      const draw = opening(map, map.settings, seed)
       const a = deployment(map, map.settings, seed)
+      const reserved = new Set([...draw.meetings, ...draw.checkpoints, ...draw.exits])
+      for (const side of ['runners', 'hunters'] as const) {
+        sets[side].add(draw[side].slice().sort().join('|'))
+        assert.equal(new Set(draw[side]).size, draw[side].length)
+        assert.ok(draw[side].length > map.settings[side])
+        assert.ok(a[side].every((n) => draw[side].includes(n)))
+        for (const n of draw[side]) {
+          assert.ok(!reserved.has(n), map.title + ' · ' + n)
+          const d = center.get(n)!
+          assert.ok(side === 'runners' ? d < min : d >= min && d <= max)
+        }
+      }
       assert.deepEqual(deployment(map, map.settings, seed), a)
       const all = [...a.exits, ...a.runners, ...a.hunters]
       assert.equal(new Set(all).size, all.length)
@@ -77,6 +93,7 @@ for (const map of fullMaps)
       choices.add(a.exits.slice().sort().join('|'))
     }
     assert.ok(choices.size > 1)
+    assert.ok(sets.runners.size > 1 && sets.hunters.size > 1)
     const s = createGame(map, map.settings, 90909)
     assert.ok(s.chances.every((n) => !s.exits.includes(n)))
     const from = s.players[0].station

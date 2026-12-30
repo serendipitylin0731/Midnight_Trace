@@ -66,25 +66,30 @@ function scheduleShift(s: GameState, round: number): Shift | null {
   if (!count) return null
   return { round, closing: shuffled(s, s.exits).slice(0, count), opening: shuffled(s, spare).slice(0, count) }
 }
-function checkpoints(s: GameState) {
+// Ticket stations are public before either team chooses a position. Use an
+// independent stream, so neither the lineup nor the order of picks can reroll them.
+export function drawCheckpoints(s: Pick<GameState, 'map' | 'seed' | 'settings' | 'exits' | 'meetings'>) {
   const { map } = s
+  if (map.mode !== 'relay') return []
+  const stream = { seed: (s.seed ^ 0xcf8d31a5) >>> 0 }
   const stations = Object.keys(map.stations).filter((n) => {
     const gap = distance(map, map.runnerStarts[0], n)
     return (
       gap >= 3 &&
       gap <= 7 &&
       !map.runnerStarts.includes(n) &&
+      !map.hunterStarts.includes(n) &&
       !s.exits.includes(n) &&
       !s.meetings.includes(n) &&
       !map.exits.includes(n)
     )
   })
   const picked: string[] = []
-  const pool = shuffled(s, stations).sort(
+  const pool = shuffled(stream, stations).sort(
     (a, b) => Number(isInterchange(map, b)) - Number(isInterchange(map, a)),
   )
   // Include at least one accessible check-in for every possible starting area.
-  for (const origin of shuffled(s, map.runnerStarts)) {
+  for (const origin of shuffled(stream, map.runnerStarts)) {
     const order = (n: string) => distance(map, n, origin) + Number(!isInterchange(map, n)) * 0.8
     if (picked.some((n) => distance(map, n, origin) <= 3)) continue
     const near = pool
@@ -99,8 +104,8 @@ function checkpoints(s: GameState) {
     }
   return picked
 }
-export function startOperations(s: GameState) {
-  s.ops.checkpoints = s.map.mode === 'relay' ? checkpoints(s) : []
+export function startOperations(s: GameState, checkpoints = drawCheckpoints(s)) {
+  s.ops.checkpoints = checkpoints
   s.ops.shift = scheduleShift(s, s.round === 1 ? 4 : s.round + 2)
   s.ops.next = forecast(s, s.round + 1)
 }

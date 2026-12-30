@@ -99,6 +99,7 @@ export function placementQuestion(
       meetingRule({ settings: s, meetings: o.meetings, gap: o.gap }),
     '出口 ' + o.exits.map((n) => location(map, n)).join(' '),
     '联络 ' + o.meetings.map((n) => location(map, n)).join(' '),
+    '验票 ' + (o.checkpoints.map((n) => location(map, n)).join(' ') || '无需'),
     '可选出生站，后缀>表示最近联络点和最少站数',
     ...available.map((n, i) => {
       const first = o.meetings.slice().sort((a, b) => distance(map, a, n) - distance(map, b, n))[0]
