@@ -107,8 +107,9 @@ export interface Entry {
   tickets?: string[]
 }
 export type Usage = { games: number; wins: number; draws: number; stops: number }
+export const profileVersion = 5
 export interface Profile {
-  version: 4
+  version: typeof profileVersion
   heroes: Heroes
   story: Story
   name: string
@@ -164,7 +165,7 @@ export function period(key: number): Period {
 export function newProfile(now: number, record = emptyPassport()): Profile {
   const { day, week } = periodKeys(now)
   return {
-    version: 4,
+    version: profileVersion,
     heroes: newHeroes(record.roles),
     story: initialStory(),
     name: '夜行旅客',

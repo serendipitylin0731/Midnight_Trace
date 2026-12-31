@@ -227,7 +227,7 @@ async function dynamicOutfit(phone) {
 async function shopAndCollection(phone) {
   const p = newProfile(Date.now())
   p.heroes.units.swift.copies = 1
-  p.heroes.coins = 540
+  p.heroes.coins = 5400
   p.heroes.tickets = 16
   p.items.owned.push('tracker')
   p.record.tickets = ['shanghai-runner']
@@ -328,7 +328,7 @@ async function shopAndCollection(phone) {
   assert.match(await q('.reward-source').innerText(), /16 张零时车票/)
   await click('.reward-actions button')
   assert.equal((await read()).heroes.tickets, 0)
-  assert.equal((await read()).heroes.coins, 540)
+  assert.equal((await read()).heroes.coins, 5400)
   assert.equal(await q('.bill-checkout .purchase').count(), 0)
   assert.equal(await q('.fit-stage [data-look]').getAttribute('data-look'), 'sunrise')
   assert.equal(await q('.bill-checkout span').first().textContent(), '已拥有')
@@ -347,7 +347,7 @@ async function shopAndCollection(phone) {
   await click(add)
   assert.ok(await q(add).isDisabled())
   await click('.order-review .signal-btn')
-  assert.match(await q('.reward-source').innerText(), /60 枚行程币/)
+  assert.match(await q('.reward-source').innerText(), /600 枚行程币/)
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
@@ -371,7 +371,7 @@ async function shopAndCollection(phone) {
     '[data-preview=concourse] .station-setting[data-weather=clear][data-period=' + previewPeriod + ']',
   ).waitFor()
   assert.equal((await read()).items.equipped.scene, 'concourse')
-  assert.equal((await read()).heroes.coins, 480)
+  assert.equal((await read()).heroes.coins, 4800)
   await click('[data-offer=tide]')
   await q('.sky-frame .station-setting[data-weather=rain][data-period=' + previewPeriod + ']').waitFor()
   await q('.sky-timeline input').fill('1110')
@@ -384,7 +384,7 @@ async function shopAndCollection(phone) {
   await click('.reward-actions button')
   await click('.bill-checkout .signal-btn')
   assert.equal((await read()).items.equipped.scene, 'tide')
-  assert.equal((await read()).heroes.coins, 240)
+  assert.equal((await read()).heroes.coins, 2400)
   assert.equal(await q('.store-tabs [data-section=frame]').count(), 0)
   await shelf('die', 4)
   await click('[data-offer=lagoon]')
@@ -1199,7 +1199,7 @@ async function practiceDeployment() {
 async function recruitment() {
   for (const phone of [false, true]) {
     const p = newProfile(Date.now())
-    p.heroes.coins = 400
+    p.heroes.coins = 4000
     p.heroes.tickets = 64
     p.heroes.stock = { 'speed-1': 4, 'metal-1': 2, 'power-1': 2 }
     p.heroes.units.swift.copies = 0
@@ -1278,7 +1278,7 @@ async function recruitment() {
     await page.reload()
     await q('.hall-id').waitFor()
     assert.equal((await read()).items.avatarLook, 'sunrise')
-    assert.equal((await read()).heroes.coins, 280)
+    assert.equal((await read()).heroes.coins, 2800)
     assert.equal((await read()).heroes.tickets, 17)
     await page.close()
   }
@@ -1419,7 +1419,7 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
         if (hero) assert.match(await q('.reward-body').innerText(), new RegExp(roles[hero].name))
         const prize = trainingPrize(part)
         prize.coins = profile.heroes.coins - balance
-        assert.ok(prize.coins >= 17 && prize.coins <= 23)
+        assert.ok(prize.coins >= 170 && prize.coins <= 230)
         balance = profile.heroes.coins
         for (const kind of ['chips', 'manuals', 'tickets', 'coins'])
           if (prize[kind]) assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + prize[kind])
@@ -1799,7 +1799,7 @@ async function stageResult() {
     const { earned, previous, claimed, amount } = attempt
     assert.equal(await q('.dialog[aria-label="主线首通奖励"]').count(), 0)
     const coins = Number(await q('[data-reward=coins] b').innerText())
-    assert.ok(coins >= 17 && coins <= 23)
+    assert.ok(coins >= 170 && coins <= 230)
     assert.equal(await q('[data-reward=material]').count(), amount)
     assert.equal(await q('[data-reward]').count(), 1 + amount)
     const record = await read()
@@ -1819,7 +1819,7 @@ async function stageResult() {
       await click('.confirm-auto')
       await q('.dialog[aria-label="代理完成"]').waitFor()
       const batch = Number(await q('[data-reward=coins] b').innerText())
-      assert.ok(batch >= 17 && batch <= 23)
+      assert.ok(batch >= 170 && batch <= 230)
       assert.equal(await q('[data-reward=tickets]').count(), 0)
       expected = await read()
       assert.equal(expected.heroes.coins - record.heroes.coins, batch)

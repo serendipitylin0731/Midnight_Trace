@@ -47,6 +47,12 @@
   white-space: nowrap;
   letter-spacing: -0.045em;
 }
+.basic-costs button[data-cost='coins'] {
+  flex-grow: 1.32;
+}
+.cost-item[data-cost='coins'] span {
+  word-spacing: -0.25em;
+}
 .cost-item b,
 .cost-have b {
   color: #77f3cc;
@@ -186,6 +192,10 @@
 .first-source b {
   font: 800 1em/1.18 var(--mono);
   color: #6df1d7;
+  white-space: nowrap;
+}
+.first-source {
+  flex-wrap: wrap;
 }
 .cost-note,
 .first-source {

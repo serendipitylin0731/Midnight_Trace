@@ -1,6 +1,6 @@
 import { checkedPurchases } from './store'
 import { attendanceDays } from './calendar'
-import { credits, loot, checkedStock } from './materials'
+import { creditsPerUnit, loot, checkedStock } from './materials'
 import { checkedHeroes, lessonHeroes, baseUnit, tradeRoster, type Supplies } from './heroes'
 import { checkedStory, stageById, type StoryReport } from './campaign'
 import { boards } from '../../maps/catalog'
@@ -19,6 +19,7 @@ import {
 } from './collection'
 import {
   newProfile,
+  profileVersion,
   zero,
   titleUnlocked,
   validName,
@@ -67,6 +68,12 @@ type Previous = Omit<Profile, 'version' | 'heroes' | 'story'> & {
   version: 1 | 2 | 3
   heroes?: Profile['heroes']
   story?: Profile['story']
+}
+type V4Profile = Omit<Profile, 'version'> & { version: 4 }
+const v4CreditsPerUnit = 10
+export function creditMultiplier(version: number) {
+  if (version === profileVersion) return 1
+  return creditsPerUnit / (version === 4 ? v4CreditsPerUnit : 1)
 }
 interface Retired {
   passes: number
@@ -156,12 +163,12 @@ export function mapCredits(p: Profile, convert: (amount: number) => number): Pro
 
 // These two skies were sold only in v4. Removing the ownership entries in
 // the same snapshot as the refund makes reloads and future exports idempotent.
-export function refundRetiredSkies(p: Profile): Profile {
+export function refundRetiredSkies(p: V4Profile): V4Profile {
   const items = p.items
   if (!Array.isArray(items?.owned)) return p
   const retired = ['halo', 'pillars'].filter((id) => items.owned.includes(id))
   if (!retired.length || !valid(p.heroes?.coins)) return p
-  const coins = p.heroes.coins + 240 * retired.length
+  const coins = p.heroes.coins + 24 * v4CreditsPerUnit * retired.length
   if (!valid(coins)) return p
   return {
     ...p,
@@ -176,9 +183,13 @@ export function refundRetiredSkies(p: Profile): Profile {
   }
 }
 
-export function checkedProfile(raw: Profile | Previous | null, legacy: Passport, now: number): Profile {
+export function checkedProfile(
+  raw: Profile | V4Profile | Previous | null,
+  legacy: Passport,
+  now: number,
+): Profile {
   const old = book(legacy)
-  if (!raw || ![1, 2, 3, 4].includes(raw.version)) return newProfile(now, old)
+  if (!raw || ![1, 2, 3, 4, profileVersion].includes(raw.version)) return newProfile(now, old)
   if (raw.version === 4) raw = refundRetiredSkies(raw)
   let p = newProfile(now, raw.record ? book(raw.record) : old)
   const coins = (m: { coins: number }) =>
@@ -187,7 +198,8 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
     p.heroes = checkedHeroes(raw.heroes)
     p.story = checkedStory(raw.story)
     // A completed lesson must always supply its specialist on older accounts.
-    for (const id of lessonHeroes.slice(0, Math.floor(p.story.lesson / 2))) p.heroes.units[id] ??= baseUnit(id)
+    for (const id of lessonHeroes.slice(0, Math.floor(p.story.lesson / 2)))
+      p.heroes.units[id] ??= baseUnit(id)
   }
   if (typeof raw.name === 'string' && validName(raw.name)) p.name = raw.name.trim()
   if (valid(raw.xp)) p.xp = raw.xp
@@ -270,7 +282,8 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
             : undefined,
       }))
   if ((raw.version === 1 || raw.version === 2) && !convertPrior(p, raw)) return p
-  if (raw.version < 4) p = mapCredits(p, (n) => (valid(credits(n)) ? credits(n) : 0))
+  const multiplier = creditMultiplier(raw.version)
+  if (multiplier !== 1) p = mapCredits(p, (n) => (valid(n * multiplier) ? n * multiplier : 0))
   const src = raw.items
   const next = p.items
   // A veteran may already have claimed the associated task before it awarded a cosmetic.
@@ -301,10 +314,11 @@ export function checkedProfile(raw: Profile | Previous | null, legacy: Passport,
   p.items = unlockPortraits(next, Object.keys(p.heroes.units))
   return p
 }
-export const profileKey = 'station-v4'
+export const profileKey = 'station-v' + profileVersion
 export function loadProfile(now: number) {
   return checkedProfile(
     read<Profile | null>(profileKey, null) ??
+      read<V4Profile | null>('station-v4', null) ??
       read<Previous | null>('station-v3', null) ??
       read<Previous | null>('station-v2', null) ??
       read<Previous | null>('station-v1', null),

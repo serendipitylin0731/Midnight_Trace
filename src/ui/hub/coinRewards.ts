@@ -1,8 +1,11 @@
 import { daySeed, random } from '../../game/random'
+import { creditsPerUnit } from './materials'
 
-// Keep the existing average and separate the adjacent field payout tiers.
+// Scale the original payout bands with the economy. Only the endpoints use
+// tenths of a unit, so the actual draw still includes every individual coin.
+const step = creditsPerUnit / 10
 export function coinRange(base: number, count = 1) {
-  const spread = Math.min(base, Math.max(2, Math.round(base / 8)))
+  const spread = Math.min(base, step * Math.max(2, Math.round(base / step / 8)))
   return { min: (base - spread) * count, max: (base + spread) * count }
 }
 

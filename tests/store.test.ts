@@ -11,7 +11,7 @@ const now = Date.parse('2026-12-27T23:59:00+08:00')
 const later = now + 60_000
 const start = () => {
   const p = newProfile(now)
-  p.heroes.coins = 1200
+  p.heroes.coins = 12000
   p.heroes.tickets = 16
   return p
 }
@@ -59,9 +59,9 @@ test('逐项购买每日补给，单独限购、据实扣款和显示入账，�
 
 test('过期、重复、非法和超过余额的订单均不扣款，跨日后独立补货', () => {
   const p = start()
-  p.heroes.coins = 40
+  p.heroes.coins = 400
   const purchased = updateProfile(p, order, now)
-  assert.equal(purchased.heroes.coins, 20)
+  assert.equal(purchased.heroes.coins, 200)
   for (const op of [
     order,
     { ...order, id: 'speed-4' as const },
@@ -74,7 +74,7 @@ test('过期、重复、非法和超过余额的订单均不扣款，跨日后�
   }
   const refreshed = updateProfile(purchased, order, later)
   assert.equal(refreshed.day.purchases, undefined)
-  assert.equal(refreshed.heroes.coins, 20)
+  assert.equal(refreshed.heroes.coins, 200)
   assert.equal(updateProfile(refreshed, order, later), refreshed)
   const next = updateProfile(refreshed, { ...order, day: refreshed.day.key }, later)
   assert.deepEqual(next.day.purchases, { manuals: 1 })

@@ -85,7 +85,7 @@ test('教学末段以 2/3 多数撤离结算，逐节首通结算并迁移进度
 
   assert.equal(p.heroes.tickets, 7)
   assert.equal(p.heroes.chips, 4)
-  assert.equal(p.heroes.coins, 160)
+  assert.equal(p.heroes.coins, 1600)
   assert.equal(p.stats.games, 0)
   assert.equal(p.matches.length, 0)
   assert.deepEqual(
@@ -206,7 +206,7 @@ test('重访奖励与公示概率逐点一致，覆盖四十种材料，每次�
     const counts = new Map<string, number>()
     for (let roll = 0; roll < 100; roll++) {
       const reward = prizeFor(t, false, roll)
-      assert.equal(reward.coins, t.finale ? 40 : 20)
+      assert.equal(reward.coins, t.finale ? 400 : 200)
       assert.equal(reward.tickets + reward.chips + reward.manuals, 0)
       const entries = stockEntries(reward.stock)
       assert.ok(entries.length <= 1)
@@ -274,12 +274,12 @@ test('单局三星才发首通，分局累计三星后仍可领取一次，锁�
   const first = settleStage(story, h, game)
   assert.equal(first.report?.added, 1)
   assert.equal(firstPrizeClaimed(first.story, t.id), false)
-  assert.deepEqual(first.heroes, supply(h, { coins: 20 }))
+  assert.deepEqual(first.heroes, supply(h, { coins: 198 }))
   assert.equal(frontier(first.story), stages[1])
   actor.stats.skills = 1
   const second = settleStage(first.story, first.heroes, { ...game, runId: 'reward-1' })
   assert.equal(second.report?.earned, 3)
-  assert.deepEqual(second.heroes, supply(first.heroes, { coins: 19, stock: { 'speed-1': 1 } }))
+  assert.deepEqual(second.heroes, supply(first.heroes, { coins: 193, stock: { 'speed-1': 1 } }))
   actor.stats.skills = 0
   actor.stats.stops = 4
   const split = settleStage(second.story, second.heroes, { ...game, runId: 'split' })
@@ -291,10 +291,10 @@ test('单局三星才发首通，分局累计三星后仍可领取一次，锁�
   const full = settleStage(checkedStory(split.story), split.heroes, { ...game, runId: 'full' })
   assert.equal(full.report?.added, 0)
   assert.equal(full.report?.firstPrize, true)
-  assert.deepEqual(full.heroes, supply(split.heroes, { ...prizeFor(t, true), coins: 56 }))
+  assert.deepEqual(full.heroes, supply(split.heroes, { ...prizeFor(t, true), coins: 556 }))
   const again = settleStage(checkedStory(full.story), full.heroes, game)
   assert.equal(again.report?.firstPrize, undefined)
-  assert.deepEqual(again.heroes, supply(full.heroes, { coins: 20 }))
+  assert.deepEqual(again.heroes, supply(full.heroes, { coins: 198 }))
   assert.equal(settleStage({ lesson: 3, flags: {} }, h, game).heroes, h)
   assert.equal(settleStage(story, h, { ...game, stage: undefined }).heroes, h)
   assert.deepEqual(checkedStory({ lesson: 4, flags: { '1-1': 8, '1-2': 2, '99-99': 1 } }).flags, {})

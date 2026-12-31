@@ -140,7 +140,7 @@ test('限定皮肤独立掉落，不占十连名额，不重复也不能从商�
   for (const b of banners) {
     const p = newProfile(at)
     p.heroes.tickets = 100
-    p.heroes.coins = 600
+    p.heroes.coins = 6000
     const action = { type: 'recruit', banner: b.id, count: 10, expectedTotal: 0 } as const
     const first = updateProfile(p, action, at, () => 0)
     assert.equal(first.heroes.journal.length, 10)
@@ -168,14 +168,14 @@ test('全部 50 人升级只收取指定材料、芯片、手册及币，保留�
     assert.equal(roles[id].rank === 'B', options.length === 1)
     let h = newHeroes([id])
     const { cost, missing } = trainingPlan(h, id, 5)
-    assert.equal(cost.coins, 1280)
+    assert.equal(cost.coins, 12800)
     assert.ok(!('copies' in cost) && !('copies' in missing))
     assert.equal(missing.manuals, cost.manuals - h.manuals)
     assert.ok(Object.keys(cost.stock).length >= 10)
     for (let l = 1; l < 5; l++) {
       const action = { type: 'upgrade', id, level: l } as const
       const price = priceAt(id, l)
-      assert.equal(price.coins, [120, 220, 380, 560][l - 1])
+      assert.equal(price.coins, [1200, 2200, 3800, 5600][l - 1])
       assert.ok(!('copies' in price) && price.coins && price.manuals && price.chips)
       const [[key]] = stockEntries(price.stock)
       assert.equal(stockEntries(price.stock).length, 3)
@@ -301,12 +301,12 @@ test('旧账号保留已得特员及皮肤，旧代币换算一次，修复越�
   old.heroes.misses = { runner: 2, hunter: 1 }
   old.heroes.stock = { fake: 999, 'speed-1': 0, 'support-2': 3 }
   const migrated = checkedProfile(old, emptyPassport(), at)
-  assert.equal(migrated.version, 4)
+  assert.equal(migrated.version, 5)
   assert.deepEqual(migrated.heroes.stock, { 'support-2': 3 })
   assert.equal(migrated.heroes.units.ace?.ability, 'ace')
   assert.equal(migrated.heroes.pity, 15)
   assert.equal(migrated.heroes.dry, 7)
-  assert.equal(migrated.heroes.coins, 270)
+  assert.equal(migrated.heroes.coins, 2700)
   assert.ok(migrated.items.owned.includes('skin-ace'))
   assert.ok(migrated.items.owned.includes('portrait-ace'))
   assert.deepEqual(parseBackup(backupData(migrated, at))?.profile, migrated)

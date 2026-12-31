@@ -1,9 +1,8 @@
 import { emptyPassport } from '../passport'
-import { checkedProfile, mapCredits, refundRetiredSkies } from './profileStore'
-import { creditsPerUnit } from './materials'
-import type { Profile } from './progress'
+import { checkedProfile, creditMultiplier, mapCredits, refundRetiredSkies } from './profileStore'
+import { profileVersion, type Profile } from './progress'
 
-const format = 'midnight-trace-career-v4'
+const format = 'midnight-trace-career-v' + profileVersion
 export const maxBackupBytes = 128 * 1024
 
 // A transfer contains only the public summary and the local collection.
@@ -31,10 +30,11 @@ export function parseBackup(text: string) {
   if (!text || text.length > maxBackupBytes) return null
   try {
     const data = JSON.parse(text)
-    const prior = data?.format === 'metro-chase-career-v1' && data.profile?.version === 1
-    const v3 = data?.format === 'midnight-trace-career-v3' && data.profile?.version === 3
+    const version = data?.profile?.version
+    const prior = data?.format === 'metro-chase-career-v1' && version === 1
+    const previous = (version === 3 || version === 4) && data.format === 'midnight-trace-career-v' + version
     if (
-      (!prior && !v3 && (data?.format !== format || data.profile?.version !== 4)) ||
+      (!prior && !previous && (data?.format !== format || version !== profileVersion)) ||
       !Number.isSafeInteger(data.at) ||
       data.at < 0 ||
       data.at > 8640000000000000
@@ -44,11 +44,11 @@ export function parseBackup(text: string) {
     // Require a complete export. Partial local recovery is useful on startup
     // but a file missing fields should never silently replace a working career.
     const { heroes, story, ...shared } = profile
-    // Validate a v3 export in its original units while returning the migrated profile.
+    // Validate older exports in their original units while returning the migrated profile.
     const expected = prior
       ? { ...shared, version: 1 }
-      : v3
-        ? { ...mapCredits(profile, (n) => n / creditsPerUnit), version: 3 }
+      : previous
+        ? { ...mapCredits(profile, (n) => n / creditMultiplier(version)), version }
         : profile
     const oldWardrobe =
       data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)

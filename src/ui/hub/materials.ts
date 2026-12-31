@@ -50,7 +50,7 @@ export interface Supplies {
 }
 // Rewards and prices share an economy unit. Wallets, receipts and orders use
 // actual credit amounts. Other rewards (manuals, tickets) use their own counts.
-export const creditsPerUnit = 10
+export const creditsPerUnit = 100
 export const credits = (units: number) => units * creditsPerUnit
 export const loot = (items: Partial<Supplies> = {}): Supplies => ({
   tickets: 0,
