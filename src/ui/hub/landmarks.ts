@@ -170,26 +170,31 @@ export function drawClouds(c: Brush, clouds: Waterfront['clouds'], route: CityRo
     c.translate(305, 0)
     c.scale(-1, 1)
   }
-  // The upper bank catches the last direct light, the others recede into haze.
-  const strength = {
-    clear: route.period === 'night' ? 0.48 : 0.93,
-    mist: 0.29,
-    rain: 0.22,
-    snow: 0.26,
-    storm: 0.38,
-    rainbow: 0.63,
-    rays: 0.78,
-    cirrus: 0.08,
-    mackerel: 0.12,
-    squall: 0.18,
-    halo: 0.19,
-    galaxy: 0.05,
-    pillars: 0.23,
+  // Use the painted cumulus as a low, distant bank in high-cloud weather.
+  // Keep the upper sky free for the fine texture of ice, rain and starlight.
+  const [upper, lower] = {
+    clear: [0.44, 0.42],
+    mist: [0.06, 0.08],
+    rain: [0.11, 0.18],
+    snow: [0.07, 0.13],
+    storm: [0.13, 0.17],
+    rainbow: [0.18, 0.32],
+    rays: [0.33, 0.21],
+    cirrus: [0, 0.26],
+    mackerel: [0, 0.16],
+    squall: [0.06, 0.1],
+    halo: [0, 0.12],
+    galaxy: [0, 0.09],
+    pillars: [0, 0.09],
+    aurora: [0, 0.15],
   }[route.weather ?? 'clear']
-  c.globalAlpha = strength * 0.57
-  c.drawImage(clouds, -59, 52, 390, 66)
-  c.globalAlpha = strength
-  c.drawImage(clouds, -117 + ((seed * 13) % 93), -35 + ((seed * 7) % 26), 391, 126)
+  const strength = route.period === 'night' ? 0.6 : route.period === 'day' ? 1 : 0.83
+  c.globalAlpha = lower * strength
+  c.drawImage(clouds, -52, 79 + (seed % 4) * 3, 382, 44)
+  if (upper) {
+    c.globalAlpha = upper * strength
+    c.drawImage(clouds, -87 + ((seed * 13) % 48), -23 + ((seed * 7) % 18), 404, 110)
+  }
   c.restore()
 }
 

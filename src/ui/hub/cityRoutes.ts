@@ -101,21 +101,21 @@ export const skyThemes = [
     id: 'rainbow',
     weather: 'rainbow',
     name: '雨过初虹',
-    text: '雨幕渐退，日光折出彩虹，夜间只留一弯银白月虹。',
+    text: '雨脚渐疏，天边浮出一弧浅虹，夜里的月虹若隐若现。',
     accent: '#ffcb9c',
   },
   {
     id: 'rays',
     weather: 'rays',
     name: '云隙流光',
-    text: '云层裂开一道缝，成束的光斜落在远岸。',
+    text: '微光穿过云隙，远岸的薄雾亮了一小片。',
     accent: '#ffde94',
   },
   {
     id: 'cirrus',
     weather: 'cirrus',
     name: '万里卷云',
-    text: '高空的冰晶随风舒展，留下羽毛般的云丝。',
+    text: '高空的风把薄云拉成长丝，末梢轻轻卷起。',
     accent: '#81f0ee',
   },
   {
@@ -136,21 +136,21 @@ export const skyThemes = [
     id: 'storm',
     weather: 'storm',
     name: '远空雷云',
-    text: '深紫色的积雨云压向远岸，云间偶尔透出枝状闪电。',
+    text: '积雨云低垂，远处偶有电光照亮云底。',
     accent: '#cbb5ff',
   },
   {
     id: 'halo',
     weather: 'halo',
     name: '冰晶光晕',
-    text: '薄云里的冰晶折射日月光，在天空围出一圈彩晕。',
+    text: '日月隔着一层薄云，周围隐约可见一圈浅晕。',
     accent: '#b2e5ff',
   },
   {
     id: 'pillars',
     weather: 'pillars',
     name: '寒空光柱',
-    text: '冰晶映出一道竖直的日光，夜里江岸灯火化作光柱。',
+    text: '白天冰晶映着柔光，入夜后岸边灯火向上晕开。',
     accent: '#ffaf9b',
   },
   {
@@ -159,6 +159,13 @@ export const skyThemes = [
     name: '澄空星河',
     text: '空气澄澈，入夜后银河浮现，偶有流星划过。',
     accent: '#afbdff',
+  },
+  {
+    id: 'aurora',
+    weather: 'aurora',
+    name: '极夜微光',
+    text: '白日天色清冷，入夜后，一抹淡绿极光掠过远方。',
+    accent: '#a2e6c8',
   },
 ] as const
 export type Weather = (typeof skyThemes)[number]['weather']
@@ -187,16 +194,13 @@ export function stationRoute(board: string, scene: string, period: TimeOfDay): C
     night: base.light === 'violet' ? 'midnight' : 'blue',
   }
   const x = base.sun?.[0] ?? 48 + ((seed * 29) % 124)
+  // Keep the light source at the same elevation when comparing weather.
   const y =
     period === 'day'
-      ? 31 + ((seed * 11) % 34)
+      ? 28 + ((seed * 11) % 22)
       : period === 'night'
-        ? 23 + ((seed * 7) % 38)
-        : Math.min(109, base.sun?.[1] ?? 93)
-  // Leave room for the full ice halo above the roofs and below the platform canopy.
-  const sun: [number, number] =
-    weather === 'halo' || weather === 'pillars'
-      ? [Math.min(111, Math.max(54, x)), Math.max(43, Math.min(76, y))]
-      : [x, y]
+        ? 23 + ((seed * 7) % 31)
+        : 86 + (seed % 10)
+  const sun: [number, number] = [x, y]
   return { ...base, weather, period, light: tint[period], day, sun }
 }

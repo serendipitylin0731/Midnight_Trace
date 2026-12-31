@@ -1,215 +1,206 @@
-import { shoreY, type CityRoute } from './cityRoutes'
-import { lamp } from './nightTrain'
+import { type CityRoute } from './cityRoutes'
 
 type Brush = CanvasRenderingContext2D
 type Random = () => number
-const tau = Math.PI * 2
+const tau = 2 * Math.PI
+const clamp = (n: number) => Math.max(0, Math.min(1, n))
 
-// These layers are painted before the skyline, so the city masks them and
-// their colours carry through to the rippled reflection on the river.
-function spectrum(c: Brush, x: number, y: number, radius: number, halo: boolean, night: boolean) {
-  const width = halo ? 6 : 11
-  const g = c.createRadialGradient(x, y, radius - width, x, y, radius + width)
-  const hues = night
-    ? ['#abd5ff00', '#d8ecff26', '#fbfaff79', '#d6eaff57', '#80cfff00']
-    : ['#956aff00', '#9e6eff66', '#71b5ff94', '#76f6c584', '#fff98d98', '#ffb666a4', '#ff776383', '#ff947100']
-  hues.forEach((color, i) => g.addColorStop(i / (hues.length - 1), color))
-  c.fillStyle = g
-  c.beginPath()
-  c.arc(x, y, radius + width, 0, tau)
-  c.fill()
-  if (halo) {
-    for (const side of [-1, 1]) lamp(c, x + side * radius, y, 10, night ? '#b8cbff' : '#ffc992', 0.48, 0.57)
-  } else {
-    const gleam = c.createRadialGradient(x, y, 0, x, y, radius)
-    gleam.addColorStop(0, '#fffce400')
-    gleam.addColorStop(0.91, night ? '#cbecff1c' : '#fffce436')
-    gleam.addColorStop(1, '#fffce400')
-    c.fillStyle = gleam
-    c.fill()
-  }
-}
-
-function shafts(c: Brush, x: number, y: number, color: string, random: Random) {
-  const glow = c.createLinearGradient(x, y, x, shoreY)
-  glow.addColorStop(0, color + 'df')
-  glow.addColorStop(0.46, color + '5d')
-  glow.addColorStop(1, color + '00')
-  c.fillStyle = glow
-  c.globalCompositeOperation = 'screen'
-  const direction = x > 100 ? -1 : 1
-  for (let i = 0; i < 38; i++) {
-    const slope = direction * (random() * 1.55 - 0.4)
-    const width = 0.014 + random() ** 3 * 0.21
-    const start = 3 + random() * 8
-    c.globalAlpha = 0.08 + random() * 0.23
-    c.beginPath()
-    c.moveTo(x + start * slope, y + start)
-    c.lineTo(x + (shoreY - y) * slope, shoreY)
-    c.lineTo(x + (shoreY - y) * (slope + width), shoreY)
-    c.lineTo(x + start * (slope + width), y + start)
-    c.fill()
-  }
-  lamp(c, x, y, 37, color, 0.55, 0.54)
-}
-
-// Feathered ice clouds with tapered barbs that follow the wind.
-function feathers(c: Brush, random: Random, color: string) {
-  c.lineCap = 'round'
-  c.strokeStyle = color
-  for (let k = 0; k < 12; k++) {
-    const x = random() * 365 - 65,
-      y = random() * 77 + 7
-    const span = random() * 115 + 45
-    const lift = 7 + random() * 24
-    for (let i = 0; i < 38; i++) {
-      const a = random(),
-        u = x + a * span,
-        v = y + lift * (1 - a) ** 2 + random() * 3
-      const tail = span * (0.14 + 0.25 * random())
-      c.lineWidth = 0.16 + random() * 1.05
-      c.globalAlpha = 0.06 + random() * 0.17
-      c.beginPath()
-      c.moveTo(u, v)
-      c.bezierCurveTo(u + tail * 0.4, v - 4, u + tail * 0.65, v - 9, u + tail, v - 7 - random() * 6)
-      c.stroke()
-    }
-  }
-}
-
-function pillar(
-  c: Brush,
-  x: number,
-  y: number,
-  height: number,
-  width: number,
-  color: string,
-  random: Random,
-) {
-  const g = c.createLinearGradient(x, y - height, x, y + height * 0.44)
-  g.addColorStop(0, color + '00')
-  g.addColorStop(0.56, color + '88')
-  g.addColorStop(0.7, '#fffcef')
+// A diffuse light source has no bright central point. Falloff and colour
+// are independent, unlike the very small street lamps on the waterfront.
+function scatter(c: Brush, x: number, y: number, rx: number, ry: number, color: string, alpha: number) {
+  c.save()
+  c.translate(x, y)
+  c.scale(rx, ry)
+  c.globalAlpha *= alpha
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1)
+  g.addColorStop(0, color)
+  g.addColorStop(0.2, color + 'a3')
+  g.addColorStop(0.52, color + '39')
   g.addColorStop(1, color + '00')
   c.fillStyle = g
-  c.globalCompositeOperation = 'screen'
-  for (let i = 0; i < 54; i++) {
-    c.globalAlpha = 0.04 + random() * 0.13
-    const size = width * (1 - i / 55)
-    c.fillRect(x - size, y - height * random(), 2 * size, height * 1.38)
-  }
-  lamp(c, x, y, width * 3, color, 0.6)
+  c.fillRect(-1, -1, 2, 2)
+  c.restore()
 }
 
-function bolt(c: Brush, seed: number, strength: number) {
-  c.save()
-  c.globalAlpha = strength
-  const start = 56 + ((seed * 31) % 100)
-  lamp(c, start, 26, 63, '#af9aff', 0.53, 0.65)
-  c.strokeStyle = '#e0d9ff'
-  c.lineJoin = 'round'
-  c.shadowColor = '#afa4ff'
-  c.shadowBlur = 6
-  for (let branch = 0; branch < 4; branch++) {
-    c.beginPath()
-    c.lineWidth = branch ? 0.26 : 0.62
-    let x = start,
-      y = 26
-    c.moveTo(x, y)
-    for (let i = 0; i < 26 - branch * 3; i++) {
-      const fork = branch > 0 && i >= branch * 4
-      x += Math.sin((i + seed + (fork ? branch : 0)) * 19.87) * 6 + (fork ? (branch % 2 ? -3 : 3) : -0.8)
-      y += 2.4 + Math.sin(i * 5.1)
-      c.lineTo(x, y)
+// Two translucent folded sheets. Only the lower edge is sharply defined.
+// The illuminated air above it fades vertically over several dozen pixels.
+const curtains = new WeakMap<CityRoute, HTMLCanvasElement>()
+function northernLights(route: CityRoute) {
+  const cached = curtains.get(route)
+  if (cached) return cached
+  const sheet = document.createElement('canvas')
+  sheet.width = 796
+  sheet.height = 222
+  const c = sheet.getContext('2d')!
+  const image = c.createImageData(sheet.width, sheet.height)
+  const phase = route.seed * 0.38
+  for (let j = 0; j < sheet.height; j++) {
+    const y = j / 2
+    for (let i = 0; i < sheet.width; i++) {
+      const x = i / 2 + (y - 60) * 0.14
+      const a = x * 0.026 + phase
+      const fold = Math.sin(a * 1.9 + 0.7 * Math.sin(a * 1.3))
+      const edge = 52 + 17 * Math.sin(a) + 7 * fold + 2 * Math.sin(a * 4.9 + fold)
+      const h = edge - y
+      const h2 = 72 + 12 * Math.sin(a * 0.76 - 1.9) + fold * 3 - y
+      const ribbon = clamp(
+        0.44 + 0.26 * Math.cos(a * 1.2) + 0.21 * Math.sin(a * 2.8) + 0.11 * Math.cos(a * 6 + fold),
+      )
+      const thread =
+        0.88 + 0.06 * Math.sin(x * 1.53 + fold * 4) + 0.04 * Math.sin(x * 0.67) + 0.02 * Math.sin(x * 2.9)
+      const light = ribbon * thread * clamp(0.7 + h * 0.13) * Math.exp(-Math.max(0, h) / (17 + fold * 5))
+      const second = 0.25 * (1 - ribbon) * clamp(0.62 + h2 * 0.1) * Math.exp(-Math.max(0, h2) / 12)
+      const violet = clamp((h - 11) / 20)
+      const p = (j * sheet.width + i) * 4
+      image.data[p] = 93 + 81 * violet
+      image.data[p + 1] = 220 - 102 * violet
+      image.data[p + 2] = 174 + 44 * violet
+      image.data[p + 3] = (light + second) * 177
     }
-    c.stroke()
   }
-  c.restore()
+  c.putImageData(image, 0, 0)
+  curtains.set(route, sheet)
+  return sheet
 }
 
-export function skyEffects(c: Brush, route: CityRoute, random: Random, still: boolean) {
-  const { period, weather, seed } = route
+function starlight(c: Brush, route: CityRoute, rand: Random) {
+  const deep = route.weather === 'galaxy'
+  const count = deep ? 720 : route.weather === 'aurora' ? 200 : 70
+  for (let i = 0; i < count; i++) {
+    const y = rand() * 102
+    const x = i < 380 ? rand() * 320 : 62 + y * 1.4 + (rand() + rand() - 1) * 64
+    const power = rand() ** 5
+    c.globalAlpha = (0.29 + power * 0.65) * clamp(1 - y / 96)
+    c.fillStyle = i % 7 ? '#e3efff' : '#ffe5c3'
+    c.beginPath()
+    c.arc(x, y, 0.12 + 0.26 * power, 0, tau)
+    c.fill()
+  }
+}
+
+function lightPillars(c: Brush, route: CityRoute, rand: Random) {
+  const [x, y] = route.sun ?? [90, 45]
+  if (route.period === 'night') {
+    // Diffuse shafts around a few warm clusters of shore lights.
+    for (let i = 0; i < 5; i++) {
+      const u = 16 + i * 47 + rand() * 24
+      const v = 116 + rand() * 18
+      const h = 41 + rand() * 58
+      const tone = i % 3 === 0 ? '#b7d8ef' : '#ffd5a3'
+      scatter(c, u, v - 12, 6, h, tone, 0.14)
+      scatter(c, u, v - 14, 2.6, h * 0.81, tone, 0.26)
+    }
+  } else if (route.period !== 'day') {
+    scatter(c, x, y - 9, 8, 75, '#ffbc79', 0.23)
+    scatter(c, x, y - 6, 3.2, 59, '#ffe3a8', 0.45)
+  } else scatter(c, x, y, 14, 36, '#ffefd7', 0.28)
+}
+
+// All celestial light is below the cloud layer. The bright sky near a low
+// sun is much wider than its disk, and is tinted by the air above the horizon.
+export function lightSources(c: Brush, route: CityRoute, rand: Random) {
+  const { period, weather } = route
   const night = period === 'night'
-  const [x, y] = route.sun ?? [96, 52]
-  const tone = night ? '#b9d6ff' : period === 'day' ? '#fffce5' : '#ffbe87'
+  const low = period === 'dusk' || period === 'dawn'
+  const [x, y] = route.sun ?? [90, 45]
   c.save()
-  switch (weather) {
-    case 'rainbow':
-      spectrum(c, 145 + (seed % 4) * 10, 161, 132, false, night)
-      break
-    case 'halo':
-      spectrum(c, x, y, 33, true, night)
-      break
-    case 'rays':
-      shafts(c, x, y, tone, random)
-      break
-    case 'cirrus':
-      feathers(c, random, tone)
-      break
-    case 'pillars':
-      if (!night) pillar(c, x, y, 81, 6, tone, random)
-      else
-        for (let i = 0; i < 21; i++) {
-          const color = ['#76baff', '#ffc67b', '#ff8e9f', '#96d9ff'][i % 4]
-          pillar(
-            c,
-            i * 14 + random() * 9,
-            93 + random() * 32,
-            37 + random() * 79,
-            1.4 + random() * 2.6,
-            color,
-            random,
-          )
-        }
-      break
-    case 'storm':
-      lamp(c, 56 + ((seed * 31) % 100), 26, 83, '#a280ff', 0.38, 0.64)
-      if (still) bolt(c, seed, 0.9)
-      break
-    case 'galaxy':
-      if (night) {
-        for (let i = 0; i < 1440; i++) {
-          const y = random() * 125
-          const x = i < 640 ? random() * 340 : 55 + y * 1.32 + (random() + random() - 1) * 67
-          const size = 0.16 + random() ** 4 * 0.57
-          c.fillStyle = ['#f2fbff', '#fff1b4', '#b2dbff'][i % 3]
-          c.globalAlpha = (1 - y / 139) * (0.37 + random() * 0.63)
-          c.fillRect(x, y, size, size)
-          if (i % 53 === 0) lamp(c, x, y, 3.4, '#accbff', 0.92)
-        }
-      }
-      break
+  if (
+    night &&
+    (weather === 'clear' || weather === 'galaxy' || weather === 'aurora' || weather === 'cirrus')
+  ) {
+    starlight(c, route, rand)
+    c.globalAlpha = 1
+  }
+  if (night && weather === 'aurora') {
+    c.globalAlpha = 0.96
+    c.drawImage(northernLights(route), 0, 0, 398, 111)
+  } else if (weather !== 'rainbow' && !(night && weather === 'galaxy')) {
+    const blocked = weather === 'rain' || weather === 'squall' || weather === 'storm' || weather === 'snow'
+    const color = night ? '#cbdfff' : low ? '#ffbd79' : '#fff4d8'
+    if (!night) scatter(c, x, y, low ? 174 : 108, low ? 53 : 80, color, low ? 0.54 : 0.22)
+    if (!blocked) {
+      if (weather === 'pillars') lightPillars(c, route, rand)
+      scatter(c, x, y, night ? 23 : 49, night ? 23 : 44, color, night ? 0.26 : 0.48)
+      scatter(c, x, y, night ? 8 : 12, night ? 8 : 12, night ? '#d6edff' : '#fffcef', 0.54)
+      c.globalAlpha = weather === 'mist' ? 0.42 : 0.89
+      c.beginPath()
+      c.arc(x, y, night ? 2.35 : low ? 3.85 : 2.85, 0, tau)
+      c.fillStyle = night ? '#f2f7ff' : low ? '#fff3c6' : '#fffffa'
+      c.fill()
+    }
   }
   c.restore()
 }
 
-// Return whether there is anything for the moving skyline mask to occlude.
-// Distant lightning uses a short local glow, never a whole-frame flash.
-export function distantWeather(c: Brush, route: CityRoute, t: number) {
+// Fracture a line recursively so large changes of direction carry fine
+// branches. A storm flashes inside the cloud, without a screen-wide flare.
+function sheetLightning(c: Brush, seed: number, alpha: number) {
+  let n = (seed + 7) * 18371
+  const rand = () => (n = (Math.imul(1664525, n) + 1013904223) >>> 0) / 4294967296
+  const x = 39 + rand() * 132,
+    y = 31 + rand() * 14
+  c.save()
+  c.globalAlpha = alpha
+  scatter(c, x, y, 67, 26, '#cadbff', 0.42)
+  scatter(c, x + 10, y + 5, 31, 12, '#e3eaff', 0.43)
+  function fracture(ax: number, ay: number, bx: number, by: number, depth: number) {
+    if (depth === 0) {
+      c.lineTo(bx, by)
+      return
+    }
+    const length = Math.hypot(bx - ax, by - ay)
+    const mx = (ax + bx) / 2 + (rand() - 0.5) * length * 0.48
+    const my = (ay + by) / 2 + (rand() - 0.5) * length * 0.18
+    fracture(ax, ay, mx, my, depth - 1)
+    if (depth === 3 && rand() > 0.45) {
+      fracture(mx, my, mx + rand() * 24 - 12, my + rand() * 9, 2)
+      c.moveTo(mx, my)
+    }
+    fracture(mx, my, bx, by, depth - 1)
+  }
+  c.beginPath()
+  c.moveTo(x, y)
+  fracture(x, y, x + rand() * 47 - 12, y + 33 + rand() * 32, 6)
+  c.strokeStyle = '#dae5ff'
+  c.lineWidth = 0.31
+  c.shadowColor = '#c2dfff'
+  c.shadowBlur = 3
+  c.stroke()
+  c.restore()
+}
+
+export function distantWeather(c: Brush, route: CityRoute, t: number, still = false) {
   if (route.weather === 'storm') {
-    const cycle = t / 10 + route.seed * 0.33
-    const phase = (cycle % 1) * 8
-    if (phase >= 1) return false
-    bolt(c, route.seed + Math.floor(cycle), Math.sin(phase * Math.PI) ** 2 * 0.82)
+    const cycle = t / 14 + route.seed * 0.33
+    const phase = (cycle % 1) * 14
+    if (!still && phase >= 1) return false
+    sheetLightning(c, route.seed + Math.floor(cycle), still ? 0.72 : Math.sin(phase * Math.PI) ** 2 * 0.76)
     return true
   }
-  if (route.weather === 'galaxy' && route.period === 'night') {
-    const phase = (t % 16) / 1.55
-    if (phase >= 1) return false
-    const x = 178 - phase * 114,
-      y = 6 + phase * 63
+  if (still || route.period !== 'night') return false
+  if (route.weather === 'aurora') {
     c.save()
-    c.globalAlpha = Math.sin(phase * Math.PI)
-    const g = c.createLinearGradient(x, y, x + 42, y - 23)
+    c.globalAlpha = 0.12 + 0.065 * Math.sin(t * 0.36)
+    c.drawImage(northernLights(route), -10 + Math.sin(t * 0.21) * 8, Math.sin(t * 0.29) * 3, 398, 111)
+    c.restore()
+    return true
+  }
+  if (route.weather === 'galaxy') {
+    const phase = (t % 28) / 1.1
+    if (phase >= 1) return false
+    const x = 176 - phase * 94,
+      y = 4 + phase * 55
+    c.save()
+    c.globalAlpha = Math.sin(phase * Math.PI) * 0.86
+    const g = c.createLinearGradient(x, y, x + 29, y - 17)
     g.addColorStop(0, '#f5fbff')
     g.addColorStop(1, '#7ca3ff00')
     c.strokeStyle = g
-    c.lineWidth = 0.48
+    c.lineWidth = 0.39
     c.beginPath()
     c.moveTo(x, y)
-    c.lineTo(x + 42, y - 23)
+    c.lineTo(x + 29, y - 17)
     c.stroke()
-    lamp(c, x, y, 3, '#8cb9ff')
     c.restore()
     return true
   }

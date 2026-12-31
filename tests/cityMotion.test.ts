@@ -134,7 +134,7 @@ test('weather and daylight share the camera and preserve all 21 independent city
     }
     assert.equal(base.weather, undefined)
   }
-  assert.equal(combinations.size, 21 * 13 * 4)
+  assert.equal(combinations.size, 21 * 14 * 4)
 })
 
 test('station time follows daylight saving and fractional offsets with a Beijing fallback', async () => {

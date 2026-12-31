@@ -351,7 +351,7 @@ async function shopAndCollection(phone) {
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
-  await shelf('scene', 12)
+  await shelf('scene', 13)
   await click('[data-offer=petal]')
   await q('[data-preview=petal] .station-setting[data-weather=mist]').waitFor()
   assert.equal(await q('.sky-frame [data-time=auto]').getAttribute('aria-pressed'), 'true')
@@ -359,7 +359,7 @@ async function shopAndCollection(phone) {
   const previewPeriod = livePeriod === 'night' ? 'day' : 'night'
   await click('.sky-frame [data-time=' + previewPeriod + ']')
   await q('.sky-frame .station-setting[data-period=' + previewPeriod + ']').waitFor()
-  await q('.sky-samples canvas[data-period=' + previewPeriod + ']').nth(11).waitFor()
+  await q('.sky-samples canvas[data-period=' + previewPeriod + ']').nth(12).waitFor()
   assert.ok(
     await q('.sky-samples canvas').evaluateAll((list) => {
       const active = document.querySelector('.sky-frame .station-setting').dataset

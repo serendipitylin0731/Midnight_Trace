@@ -458,7 +458,15 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
               }}
             >
               <SkyCover board={board} theme={item.id} period={period} />
-              <strong>{item.name}</strong>
+              <strong>
+                {item.name}
+                {item.id === 'aurora' && (
+                  <small>
+                    <Moon aria-hidden />
+                    夜间可见极光
+                  </small>
+                )}
+              </strong>
               {profile.items.owned.includes(item.id) && (
                 <span className="sky-owned" aria-label="已收藏">
                   <Check size={12} />

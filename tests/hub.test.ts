@@ -135,7 +135,7 @@ test('体力跨日恢复且保留进度，旧备份丢弃材料额度并保留�
 })
 
 test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {
-  assert.equal(collection.filter((item) => item.kind !== 'star').length, 82)
+  assert.equal(collection.filter((item) => item.kind !== 'star').length, 83)
   assert.equal(new Set(collection.map((t) => t.id)).size, collection.length)
   const base = initialItems()
   assert.ok(collection.filter((t) => t.kind === 'star').every((t) => !base.owned.includes(t.id)))

@@ -16,6 +16,7 @@ import {
   SunMedium,
   Sparkles,
   Sunrise,
+  MoonStar,
 } from 'lucide-react'
 import { weatherFor } from './cityRoutes'
 import { beijingDay, beijingTime, calendar } from './calendar'
@@ -91,6 +92,7 @@ export function Preview({ art: t, portrait }: { art: Collectible; portrait?: str
       halo: SunMedium,
       galaxy: Sparkles,
       pillars: Sunrise,
+      aurora: MoonStar,
     }[weatherFor(t.id)]
     return <Icon size="64%" color={t.accent} aria-label={t.name} />
   }
