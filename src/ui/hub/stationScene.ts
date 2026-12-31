@@ -265,10 +265,10 @@ function tracks(c: Brush, art: StationArt) {
 
 // Both the quay railing and the train point to the same track horizon.
 // Posts stay on the outer lip even when the entire viewport is resized.
-export function drawParapet(c: Brush, day: boolean) {
+export function drawParapet(c: Brush, daylight: number) {
   const bar = (col: Tint, top: number, low: number) =>
     strip(c, col, 0.24, mouth, quayWidth, top, quayWidth, low)
-  const frame = day ? '#275779' : '#0c1835'
+  const frame = 'rgb(' + [12 + 27 * daylight, 24 + 63 * daylight, 53 + 68 * daylight].join(',') + ')'
   bar(palette(c, 0, 139, 0, 251, '#7fc5ff12', '#10366932', '#85c9ff2b'), -3, deck)
   bar(frame, deck - 2.4, deck + 0.36)
   bar('#83ace6', deck - 2.55, deck - 2.15)

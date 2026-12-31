@@ -13,9 +13,8 @@ import {
   Wind,
   Cloudy,
   CloudRainWind,
-  SunMedium,
+  Mountain,
   Sparkles,
-  Sunrise,
   MoonStar,
 } from 'lucide-react'
 import { weatherFor } from './cityRoutes'
@@ -89,9 +88,8 @@ export function Preview({ art: t, portrait }: { art: Collectible; portrait?: str
       cirrus: Wind,
       mackerel: Cloudy,
       squall: CloudRainWind,
-      halo: SunMedium,
+      stratus: Mountain,
       galaxy: Sparkles,
-      pillars: Sunrise,
       aurora: MoonStar,
     }[weatherFor(t.id)]
     return <Icon size="64%" color={t.accent} aria-label={t.name} />

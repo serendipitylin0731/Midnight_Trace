@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { TimeOfDay } from './cityRoutes'
-import type { Waterfront } from './landmarks'
+import { lightAt } from './dayCycle'
+import type { LightLayers } from './lightLayers'
+import { gameNow } from '../gameClock'
 import { read, save } from '../session'
 
 const media = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
@@ -30,15 +31,19 @@ type Props = {
   title: string
   index: number
   theme: string
-  period: TimeOfDay
+  minute: number
+  live?: boolean
   monitor?: HTMLCanvasElement | null
 }
 type Station = Pick<Props, 'board' | 'title' | 'index'> & {
   scene: typeof import('./paintConcourse')
-  waterfront: Waterfront
+  layers: LightLayers
 }
 
-export function CityMotion({ board, paused, title, index, theme, period, monitor }: Props) {
+export function CityMotion({ board, paused, title, index, theme, minute, live = true, monitor }: Props) {
+  const { from, to } = lightAt(minute)
+  const light = useRef(lightAt(minute))
+  const controller = useRef<ReturnType<Station['scene']['buildStation']>>(undefined)
   const base = useRef<HTMLCanvasElement>(null)
   const glass = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
@@ -56,8 +61,8 @@ export function CityMotion({ board, paused, title, index, theme, period, monitor
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
-        const waterfront = await scene.prepareStation(board, theme, period)
-        if (!cancelled) ready({ scene, waterfront, board, title, index })
+        const layers = await scene.prepareStation(board, theme, from, to)
+        if (!cancelled) ready({ scene, layers, board, title, index })
       })
       .catch(() => {
         if (!cancelled) delete element.dataset.preparing
@@ -65,16 +70,41 @@ export function CityMotion({ board, paused, title, index, theme, period, monitor
     return () => {
       cancelled = true
     }
-  }, [board, index, title, theme, period])
+  }, [board, index, title, theme, from, to])
+
+  // The label may change while both lighting layers stay mounted. Sample
+  // fractions of the current local minute without restarting city traffic.
+  useLayoutEffect(() => {
+    if (!renderer || renderer.layers.first.route.period !== from || renderer.layers.last.route.period !== to)
+      return
+    const update = () => {
+      if (document.hidden) return
+      light.current = lightAt(minute + (live ? (gameNow() % 60_000) / 60_000 : 0))
+      controller.current?.relight()
+      if (!enabled) project.current?.(0)
+    }
+    update()
+    if (!live || paused) return
+    const id = window.setInterval(update, 2000)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.clearInterval(id)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [minute, from, to, renderer, live, paused, enabled])
 
   useLayoutEffect(() => {
     if (!renderer) return
-    const { scene, board, title, index, waterfront } = renderer
+    const { scene, board, title, index, layers } = renderer
     const element = base.current!
-    const stop = scene.buildStation(element, glass.current!, board, title, index, waterfront, !enabled)
+    const stage = scene.buildStation(element, glass.current!, board, title, index, layers, light, !enabled)
+    controller.current = stage
     delete element.dataset.preparing
-    if (!stop) element.hidden = true
-    return stop
+    if (!stage) element.hidden = true
+    return () => {
+      stage?.dispose()
+      controller.current = undefined
+    }
   }, [renderer, enabled])
 
   // The atlas borrows the same three layers and train clock. Closing the
@@ -86,7 +116,7 @@ export function CityMotion({ board, paused, title, index, theme, period, monitor
     const layers = [base.current, ref.current, glass.current]
     let next = 0
     project.current = (t) => {
-      if (t < next) return
+      if (t > 0 && t < next) return
       next = t + 1 / 30
       for (const layer of layers) if (layer) ctx.drawImage(layer, 0, 0, monitor.width, monitor.height)
     }
@@ -99,8 +129,8 @@ export function CityMotion({ board, paused, title, index, theme, period, monitor
 
   useLayoutEffect(() => {
     if (!renderer || !enabled || paused || !ref.current) return
-    const { scene, board, index, waterfront } = renderer
-    return scene.animateCity(ref.current, board, time, index, waterfront, project)
+    const { scene, board, index, layers } = renderer
+    return scene.animateCity(ref.current, board, time, index, layers, light, project)
   }, [enabled, renderer, paused])
   return (
     <>
@@ -127,12 +157,12 @@ function nextCover() {
 export function SkyCover({
   board,
   theme,
-  period,
+  minute,
   className = 'asset-scene',
 }: {
   board: string
   theme: string
-  period: TimeOfDay
+  minute: number
   className?: string
 }) {
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -144,10 +174,11 @@ export function SkyCover({
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
-        const art = await scene.prepareStation(board, theme, period)
+        const light = lightAt(minute)
+        const art = await scene.prepareStation(board, theme, light.from, light.to)
         if (cancelled) return
         paint = () => {
-          scene.drawCover(el, board, art)
+          scene.drawCover(el, board, art, light)
           delete el.dataset.preparing
         }
         if (covers.size === 0) requestAnimationFrame(nextCover)
@@ -160,6 +191,6 @@ export function SkyCover({
       cancelled = true
       if (paint) covers.delete(paint)
     }
-  }, [board, period, theme])
+  }, [board, minute, theme])
   return <canvas ref={canvas} width={352} height={206} className={className} aria-hidden="true" />
 }

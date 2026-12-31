@@ -66,34 +66,18 @@ function northernLights(route: CityRoute) {
 function starlight(c: Brush, route: CityRoute, rand: Random) {
   const deep = route.weather === 'galaxy'
   const count = deep ? 720 : route.weather === 'aurora' ? 200 : 70
+  const alpha = c.globalAlpha
   for (let i = 0; i < count; i++) {
     const y = rand() * 102
     const x = i < 380 ? rand() * 320 : 62 + y * 1.4 + (rand() + rand() - 1) * 64
     const power = rand() ** 5
-    c.globalAlpha = (0.29 + power * 0.65) * clamp(1 - y / 96)
+    c.globalAlpha = alpha * (0.29 + power * 0.65) * clamp(1 - y / 96)
     c.fillStyle = i % 7 ? '#e3efff' : '#ffe5c3'
     c.beginPath()
     c.arc(x, y, 0.12 + 0.26 * power, 0, tau)
     c.fill()
   }
-}
-
-function lightPillars(c: Brush, route: CityRoute, rand: Random) {
-  const [x, y] = route.sun ?? [90, 45]
-  if (route.period === 'night') {
-    // Diffuse shafts around a few warm clusters of shore lights.
-    for (let i = 0; i < 5; i++) {
-      const u = 16 + i * 47 + rand() * 24
-      const v = 116 + rand() * 18
-      const h = 41 + rand() * 58
-      const tone = i % 3 === 0 ? '#b7d8ef' : '#ffd5a3'
-      scatter(c, u, v - 12, 6, h, tone, 0.14)
-      scatter(c, u, v - 14, 2.6, h * 0.81, tone, 0.26)
-    }
-  } else if (route.period !== 'day') {
-    scatter(c, x, y - 9, 8, 75, '#ffbc79', 0.23)
-    scatter(c, x, y - 6, 3.2, 59, '#ffe3a8', 0.45)
-  } else scatter(c, x, y, 14, 36, '#ffefd7', 0.28)
+  c.globalAlpha = alpha
 }
 
 // All celestial light is below the cloud layer. The bright sky near a low
@@ -109,24 +93,24 @@ export function lightSources(c: Brush, route: CityRoute, rand: Random) {
     (weather === 'clear' || weather === 'galaxy' || weather === 'aurora' || weather === 'cirrus')
   ) {
     starlight(c, route, rand)
-    c.globalAlpha = 1
   }
   if (night && weather === 'aurora') {
-    c.globalAlpha = 0.96
+    c.globalAlpha *= 0.96
     c.drawImage(northernLights(route), 0, 0, 398, 111)
   } else if (weather !== 'rainbow' && !(night && weather === 'galaxy')) {
     const blocked = weather === 'rain' || weather === 'squall' || weather === 'storm' || weather === 'snow'
     const color = night ? '#cbdfff' : low ? '#ffbd79' : '#fff4d8'
     if (!night) scatter(c, x, y, low ? 174 : 108, low ? 53 : 80, color, low ? 0.54 : 0.22)
     if (!blocked) {
-      if (weather === 'pillars') lightPillars(c, route, rand)
       scatter(c, x, y, night ? 23 : 49, night ? 23 : 44, color, night ? 0.26 : 0.48)
-      scatter(c, x, y, night ? 8 : 12, night ? 8 : 12, night ? '#d6edff' : '#fffcef', 0.54)
-      c.globalAlpha = weather === 'mist' ? 0.42 : 0.89
-      c.beginPath()
-      c.arc(x, y, night ? 2.35 : low ? 3.85 : 2.85, 0, tau)
-      c.fillStyle = night ? '#f2f7ff' : low ? '#fff3c6' : '#fffffa'
-      c.fill()
+      if (!route.hideDisk) {
+        scatter(c, x, y, night ? 8 : 12, night ? 8 : 12, night ? '#d6edff' : '#fffcef', 0.54)
+        c.globalAlpha = weather === 'mist' ? 0.42 : 0.89
+        c.beginPath()
+        c.arc(x, y, night ? 2.35 : low ? 3.85 : 2.85, 0, tau)
+        c.fillStyle = night ? '#f2f7ff' : low ? '#fff3c6' : '#fffffa'
+        c.fill()
+      }
     }
   }
   c.restore()
@@ -180,7 +164,7 @@ export function distantWeather(c: Brush, route: CityRoute, t: number, still = fa
   if (still || route.period !== 'night') return false
   if (route.weather === 'aurora') {
     c.save()
-    c.globalAlpha = 0.12 + 0.065 * Math.sin(t * 0.36)
+    c.globalAlpha *= 0.12 + 0.065 * Math.sin(t * 0.36)
     c.drawImage(northernLights(route), -10 + Math.sin(t * 0.21) * 8, Math.sin(t * 0.29) * 3, 398, 111)
     c.restore()
     return true
@@ -191,7 +175,7 @@ export function distantWeather(c: Brush, route: CityRoute, t: number, still = fa
     const x = 176 - phase * 94,
       y = 4 + phase * 55
     c.save()
-    c.globalAlpha = Math.sin(phase * Math.PI) * 0.86
+    c.globalAlpha *= Math.sin(phase * Math.PI) * 0.86
     const g = c.createLinearGradient(x, y, x + 29, y - 17)
     g.addColorStop(0, '#f5fbff')
     g.addColorStop(1, '#7ca3ff00')

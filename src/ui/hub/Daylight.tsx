@@ -3,5 +3,6 @@ import { periodAt } from './cityRoutes'
 
 export function useDaylight() {
   const clock = useStationClock()
-  return { ...clock, period: periodAt(Number(clock.time.slice(0, 2))) }
+  const [hour, minute] = clock.time.split(':').map(Number)
+  return { ...clock, period: periodAt(hour), minute: hour * 60 + minute }
 }

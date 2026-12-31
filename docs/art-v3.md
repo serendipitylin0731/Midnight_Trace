@@ -36,4 +36,4 @@
 
 ## 大厅天气
 
-大厅的 14 款天幕共用[城市天际线](../src/ui/hub/landmarks.ts)和[水面倒影](../src/ui/hub/harbor.ts)。[光源、星河和极光](../src/ui/hub/skyEffects.ts)在高空云层后方。[云层与大气](../src/ui/hub/atmosphere.ts)按天气、地图和时段生成，雨雪只落在站台外。极夜微光的极光只在夜间出现，关闭动态城市后保留静态光幕。商城预览的大图和缩略图使用同一套光照。
+大厅的 13 款天幕共用[城市天际线](../src/ui/hub/landmarks.ts)和[水面倒影](../src/ui/hub/harbor.ts)。[光源、星河和极光](../src/ui/hub/skyEffects.ts)在高空云层后方。[云层与大气](../src/ui/hub/atmosphere.ts)按天气、地图和时段生成，雨雪只落在站台外。极夜微光的极光只在夜间出现，关闭动态城市后保留静态光幕。[全天光照](../src/ui/hub/dayCycle.ts)按当地时间计算。大厅、商城和收藏共用相邻时段的混合曲线，按单条轨迹绘制日月。

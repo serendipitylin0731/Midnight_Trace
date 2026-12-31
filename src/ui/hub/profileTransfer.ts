@@ -1,5 +1,5 @@
 import { emptyPassport } from '../passport'
-import { checkedProfile, mapCredits } from './profileStore'
+import { checkedProfile, mapCredits, refundRetiredSkies } from './profileStore'
 import { creditsPerUnit } from './materials'
 import type { Profile } from './progress'
 
@@ -54,7 +54,7 @@ export function parseBackup(text: string) {
       data.profile.items && !('skins' in data.profile.items) && !('showcase' in data.profile.items)
     const { skins, showcase, ...oldItems } = expected.items
     const comparable = oldWardrobe ? { ...expected, items: oldItems } : expected
-    const original = data.profile
+    const original = data.profile.version === 4 ? refundRetiredSkies(data.profile) : data.profile
     // Older exports stored a daily material counter in place of stamina.
     if (!Object.hasOwn(original, 'staminaFullAt')) {
       original.staminaFullAt = 0

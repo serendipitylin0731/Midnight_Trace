@@ -21,6 +21,8 @@ export type Light =
   | 'morning'
   | 'midnight'
 export interface CityRoute {
+  hideDisk?: boolean
+  daylight?: number
   period?: TimeOfDay
   weather?: Weather
   rail: typeof stationRail
@@ -140,18 +142,11 @@ export const skyThemes = [
     accent: '#cbb5ff',
   },
   {
-    id: 'halo',
-    weather: 'halo',
-    name: '冰晶光晕',
-    text: '日月隔着一层薄云，周围隐约可见一圈浅晕。',
-    accent: '#b2e5ff',
-  },
-  {
-    id: 'pillars',
-    weather: 'pillars',
-    name: '寒空光柱',
-    text: '白天冰晶映着柔光，入夜后岸边灯火向上晕开。',
-    accent: '#ffaf9b',
+    id: 'stratus',
+    weather: 'stratus',
+    name: '远山层云',
+    text: '薄雾漫过山谷，层云沿着远处的青山舒展开来。',
+    accent: '#9ad9ec',
   },
   {
     id: 'galaxy',

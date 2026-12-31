@@ -317,7 +317,7 @@ export function windowLight(c: Brush, route: CityRoute, t: number) {
       g.addColorStop(0, '#ffbd6700')
       g.addColorStop(0.5, '#ffcd84')
       g.addColorStop(1, '#ff9a3e00')
-      c.globalAlpha = (route.day ? 0.12 : 0.2) + open * 0.22
+      c.globalAlpha = 0.2 - 0.08 * (route.daylight ?? Number(route.day)) + open * 0.22
       c.fillStyle = g
       c.fillRect(x, y - length, w, 2 * length)
     }
@@ -329,6 +329,8 @@ export function windowLight(c: Brush, route: CityRoute, t: number) {
 // Clip geometry before projecting it. Behind the viewer a coach has negative
 // depth and must never wrap around to the other side of the vanishing point.
 export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvasElement | null) {
+  const daylight = route.daylight ?? Number(route.day)
+  const paneTint = 'rgb(' + [56 + 28 * daylight, 72 + 48 * daylight, 105 + 45 * daylight].join(',') + ')'
   if (!cab) return
   const [vx, vy, top, drop] = route.rail
   const { front, rear, phase, doors } = sampleTrain(t, vx)
@@ -370,7 +372,7 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
       if (right <= left) return
       const rel = (k: number) => d + (e - d) * k
       const upper = door ? 0.222 : 0.197
-      quad(d, e, upper, 0.567, route.day ? '#547896' : '#384869')
+      quad(d, e, upper, 0.567, paneTint)
       quad(d, e, upper, upper + 0.047, '#1d304d')
       quad(d, e, upper + 0.048, upper + 0.065, '#fff1c9')
       quad(d, e, 0.498, 0.563, '#233552')
@@ -520,7 +522,7 @@ export function drawTrain(c: Brush, route: CityRoute, t: number, cab: HTMLCanvas
     lamp(c, x(front) - width * 0.67, y(front, 0.215), height * 0.148, '#9af4ff', 0.38, 0.066)
     for (const u of [0.16, 0.84]) {
       const px = x(front) - u * width
-      const light = (route.day ? 0.48 : 0.82) * smooth((front - near) * 8)
+      const light = (0.82 - 0.34 * (route.daylight ?? Number(route.day))) * smooth((front - near) * 8)
       lamp(c, px, y(front, 0.636), height * 0.199, '#ffbc76', light * 0.67)
       lamp(c, px, y(front, 0.636), height * 0.39, '#ffeca8', light * 0.46, 0.019)
       lamp(c, px, y(front, 1.076), height * 0.06, '#ffa359', light * 0.61, 2.76)

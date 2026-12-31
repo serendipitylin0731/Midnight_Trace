@@ -134,8 +134,33 @@ test('体力跨日恢复且保留进度，旧备份丢弃材料额度并保留�
   assert.equal(staminaAt(next.staminaFullAt, midnight + staminaInterval), 109)
 })
 
+test('退役天幕按持有款数退款，读取存档和迁移备份都只退一次', async () => {
+  const { backupData, parseBackup } = await import('../src/ui/hub/profileTransfer')
+  const p = newProfile(now)
+  p.heroes.coins = 37
+  p.items.owned.push('tide', 'halo', 'pillars')
+  p.items.equipped.scene = 'pillars'
+  const legacy = JSON.stringify({ format: 'midnight-trace-career-v4', at: now, profile: p })
+  const loaded = checkedProfile(p, emptyPassport(), now)
+  assert.equal(loaded.heroes.coins, 517)
+  assert.equal(loaded.items.equipped.scene, 'concourse')
+  assert.deepEqual(loaded.items.owned, [...newProfile(now).items.owned, 'tide'])
+  assert.deepEqual(parseBackup(legacy)?.profile, loaded)
+  assert.deepEqual(roundTrip(loaded), loaded)
+  assert.deepEqual(parseBackup(backupData(loaded, now))?.profile, loaded)
+  assert.equal(p.heroes.coins, 37)
+  p.items.owned.push('halo')
+  p.items.equipped.scene = 'tide'
+  const repeated = roundTrip(p)
+  assert.equal(repeated.heroes.coins, 517)
+  assert.equal(repeated.items.equipped.scene, 'tide')
+  p.items.owned = p.items.owned.filter((id) => id !== 'pillars')
+  assert.equal(roundTrip(p).heroes.coins, 277)
+  assert.equal(parseBackup(legacy.replace('pillars', 'unknown-sky')), null)
+})
+
 test('初始收藏只包含非皮肤基础外观，每位特员头像随角色同步解锁', () => {
-  assert.equal(collection.filter((item) => item.kind !== 'star').length, 83)
+  assert.equal(collection.filter((item) => item.kind !== 'star').length, 82)
   assert.equal(new Set(collection.map((t) => t.id)).size, collection.length)
   const base = initialItems()
   assert.ok(collection.filter((t) => t.kind === 'star').every((t) => !base.owned.includes(t.id)))

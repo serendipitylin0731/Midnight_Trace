@@ -48,10 +48,10 @@ function skyTone({ weather, day, light }: CityRoute) {
       return day
         ? [0x113e79, 0x4187d3, 0x96c7f3, 0xfffbdc, 0x50a2f1, 0xf2faff]
         : [0x02071a, 0x0b1b37, 0x243454, 0x936e70, 0x101535, 0x6559b9]
-    case 'pillars':
+    case 'stratus':
       return day
-        ? [0x455f86, 0x8cacc9, 0xd0deec, 0xffe7bc, 0x455485, 0xeec3ac]
-        : [0x071427, 0x162743, 0x38465b, 0xb18662, 0x1e1e5d, 0x7560a1]
+        ? [0x225780, 0x72aac1, 0xd9e9e5, 0xfff2ce, 0x527694, 0xfffdf1]
+        : [0x061426, 0x18394f, 0x577789, 0x9a9281, 0x0e253b, 0x98afbe]
     case 'aurora':
       return day
         ? [0x1c5078, 0x6397b3, 0xc0dce5, 0xf9efd9, 0x4b708a, 0xeaf7ff]
@@ -60,10 +60,6 @@ function skyTone({ weather, day, light }: CityRoute) {
       return day
         ? [0x1c4e7e, 0x6996b9, 0xc6d7df, 0xfbecce, 0x314662, 0xffefd2]
         : [0x08142a, 0x172b46, 0x3d4d65, 0x8e7d6c, 0x11162d, 0x7792ac]
-    case 'halo':
-      return day
-        ? [0x345982, 0x7aa0bf, 0xc1d8ea, 0xffede2, 0x5b7b99, 0xedf6ff]
-        : [0x0b162b, 0x223957, 0x475972, 0x897e7b, 0x0d1c33, 0xb4c9dc]
     default:
       return colors[light]
   }
@@ -75,50 +71,38 @@ const hermite = (x: number) => x * x * (3 - 2 * x)
 const smooth = (x: number) => hermite(sat(x))
 const bell = (x: number) => 1 / (1 + x * x)
 
-// Ice halos are pale with a warm inner fringe. A shower catches the sun
-// on the opposite side: only a section of the primary bow is in this view.
-function arc(scene: Brush, route: CityRoute) {
-  const halo = route.weather === 'halo'
+// A shower catches the sun on the opposite side of the observer.
+function rainbow(scene: Brush, route: CityRoute) {
   const night = route.period === 'night'
   const layer = document.createElement('canvas')
   layer.width = scene.canvas.width
   layer.height = Math.round((layer.width * shoreY) / 480)
   const c = layer.getContext('2d')!
   c.scale(layer.width / 480, layer.height / shoreY)
-  const [x, y] = halo ? (route.sun ?? [90, 45]) : [191 + (route.seed % 5) * 5, 177]
-  const r = halo ? 53 : route.period === 'day' ? 132 : 148
+  const [x, y] = [191 + (route.seed % 5) * 5, 177]
+  const r = route.period === 'day' ? 132 : 148
   const g = c.createRadialGradient(x, y, 0, x, y, r + 20)
   const stop = (offset: number, color: string) => g.addColorStop((r + offset) / (r + 20), color)
-  if (halo) {
-    stop(-30, '#41628200')
-    stop(-4, '#34527924')
-    stop(-2, '#ffcca328')
-    stop(0, '#fff4df64')
-    stop(4, '#ebf8ff45')
-    stop(11, '#cbecff14')
-    stop(20, '#afdfff00')
-  } else {
-    stop(-65, '#fff6dd00')
-    stop(-10, '#fff6dd18')
-    stop(-6, '#c8b9ff38')
-    stop(-3, '#9ad1ff67')
-    stop(-1, '#a2ebc669')
-    stop(1, '#ffef9872')
-    stop(3, '#ffac8468')
-    stop(6, '#ff856309')
-    stop(16, '#a4c1e000')
-  }
+  stop(-65, '#fff6dd00')
+  stop(-10, '#fff6dd18')
+  stop(-6, '#c8b9ff38')
+  stop(-3, '#9ad1ff67')
+  stop(-1, '#a2ebc669')
+  stop(1, '#ffef9872')
+  stop(3, '#ffac8468')
+  stop(6, '#ff856309')
+  stop(16, '#a4c1e000')
   c.save()
-  c.globalAlpha = night ? (halo ? 0.68 : 0.36) : halo ? 0.82 : 1
+  c.globalAlpha = night ? 0.36 : 1
   c.fillStyle = g
   c.fillRect(0, 0, 480, shoreY)
-  // Refracting crystals and raindrops occupy a limited part of the sky.
+  // Only the part of the primary bow inside the rain curtain is visible.
   c.globalCompositeOperation = 'destination-in'
   const mask = c.createLinearGradient(x - r, y - 0.7 * r, x + 0.45 * r, y)
   mask.addColorStop(0, '#ffffffd2')
-  mask.addColorStop(0.32, halo ? '#ffffff75' : '#fffffffa')
-  mask.addColorStop(0.76, halo ? '#fffffffe' : '#ffffff68')
-  mask.addColorStop(1, halo ? '#ffffff61' : '#ffffff21')
+  mask.addColorStop(0.32, '#fffffffa')
+  mask.addColorStop(0.76, '#ffffff68')
+  mask.addColorStop(1, '#ffffff21')
   c.fillStyle = mask
   c.fillRect(0, 0, 480, shoreY)
   c.restore()
@@ -155,6 +139,19 @@ function field(random: Random) {
   return { noise, fbm }
 }
 
+// Save a small transmission map, rather than reading back the visible
+// canvas each time the sun or moon moves under a different cloud.
+const cloudMask = new WeakMap<CityRoute, Uint8Array>()
+export function skyTransmission(route: CityRoute, x: number, y: number) {
+  const mask = cloudMask.get(route)
+  if (!mask) return 1
+  const left = Math.floor(x),
+    top = Math.floor(y)
+  const sample = (u: number, v: number) => mask[v * 240 + u] ?? 0
+  const row = (v: number) => lerp(sample(left, v), sample(left + 1, v), x - left)
+  return 1 - lerp(row(top), row(top + 1), y - top) / 255
+}
+
 export function atmosphere(c: Brush, route: CityRoute, random: Random) {
   const { period, weather, light, seed } = route
   const [sx, sy] = route.sun ?? [90, 45]
@@ -171,12 +168,13 @@ export function atmosphere(c: Brush, route: CityRoute, random: Random) {
   for (let i = 0; i < 4; i++) sky.addColorStop(i / 3, 'rgb(' + palette[i].join(',') + ')')
   c.fillStyle = sky
   c.fillRect(0, 0, 480, shoreY + 1)
+  // Keep the cloud field fixed even when starlight consumes random samples.
+  const { noise, fbm } = field(random)
   lightSources(c, route, random)
-  if (weather === 'halo' || weather === 'rainbow') arc(c, route)
+  if (weather === 'rainbow') rainbow(c, route)
 
   // A separate translucent layer allows clouds to partially obscure the disk
   // and refracted light. It is rasterised only on a scene or period change.
-  const { noise, fbm } = field(random)
   const windShift = {
     clear: 0,
     rain: 9,
@@ -188,9 +186,8 @@ export function atmosphere(c: Brush, route: CityRoute, random: Random) {
     cirrus: 0,
     mackerel: 3,
     squall: 13,
-    halo: 2,
+    stratus: 6,
     galaxy: 0,
-    pillars: 7,
     aurora: 5,
   }[weather ?? 'clear']
   const layer = document.createElement('canvas')
@@ -227,7 +224,14 @@ export function atmosphere(c: Brush, route: CityRoute, random: Random) {
         lit = (dark ? 0.11 : 0.25) + 0.51 * z + 0.65 * (0.5 - mass) + 0.32 * (stripe - 0.5)
         if (weather === 'snow') lit += 0.27
         if (weather === 'storm') lit += 0.27 * facing
-      } else if (weather === 'cirrus' || weather === 'halo' || weather === 'pillars') {
+      } else if (weather === 'stratus') {
+        // Thick, flat-bottomed cloud shelves compress towards the ridgeline.
+        const shelf = v * 2.95 + 0.64 * mass + 0.08 * flow * u
+        const veil = fbm(u * 0.58, shelf)
+        const fringe = noise(u * 2.8, shelf * 2.9)
+        cover = 0.77 * smooth((veil + 0.16 * fringe - 0.46) * 3.8)
+        lit = (night ? 0.29 : low ? 0.55 : 0.78) + 0.29 * facing + 0.73 * (0.58 - veil)
+      } else if (weather === 'cirrus') {
         // Wind bends the whole veil before stretching the fine fibres along
         // it. Gaps in the parent cloud break up the tips of the filaments.
         const wind = (x - 128) * flow
@@ -236,8 +240,6 @@ export function atmosphere(c: Brush, route: CityRoute, random: Random) {
         const wisps = fbm(u * 1.75 + seed, curl * 0.32 + band * 2.3)
         const body = smooth((band + mass * 0.35 - 0.54) * 3.85)
         cover = body * (0.14 + 0.66 * smooth((wisps - 0.28) * 2.1))
-        if (weather === 'halo') cover = 0.08 + cover * 0.39
-        if (weather === 'pillars') cover *= 0.35
         lit = night ? 0.31 + facing * 0.49 : low ? 0.49 + band * 0.5 : 0.94
       } else if (weather === 'mackerel') {
         // Wind ripples in altocumulus: irregular, tilted banks separated
@@ -303,6 +305,14 @@ export function atmosphere(c: Brush, route: CityRoute, random: Random) {
       }
       pixels.data[p + 3] = opacity * 255
     }
+  }
+  if (route.hideDisk) {
+    const mask = new Uint8Array(240 * 110)
+    for (let y = 0; y < 110; y++) {
+      const row = Math.floor((y * h) / shoreY) * w
+      for (let x = 0; x < 240; x++) mask[y * 240 + x] = pixels.data[(row + Math.floor((x * w) / 480)) * 4 + 3]
+    }
+    cloudMask.set(route, mask)
   }
   b.putImageData(pixels, 0, 0)
   c.drawImage(layer, 0, 0, 480, shoreY)

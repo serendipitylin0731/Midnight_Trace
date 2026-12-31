@@ -1,4 +1,4 @@
-import { ferry } from './ferries'
+import { crossing, ferry } from './ferries'
 import {
   drawStation,
   drawParapet,
@@ -7,11 +7,14 @@ import {
   deckWindow,
   stationMatrix,
 } from './stationScene'
-import { facades, drawWaterfront, loadWaterfront, stationPoint, type Waterfront } from './landmarks'
-import { wetWeather, stationRoute, type CityRoute, type TimeOfDay } from './cityRoutes'
+import { facades, drawWaterfront, stationPoint, type Waterfront } from './landmarks'
+import { wetWeather, type CityRoute } from './cityRoutes'
+import { paintLight, surfaces, type LightLayers } from './lightLayers'
+import type { LightSample } from './dayCycle'
 import { drawHarbor, precipitation } from './harbor'
 import { distantWeather } from './skyEffects'
 import { drawTrain, makeCab, lamp, path, windowLight } from './nightTrain'
+export { prepareStation } from './lightLayers'
 type Brush = CanvasRenderingContext2D
 const radians = Math.PI * 2
 function flight(c: Brush, t: number, route: CityRoute) {
@@ -20,7 +23,7 @@ function flight(c: Brush, t: number, route: CityRoute) {
   const dx = x2 - x1,
     dy = y2 - y1
   c.save()
-  c.globalAlpha = Math.min(1, 12 * u, 10 * (1 - u)) * (route.day ? 0.68 : 0.78)
+  c.globalAlpha = Math.min(1, 12 * u, 10 * (1 - u)) * (0.78 - 0.1 * (route.daylight ?? Number(route.day)))
   const x = x1 + dx * u,
     y = y1 + dy * u
   c.translate(x, y)
@@ -53,13 +56,27 @@ function flight(c: Brush, t: number, route: CityRoute) {
     0.21,
   )
   path(c, '#fff2d8', -1.43, -0.6, -0.59, -0.53, 0.6, -0.04, 0.1, 0.05, -1.6, -0.09)
-  path(c, route.day ? '#38557f' : '#8498cd', 0.64, 0, -0.83, 0.77, -1.27, 0.77, -0.2, 0)
+  const light = route.daylight ?? Number(route.day)
+  path(
+    c,
+    'rgb(' + [132 - 76 * light, 152 - 67 * light, 205 - 78 * light].join(',') + ')',
+    0.64,
+    0,
+    -0.83,
+    0.77,
+    -1.27,
+    0.77,
+    -0.2,
+    0,
+  )
   lamp(c, 1.7, 0, 0.88, '#ffe4bd', 0.83)
   lamp(c, -1.9, -0.74, 0.98, '#ff4945', Math.max(0, Math.cos(t * 5)) ** 9)
   c.restore()
   return { x, y }
 }
-function fireworks(c: Brush, t: number) {
+function fireworks(c: Brush, t: number, night: number) {
+  c.save()
+  c.globalAlpha = night
   for (let i = 0; i < 3; i++) {
     const n = (t + i * 2.18) % 6.54
     if (n > 2.95) continue
@@ -81,7 +98,7 @@ function fireworks(c: Brush, t: number) {
       const r = (16 + (k % 7) * 2.6) * (1 - Math.exp(-2.5 * dt))
       const px = Math.cos(a) * r,
         py = Math.sin(a) * r
-      c.globalAlpha = 0.95 * Math.max(0, 1 - dt * (0.49 + 0.02 * (k % 11)))
+      c.globalAlpha = night * 0.95 * Math.max(0, 1 - dt * (0.49 + 0.02 * (k % 11)))
       c.beginPath()
       c.moveTo(x + px, y + py + dt * dt * 4)
       c.lineTo(x + px * 0.91, y + py * 0.91 + dt * dt * 3.4)
@@ -89,6 +106,7 @@ function fireworks(c: Brush, t: number) {
     }
     c.restore()
   }
+  c.restore()
 }
 function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
   for (let i = 0; i < 11; i++) {
@@ -102,17 +120,31 @@ function bridge(c: Brush, t: number, [x1, y1, x2, y2]: number[]) {
     lamp(c, x, y, 5.7, dir ? '#ffdda1' : '#ff614d', alpha * 0.6, 0.07)
   }
 }
-function skyline(c: Brush, city: string, route: CityRoute, t: number, waterfront: Waterfront) {
+function skyline(
+  c: Brush,
+  city: string,
+  t: number,
+  waterfront: Waterfront,
+  light: LightSample,
+  layers: LightLayers,
+  vessel: Waterfront,
+) {
+  const route = waterfront.route
+  route.daylight = light.daylight
   c.save()
   skylineWindow(c)
-  const movingSky = distantWeather(c, route, t)
+  const sky = layers.first.route.period === 'night' ? layers.first.route : layers.last.route
+  c.save()
+  if (sky.weather !== 'storm') c.globalAlpha = light.night
+  const movingSky = (sky.weather === 'storm' || light.night > 0) && distantWeather(c, sky, t)
+  c.restore()
   const clear = route.weather === 'clear'
   const plane = clear && flight(c, t, route)
-  const festival = city === 'changsha' && clear && route.period === 'night'
-  if (festival) fireworks(c, t)
+  const festival = city === 'changsha' && clear && light.night > 0
+  if (festival) fireworks(c, t, light.night)
   // Remove distant traffic inside the actual building silhouettes. The river,
   // bridge lamps and tower lights are on the near side of this mask.
-  if (plane || movingSky) {
+  if (plane || movingSky || festival) {
     c.save()
     if (plane && !festival && !movingSky) {
       c.beginPath()
@@ -125,7 +157,7 @@ function skyline(c: Brush, city: string, route: CityRoute, t: number, waterfront
   }
   const f = waterfront.shore && facades[city]
   if (f && f.road) bridge(c, t, [...stationPoint(f, f.road[0]), ...stationPoint(f, f.road[1])])
-  if (route.river) ferry(c, t, route.river, city, route.day, waterfront.boat)
+  if (route.river) ferry(c, t, route.river, city, vessel.route.day, vessel.boat)
   if (f) {
     f.beacons?.forEach((point, i) => {
       const blink = Math.max(0, Math.cos(t * 3.1 + i * 2)) ** 6
@@ -183,31 +215,19 @@ function project(element: HTMLCanvasElement, ctx: Brush, w: number, h: number) {
   element.height = h
   ctx.setTransform(...stationMatrix(w, h))
 }
-// The lit cut-outs depend on the city and daylight only. Share the current
-// batch across the live preview and all swatches, including in-flight decodes.
-let currentArt: { city: string; period: TimeOfDay; art: Promise<Waterfront> } | undefined
-export async function prepareStation(board: string, theme: string, period: TimeOfDay) {
-  const city = board.split('-')[0]
-  const route = stationRoute(board, theme, period)
-  if (currentArt?.city !== city || currentArt.period !== period) {
-    currentArt = { city, period, art: loadWaterfront(city, route) }
-  }
-  return { ...(await currentArt.art), route }
-}
-
-// Shop cards, collection and career use a small crop of the same waterfront pass.
-export function drawCover(canvas: HTMLCanvasElement, board: string, art: Waterfront) {
-  const buffer = document.createElement('canvas')
-  buffer.width = 576
-  buffer.height = 324
-  const ctx = buffer.getContext('2d')!
-  ctx.scale(1.2, 1.2)
-  drawHarbor(ctx, board.split('-')[0], art.route, art, true)
-  precipitation(ctx, art.route, 0)
-  canvas.getContext('2d')!.drawImage(buffer, 0, 0, 352, 206, 0, 0, canvas.width, canvas.height)
-  canvas.dataset.built = board
-  canvas.dataset.weather = art.route.weather
-  canvas.dataset.period = art.route.period
+// Thumbnails keep the same light layers and occlusion as the full scene.
+export function drawCover(canvas: HTMLCanvasElement, board: string, layers: LightLayers, light: LightSample) {
+  const frames = surfaces(canvas, board, layers, (target, art) => {
+    const buffer = document.createElement('canvas')
+    buffer.width = 576
+    buffer.height = 324
+    const ctx = buffer.getContext('2d')!
+    ctx.scale(1.2, 1.2)
+    drawHarbor(ctx, board.split('-')[0], art.route, art, true)
+    precipitation(ctx, art.route, 0)
+    target.drawImage(buffer, 0, 0)
+  })
+  paintLight(canvas.getContext('2d')!, board, frames, light, true)
 }
 
 export function buildStation(
@@ -216,41 +236,52 @@ export function buildStation(
   board: string,
   title: string,
   index: number,
-  waterfront: Waterfront,
+  layers: LightLayers,
+  light: { current: LightSample },
   still = false,
 ) {
   const ctx = element.getContext('2d', { alpha: false })
   const front = glass.getContext('2d')
   if (!ctx || !front) return
-  const { route } = waterfront
-  let initialized = false
+  let frames: ReturnType<typeof surfaces> | undefined
+  let glassLevel = -1
+  function relight() {
+    if (!ctx || !front || !frames) return
+    paintLight(ctx, board, frames, light.current)
+    const level = Math.round(light.current.daylight * 255)
+    if (level !== glassLevel) {
+      front.clearRect(0, 0, 480, 270)
+      drawParapet(front, light.current.daylight)
+      glassLevel = level
+    }
+  }
   const build = () => {
     const { w, h } = canvasScale(element)
     if (!w || !h) return
-    if (element.width === w && element.height === h && initialized) return
-    initialized = true
-    project(element, ctx, w, h)
-    drawStation(ctx, { city: board.split('-')[0], route, title, index, waterfront }, still)
-    if (still) {
-      ctx.save()
-      skylineWindow(ctx)
-      precipitation(ctx, route, 0)
-      ctx.restore()
-    }
-    // The solid posts and tinted glass belong in front of every moving layer.
-    // Render them once at exactly the same pixel dimensions as the station.
+    if (element.width === w && element.height === h && frames) return
+    element.width = w
+    element.height = h
     project(glass, front, w, h)
-    drawParapet(front, route.day)
-    if (waterfront.shore) element.dataset.shore = board
+    glassLevel = -1
+    frames = surfaces(element, [board, title, index, still].join('/'), layers, (target, waterfront) => {
+      const { route } = waterfront
+      target.setTransform(...stationMatrix(w, h))
+      drawStation(target, { city: board.split('-')[0], route, title, index, waterfront }, still)
+      if (still) {
+        target.save()
+        skylineWindow(target)
+        precipitation(target, route, 0)
+        target.restore()
+      }
+    })
+    if (layers.first.shore) element.dataset.shore = board
     element.hidden = false
-    element.dataset.built = board
-    element.dataset.weather = route.weather
-    element.dataset.period = route.period
+    relight()
   }
   build()
   const observer = new ResizeObserver(build)
   observer.observe(element)
-  return () => observer.disconnect()
+  return { relight, dispose: () => observer.disconnect() }
 }
 
 export function animateCity(
@@ -258,14 +289,16 @@ export function animateCity(
   board: string,
   time: { current: number },
   index: number,
-  waterfront: Waterfront,
+  layers: LightLayers,
+  light: { current: LightSample },
   projectFrame: { current: ((time: number) => void) | undefined },
 ) {
   const ctx = element.getContext('2d')
   if (!ctx) return
   const city = board.split('-')[0]
-  const { route } = waterfront
-  const cab = makeCab(route.band, index)
+  const cab = makeCab(layers.first.route.band, index)
+  let passage = -1
+  let vessel = layers.first
   let raf = 0,
     last = 0
   const draw = (now: number) => {
@@ -277,7 +310,15 @@ export function animateCity(
   }
   const paint = (t: number) => {
     ctx.clearRect(0, 0, 480, 270)
-    skyline(ctx, city, route, t, waterfront)
+    const waterfront = light.current.mix < 0.5 ? layers.first : layers.last
+    const route = waterfront.route
+    // Do not change the hull of a ferry already in the channel.
+    const cycle = Math.floor((t + 3.5) / crossing)
+    if (cycle !== passage) {
+      passage = cycle
+      vessel = waterfront
+    }
+    skyline(ctx, city, t, waterfront, light.current, layers, vessel)
     ctx.save()
     railWindow(ctx)
     drawTrain(ctx, route, t, cab)

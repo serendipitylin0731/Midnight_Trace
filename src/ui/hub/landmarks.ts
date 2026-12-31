@@ -183,9 +183,8 @@ export function drawClouds(c: Brush, clouds: Waterfront['clouds'], route: CityRo
     cirrus: [0, 0.26],
     mackerel: [0, 0.16],
     squall: [0.06, 0.1],
-    halo: [0, 0.12],
+    stratus: [0.08, 0.07],
     galaxy: [0, 0.09],
-    pillars: [0, 0.09],
     aurora: [0, 0.15],
   }[route.weather ?? 'clear']
   const strength = route.period === 'night' ? 0.6 : route.period === 'day' ? 1 : 0.83

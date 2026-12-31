@@ -351,7 +351,7 @@ async function shopAndCollection(phone) {
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
-  await shelf('scene', 13)
+  await shelf('scene', 12)
   await click('[data-offer=petal]')
   await q('[data-preview=petal] .station-setting[data-weather=mist]').waitFor()
   assert.equal(await q('.sky-frame [data-time=auto]').getAttribute('aria-pressed'), 'true')
@@ -359,7 +359,7 @@ async function shopAndCollection(phone) {
   const previewPeriod = livePeriod === 'night' ? 'day' : 'night'
   await click('.sky-frame [data-time=' + previewPeriod + ']')
   await q('.sky-frame .station-setting[data-period=' + previewPeriod + ']').waitFor()
-  await q('.sky-samples canvas[data-period=' + previewPeriod + ']').nth(12).waitFor()
+  await q('.sky-samples canvas[data-period=' + previewPeriod + ']').nth(11).waitFor()
   assert.ok(
     await q('.sky-samples canvas').evaluateAll((list) => {
       const active = document.querySelector('.sky-frame .station-setting').dataset
@@ -374,6 +374,8 @@ async function shopAndCollection(phone) {
   assert.equal((await read()).heroes.coins, 480)
   await click('[data-offer=tide]')
   await q('.sky-frame .station-setting[data-weather=rain][data-period=' + previewPeriod + ']').waitFor()
+  await q('.sky-timeline input').fill('1110')
+  await q('.sky-frame .station-setting[data-minute="1110"]').waitFor()
   await click('.sky-frame [data-time=auto]')
   await q('.sky-frame .station-setting[data-period=' + livePeriod + ']').waitFor()
   await click('.purchase')

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { vesselFor, crossing, ferryPosition } from '../src/ui/hub/ferries'
 import { facades, stationPoint } from '../src/ui/hub/landmarks'
+import { celestialBody, lightAt } from '../src/ui/hub/dayCycle'
 import { boards } from '../src/maps/catalog'
 import {
   skyThemes,
@@ -114,6 +115,26 @@ test('local light follows all four intervals and wraps at midnight', () => {
   ])
 })
 
+test('the clock blends light continuously through labels, frame changes and midnight', () => {
+  const weights = (minutes: number) => {
+    const { from, to, mix, daylight, night } = lightAt(minutes)
+    const v = { night: 0, dawn: 0, day: 0, dusk: 0 }
+    v[from] += 1 - mix
+    v[to] += mix
+    return [...Object.values(v), daylight, night]
+  }
+  for (const t of [0, 240, 300, 360, 420, 510, 930, 1020, 1080, 1140, 1200, 1440]) {
+    const left = weights(t - 0.001)
+    weights(t + 0.001).forEach((value, i) => assert.ok(Math.abs(value - left[i]) < 0.00003))
+  }
+  assert.deepEqual(lightAt(1440), lightAt(0))
+  assert.equal(lightAt(300).night, 0.5)
+  assert.equal(lightAt(1140).night, 0.5)
+  assert.ok(lightAt(1139).night < lightAt(1141).night)
+  assert.ok(celestialBody(600, 2, 80).y > celestialBody(720, 2, 80).y)
+  for (const minute of [300, 1140]) assert.equal(celestialBody(minute, 2, 80).opacity, 0)
+})
+
 test('weather and daylight share the camera and preserve all 21 independent city routes', () => {
   const combinations = new Set<string>()
   for (const { id } of boards) {
@@ -134,7 +155,7 @@ test('weather and daylight share the camera and preserve all 21 independent city
     }
     assert.equal(base.weather, undefined)
   }
-  assert.equal(combinations.size, 21 * 14 * 4)
+  assert.equal(combinations.size, 21 * 13 * 4)
 })
 
 test('station time follows daylight saving and fractional offsets with a Beijing fallback', async () => {

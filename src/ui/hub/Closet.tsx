@@ -120,7 +120,7 @@ export function Closet({
   board,
   ...hub
 }: HubState & { start?: string; fromCareer?: boolean; board: string }) {
-  const { period } = useDaylight()
+  const { minute } = useDaylight()
   const { profile: p, go, apply, note, soundOn } = hub
   const { items } = p
   const [id, select] = useState(start && stock.some((t) => t.id === start) ? start : items.equipped.scene)
@@ -189,7 +189,7 @@ export function Closet({
               >
                 <div className="mini-art">
                   {i.kind === 'scene' ? (
-                    <SkyCover board={board} theme={i.id} period={period} />
+                    <SkyCover board={board} theme={i.id} minute={minute} />
                   ) : (
                     <Preview art={i} portrait={role} />
                   )}
@@ -215,7 +215,7 @@ export function Closet({
         <div className={'fitting view-' + kind} style={tint(t)} key={id}>
           <div className="fitting-art">
             {t.kind === 'scene' ? (
-              <SkyCover board={board} theme={t.id} period={period} />
+              <SkyCover board={board} theme={t.id} minute={minute} />
             ) : (
               <Preview art={t} portrait={role} />
             )}

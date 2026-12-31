@@ -42,7 +42,10 @@ export function precipitation(c: Brush, route: CityRoute, t: number) {
     (seed % 2 ? 1 : -1) * (squall ? 0.43 + Math.sin(t * 0.92) * 0.045 : 0.08 + (seed % 4) * 0.025)
   for (let depth = 0; depth < 2; depth++) {
     const random = rng(411 * route.seed + depth)
-    c.strokeStyle = route.day ? (depth ? '#edfbff6c' : '#e1f5ff3c') : depth ? '#bddcff65' : '#b7dfff36'
+    const daylight = route.daylight ?? Number(route.day)
+    c.strokeStyle = depth
+      ? 'rgba(' + [189 + 48 * daylight, 220 + 31 * daylight, 255, 0.4 + 0.024 * daylight].join(',') + ')'
+      : 'rgba(' + [183 + 42 * daylight, 223 + 22 * daylight, 255, 0.21 + 0.025 * daylight].join(',') + ')'
     c.lineWidth = depth ? 0.33 : 0.22
     c.beginPath()
     for (let i = 0; i < count * (depth ? 135 : 300); i++) {
@@ -57,6 +60,64 @@ export function precipitation(c: Brush, route: CityRoute, t: number) {
   }
 }
 
+// Backlit ridges get paler with distance. Each valley holds its own narrow
+// bank of mist, behind the next ridge and the city's waterfront.
+function mountainPass(c: Brush, route: CityRoute) {
+  const [ridge, air] = {
+    dawn: ['#476887', '#ffdfc1'],
+    day: ['#235d80', '#d6edf0'],
+    dusk: ['#3c4867', '#ffc49f'],
+    night: ['#071932', '#547690'],
+  }[route.period ?? (route.day ? 'day' : 'night')]
+  const rand = rng(4381 * route.seed)
+  const valleyCenter = 57 + ((route.seed * 29) % 85)
+  for (let i = 0; i < 3; i++) {
+    const base = 80 + i * 15
+    const profile = new Float32Array(961)
+    // Independent ridgelines with broad mountain shoulders, finer crags
+    // and a valley fixed to the city regardless of the sun's position.
+    for (let step = 128; step >= 2; step /= 2) {
+      const relief = step ** 0.75 * 0.56
+      let a = 0
+      let b = rand() - 0.5
+      for (let j = 0; j < profile.length; j++) {
+        if (j % step === 0) {
+          a = b
+          b = rand() - 0.5
+        }
+        profile[j] += (a + (b - a) * ((j % step) / step)) * relief
+      }
+    }
+    c.beginPath()
+    c.moveTo(0, shoreY)
+    for (let j = 0; j < profile.length; j++) {
+      const x = j * 0.5
+      const valley = (x - valleyCenter - i * 8) / 29
+      c.lineTo(x, base + profile[j] + 13 / (1 + valley * valley))
+    }
+    c.lineTo(480, shoreY)
+    c.closePath()
+    const slope = c.createLinearGradient(0, base - 10, 0, base + 21)
+    slope.addColorStop(0, ridge + ['79', 'b6', 'e0'][i])
+    slope.addColorStop(1, air + 'b8')
+    c.fillStyle = slope
+    c.fill()
+    c.save()
+    c.scale(1, 0.12)
+    for (let j = 0; j < 8; j++) {
+      const x = j * 45 + rand() * 30
+      const y = (base + 7 + rand() * 9) / 0.12
+      const radius = 45 + rand() * 59
+      const haze = c.createRadialGradient(x, y, 0, x, y, radius)
+      haze.addColorStop(0, air + '81')
+      haze.addColorStop(1, air + '00')
+      c.fillStyle = haze
+      c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
+    }
+    c.restore()
+  }
+}
+
 export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterfront, still = false) {
   const { seed, day, weather } = route
   const r = rng(seed * 219 + 38)
@@ -64,7 +125,9 @@ export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterf
   atmosphere(c, route, rng(seed * 1001))
   drawClouds(c, art.clouds, route)
   if (still) distantWeather(c, route, 0, true)
-  if (['xuzhou', 'hangzhou', 'wuxi', 'chongqing', 'changsha', 'nanning', 'xian'].includes(city)) {
+  if (weather === 'stratus') {
+    mountainPass(c, route)
+  } else if (['xuzhou', 'hangzhou', 'wuxi', 'chongqing', 'changsha', 'nanning', 'xian'].includes(city)) {
     for (let j = 0; j < 3; j++) {
       c.beginPath()
       c.moveTo(0, shoreY)

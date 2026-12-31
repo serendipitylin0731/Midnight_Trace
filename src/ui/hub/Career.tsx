@@ -176,7 +176,7 @@ export function Career({
   replays,
   board,
 }: HubState & { replays: Session[]; board: string }) {
-  const { period: lighting } = useDaylight()
+  const { minute: lighting } = useDaylight()
   const look = useLook(p.items.showcase, p.items.lobbyLook)
   const [titles, browse] = useState(false)
   const [detail, inspect] = useState<Entry>()
@@ -211,7 +211,7 @@ export function Career({
       <div className="career-flow">
         <div className="career-main">
           <section className="pass-card">
-            <SkyCover className="pass-wall" board={board} theme={p.items.equipped.scene} period={lighting} />
+            <SkyCover className="pass-wall" board={board} theme={p.items.equipped.scene} minute={lighting} />
             <CostumeArt className="pass-hero" look={look} />
             <div>
               <div className="profile-line">

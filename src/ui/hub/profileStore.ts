@@ -153,9 +153,33 @@ export function mapCredits(p: Profile, convert: (amount: number) => number): Pro
     })),
   }
 }
+
+// These two skies were sold only in v4. Removing the ownership entries in
+// the same snapshot as the refund makes reloads and future exports idempotent.
+export function refundRetiredSkies(p: Profile): Profile {
+  const items = p.items
+  if (!Array.isArray(items?.owned)) return p
+  const retired = ['halo', 'pillars'].filter((id) => items.owned.includes(id))
+  if (!retired.length || !valid(p.heroes?.coins)) return p
+  const coins = p.heroes.coins + 240 * retired.length
+  if (!valid(coins)) return p
+  return {
+    ...p,
+    heroes: { ...p.heroes, coins },
+    items: {
+      ...items,
+      owned: items.owned.filter((id) => !retired.includes(id)),
+      equipped: retired.includes(items.equipped?.scene)
+        ? { ...items.equipped, scene: starter.scene }
+        : items.equipped,
+    },
+  }
+}
+
 export function checkedProfile(raw: Profile | Previous | null, legacy: Passport, now: number): Profile {
   const old = book(legacy)
   if (!raw || ![1, 2, 3, 4].includes(raw.version)) return newProfile(now, old)
+  if (raw.version === 4) raw = refundRetiredSkies(raw)
   let p = newProfile(now, raw.record ? book(raw.record) : old)
   const coins = (m: { coins: number }) =>
     raw.version >= 3 ? m.coins : (m as unknown as { passes: number }).passes

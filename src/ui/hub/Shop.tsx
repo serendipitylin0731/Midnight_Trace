@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
 import { useDaylight } from './Daylight'
-import { times, type TimeOfDay } from './cityRoutes'
+import { times, periodAt } from './cityRoutes'
+import { keyMinutes, timeLabel } from './dayCycle'
 import { boards, cityBoard } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
@@ -401,8 +402,9 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
   const [original, showBase] = useState(false)
   const scene = original ? 'concourse' : sky.id
   const clock = useDaylight()
-  const [preview, setPreview] = useState<'auto' | TimeOfDay>('auto')
-  const period = preview === 'auto' ? clock.period : preview
+  const [preview, setPreview] = useState<number | null>(null)
+  const minute = preview ?? clock.minute
+  const period = periodAt(minute / 60)
   return (
     <div className="sky-shop" style={tint(sky)}>
       <div className="sky-frame" data-preview={scene}>
@@ -411,24 +413,38 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
           title={cityBoard(board).title}
           index={1 + boards.findIndex((b) => b.id === board)}
           theme={scene}
-          period={period}
+          minute={minute}
+          live={preview === null}
           paused={paused}
         />
         <div className="sky-copy">
           <div className="sky-heading">
             <h2>{byId[scene].name}</h2>
             <span className="sky-caption">
-              {cityBoard(board).title}　/　{preview === 'auto' ? clock.time : '预览'} · {times[period]}
+              {cityBoard(board).title}　/　{preview === null ? clock.time : '预览 ' + timeLabel(minute)} ·{' '}
+              {times[period]}
             </span>
           </div>
           <p>{byId[scene].text}</p>
+          <div className="sky-timeline">
+            <input
+              type="range"
+              min="0"
+              max="1439"
+              step="1"
+              value={minute}
+              aria-label="预览时间"
+              aria-valuetext={timeLabel(minute) + ' · ' + times[period]}
+              onChange={(event) => setPreview(event.currentTarget.valueAsNumber)}
+            />
+          </div>
           <div className="sky-times" role="group" aria-label="预览时段">
             {skyTimes.map(([key, title, Icon]) => (
               <button
                 key={key}
                 data-time={key}
-                aria-pressed={preview === key}
-                onClick={() => setPreview(key)}
+                aria-pressed={(preview === null ? 'auto' : period) === key}
+                onClick={() => setPreview(key === 'auto' ? null : keyMinutes[key])}
               >
                 <Icon aria-hidden />
                 {title}
@@ -457,16 +473,8 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
                 showBase(false)
               }}
             >
-              <SkyCover board={board} theme={item.id} period={period} />
-              <strong>
-                {item.name}
-                {item.id === 'aurora' && (
-                  <small>
-                    <Moon aria-hidden />
-                    夜间可见极光
-                  </small>
-                )}
-              </strong>
+              <SkyCover board={board} theme={item.id} minute={minute} />
+              <strong>{item.name}</strong>
               {profile.items.owned.includes(item.id) && (
                 <span className="sky-owned" aria-label="已收藏">
                   <Check size={12} />
