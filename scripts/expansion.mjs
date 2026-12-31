@@ -351,22 +351,17 @@ async function shopAndCollection(phone) {
   await click('.reward-actions button')
   assert.equal((await read()).heroes.manuals, p.heroes.manuals + 9)
   assert.ok(await q('.order-pack').isDisabled())
-  await shelf('scene', 2)
+  await shelf('scene', 12)
   await click('[data-offer=petal]')
   await q('[data-preview=petal] .station-setting[data-weather=mist]').waitFor()
-  for (const time of ['dawn', 'day', 'dusk', 'night']) {
-    await click('.sky-frame [data-time=' + time + ']')
-    await q('.sky-frame .station-setting[data-period=' + time + ']').waitFor()
-    const samples = q('.sky-samples canvas[data-period=' + time + ']')
-    await samples.nth(1).waitFor()
-    assert.ok(
-      await samples.evaluateAll((list) =>
-        list.every(
-          (el) => el.dataset.built === document.querySelector('.sky-frame .station-setting').dataset.city,
-        ),
-      ),
-    )
-  }
+  assert.equal(await q('.sky-frame [data-time], .sky-frame select').count(), 0)
+  await q('.sky-samples canvas[data-built]').nth(11).waitFor()
+  assert.ok(
+    await q('.sky-samples canvas').evaluateAll((list) => {
+      const active = document.querySelector('.sky-frame .station-setting').dataset
+      return list.every((el) => el.dataset.built === active.city && el.dataset.period === active.period)
+    }),
+  )
   await click('.sky-comparison button:first-child')
   await q('[data-preview=concourse] .station-setting[data-weather=clear]').waitFor()
   assert.equal((await read()).items.equipped.scene, 'concourse')

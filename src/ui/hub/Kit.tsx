@@ -1,5 +1,22 @@
 import type { CSSProperties, ReactNode } from 'react'
-import { ArrowLeft, ChevronRight, Star, CloudRain, CloudFog, Sun } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Star,
+  CloudRain,
+  CloudFog,
+  Sun,
+  CloudSnow,
+  CloudLightning,
+  Rainbow,
+  CloudSun,
+  Wind,
+  Cloudy,
+  CloudRainWind,
+  SunMedium,
+  Sparkles,
+  Sunrise,
+} from 'lucide-react'
 import { weatherFor } from './cityRoutes'
 import { beijingDay, beijingTime, calendar } from './calendar'
 import { asset } from '../assets'
@@ -60,7 +77,21 @@ export function Identity({ profile: p }: { profile: Profile }) {
 }
 export function Preview({ art: t, portrait }: { art: Collectible; portrait?: string }) {
   if (t.kind === 'scene') {
-    const Icon = { rain: CloudRain, mist: CloudFog, clear: Sun }[weatherFor(t.id)]
+    const Icon = {
+      rain: CloudRain,
+      mist: CloudFog,
+      clear: Sun,
+      snow: CloudSnow,
+      storm: CloudLightning,
+      rainbow: Rainbow,
+      rays: CloudSun,
+      cirrus: Wind,
+      mackerel: Cloudy,
+      squall: CloudRainWind,
+      halo: SunMedium,
+      galaxy: Sparkles,
+      pillars: Sunrise,
+    }[weatherFor(t.id)]
     return <Icon size="64%" color={t.accent} aria-label={t.name} />
   }
   if (t.kind === 'frame') return <Frame art={t} role={portrait} />

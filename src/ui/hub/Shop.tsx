@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
-import { useDaylight, PreviewTimePicker } from './Daylight'
-import { times, type TimeSetting } from './cityRoutes'
+import { useDaylight } from './Daylight'
+import { times } from './cityRoutes'
 import { boards, cityBoard } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
@@ -388,9 +388,7 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
   const [sky, choose] = useState(skies[0])
   const [original, showBase] = useState(false)
   const scene = original ? 'concourse' : sky.id
-  const lighting = useDaylight()
-  const [setting, preview] = useState<TimeSetting>('auto')
-  const period = setting === 'auto' ? lighting.period : setting
+  const { period, time } = useDaylight()
   return (
     <div className="sky-shop" style={tint(sky)}>
       <div className="sky-frame" data-preview={scene}>
@@ -399,13 +397,17 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
           title={cityBoard(board).title}
           index={1 + boards.findIndex((b) => b.id === board)}
           theme={scene}
-          previewPeriod={period}
           paused={paused}
         />
-        <div className="sky-caption">
-          {cityBoard(board).title}　/　{times[period]} · {byId[scene].name}
+        <div className="sky-copy">
+          <div className="sky-heading">
+            <h2>{byId[scene].name}</h2>
+            <span className="sky-caption">
+              {cityBoard(board).title}　/　{time} {times[period]}
+            </span>
+          </div>
+          <p>{byId[scene].text}</p>
         </div>
-        <PreviewTimePicker value={setting} change={preview} />
         <div className="sky-comparison">
           <button aria-pressed={original} onClick={() => showBase(true)}>
             晴空对照
@@ -416,11 +418,6 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
         </div>
       </div>
       <article>
-        <div className="sky-copy">
-          <h2>{sky.name}</h2>
-          <p>{sky.text}</p>
-          <small>时段仅供预览。大厅始终跟随北京时间。</small>
-        </div>
         <div className="market-grid sky-samples" data-shelf="scene">
           {skies.map((item) => (
             <button
@@ -434,6 +431,11 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
             >
               <SkyCover board={board} theme={item.id} period={period} />
               <strong>{item.name}</strong>
+              {profile.items.owned.includes(item.id) && (
+                <span className="sky-owned" aria-label="已收藏">
+                  <Check size={12} />
+                </span>
+              )}
             </button>
           ))}
         </div>

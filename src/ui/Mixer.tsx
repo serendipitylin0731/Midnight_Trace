@@ -4,6 +4,7 @@ import {
   AudioLines,
   Bot,
   Bell,
+  Globe2,
   Headphones,
   LogOut,
   Minus,
@@ -15,13 +16,14 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { read, save } from './session'
 import { Dialog } from './shared'
 import { asset } from './assets'
 import { Fullscreen } from './Desktop'
 import { useDaylight } from './hub/Daylight'
-import { useServerTime, useTicketTime } from './hub/localClock'
+import { chooseStationZone, useServerTime } from './hub/localClock'
+import { deviceZone, zoneGroups, zoneName } from './hub/timeZones'
 import { times } from './hub/cityRoutes'
 import { switchCityMotion, useCityMotion } from './hub/CityMotion'
 import { CareerTransfer, type Career } from './CareerTransfer'
@@ -115,6 +117,38 @@ export function useTheme(away: boolean) {
   return { music, status, toggle, volume, setVolume }
 }
 
+function ZoneSelect({ choice, zone }: { choice: string; zone: string }) {
+  const groups = useMemo(() => Array.from(zoneGroups()), [])
+  const outsideList = choice !== deviceZone && !groups.some(([, ids]) => ids.includes(choice))
+  return (
+    <label className="station-zone">
+      <Globe2 size={17} />
+      <b>天幕时区</b>
+      <select
+        id="station-timezone"
+        aria-label="天幕时区"
+        aria-describedby="station-zone-rule"
+        value={choice}
+        onChange={(event) => chooseStationZone(event.target.value)}
+      >
+        <option value={deviceZone}>
+          {choice === deviceZone ? '跟随设备 · ' + zoneName(zone) : '跟随设备'}
+        </option>
+        {outsideList && <option value={choice}>{zoneName(choice)}</option>}
+        {groups.map(([group, ids]) => (
+          <optgroup key={group} label={group}>
+            {ids.map((id) => (
+              <option key={id} value={id}>
+                {zoneName(id)}
+              </option>
+            ))}
+          </optgroup>
+        ))}
+      </select>
+    </label>
+  )
+}
+
 export function Mixer({
   computer,
   close,
@@ -134,8 +168,7 @@ export function Mixer({
 }) {
   const { music, status, toggle, volume, setVolume } = theme
   const motion = useCityMotion()
-  const { period } = useDaylight()
-  const time = useTicketTime()
+  const { period, choice, zone, time, offset } = useDaylight()
   const synced = useServerTime()
   const desktop = window.nightline
   const [cursor, setGameCursor] = useState(() => !document.documentElement.hasAttribute('data-native-cursor'))
@@ -274,11 +307,14 @@ export function Mixer({
           </button>
         </div>
         <section className="daylight-setting">
-          <b>北京时间</b>
-          <small>
-            <time dateTime={time}>{time}</time> · {times[period]} ·{' '}
-            {synced ? (desktop ? '应用校时' : '服务器校时') : '设备换算'}
-          </small>
+          <ZoneSelect choice={choice} zone={zone} />
+          <div className="station-time">
+            <small>
+              <time dateTime={time}>{time}</time> · {times[period]} · {offset} ·{' '}
+              {synced ? (desktop ? '应用校时' : '服务器校时') : '设备换算'}
+            </small>
+            <small id="station-zone-rule">签到、任务与商城仍按北京时间刷新。</small>
+          </div>
           <Fullscreen />
         </section>
         <div className="window-controls">

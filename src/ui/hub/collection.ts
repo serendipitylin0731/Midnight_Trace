@@ -1,3 +1,4 @@
+import { skyThemes } from './cityRoutes'
 import { roleIds, roles } from '../../game/roles'
 import { skinPool } from './banners'
 import { credits } from './materials'
@@ -74,7 +75,6 @@ illustration(
   '#ff677c',
   'hound',
 )
-illustration('scene', 'concourse', '基础', '晴空', '天光照进站台，城市轮廓清晰可见。', '#65d5ff')
 illustration(
   'star',
   'sunrise',
@@ -109,8 +109,9 @@ for (const [id, { story }] of Object.entries(releases)) {
   const look = appearance(role, id)
   illustration('star', id, undefined, roles[role].name + ' · ' + look.name, story, look.accent, role)
 }
-illustration('scene', 'tide', 'SSR', '沿江细雨', '云层压低，斜雨掠过江面，站台倒映列车的灯光。', '#49e4ff')
-illustration('scene', 'petal', 'SSR', '临江薄雾', '薄雾沿水岸升起，远处的楼群渐隐在天光里。', '#c4dfff')
+for (const sky of skyThemes) {
+  illustration('scene', sky.id, sky.id === starter.scene ? '基础' : 'SSR', sky.name, sky.text, sky.accent)
+}
 
 function gear(
   kind: 'die' | 'frame',

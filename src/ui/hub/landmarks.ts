@@ -171,8 +171,21 @@ export function drawClouds(c: Brush, clouds: Waterfront['clouds'], route: CityRo
     c.scale(-1, 1)
   }
   // The upper bank catches the last direct light, the others recede into haze.
-  const strength =
-    route.weather === 'mist' ? 0.29 : route.weather === 'rain' ? 0.22 : route.period === 'night' ? 0.48 : 0.93
+  const strength = {
+    clear: route.period === 'night' ? 0.48 : 0.93,
+    mist: 0.29,
+    rain: 0.22,
+    snow: 0.26,
+    storm: 0.38,
+    rainbow: 0.63,
+    rays: 0.78,
+    cirrus: 0.08,
+    mackerel: 0.12,
+    squall: 0.18,
+    halo: 0.19,
+    galaxy: 0.05,
+    pillars: 0.23,
+  }[route.weather ?? 'clear']
   c.globalAlpha = strength * 0.57
   c.drawImage(clouds, -59, 52, 390, 66)
   c.globalAlpha = strength

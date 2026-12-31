@@ -31,7 +31,6 @@ type Props = {
   title: string
   index: number
   theme: string
-  previewPeriod?: TimeOfDay
   monitor?: HTMLCanvasElement | null
 }
 type Station = Pick<Props, 'board' | 'title' | 'index'> & {
@@ -39,9 +38,8 @@ type Station = Pick<Props, 'board' | 'title' | 'index'> & {
   waterfront: Waterfront
 }
 
-export function CityMotion({ board, paused, title, index, theme, previewPeriod, monitor }: Props) {
-  const active = useDaylight()
-  const period = previewPeriod ?? active.period
+export function CityMotion({ board, paused, title, index, theme, monitor }: Props) {
+  const { period } = useDaylight()
   const base = useRef<HTMLCanvasElement>(null)
   const glass = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)
@@ -74,11 +72,11 @@ export function CityMotion({ board, paused, title, index, theme, previewPeriod, 
     if (!renderer) return
     const { scene, board, title, index, waterfront } = renderer
     const element = base.current!
-    const stop = scene.buildStation(element, glass.current!, board, title, index, waterfront)
+    const stop = scene.buildStation(element, glass.current!, board, title, index, waterfront, !enabled)
     delete element.dataset.preparing
     if (!stop) element.hidden = true
     return stop
-  }, [renderer])
+  }, [renderer, enabled])
 
   // The atlas borrows the same three layers and train clock. Closing the
   // drawer just disconnects the small screen, leaving the scene in place.
@@ -116,6 +114,17 @@ export function CityMotion({ board, paused, title, index, theme, previewPeriod, 
   )
 }
 
+// Build small skyline previews over successive frames. Cancelling a page
+// removes any queued work before it can touch a reused canvas.
+const covers = new Set<() => void>()
+function nextCover() {
+  const entry = covers.values().next().value
+  if (!entry) return
+  covers.delete(entry)
+  entry()
+  if (covers.size) requestAnimationFrame(nextCover)
+}
+
 export function SkyCover({
   board,
   theme,
@@ -131,19 +140,26 @@ export function SkyCover({
   useEffect(() => {
     let cancelled = false
     const el = canvas.current!
+    let paint: (() => void) | undefined
     el.dataset.preparing = ''
     import('./paintConcourse')
       .then(async (scene) => {
         if (cancelled) return
         const art = await scene.prepareStation(board, theme, period)
-        if (!cancelled) scene.drawCover(el, board, art)
+        if (cancelled) return
+        paint = () => {
+          scene.drawCover(el, board, art)
+          delete el.dataset.preparing
+        }
+        if (covers.size === 0) requestAnimationFrame(nextCover)
+        covers.add(paint)
       })
-      .catch(() => {})
-      .finally(() => {
+      .catch(() => {
         if (!cancelled) delete el.dataset.preparing
       })
     return () => {
       cancelled = true
+      if (paint) covers.delete(paint)
     }
   }, [board, period, theme])
   return <canvas ref={canvas} width={352} height={206} className={className} aria-hidden="true" />

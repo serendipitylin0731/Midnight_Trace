@@ -1,5 +1,6 @@
 import { centerX, shoreY, type Light, type CityRoute } from './cityRoutes'
 import { drawWaterfront, drawClouds, type Waterfront } from './landmarks'
+import { skyEffects } from './skyEffects'
 import { lamp } from './nightTrain'
 
 type Brush = CanvasRenderingContext2D
@@ -29,18 +30,69 @@ const colors: Record<Light, number[]> = {
 }
 const sat = (n: number) => Math.max(0, Math.min(1, n))
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k
+// Local weather shifts the sky towards a cooler or warmer palette. The
+// city's own sunrise and sunset colours remain visible through this tint.
+function skyTone({ weather, day, light }: CityRoute) {
+  switch (weather) {
+    case 'rain':
+      return day
+        ? [0x354f6c, 0x698aa2, 0x97b1c2, 0xb3ced7, 0x1c3658, 0xacbfd0]
+        : [0x040d1c, 0x112741, 0x24455e, 0x466177, 0x040e21, 0x466085]
+    case 'mist':
+      return day
+        ? [0x588bab, 0xa2bfd0, 0xe8e1d2, 0xffefd2, 0x8195a2, 0xe1f0f5]
+        : [0x152744, 0x475577, 0x7c8ba3, 0xb8c2cb, 0x152c46, 0x8ca7ba]
+    case 'snow':
+      return day
+        ? [0x627f9e, 0xb3c9d9, 0xd5e6ef, 0xfff6f2, 0x7392ae, 0xf5fdff]
+        : [0x182744, 0x405e80, 0x7596b5, 0xb2c6dc, 0x344566, 0xb6cfec]
+    case 'squall':
+      return day
+        ? [0x0b3045, 0x296076, 0x5895a0, 0xafd5cf, 0x062439, 0x8abfc7]
+        : [0x041823, 0x0a2c35, 0x16525d, 0x448a91, 0x011b2c, 0x409797]
+    case 'storm':
+      return day
+        ? [0x1f1c4b, 0x54427d, 0x7c6b9a, 0xffc7a8, 0x241e4d, 0xc9bbe8]
+        : [0x070920, 0x22184c, 0x483475, 0xa770a1, 0x0b082a, 0xa283dc]
+    case 'cirrus':
+      return day
+        ? [0x004579, 0x00a2cd, 0x83e4f3, 0xfff0c6, 0x47869d, 0xf6fffd]
+        : [0x030f30, 0x10375a, 0x336a89, 0x7cbbcf, 0x103752, 0x91c7e2]
+    case 'galaxy':
+      return day
+        ? [0x092482, 0x145dd4, 0x5dbaff, 0xfffbdc, 0x50a2f1, 0xf2faff]
+        : [0x05031d, 0x16144c, 0x382567, 0xac6d96, 0x101535, 0x6559b9]
+    case 'pillars':
+      return day
+        ? [0x43619a, 0x92acc9, 0xffc5b8, 0xffde78, 0x455485, 0xeec3ac]
+        : [0x081839, 0x1b2759, 0x533b76, 0xc48590, 0x1e1e5d, 0x7560a1]
+    default:
+      return colors[light]
+  }
+}
 // A seeded cloud field, evaluated only when the camera or location changes.
 // Closer to the horizon the apparent depth of each cloud bank contracts.
 function atmosphere(c: Brush, route: CityRoute) {
   const { light, seed, day: bright, weather, period } = route
-  const rain = weather === 'rain'
-  const mist = weather === 'mist'
-  const overcast = bright
-    ? [0x354f6c, 0x698aa2, 0x97b1c2, 0xb3ced7, 0x1c3658, 0xacbfd0]
-    : [0x040d1c, 0x112741, 0x24455e, 0x466177, 0x040e21, 0x466085]
-  const haze = bright
-    ? [0x588bab, 0xa2bfd0, 0xe8e1d2, 0xffefd2, 0x8195a2, 0xe1f0f5]
-    : [0x152744, 0x475577, 0x7c8ba3, 0xb8c2cb, 0x152c46, 0x8ca7ba]
+  const overcast = weather === 'rain' || weather === 'squall' || weather === 'storm'
+  const stars = weather === 'galaxy' && period === 'night'
+  const fish = weather === 'mackerel'
+  const tone = skyTone(route)
+  const density = {
+    clear: 1,
+    mist: 0.32,
+    rain: 1,
+    snow: 0.49,
+    storm: 1,
+    squall: 1,
+    rainbow: 0.64,
+    halo: 0.28,
+    cirrus: 0.12,
+    pillars: 0.21,
+    rays: 1,
+    galaxy: 0.045,
+    mackerel: 1,
+  }[weather ?? 'clear']
   const random = rng(1001 * seed)
   const noise = Float32Array.from({ length: 65536 }, random)
   function sample(x: number, y: number) {
@@ -69,13 +121,15 @@ function atmosphere(c: Brush, route: CityRoute) {
     h = (sky.height = small ? 113 : 270)
   const b = sky.getContext('2d')!
   const pixels = b.createImageData(w, h)
-  const weight = rain ? (period === 'dusk' ? 0.68 : 0.9) : mist ? 0.72 : 0
+  const weight = weather === 'mist' ? 0.72 : period === 'dawn' || period === 'dusk' ? 0.62 : 0.9
   const palette = colors[light].map((v, i) => {
-    const change = rain ? overcast[i] : haze[i]
+    const change = tone[i]
     return [16, 8, 0].map((shift) => lerp((v >> shift) & 255, (change >> shift) & 255, weight))
   })
+  const cloudBase = overcast ? 0.31 : 0.49
   for (let y = 0; y < h; y++) {
     const height = y / h
+    const opacity = (1 - height ** 7) * density
     const row = height * 3,
       i = Math.floor(row)
     const base = palette[i].map((col, k) => lerp(col, palette[i + 1][k], row - i))
@@ -84,14 +138,34 @@ function atmosphere(c: Brush, route: CityRoute) {
       const a = x / w
       const u = (a - 0.4) * (6 + 8 * height ** 3) + seed * 2
       const v = depth + sample(u * 0.76, depth * 0.5) * 0.85
-      const value = cloud(u, v)
-      const intensity = sat((value - (rain ? 0.31 : 0.49)) * 3.4) * (1 - height ** 7) * (mist ? 0.32 : 1)
+      let value = cloud(u, v)
+      if (fish) {
+        // Stagger the cloudlets along curved, foreshortened rows.
+        const detail = sample(u * 14, v * 11) - 0.5
+        const band = height * 11 + height ** 3 * 9 + Math.cos(a * 7) * 0.7 + value * 1.85 + detail * 0.22
+        const patch =
+          a * (23 + height * 28) + Math.floor(band) * 0.45 + sample(u * 2, v) * 0.7 + detail * 0.36
+        const distance = Math.hypot(patch - Math.floor(patch) - 0.5, (band - Math.floor(band) - 0.5) * 1.15)
+        // Wind shear merges adjacent puffs and opens up gaps between banks.
+        value = 0.34 + value * 0.91 + sample(u * 1.8, v * 3) * 0.29 + detail * 0.17 - distance * 0.94
+      }
+      const intensity = sat((value - cloudBase) * 3.4) * opacity
+      const band = stars
+        ? sat(1 - Math.abs(a * 480 - 55 - height * 199 + (value - 0.5) * 118) / 58) ** 2 * (1 - height)
+        : 0
       const rim = sat(1.5 + height * 0.5 - value * 2.3 + sample(u * 6, v * 6) * 0.38)
-      const highlight = rain ? 0.16 + rim * 0.28 : bright ? 0.56 + 0.43 * rim : rim * height ** 1.22
+      const highlight = overcast
+        ? 0.16 + rim * 0.28
+        : bright
+          ? 0.56 + 0.43 * rim
+          : fish
+            ? 0.3 + rim * 0.57
+            : rim * height ** 1.22
       const grain = random() * 4 - 2
       for (let k = 0; k < 3; k++) {
         const shade = lerp(palette[4][k] * (0.66 + 0.42 * height), palette[5][k], highlight)
-        pixels.data[(y * w + x) * 4 + k] = lerp(base[k], shade, intensity) + grain
+        pixels.data[(y * w + x) * 4 + k] =
+          lerp(base[k], shade, intensity) + grain + band * (k === 2 ? 169 : k === 0 ? 121 : 87) * value
       }
       pixels.data[(y * w + x) * 4 + 3] = 255
     }
@@ -110,17 +184,37 @@ function atmosphere(c: Brush, route: CityRoute) {
 
 // The rain is drawn in the outdoor aperture, behind the parapet and roof.
 // These two depths use different fall speeds, lengths and wind shear.
-export function drizzle(c: Brush, route: CityRoute, t: number) {
-  const breeze = (route.seed % 2 ? 1 : -1) * (0.08 + (route.seed % 4) * 0.025)
+export function precipitation(c: Brush, route: CityRoute, t: number) {
+  const { weather, seed } = route
+  if (weather === 'snow') {
+    c.fillStyle = '#f5fdff'
+    for (let layer = 0; layer < 3; layer++) {
+      const rand = rng(seed * 701 + layer)
+      c.beginPath()
+      for (let i = 0; i < 285 - layer * 95; i++) {
+        const y = ((rand() * 255 + t * (9 + layer * 9 + rand() * 12)) % 255) - 3
+        const x = rand() * 415 - 88 + y * 0.23 + Math.sin(t * 0.77 + i) * (layer + 1) * 2.3
+        const r = (0.23 + rand() * 0.27) * (1 + layer * 0.64)
+        c.moveTo(x + r, y)
+        c.arc(x, y, r, 0, Math.PI * 2)
+      }
+      c.fill()
+    }
+    return
+  }
+  if (weather !== 'rain' && weather !== 'squall' && weather !== 'rainbow') return
+  const squall = weather === 'squall'
+  const count = squall ? 2.2 : weather === 'rainbow' ? 0.18 : 1
+  const breeze = (seed % 2 ? 1 : -1) * (squall ? 0.52 + Math.sin(t * 1.9) * 0.08 : 0.08 + (seed % 4) * 0.025)
   for (let depth = 0; depth < 2; depth++) {
     const random = rng(411 * route.seed + depth)
     c.strokeStyle = route.day ? (depth ? '#edfbff8c' : '#e1f5ff50') : depth ? '#bddcff84' : '#b7dfff4d'
     c.lineWidth = depth ? 0.33 : 0.22
     c.beginPath()
-    for (let i = 0; i < (depth ? 135 : 300); i++) {
-      const speed = (depth ? 148 : 84) + random() * 52
+    for (let i = 0; i < count * (depth ? 135 : 300); i++) {
+      const speed = ((depth ? 148 : 84) + random() * 52) * (squall ? 1.48 : 1)
       const y = ((random() * 270 + t * speed) % 270) - 9
-      const x = random() * 380 - 42 + y * breeze
+      const x = random() * (squall ? 580 : 380) - (squall ? 145 : 42) + y * breeze
       const size = speed * (depth ? 0.041 : 0.025)
       c.moveTo(x, y)
       c.lineTo(x + size * breeze, y + size)
@@ -129,15 +223,16 @@ export function drizzle(c: Brush, route: CityRoute, t: number) {
   }
 }
 
-export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterfront) {
+export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterfront, still = false) {
   const { seed, day, period, weather } = route
   const r = rng(seed * 219 + 38)
   const moon = period === 'night'
   atmosphere(c, route)
-  if (weather !== 'rain' && route.sun) {
+  const overcast = weather === 'rain' || weather === 'storm' || weather === 'squall'
+  if (!overcast && weather !== 'rainbow' && route.sun) {
     const [x, y] = route.sun
     c.save()
-    c.globalAlpha = weather === 'mist' ? 0.36 : 1
+    c.globalAlpha = weather === 'mist' ? 0.36 : weather === 'snow' ? 0.14 : 1
     lamp(c, x, y, moon ? 42 : 85, moon ? '#afcfff' : day ? '#fff1c5' : '#ff945c', moon ? 0.48 : 0.9)
     c.beginPath()
     c.arc(x, y, moon ? 5.1 : 7.4, 0, Math.PI * 2)
@@ -146,6 +241,7 @@ export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterf
     c.restore()
   }
   drawClouds(c, art.clouds, route)
+  skyEffects(c, route, rng(seed * 9371), still)
   if (['xuzhou', 'hangzhou', 'wuxi', 'chongqing', 'changsha', 'nanning', 'xian'].includes(city)) {
     for (let j = 0; j < 3; j++) {
       c.beginPath()
@@ -162,8 +258,8 @@ export function drawHarbor(c: Brush, city: string, route: CityRoute, art: Waterf
   }
   drawWaterfront(c, city, route, art)
   // Haze is deepest at the river, leaving the tops of towers and the near station in focus.
-  if (weather !== 'clear') {
-    const mist = weather === 'mist'
+  if (overcast || weather === 'mist' || weather === 'snow') {
+    const mist = weather === 'mist' || weather === 'snow'
     const tone = day ? (mist ? '#d6e6eb' : '#798ea8') : mist ? '#8ca6c8' : '#26436b'
     const horizon = c.createLinearGradient(0, 12, 0, shoreY)
     horizon.addColorStop(0, tone + '00')

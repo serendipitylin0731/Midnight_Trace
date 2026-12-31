@@ -68,11 +68,105 @@ export const routes: Record<string, CityRoute> = {
 export const routeFor = (id: string) => routes[id.split('-')[0]] ?? routes.shanghai
 
 // Keep the original scene ids in the inventory so previously purchased weather stays equipped.
-export const weatherFor = (id: string) => (id === 'tide' ? 'rain' : id === 'petal' ? 'mist' : 'clear')
-export type Weather = ReturnType<typeof weatherFor>
-export const times = { auto: '同步', dawn: '清晨', day: '白天', dusk: '黄昏', night: '夜晚' } as const
-export type TimeSetting = keyof typeof times
-export type TimeOfDay = Exclude<TimeSetting, 'auto'>
+export const skyThemes = [
+  {
+    id: 'concourse',
+    weather: 'clear',
+    name: '晴空',
+    text: '天光照进站台，城市轮廓清晰可见。',
+    accent: '#65d5ff',
+  },
+  {
+    id: 'tide',
+    weather: 'rain',
+    name: '沿江细雨',
+    text: '细雨掠过江面，湿润的站台倒映着列车灯光。',
+    accent: '#49e4ff',
+  },
+  {
+    id: 'petal',
+    weather: 'mist',
+    name: '临江薄雾',
+    text: '薄雾沿水岸升起，远处的楼群渐隐在天光里。',
+    accent: '#c4dfff',
+  },
+  {
+    id: 'snow',
+    weather: 'snow',
+    name: '临岸初雪',
+    text: '低云染上银灰，细雪在风里打着旋落向江心。',
+    accent: '#d2efff',
+  },
+  {
+    id: 'rainbow',
+    weather: 'rainbow',
+    name: '雨过初虹',
+    text: '雨幕渐退，日光折出彩虹，夜间只留一弯银白月虹。',
+    accent: '#ffcb9c',
+  },
+  {
+    id: 'rays',
+    weather: 'rays',
+    name: '云隙流光',
+    text: '云层裂开一道缝，成束的光斜落在远岸。',
+    accent: '#ffde94',
+  },
+  {
+    id: 'cirrus',
+    weather: 'cirrus',
+    name: '万里卷云',
+    text: '高空的冰晶随风舒展，留下羽毛般的云丝。',
+    accent: '#81f0ee',
+  },
+  {
+    id: 'mackerel',
+    weather: 'mackerel',
+    name: '鱼鳞云海',
+    text: '细小的云团一排排铺向天边，像水面泛起的涟漪。',
+    accent: '#fff1c9',
+  },
+  {
+    id: 'squall',
+    weather: 'squall',
+    name: '横江骤雨',
+    text: '江风卷起斜密的雨脚，站台水洼漾开一圈圈波纹。',
+    accent: '#7ce1dc',
+  },
+  {
+    id: 'storm',
+    weather: 'storm',
+    name: '远空雷云',
+    text: '深紫色的积雨云压向远岸，云间偶尔透出枝状闪电。',
+    accent: '#cbb5ff',
+  },
+  {
+    id: 'halo',
+    weather: 'halo',
+    name: '冰晶光晕',
+    text: '薄云里的冰晶折射日月光，在天空围出一圈彩晕。',
+    accent: '#b2e5ff',
+  },
+  {
+    id: 'pillars',
+    weather: 'pillars',
+    name: '寒空光柱',
+    text: '冰晶映出一道竖直的日光，夜里江岸灯火化作光柱。',
+    accent: '#ffaf9b',
+  },
+  {
+    id: 'galaxy',
+    weather: 'galaxy',
+    name: '澄空星河',
+    text: '空气澄澈，入夜后银河浮现，偶有流星划过。',
+    accent: '#afbdff',
+  },
+] as const
+export type Weather = (typeof skyThemes)[number]['weather']
+export const weatherFor = (id: string): Weather => skyThemes.find((sky) => sky.id === id)?.weather ?? 'clear'
+export const wetWeather = (weather?: Weather) =>
+  weather === 'rain' || weather === 'squall' || weather === 'rainbow'
+export const times = { dawn: '清晨', day: '白天', dusk: '黄昏', night: '夜晚' } as const
+export type TimeOfDay = keyof typeof times
 export function periodAt(hour: number): TimeOfDay {
   if (hour < 5 || hour >= 19) return 'night'
   if (hour < 7) return 'dawn'
@@ -99,5 +193,10 @@ export function stationRoute(board: string, scene: string, period: TimeOfDay): C
       : period === 'night'
         ? 23 + ((seed * 7) % 38)
         : Math.min(109, base.sun?.[1] ?? 93)
-  return { ...base, weather, period, light: tint[period], day, sun: [x, y] }
+  // Leave room for the full ice halo above the roofs and below the platform canopy.
+  const sun: [number, number] =
+    weather === 'halo' || weather === 'pillars'
+      ? [Math.min(111, Math.max(54, x)), Math.max(43, Math.min(76, y))]
+      : [x, y]
+  return { ...base, weather, period, light: tint[period], day, sun }
 }

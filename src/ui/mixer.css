@@ -180,13 +180,46 @@
   border-top: 1px solid var(--rail);
   padding: 14px 3px;
   font-size: 13px;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
 }
-.daylight-setting time {
+.station-zone {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.station-zone b {
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+.station-zone select {
+  margin-left: auto;
+  padding: 0 0.8em;
+  height: 34px;
+  width: 64%;
+  min-width: 0;
+  border: 1px solid #6999bf80;
+  color-scheme: dark;
+  background: #0e283f;
+  color: #e7f4ff;
+  border-radius: 4px;
+  cursor: var(--cursor-pointer, pointer);
+}
+.station-zone select:hover {
+  border-color: var(--aqua);
+}
+.station-time small {
+  display: block;
+}
+.station-time time {
   font-variant-numeric: tabular-nums;
+  color: var(--aqua);
+  font-size: 1.14em;
+  font-weight: 750;
 }
 .daylight-setting .fullscreen-action {
   margin-left: auto;

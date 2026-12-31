@@ -5,6 +5,7 @@ import { vesselFor, crossing, ferryPosition } from '../src/ui/hub/ferries'
 import { facades, stationPoint } from '../src/ui/hub/landmarks'
 import { boards } from '../src/maps/catalog'
 import {
+  skyThemes,
   routeFor,
   periodAt,
   stationRoute,
@@ -118,11 +119,7 @@ test('weather and daylight share the camera and preserve all 21 independent city
   for (const { id } of boards) {
     const base = routeFor(id)
     for (const period of ['dawn', 'day', 'dusk', 'night'] as const) {
-      for (const [scene, weather] of [
-        ['concourse', 'clear'],
-        ['tide', 'rain'],
-        ['petal', 'mist'],
-      ]) {
+      for (const { id: scene, weather } of skyThemes) {
         const sky = stationRoute(id, scene, period)
         assert.equal(sky.weather, weather)
         assert.equal(sky.period, period)
@@ -137,5 +134,14 @@ test('weather and daylight share the camera and preserve all 21 independent city
     }
     assert.equal(base.weather, undefined)
   }
-  assert.equal(combinations.size, 21 * 3 * 4)
+  assert.equal(combinations.size, 21 * 13 * 4)
+})
+
+test('station time follows daylight saving and fractional offsets with a Beijing fallback', async () => {
+  const { zoneClock, validZone } = await import('../src/ui/hub/timeZones')
+  const winter = Date.UTC(2026, 0, 1, 11)
+  assert.equal(zoneClock('America/New_York', winter).time, '06:00')
+  assert.equal(zoneClock('America/New_York', Date.UTC(2026, 6, 1, 11)).time, '07:00')
+  assert.equal(zoneClock('Asia/Kathmandu', winter).time, '16:45')
+  assert.equal(zoneClock(validZone('Invalid/Zone'), winter).time, '19:00')
 })

@@ -2,6 +2,7 @@ import { lamp, path } from './nightTrain'
 import type { Waterfront } from './landmarks'
 import { drawHarbor, rng } from './harbor'
 import {
+  wetWeather,
   stationRail,
   centerX,
   deckHeight as deck,
@@ -341,7 +342,7 @@ function terrace(c: Brush, art: StationArt) {
   for (let y = 150; y < 271; y += 0.52) {
     const sourceY = vy + ((y - vy) * roof) / (deck * 2 - roof)
     const scatter = (rand() - 0.5) * (y - vy) * 0.059
-    c.globalAlpha = (art.route.weather === 'rain' ? 0.56 : 0.28) + rand() * 0.39
+    c.globalAlpha = (wetWeather(art.route.weather) ? 0.56 : 0.28) + rand() * 0.39
     c.drawImage(
       mirror,
       0,
@@ -442,10 +443,10 @@ export function railWindow(c: Brush) {
   c.closePath()
   c.clip()
 }
-export function drawStation(c: Brush, art: StationArt) {
+export function drawStation(c: Brush, art: StationArt, still = false) {
   c.save()
   faceRiver(c)
-  drawHarbor(c, art.city, art.route, art.waterfront)
+  drawHarbor(c, art.city, art.route, art.waterfront, still)
   c.restore()
   structure(c, art)
   wayfinding(c, art)
