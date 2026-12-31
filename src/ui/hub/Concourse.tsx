@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import type { PreviewLook } from './Standby'
 import { CityMotion } from './CityMotion'
+import { useDaylight } from './Daylight'
 import {
   CalendarDays,
   SlidersHorizontal,
@@ -69,6 +70,7 @@ export function Scene({
   cue: number
 }) {
   const scene = byId[profile.items.equipped.scene]
+  const { period } = useDaylight()
   const look = useLook(preview?.id ?? profile.items.showcase, preview?.variant ?? profile.items.lobbyLook)
   return (
     <div
@@ -85,6 +87,7 @@ export function Scene({
         title={cityBoard(board).title}
         index={1 + boards.findIndex((b) => b.id === board)}
         theme={scene.id}
+        period={period}
       />
       <div className="hub-vignette" />
       {front && (

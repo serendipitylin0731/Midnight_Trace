@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { CityMotion, SkyCover } from './CityMotion'
 import { useDaylight } from './Daylight'
-import { times } from './cityRoutes'
+import { times, type TimeOfDay } from './cityRoutes'
 import { boards, cityBoard } from '../../maps/catalog'
 import { roles } from '../../game/roles'
 import { Dialog, Face } from '../shared'
@@ -27,11 +27,15 @@ import {
   CloudSun,
   Dices,
   Minus,
+  Moon,
   Plus,
   Orbit,
   Play,
   Sparkles,
   ShoppingBag,
+  Sun,
+  Sunrise,
+  Sunset,
 } from 'lucide-react'
 
 const sections = [
@@ -383,12 +387,22 @@ function SkinRack({ hub }: { hub: HubState }) {
   )
 }
 const skies = stock.filter((item) => item.kind === 'scene')
+const skyTimes = [
+  ['auto', '同步', Clock3],
+  ['dawn', times.dawn, Sunrise],
+  ['day', times.day, Sun],
+  ['dusk', times.dusk, Sunset],
+  ['night', times.night, Moon],
+] as const
+
 function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paused: boolean }) {
   const { profile } = hub
   const [sky, choose] = useState(skies[0])
   const [original, showBase] = useState(false)
   const scene = original ? 'concourse' : sky.id
-  const { period, time } = useDaylight()
+  const clock = useDaylight()
+  const [preview, setPreview] = useState<'auto' | TimeOfDay>('auto')
+  const period = preview === 'auto' ? clock.period : preview
   return (
     <div className="sky-shop" style={tint(sky)}>
       <div className="sky-frame" data-preview={scene}>
@@ -397,16 +411,30 @@ function SkyPreview({ hub, board, paused }: { hub: HubState; board: string; paus
           title={cityBoard(board).title}
           index={1 + boards.findIndex((b) => b.id === board)}
           theme={scene}
+          period={period}
           paused={paused}
         />
         <div className="sky-copy">
           <div className="sky-heading">
             <h2>{byId[scene].name}</h2>
             <span className="sky-caption">
-              {cityBoard(board).title}　/　{time} {times[period]}
+              {cityBoard(board).title}　/　{preview === 'auto' ? clock.time : '预览'} · {times[period]}
             </span>
           </div>
           <p>{byId[scene].text}</p>
+          <div className="sky-times" role="group" aria-label="预览时段">
+            {skyTimes.map(([key, title, Icon]) => (
+              <button
+                key={key}
+                data-time={key}
+                aria-pressed={preview === key}
+                onClick={() => setPreview(key)}
+              >
+                <Icon aria-hidden />
+                {title}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="sky-comparison">
           <button aria-pressed={original} onClick={() => showBase(true)}>

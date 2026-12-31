@@ -1,5 +1,4 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { useDaylight } from './Daylight'
 import type { TimeOfDay } from './cityRoutes'
 import type { Waterfront } from './landmarks'
 import { read, save } from '../session'
@@ -31,6 +30,7 @@ type Props = {
   title: string
   index: number
   theme: string
+  period: TimeOfDay
   monitor?: HTMLCanvasElement | null
 }
 type Station = Pick<Props, 'board' | 'title' | 'index'> & {
@@ -38,8 +38,7 @@ type Station = Pick<Props, 'board' | 'title' | 'index'> & {
   waterfront: Waterfront
 }
 
-export function CityMotion({ board, paused, title, index, theme, monitor }: Props) {
-  const { period } = useDaylight()
+export function CityMotion({ board, paused, title, index, theme, period, monitor }: Props) {
   const base = useRef<HTMLCanvasElement>(null)
   const glass = useRef<HTMLCanvasElement>(null)
   const ref = useRef<HTMLCanvasElement>(null)

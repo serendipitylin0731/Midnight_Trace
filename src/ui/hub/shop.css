@@ -922,6 +922,43 @@
   font-size: min(3.15vw, 6.3dvh);
   margin: 0;
 }
+.sky-times {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: min(100%, 35em);
+  margin-top: 1em;
+  padding: 0.22em;
+  gap: 0.2em;
+  background: #051527da;
+  border: 1px solid #b4dbff4d;
+  pointer-events: auto;
+}
+.sky-times button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.55em;
+  padding: 0;
+  color: #e1edff;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.sky-times svg {
+  width: 1.12em;
+  height: 1.12em;
+}
+.sky-times button:hover {
+  background: #b4dbff21;
+}
+.sky-times button[aria-pressed='true'] {
+  background: var(--accent);
+  color: #05172e;
+}
+.sky-times button:focus-visible {
+  outline: 2px solid var(--station);
+  outline-offset: 1px;
+}
 .sky-samples {
   flex: 1;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1038,6 +1075,14 @@
   .sky-heading {
     font-size: 11px;
     margin-bottom: 0.38em;
+  }
+  .sky-times {
+    font-size: 11px;
+    margin-top: 0.58em;
+  }
+  .sky-times button {
+    min-height: 30px;
+    gap: 0.24em;
   }
   .sky-frame .sky-comparison button {
     padding: 0.62em 0.65em;

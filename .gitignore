@@ -8,8 +8,12 @@ test-results/
 
 # Generated releases and archived offline builds
 /MidnightTrace.html
-/MidnightTrace.zip
-/MidnightTrace.AppImage
+*.zip
+*.AppImage
+*.exe
+*.msi
+*.squashfs
+*.part
 /release/
 /archives/
 /desktop/__pycache__/
