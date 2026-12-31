@@ -45,7 +45,7 @@
   :is(
     .seat-meta b,
     .action-tip,
-    .seat-log .event span:last-child,
+    .seat-log small,
     .primary.go b,
     .primary.go small span,
     .probe small,
@@ -201,8 +201,7 @@
   margin-left: 6px;
   color: var(--deck-gold);
 }
-.seat-comms small,
-.command-deck .seat-log .events {
+.seat-comms small {
   display: block;
   font-size: clamp(11px, 0.89vw, 13px);
   color: var(--bar-muted);
@@ -210,20 +209,6 @@
   white-space: nowrap;
   line-height: 1.15;
 }
-.command-line .seat-log .event {
-  display: block;
-  padding: 0;
-  margin: 0;
-  color: inherit;
-  font-size: inherit;
-}
-.command-line .seat-log .event span:not(:last-child) {
-  display: none;
-}
-.command-line .seat-log .event span:last-child {
-  display: block;
-}
-
 /* The card targets remain in place through the dice and routing steps. */
 .command-line .inventory {
   grid-area: auto;
@@ -301,6 +286,60 @@
 }
 .command-line button.probe {
   --key-color: #5becd9;
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  align-content: center;
+}
+.command-line .probe :is(.catch-tally, small) {
+  grid-column: 1 / -1;
+}
+.command-line .probe > svg {
+  justify-self: end;
+}
+.command-line .probe > b {
+  justify-self: start;
+}
+.command-line .mission-counter,
+.command-line .catch-tally {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  color: #cedfee;
+  font-size: var(--bar-font);
+}
+.command-line .mission-counter strong {
+  font: 750 1.2em/1.1 var(--mono);
+  color: var(--key-color);
+}
+.mission-steps {
+  display: flex;
+  width: 82%;
+  gap: 4px;
+  margin: 2px 0;
+}
+.mission-steps i {
+  flex: 1;
+  height: 4px;
+  background: #46627b;
+  transform: skewX(-24deg);
+}
+.mission-steps i.done {
+  background: #68f3cf;
+  box-shadow: 0 0 6px #68f3cf66;
+}
+.command-line button.mission .mission-target {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  font-size: 0.94em;
+}
+.mission-target .route-icon {
+  width: 1.36em;
+  height: auto;
+  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--key-color) 42%, transparent));
 }
 .command-line button.skill-launch.ready,
 .command-line :is(button.skill-launch, button.mission, button.probe):hover {
@@ -577,7 +616,6 @@
   .seat-comms > button > svg:last-child,
   .seat-comms small,
   .seat-comms em,
-  .command-deck .seat-log .events,
   .command-line .supply-label,
   .command-line .action .primary.big kbd,
   .command-line .action-options svg {
@@ -592,6 +630,12 @@
   .command-line :is(button.skill-launch, button.mission, button.probe) {
     gap: 3px;
     font-size: 13px;
+  }
+  .mission-target > svg:last-child {
+    display: none;
+  }
+  .command-line .mission-counter {
+    gap: 0.35em;
   }
   .command-line .action .picked {
     gap: 3px;

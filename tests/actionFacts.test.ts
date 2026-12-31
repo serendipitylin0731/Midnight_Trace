@@ -1,11 +1,46 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
-import { actionFacts, acknowledge } from '../src/ui/actionFacts'
+import { actionFacts, acknowledge, personalRoute } from '../src/ui/actionFacts'
 import { cityBoard } from '../src/maps/catalog'
 import { createGame, roll, castSkill, useCard, probe } from '../src/game/engine'
 import { travelRules } from '../src/game/planner'
 
 const m = cityBoard('shanghai')
+
+test('个人进度只计算本人的联络、验票和最终撤离，队友撤离不加进度', () => {
+  const s = createGame(m, m.settings, 678)
+  const [p, teammate] = s.players
+  s.settings = { ...s.settings, contacts: 2 }
+  s.map = { ...s.map, mode: 'relay' }
+  const count = () => {
+    const { completed, total } = personalRoute(s, p)!
+    return [completed, total]
+  }
+  teammate.escaped = true
+  teammate.ticket = true
+  teammate.visits = s.meetings.slice(0, 2)
+  assert.deepEqual(count(), [0, 4])
+  p.visits = [s.meetings[0]]
+  assert.deepEqual(count(), [1, 4])
+  p.ticket = true
+  p.visits.push(s.meetings[1])
+  assert.deepEqual(count(), [3, 4])
+  p.captured = true
+  assert.deepEqual(count(), [3, 4])
+  p.captured = false
+  p.escaped = true
+  assert.deepEqual(count(), [4, 4])
+  assert.equal(
+    personalRoute(
+      s,
+      s.players.find((v) => v.side === 'hunter')!,
+    ),
+    null,
+  )
+  s.map = m
+  s.meetings = []
+  assert.deepEqual(count(), [1, 1])
+})
 
 test('当前行动明细只属于操作者，队友与追方不能查牌或收取私密提示', () => {
   const fresh = createGame(m, m.settings, 678)

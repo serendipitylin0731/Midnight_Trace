@@ -153,7 +153,7 @@ export function Models(props: ModelProps) {
           if (!f.painted) holder.dataset.pending = 'true'
         }
         f.canvas.style.transform = 'translate3d(' + left + 'px,' + top + 'px,0) scale(' + ratio + ')'
-        f.canvas.style.zIndex = String(Math.max(0, Math.round(y + 50)))
+        f.canvas.style.zIndex = String(id === active ? H + margin.y + 80 : Math.max(0, Math.round(y + 50)))
         const turn = moving ? Math.atan2(b.x - a.x, (b.y - a.y) / Math.sin(pitch)) : f.facing
         const delta = turn - f.angle
         // Each visible pawn keeps its own phase when a different player

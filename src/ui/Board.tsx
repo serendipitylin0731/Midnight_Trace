@@ -52,7 +52,7 @@ import { visiblePlayers, visibleChances } from '../game/engine'
 import { roles } from '../game/roles'
 import type { GameState, Player, Side, Move } from '../game/types'
 import { teamColor, usePortrait, Lines, teamName } from './shared'
-import { boardFrame, getLayout, pawnTags, trackPath, type Point } from './layout'
+import { boardFrame, getLayout, overlap, pawnTags, trackPath, type Point } from './layout'
 import { City, CityFront, useDistrict } from './City'
 import { matchMove } from '../game/planner'
 import { suggestions } from './advice'
@@ -251,6 +251,7 @@ export function Board({
   const [line, setLine] = useState('')
   const [menu, setMenu] = useState(false)
   const [directory, setDirectory] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
   const [names, setNames] = useState(() => read('labels', true))
   const [trains, setTrains] = useState(() => read('trains', true))
   const [weather, setWeather] = useState(() => read<boolean>('weather', true) !== false)
@@ -270,15 +271,19 @@ export function Board({
   const occupiedKey = units.map((u) => u.station).join('|')
   const chanceKey = chances.join('|')
   const stopKey = stopsToFind.join('|')
+  const lit = new Set(moves.map((m) => m.to))
+  const reachKey = [...lit].join('|')
+  const aim = chosen?.to || goal
   const {
     positions: pos,
     labels,
     k,
+    modelScale,
     interchange,
     numbers,
   } = useMemo(
-    () => getLayout(map, w, h, units, chances, z, stopsToFind, line, measured),
-    [map, w, h, occupiedKey, chanceKey, z, stopKey, line, measured],
+    () => getLayout(map, w, h, units, chances, z, stopsToFind, line, measured, [...lit], aim),
+    [map, w, h, occupiedKey, chanceKey, z, stopKey, line, measured, reachKey, aim],
   )
   const paths = useMemo(
     () =>
@@ -419,6 +424,7 @@ export function Board({
     setHover('')
     setLine('')
     setMenu(false)
+    setShowHistory(false)
     setSearch(false)
     if (focus.station === goal || focus.captured || focus.escaped) setGoal('')
   }, [measured, s.turn, s.phase, s.usedCard])
@@ -555,23 +561,63 @@ export function Board({
       pick(item?.getAttribute('data-stop') || '')
     }
   }
-  // Draw the destination badges last so adjacent regular stops cannot cover
-  // the ticket or arrow at the full-network zoom level.
-  const stationNames = useMemo(
-    () => [...Object.keys(map.stations).filter((n) => !markers.has(n)), ...markers.keys()],
-    [map, markers],
-  )
+  // Keep ordinary dots behind the destination badges and visible occupants.
+  const stationNames = useMemo(() => {
+    const occupied = new Set(units.map((u) => u.station))
+    return [
+      ...Object.keys(map.stations).filter((n) => !markers.has(n) && !occupied.has(n)),
+      ...stopsToFind.filter((n) => !occupied.has(n)),
+      ...occupied,
+    ]
+  }, [map, markers, stopsToFind, occupiedKey])
   const results = (query.trim() ? findStops(map, query) : stopsToFind).slice(0, 60)
-  const modelScale =
-    Math.min(1.26, k * z) *
-    (full && z < 1.48 ? 0.53 : map.compact ? Math.min(1, 0.5 + z * 0.25) : 1) *
-    (moves.length ? 0.71 : 1)
   const compact = full ? z < 1.48 : w * z < 830
-  const tags =
-    compact || moves.length || fallback
-      ? []
-      : pawnTags(units, screen, focus.id, human, modelScale, w, h, stopsToFind, (p) => roles[p.role].name)
-  const trackK = full ? k * (z < 1.5 ? 0.68 : 0.94) : k
+  const compactHud = h < 410 || w < 840
+  const tags = useMemo(() => {
+    if (fallback || moves.length) return []
+    const protectedNames = [...stopsToFind, ...units.map((p) => p.station), aim]
+    const keepClear = protectedNames.flatMap((n) => {
+      const b = labels[n]
+      return b ? [{ ...viewPos(b), w: b.w * z, h: b.h * z }] : []
+    })
+    return pawnTags(
+      units,
+      screen,
+      focus.id,
+      human,
+      modelScale,
+      w,
+      h,
+      stopsToFind,
+      (p) => roles[p.role].name,
+      keepClear,
+      compact && (h < 430 || w < 950),
+    )
+  }, [
+    fallback,
+    moves.length,
+    labels,
+    screen,
+    focus.id,
+    human,
+    units,
+    aim,
+    stopsToFind,
+    modelScale,
+    w,
+    h,
+    compact,
+  ])
+  const trackK = full ? k * bound(0.68 + (z - 1) * 0.34, 0.68, 0.94) : k
+  const behindTags = useMemo(() => {
+    const hidden = new Set<string>()
+    if (!tags.length) return hidden
+    for (const [name, box] of Object.entries(labels)) {
+      const rect = { ...viewPos(box), w: box.w * z, h: box.h * z }
+      if (tags.some((tag) => overlap(rect, tag.rect))) hidden.add(name)
+    }
+    return hidden
+  }, [tags, labels, screen])
   const report = side === 'hunter' ? s.intel.reports.at(-1) : s.intel.intercepted
   const patrol = side === 'hunter' ? currentPatrol(s) : undefined
   const [lens, setLens] = useState<'all' | 'hot' | 'off'>('all')
@@ -593,7 +639,6 @@ export function Board({
     (p) =>
       p.side !== side && !p.captured && !p.escaped && s.sightings[p.id] && !units.some((v) => v.id === p.id),
   )
-  const lit = new Set(moves.map((m) => m.to))
   const closeUp = !compact && k * z > 0.78
   const routePath = route?.path.length ? trackPath([focus.station, ...route.path].map((n) => pos[n])) : null
   const world =
@@ -618,6 +663,7 @@ export function Board({
   return (
     <main
       className={'board' + (canMove ? ' picking' : '') + (suspended ? ' suspended' : '')}
+      data-compact-hud={compactHud || undefined}
       ref={root}
       onMouseLeave={() => setHover('')}
     >
@@ -896,7 +942,8 @@ export function Board({
                   reach &&
                   pressure?.get(n)?.close &&
                   (!exit || !moves.some((m) => m.to === n && willEscape(s, focus, m)))
-                const label = labels[n]
+                const prominent = !!(player || kind || selected || reach || n === aim || contact)
+                const label = prominent || !behindTags.has(n) ? labels[n] : undefined
                 const pretty = stationCaption(n)
                 const style =
                   selected || reach
@@ -906,8 +953,8 @@ export function Board({
                       : kind
                         ? routeColors[kind]
                         : large
-                          ? '#e3ecf7'
-                          : '#adbecf'
+                          ? '#f2f7ff'
+                          : '#d4e2ef'
                 const opacity =
                   selectedLine && !selectedLine.stops.includes(n) && !player && !reach && !contact ? 0.28 : 1
                 return (
@@ -946,6 +993,18 @@ export function Board({
                     onPointerLeave={() => setHover('')}
                     opacity={opacity}
                   >
+                    {label?.leader && (
+                      <line
+                        x1={pt.x}
+                        y1={pt.y}
+                        x2={label.leader.x}
+                        y2={label.leader.y}
+                        stroke={style}
+                        strokeWidth={1.3 / z}
+                        opacity=".88"
+                        pointerEvents="none"
+                      />
+                    )}
                     <g transform={'translate(' + pt.x + ' ' + pt.y + ') scale(' + k + ')'}>
                       {reach && (
                         <circle
@@ -1118,23 +1177,39 @@ export function Board({
                         fill="transparent"
                       />
                     </g>
-                    {label &&
-                      (names || kind || reach || contact || player || selectedLine?.stops.includes(n)) && (
+                    {label && (names || prominent || selectedLine?.stops.includes(n)) && (
+                      <>
+                        {(player || (kind && compact) || label.leader) && (
+                          <rect
+                            x={label.x}
+                            y={label.y}
+                            width={label.w}
+                            height={label.h}
+                            rx={3 / z}
+                            fill="#041222"
+                            fillOpacity=".94"
+                            stroke={style}
+                            strokeOpacity=".52"
+                            strokeWidth={0.9 / z}
+                            pointerEvents="none"
+                          />
+                        )}
                         <text
                           className="stop-label"
-                          data-important={!!(player || kind || selected || selectedLine) || undefined}
+                          data-important={prominent || !!selectedLine || undefined}
                           x={label.x + label.w / 2}
                           y={label.y + label.h * 0.5}
                           dy=".34em"
                           fill={style}
                           textAnchor="middle"
                           fontSize={label.font}
-                          fontWeight={reach || selected || label.bold ? 750 : 550}
-                          strokeWidth={(reach || selected ? 5 : 3.8) * k}
+                          fontWeight={prominent || label.bold ? 750 : 600}
+                          strokeWidth={Math.max(3.6 / z, (reach || selected ? 5 : 3.8) * k)}
                         >
                           {pretty}
                         </text>
-                      )}
+                      </>
+                    )}
                   </g>
                 )
               })}
@@ -1193,7 +1268,7 @@ export function Board({
                       at={pos[p.station]}
                       active={active.id === p.id}
                       own={human}
-                      k={k}
+                      k={modelScale / z}
                     />
                   ))}
               {!fallback &&
@@ -1212,6 +1287,15 @@ export function Board({
                     pointerEvents="none"
                   >
                     <g color={teamColor[u.side]}>
+                      {human && u.id === focus.id && !clip && !tags.some(({ p }) => p.id === u.id) && (
+                        <path
+                          d="M-12 -102L0 -97L12 -102V-93L0 -84L-12 -93Z"
+                          stroke="#041728"
+                          strokeWidth="3"
+                          strokeLinejoin="round"
+                          fill="white"
+                        />
+                      )}
                       <ellipse cy="7" rx="36" ry="17" fill="#010713" opacity=".72" />
                       <ellipse
                         cy="5"
@@ -1859,13 +1943,29 @@ export function Board({
       )}
       {!patrol && !report && history.length > 0 && (
         <div className="history hud">
-          <ScanLine size={15} />
-          {history
-            .map((p) => {
-              const last = s.sightings[p.id]
-              return roles[p.role].name + (last.origin ? ' 出发站 · ' : ' 上次目击 · ') + last.station
-            })
-            .join(' / ')}
+          {compactHud ? (
+            <button
+              className="sighting-toggle"
+              onClick={() => setShowHistory(!showHistory)}
+              aria-expanded={showHistory}
+            >
+              <ScanLine size={15} />
+              位置记录 {history.length}
+              <ChevronDown size={13} />
+            </button>
+          ) : (
+            <ScanLine size={15} />
+          )}
+          {(!compactHud || showHistory) && (
+            <span>
+              {history
+                .map((p) => {
+                  const last = s.sightings[p.id]
+                  return roles[p.role].name + (last.origin ? ' 出发站 · ' : ' 上次目击 · ') + last.station
+                })
+                .join(' / ')}
+            </span>
+          )}
         </div>
       )}
       {directory && (

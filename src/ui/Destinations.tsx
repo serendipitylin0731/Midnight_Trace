@@ -8,6 +8,7 @@ import { nextRoute, RouteIcon, routeNames, routeColors, type RouteKind } from '.
 import { lineName } from '../maps/catalog'
 import { PersonalCommission } from './Commissions'
 import type { Footage } from './review'
+import { personalRoute } from './actionFacts'
 
 function routeAdvice(s: GameState, p: Player, kind: RouteKind) {
   if (p.side === 'hunter') {
@@ -48,6 +49,7 @@ export function Destinations({
   choose: (name: string) => void
 }) {
   const objective = nextRoute(s, p)
+  const progress = personalRoute(s, p)
   const [kind, select] = useState(objective)
   const sections: RouteKind[] = []
   if (s.ops.checkpoints.length) sections.push('stamp')
@@ -73,6 +75,19 @@ export function Destinations({
   return (
     <Dialog title="撤离路线" close={close}>
       <div className="scroll-inner">
+        {progress && (
+          <div className="route-progress">
+            <strong>
+              个人进度 {progress.completed}/{progress.total}
+            </strong>
+            {progress.steps.map((step) => (
+              <span key={step.name} data-done={step.done}>
+                {step.done ? '✓ ' : '○ '}
+                {step.name}
+              </span>
+            ))}
+          </div>
+        )}
         {p.side === 'runner' && !p.escaped && !p.captured && (
           <div className="route-brief">
             <RouteIcon kind={objective} size={23} />

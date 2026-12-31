@@ -1,12 +1,32 @@
-import type { GameState, Modifiers } from '../game/types'
+import type { GameState, Modifiers, Player } from '../game/types'
 import { scanCost, scanBlock, price, turnSweep } from '../game/intel'
 import { depositOnHold, travelRules } from '../game/planner'
 import { lineName } from '../game/rail'
 import { cards } from '../game/cards'
 import { abilities } from '../game/abilities'
 import { roles } from '../game/roles'
-import { bulletin } from '../game/operations'
+import { bulletin, meetingGoal } from '../game/operations'
 import type { Alert } from './alerts'
+
+// Count completed objectives, not teammates. A stamp and a contact can be
+// earned on the same ride, in either order. Exits themselves are single-use.
+export function personalRoute(s: GameState, p: Player) {
+  if (p.side !== 'runner') return null
+  const contacts = meetingGoal(s)
+  const steps = [
+    ...(s.map.mode === 'relay' ? [{ name: '验票', done: p.ticket }] : []),
+    ...Array.from({ length: contacts }, (_, i) => ({
+      name: contacts > 1 ? '联络 ' + (i + 1) : '联络',
+      done: p.visits.length > i,
+    })),
+    { name: '撤离', done: p.escaped },
+  ]
+  return {
+    steps,
+    completed: steps.filter((step) => step.done).length,
+    total: steps.length,
+  }
+}
 
 const settlement: Record<NonNullable<Modifiers['after']>, string> = {
   grace: '未公开位置且在普通站结束时获得隐身。',

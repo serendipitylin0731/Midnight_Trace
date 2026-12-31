@@ -601,7 +601,6 @@ function GameView({ career, constrained }: { career: ReturnType<typeof useProfil
             s={s}
             player={player}
             human={human}
-            entries={entries}
             moves={moves}
             chosen={chosen}
             select={select}

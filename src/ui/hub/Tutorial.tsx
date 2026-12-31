@@ -13,7 +13,6 @@ import { Receipt, Scan } from '../Scan'
 import { useDialogOpen } from '../dialogs'
 import { tripForView, type Clip } from '../motion'
 import { phoneViewport } from '../phone'
-import { personalLogs } from '../session'
 import { Dialog, pad } from '../shared'
 import { sound } from '../sfx'
 import { byId } from './collection'
@@ -230,7 +229,6 @@ function Lesson({
             if (tab === 'intel' && action === 'scope') advance()
           }}
           dieSkin={byId[skin] ?? byId.taxi}
-          entries={personalLogs(s, actor.id)}
           speed={1}
           faster={noop}
           paused={false}

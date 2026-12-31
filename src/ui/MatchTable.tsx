@@ -1,17 +1,20 @@
 import type { ComponentProps, RefObject } from 'react'
 import { ChevronDown, Settings, ChevronRight, Map as MapIcon, House, Flag } from 'lucide-react'
 import { modes } from '../maps/catalog'
-import { roles } from '../game/roles'
+import { roles, teamName } from '../game/roles'
+import { score } from '../game/score'
 import { asset } from './assets'
 import { useTravelling } from './transit'
 import { Board } from './Board'
 import type { PaneSize } from './camera'
 import { Panel } from './Panel'
 import { Face, pad } from './shared'
+import { FactionMark } from './Look'
 import { Announcement, DieThrow } from './Feedback'
 import type { Clip } from './motion'
 import type { Alert } from './alerts'
 import './railDeck.css'
+import './teamScore.css'
 
 type TableProps = Omit<ComponentProps<typeof Panel>, 'scan' | 'watch'> & {
   humans: string[]
@@ -49,6 +52,8 @@ export function MatchTable({
   const { s, player, human, moves, chosen, select, confirm, rolling, show } = panel
   const viewer = player.id,
     active = s.players[s.turn]
+  const { escaped, caught, total, active: remaining, majority } = score(s)
+  const report = `队伍进度 · ${teamName.runner}撤离 ${escaped}/${total} · ${teamName.hunter}抓获 ${caught} 人 · 仍在场 ${remaining} 人`
   return (
     <>
       <header className="turn-deck">
@@ -123,6 +128,32 @@ export function MatchTable({
               </div>
             ))}
           </div>
+          <button
+            className="team-score"
+            onClick={() => show('roster')}
+            aria-label={report + ' · 查看队伍状态'}
+            aria-haspopup="dialog"
+            title={report + (stage ? '' : ` · ${teamName.runner}撤离 ${majority} 人即可获胜`)}
+          >
+            <span className="runner">
+              <FactionMark side="runner" />
+              <span>{teamName.runner}</span>
+              撤离
+              <b>
+                {escaped}
+                <small>/{total}</small>
+              </b>
+            </span>
+            <span className="hunter">
+              <FactionMark side="hunter" />
+              <span>{teamName.hunter}</span>
+              抓获
+              <b>
+                {caught}
+                <small>/{total}</small>
+              </b>
+            </span>
+          </button>
         </div>
         {/* During a lesson the usable controls live above the coaching mask. */}
         {!framing && (

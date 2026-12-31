@@ -6,10 +6,10 @@ import { price, scanCost, scanBlock } from '../game/intel'
 import { sightSummary, TurnDetails } from './TurnDetails'
 import { FactionMark } from './Look'
 import { Departures, noteForMove } from './Departures'
-import { meetingGoal } from '../game/operations'
+import { personalRoute } from './actionFacts'
 import { nextRoute, RouteIcon, routeColors } from './RouteIcon'
 import { SkillBar } from './Loadout'
-import { score, onBoard } from '../game/score'
+import { onBoard } from '../game/score'
 import { useState, useEffect, type CSSProperties } from 'react'
 import './actionBar.css'
 import { phoneViewport } from './phone'
@@ -34,12 +34,12 @@ import {
   X,
   MapPinned,
 } from 'lucide-react'
-import type { Player, GameState, Move, CardId, GameLog } from '../game/types'
+import type { Player, GameState, Move, CardId } from '../game/types'
 import { lineName } from '../maps/catalog'
 import { cards } from '../game/cards'
 import { roles } from '../game/roles'
 import { cardBlock, canUseCard } from '../game/engine'
-import { Dialog, ItemArt, items, Face, teamName, Lines, LogList, UnitName } from './shared'
+import { Dialog, ItemArt, items, Face, Lines } from './shared'
 
 interface Props {
   computer?: Computer
@@ -51,7 +51,6 @@ interface Props {
   human: boolean
   moves: Move[]
   chosen: Move | null
-  entries: GameLog[]
   confirm: (m: Move) => void
   select: (m: Move | null) => void
   throwDie: () => void
@@ -78,7 +77,6 @@ export function Panel({
   human,
   moves,
   chosen,
-  entries,
   confirm,
   select,
   throwDie,
@@ -111,22 +109,34 @@ export function Panel({
   }, [chosen, s.pending, end])
   const isMove = human && s.phase === 'move'
   const { vision, visible, nearby } = sightSummary(s, p)
-  const result = score(s)
+  const progress = personalRoute(s, p)
   const reason = scanBlock(s)
   const dice = escape ? s.settings.runnerDie : s.settings.hunterDie
   const reasons = human && detail ? cardBlock(s, detail) : '等待你的回合'
   const location = p.captured ? '已被抓获' : p.escaped ? '已撤离' : p.station
-  const turn = end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待行动'
-  const handHint = s.phase === 'roll' ? '掷骰后可用' : '可连续使用'
+  const turn = end ? '对局结束' : watch ? 'AI 观战' : human ? '你的回合' : '等待回合'
+  const handHint = !human ? '查看道具' : isMove ? '可连续使用' : '掷骰后可用'
   const fullSight = reachLabel(p.role, s.map) + ' · ' + nearby + ' 站有信号'
   const objective = nextRoute(s, p)
   const task = !escape
-    ? '阻止多数人撤离'
-    : objective === 'stamp'
-      ? '经过验票站'
-      : objective === 'meeting'
-        ? '停靠联络 ' + p.visits.length + '/' + meetingGoal(s)
-        : '停靠撤离点'
+    ? '查看拦截点'
+    : p.escaped
+      ? '已成功撤离'
+      : p.captured
+        ? '已被抓获'
+        : objective === 'stamp'
+          ? '经过验票站'
+          : objective === 'meeting'
+            ? '停靠联络站'
+            : '停靠撤离点'
+  const summary = progress
+    ? '个人进度 ' +
+      progress.completed +
+      '/' +
+      progress.total +
+      ' · ' +
+      progress.steps.map((step) => step.name + (step.done ? '已完成' : '未完成')).join('、')
+    : '个人抓获 ' + p.stats.catches + ' 人'
   const tip =
     human && !!p.prepaid
       ? '本站已预付 ' + p.prepaid + ' 点 · 起步换线可抵扣'
@@ -141,9 +151,9 @@ export function Panel({
               dice +
               ' 点，途中可以换线' +
               (p.bonus ? '（' + (p.bonus > 0 ? '+' : '') + p.bonus + ' 点）' : '')
-            : !onBoard(p)
-              ? '等待队友完成行动'
-              : teamName[active.side] + '行动中'
+            : onBoard(p)
+              ? '等待下一回合'
+              : location
   const tags = chosen ? noteForMove(s, p, chosen) : []
   const caution = tags.find((tag) => tag.startsWith('预警'))
   const route =
@@ -249,8 +259,10 @@ export function Panel({
             <button className="seat-log" onClick={() => show('log')} aria-label="查看全部对局动态">
               <Activity />
               <span>
-                <b>对局动态</b>
-                <LogList entries={entries.slice(-1)} state={s} />
+                <b>行动记录</b>
+                <small>
+                  行进 {p.stats.stops} 站 · 换乘 {p.stats.changes} 次
+                </small>
               </span>
               <ChevronRight />
             </button>
@@ -306,6 +318,7 @@ export function Panel({
                 '消耗 ' + scanCost(s.map) + ' 行动点和至少 ' + price(s, 'focus') + ' 点情报，余点可移动'
               }
             >
+              <span className="catch-tally">个人抓获 {p.stats.catches} 人</span>
               <Radar size={20} />
               <b>{reason ? '扫描记录' : '区域扫描'}</b>
               <small>{reason || scanCost(s.map) + ' 行动点 · 情报 ' + s.intel.energy + '/10'}</small>
@@ -316,13 +329,28 @@ export function Panel({
             className="mission"
             style={{ '--key-color': routeColors[objective] } as CSSProperties}
             onClick={() => show('destinations')}
-            title={'目标 · ' + task + ' · 撤离 ' + result.majority + ' 人获胜'}
+            title={summary + ' · ' + task + ' · 查看路线'}
+            aria-label={summary + ' · ' + task + ' · 查看路线'}
+            aria-haspopup="dialog"
           >
-            <RouteIcon kind={objective} size={24} />
-            <b>
-              撤离 {result.escaped}/{result.total}
+            <span className="mission-counter">
+              {progress ? '个人进度' : '个人抓获'}
+              <strong>
+                {progress ? progress.completed + '/' + progress.total : p.stats.catches + ' 人'}
+              </strong>
+            </span>
+            {progress && (
+              <span className="mission-steps" aria-hidden>
+                {progress.steps.map((step) => (
+                  <i key={step.name} className={step.done ? 'done' : ''} />
+                ))}
+              </span>
+            )}
+            <b className="mission-target">
+              <RouteIcon kind={objective} size={22} />
+              {task}
+              <ChevronRight size={14} />
             </b>
-            <small>{task}</small>
           </button>
         )}
         <section className="action" aria-label="当前行动">
@@ -346,7 +374,7 @@ export function Panel({
                     </strong>
                   </span>
                   <span>
-                    可用 <b>{s.points}</b>
+                    行动点 <b>{s.points}</b>
                   </span>
                   {chosen && (
                     <span className="fare-used">
@@ -391,7 +419,7 @@ export function Panel({
                   <div className="action-options">
                     <button onClick={() => setAll(true)}>
                       <MapPinned size={15} />
-                      可选路线 ({moves.length - 1})
+                      选路线 ({moves.length - 1})
                     </button>
                     <button onClick={() => select(moves[0])}>
                       {moves[0]?.deposit ? '待命预付 ' + moves[0].deposit + ' 点' : '原地待命'}
@@ -426,7 +454,8 @@ export function Panel({
             </div>
           ) : (
             <div className="ai-turn">
-              <span className="pulse-dot" /> <UnitName player={active} /> {paused ? '已暂停' : '正在行动…'}
+              <span className="pulse-dot" />{' '}
+              {paused ? '已暂停' : watch ? '观战中' : onBoard(p) ? '等待回合' : location}
               <button
                 className="speed-control"
                 title="切换电脑行动倍速"

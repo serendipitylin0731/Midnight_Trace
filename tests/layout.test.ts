@@ -6,6 +6,30 @@ import { boardFrame, clearLayout, getLayout, trackPath } from '../src/ui/layout'
 import { clearSearchIndex, findStops } from '../src/ui/lineIndex'
 import { network } from '../src/game/rail'
 
+test('远景下人物连续缩放，站名保留可读字号，选路仍能辨认自己的位置', () => {
+  const map = fullMaps.find((m) => m.name === '上海')!
+  const s = createGame(map, map.settings, 2702)
+  const units = visiblePlayers(s, 'runner')
+  const marked = [...s.meetings, ...s.exits, ...s.ops.checkpoints]
+  for (const [w, h] of [
+    [1440, 707],
+    [844, 266],
+  ]) {
+    const at = (z: number, reach: string[] = []) =>
+      getLayout(map, w, h, units, s.chances, z, marked, '', true, reach)
+    const a = at(1)
+    assert.ok(a.modelScale >= (h < 400 ? 0.58 : 0.79))
+    assert.ok(Math.abs(at(1.479).modelScale - at(1.481).modelScale) < 0.01)
+    const picking = at(1, [units[0].station, '人民广场'])
+    assert.ok(picking.modelScale >= 0.5)
+    for (const plane of [a, picking]) {
+      for (const n of [...marked, ...units.map((p) => p.station)])
+        assert.ok(plane.labels[n].font >= (h < 400 ? 13 : 14))
+      assert.ok(Object.values(plane.labels).every((l) => l.font >= (h < 400 ? 11 : 12)))
+    }
+  }
+})
+
 test('布局只缓存固定的地理位置，站名随缩放和可见角色更新', () => {
   for (const map of fullMaps) {
     const s = createGame(map, map.settings, 36081)

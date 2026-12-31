@@ -1,0 +1,56 @@
+.turn-deck .team-score {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--deck-paper);
+}
+.team-score > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 2px 0.6em;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--team) 13%, transparent), #36506a33);
+  border-left: 2px solid var(--team);
+  border-radius: 1px 4px 1px 1px;
+  white-space: nowrap;
+}
+.team-score > span > span {
+  color: var(--team);
+  font-weight: 650;
+  margin-right: 0.3em;
+}
+.team-score b {
+  color: var(--team);
+  font: 800 1.34em/1 var(--mono);
+}
+.team-score small {
+  color: #b5cade;
+  font-size: 0.8em;
+}
+.team-score:is(:hover, :focus-visible) > span {
+  background-color: #23405a;
+}
+@media (max-width: 1190px) {
+  .team-score > span > span {
+    display: none;
+  }
+}
+@media (max-width: 980px), (max-height: 580px) {
+  .turn-deck .team-score {
+    font-size: 11px;
+  }
+  .team-score > span {
+    padding: 1px 0.45em;
+    gap: 0.35em;
+  }
+  .turn-deck .timeline .order.many {
+    gap: 3px;
+  }
+}
+@media (max-width: 799px) {
+  .turn-deck .match-insignia {
+    display: none;
+  }
+}

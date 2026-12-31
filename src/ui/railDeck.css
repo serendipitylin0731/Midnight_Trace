@@ -176,16 +176,20 @@
   box-shadow: 0 8px 24px #01071496;
 }
 .rail-deck .station .stop-label {
-  stroke: #061325;
+  stroke: #030e1d;
+}
+.rail-deck .pawn-stage .figures {
+  filter: drop-shadow(0 1px 1px #020918) drop-shadow(0 0 1.5px #e1f6ff91);
 }
 .rail-deck
   .picking
   .station:not([data-reach], [data-sight='signal']):not(:hover, :focus-visible)
   .stop-label:not([data-important]) {
-  opacity: 0.72;
+  opacity: 0.88;
 }
 .rail-deck .picking .station[data-reach] .stop-label {
   fill: #ffe894;
+  pointer-events: bounding-box;
 }
 .rail-deck .station:hover .stop-label {
   fill: #fff;
@@ -201,6 +205,47 @@
 }
 .rail-deck .board .legend > span {
   white-space: nowrap;
+}
+.rail-deck .board[data-compact-hud] .legend {
+  padding: 6px 9px;
+  gap: 5px;
+}
+.rail-deck .board[data-compact-hud] .legend > span {
+  font-size: 0;
+  gap: 0;
+}
+.rail-deck .board[data-compact-hud] .legend > :is(b, span:nth-child(-n + 2), span:nth-last-child(-n + 2)),
+.rail-deck .board[data-compact-hud] .dispatch-button :is(span, svg:last-child) {
+  display: none;
+}
+.rail-deck .board[data-compact-hud] .legend::after {
+  content: '图例';
+  color: #e0eeff;
+  font-size: 12px;
+}
+.rail-deck .board[data-compact-hud] .layer-control {
+  left: 8px;
+  top: 8px;
+}
+.rail-deck .board[data-compact-hud] .history:not(.candidates) {
+  display: grid;
+  justify-items: end;
+  top: 8px;
+  right: 8px;
+  font-size: 12px;
+  max-width: min(40%, 270px);
+  padding: 0;
+}
+.sighting-toggle {
+  color: inherit;
+  gap: 5px;
+  padding: 8px;
+}
+.sighting-toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.sighting-toggle + span {
+  padding: 0 10px 10px;
 }
 
 /* Match controls and the active seat's faction colours. */
