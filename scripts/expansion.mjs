@@ -1404,6 +1404,7 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
   const stages = []
   const visited = []
   const saved = await read(current)
+  let balance = (await read()).heroes.coins
   for (let i = 0; i < 50; i++) {
     await q('[data-coached], .finish-lesson, .reward-actions').first().waitFor()
     const action = await q('.academy').getAttribute('data-step')
@@ -1411,15 +1412,20 @@ async function finishLessons({ page, q, click, read }, phone = false, start = 0)
     visited.push(action)
     if (action === 'done') {
       stages.push(part)
-      assert.equal((await read()).story.lesson, part + 1)
+      const profile = await read()
+      assert.equal(profile.story.lesson, part + 1)
       if (start === 0) {
         const hero = lessonRecruit(part)
         if (hero) assert.match(await q('.reward-body').innerText(), new RegExp(roles[hero].name))
         const prize = trainingPrize(part)
+        prize.coins = profile.heroes.coins - balance
+        assert.ok(prize.coins >= 17 && prize.coins <= 23)
+        balance = profile.heroes.coins
         for (const kind of ['chips', 'manuals', 'tickets', 'coins'])
           if (prize[kind]) assert.equal(await q('[data-reward=' + kind + '] b').innerText(), '+' + prize[kind])
         await click('.reward-actions button')
       } else {
+        assert.equal(profile.heroes.coins, balance)
         await q('.lesson-finish').waitFor()
         assert.equal(await q('.reward-body, .reward-actions').count(), 0)
         assert.match(await q('.lesson-result').innerText(), /重练完成.*无奖励/)
@@ -1792,10 +1798,12 @@ async function stageResult() {
     const { page, q, click, read } = await finishStage(attempt)
     const { earned, previous, claimed, amount } = attempt
     assert.equal(await q('.dialog[aria-label="主线首通奖励"]').count(), 0)
-    assert.equal(await q('[data-reward=coins] b').innerText(), '+20')
+    const coins = Number(await q('[data-reward=coins] b').innerText())
+    assert.ok(coins >= 17 && coins <= 23)
     assert.equal(await q('[data-reward=material]').count(), amount)
     assert.equal(await q('[data-reward]').count(), 1 + amount)
     const record = await read()
+    assert.equal(record.matches[0].coins, coins)
     assert.equal(record.matches[0].challenge.earned, earned)
     assert.equal(record.story.flags[t.id], previous | earned)
     assert.deepEqual(record.story.claimed, claimed ? [t.id] : [])
@@ -1810,9 +1818,11 @@ async function stageResult() {
       await click('.auto-stage')
       await click('.confirm-auto')
       await q('.dialog[aria-label="代理完成"]').waitFor()
-      assert.equal(await q('[data-reward=coins] b').innerText(), '+20')
+      const batch = Number(await q('[data-reward=coins] b').innerText())
+      assert.ok(batch >= 17 && batch <= 23)
       assert.equal(await q('[data-reward=tickets]').count(), 0)
       expected = await read()
+      assert.equal(expected.heroes.coins - record.heroes.coins, batch)
       assert.deepEqual(expected.story, record.story)
       assert.deepEqual(expected.matches, record.matches)
       assert.equal(staminaAt(expected.staminaFullAt, Date.now()), staminaCap - stageCost(t))

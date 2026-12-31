@@ -16,6 +16,7 @@ import {
   trainingPrize,
 } from '../src/ui/hub/campaign'
 import { conditions } from '../src/ui/hub/endgame'
+import { coinLabel, coinRange } from '../src/ui/hub/coinRewards'
 import {
   loot,
   materialById,
@@ -27,9 +28,18 @@ import {
 
 const mission = (id: string) => roles[id].name
 const rewards = [...lessons.map((_, i) => trainingPrize(i)), ...stages.map((t) => prizeFor(t, true))]
-const total = rewards.reduce((a, r) => supply(a, r), loot())
-const summary = (r: Supplies) =>
-  [r.tickets + ' 张零时车票', r.coins + ' 枚行程币', r.manuals + ' 本手册', r.chips + ' 枚芯片'].join('、')
+function summary(...prizes: Supplies[]) {
+  const r = prizes.reduce((a, prize) => supply(a, prize), loot())
+  const ranges = prizes.map((prize) => coinRange(prize.coins))
+  const min = ranges.reduce((sum, range) => sum + range.min, 0)
+  const max = ranges.reduce((sum, range) => sum + range.max, 0)
+  return [
+    r.tickets + ' 张零时车票',
+    min + '–' + max + ' 枚行程币',
+    r.manuals + ' 本手册',
+    r.chips + ' 枚芯片',
+  ].join('、')
+}
 const materials = (r: Supplies) =>
   stockEntries(r.stock)
     .map(([k, n]) => materialById[k].name + ' ×' + n)
@@ -44,7 +54,7 @@ const table = [
   '主线共有 ' +
     rewards.length +
     ' 关。教学首通和其余关卡的单局三星首通奖励合计 ' +
-    summary(total) +
+    summary(...rewards) +
     '，另有五个系列的专用材料。每关首次奖励只结算一次。任务奖励单独领取。',
   '',
   '第一章起，挑战主线关卡消耗体力。体力上限为 ' +
@@ -55,12 +65,12 @@ const table = [
   '',
   '第一章起，星级只看你操控的特员，队友表现和阵营胜负不影响判定。达成主目标即可过关并解锁代理。首次手动在同一局完成三个个人目标时，发放该关的三星首通奖励。分多局累计的星星只计入进度。',
   '',
-  '一星、二星通关，领过首通奖励后的再次通关，以及代理均结算常规奖励。代理与手动挑战消耗相同的体力。常规奖励必得行程币，并有机会获得一件材料，每日不限件数。下表列出每件材料的掉落率，其余概率为仅获行程币。',
+  '一星、二星通关，领过首通奖励后的再次通关，以及代理均结算常规奖励。代理与手动挑战消耗相同的体力。行程币在标明的区间内逐局随机发放，代理多次时逐局抽取后合计。常规奖励另有机会获得一件材料，每日不限件数。下表列出每件材料的掉落率，其余概率为仅获行程币。',
   '',
   '## 第零章 · ' + chapters[0][0],
   '',
   '每两节合计获得 ' +
-    summary(supply(rewards[0], rewards[1])) +
+    summary(rewards[0], rewards[1]) +
     '，另得表中的材料和一名 A 级特员。已拥有时获得同名卡，可在背包中用于特员调货。教学关不消耗体力，仅首通发放奖励，重练无掉落，不支持代理。',
   '',
   '|关卡|实操|首通特员|首通材料|',
@@ -94,9 +104,9 @@ for (const [n, [title, tag]] of chapters.entries()) {
       '。章末三星首通得 ' +
       summary(prizeFor(end, true)) +
       '。另有表中材料。普通关和章末关的常规奖励分别为 ' +
-      prizeFor(regular, false).coins +
+      coinLabel(prizeFor(regular, false).coins) +
       '、' +
-      prizeFor(end, false).coins +
+      coinLabel(prizeFor(end, false).coins) +
       ' 枚行程币。',
     '',
     '|关卡|消耗体力|地图 · 剩余轮数|阵营 · 局势|推荐人选|过关目标|附加目标|三星首通材料|常规材料掉落率|',

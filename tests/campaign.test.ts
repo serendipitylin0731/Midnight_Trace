@@ -65,7 +65,7 @@ test('八个短练习分别用正式行动结算，验票只需经过，联络�
     if (part === 6) assert.ok(actor.ticket && !end.ops.checkpoints.includes(actor.station))
   }
 })
-test('教学末段以 2/3 多数撤离结算，奖励总量延续旧版并迁移进度', () => {
+test('教学末段以 2/3 多数撤离结算，逐节首通结算并迁移进度', () => {
   const last = roll(trainingBoard(7))
   const finish = move(last, itinerary(last, 7)!)
   assert.equal(finish.winner, 'runner')
@@ -77,7 +77,7 @@ test('教学末段以 2/3 多数撤离结算，奖励总量延续旧版并迁移
   for (const [part, list] of instructions.entries()) {
     assert.equal(list.at(-1)?.action, 'done')
     assert.equal(updateProfile(p, { type: 'lesson', part: part + 1 }, now), p)
-    p = updateProfile(p, { type: 'lesson', part }, now)
+    p = updateProfile(p, { type: 'lesson', part }, now, () => (part % 2 ? 0.999 : 0))
     assert.equal(p.story.lesson, part + 1)
     assert.equal(updateProfile(p, { type: 'lesson', part }, now), p)
   }
@@ -279,7 +279,7 @@ test('单局三星才发首通，分局累计三星后仍可领取一次，锁�
   actor.stats.skills = 1
   const second = settleStage(first.story, first.heroes, { ...game, runId: 'reward-1' })
   assert.equal(second.report?.earned, 3)
-  assert.deepEqual(second.heroes, supply(first.heroes, { coins: 20, stock: { 'speed-1': 1 } }))
+  assert.deepEqual(second.heroes, supply(first.heroes, { coins: 19, stock: { 'speed-1': 1 } }))
   actor.stats.skills = 0
   actor.stats.stops = 4
   const split = settleStage(second.story, second.heroes, { ...game, runId: 'split' })
@@ -291,7 +291,7 @@ test('单局三星才发首通，分局累计三星后仍可领取一次，锁�
   const full = settleStage(checkedStory(split.story), split.heroes, { ...game, runId: 'full' })
   assert.equal(full.report?.added, 0)
   assert.equal(full.report?.firstPrize, true)
-  assert.deepEqual(full.heroes, supply(split.heroes, prizeFor(t, true)))
+  assert.deepEqual(full.heroes, supply(split.heroes, { ...prizeFor(t, true), coins: 56 }))
   const again = settleStage(checkedStory(full.story), full.heroes, game)
   assert.equal(again.report?.firstPrize, undefined)
   assert.deepEqual(again.heroes, supply(full.heroes, { coins: 20 }))

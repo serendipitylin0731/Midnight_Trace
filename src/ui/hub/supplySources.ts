@@ -11,6 +11,7 @@ import {
   type Story,
 } from './campaign'
 import { bestMaps, fieldPayout } from './drops'
+import { coinRange } from './coinRewards'
 import { todayChips } from './heroes'
 import { materialById, tierNames, branches, type Material } from './materials'
 import { currencies, type SupplyId } from './store'
@@ -84,10 +85,14 @@ export function fieldSources(id: UpgradeItem, games: number) {
     return {
       title: '实战 · 大型地图收益较高',
       note: '',
-      rows: rows.map(({ board }) => ({
-        title: board.title,
-        value: fieldPayout(board, 'loss')[id] + '–' + fieldPayout(board, 'win')[id],
-      })),
+      rows: rows.map(({ board }) => {
+        const low = fieldPayout(board, 'loss')[id]
+        const high = fieldPayout(board, 'win')[id]
+        return {
+          title: board.title,
+          value: id === 'coins' ? coinRange(low).min + '–' + coinRange(high).max : low + '–' + high,
+        }
+      }),
     }
   }
   const rows = bestMaps(id).map(({ title, chance }) => ({ title, value: chance + '%' }))

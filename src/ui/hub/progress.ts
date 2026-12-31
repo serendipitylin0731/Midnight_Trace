@@ -36,6 +36,7 @@ import { emptyPassport, stamp } from '../passport'
 import type { Session } from '../session'
 import { fillOrder, type Purchases, type Order } from './store'
 import { fieldPayout, mapDrops } from './drops'
+import { rollCoins } from './coinRewards'
 import { craft, components, credits, loot, type Material } from './materials'
 import {
   type Inventory,
@@ -382,13 +383,14 @@ function add(t: Totals, people: Player[], e: Entry, counts: Actions): Totals {
   return next
 }
 export function matchReward(match: Session, result: Entry['result'], freeGames: number, h?: Heroes) {
-  const { coins, manuals, rolls } = fieldPayout(match.s.map, result)
+  const runId = match.runId ?? String(match.seed)
+  const { coins, manuals, rolls } = rollCoins(fieldPayout(match.s.map, result), runId)
   const actors = [...new Set(match.s.players.filter((v) => match.humans.includes(v.id)).map((v) => v.role))]
   let reward = loot({
     coins,
     manuals,
     chips: todayChips(freeGames).next,
-    stock: mapDrops(match.s.map, match.runId ?? String(match.seed), rolls),
+    stock: mapDrops(match.s.map, runId, rolls),
   })
   const expert = h && actors.sort((a, b) => (h.units[b]?.level ?? 0) - (h.units[a]?.level ?? 0))[0]
   if (expert && (h?.units[expert]?.level ?? 0) > 1)
@@ -551,8 +553,10 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       const staminaFullAt = Math.max(now, p.staminaFullAt) + cost * staminaInterval
       if (action.type === 'enterStage') return { ...p, staminaFullAt }
       let heroes = p.heroes
-      for (let i = 0; i < count; i++)
-        heroes = supply(heroes, prizeFor(stage, false, Math.floor(random() * 100)))
+      for (let i = 0; i < count; i++) {
+        const prize = prizeFor(stage, false, Math.floor(random() * 100))
+        heroes = supply(heroes, rollCoins(prize, random))
+      }
       return { ...p, heroes, staminaFullAt }
     }
     case 'lesson': {
@@ -561,7 +565,7 @@ export function updateProfile(current: Profile, action: Action, now: number, ran
       if (action.part !== p.story.lesson) return p
       const lesson = action.part + 1
       const id = lessonRecruit(action.part)
-      const supplies = supply(p.heroes, trainingPrize(action.part))
+      const supplies = supply(p.heroes, rollCoins(trainingPrize(action.part), random))
       return {
         ...p,
         story: { ...p.story, lesson, course: 2 },

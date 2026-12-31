@@ -12,6 +12,7 @@ import {
   tutorialParts,
 } from '../src/ui/hub/campaign'
 import { startStage } from '../src/ui/hub/endgame'
+import { coinLabel, rollCoins } from '../src/ui/hub/coinRewards'
 import { awardFor } from '../src/ui/hub/rewards'
 import { score } from '../src/game/score'
 import { emptyPassport } from '../src/ui/passport'
@@ -86,6 +87,21 @@ test('教学免费且重练无奖励，普通关进入时扣体力，结算不�
   assert.equal(free.staminaFullAt, empty.staminaFullAt)
   assert.equal(stageCost(stages[7]), 18)
 })
+test('行程币在预览范围内逐枚抽取，代理区间按单次上下限累加', () => {
+  assert.equal(coinLabel(0), '0')
+  assert.equal(coinLabel(20, 10), '170–230')
+  for (const [coins, min, max] of [
+    [10, 8, 12],
+    [20, 17, 23],
+    [30, 26, 34],
+    [40, 35, 45],
+    [60, 52, 68],
+  ]) {
+    assert.equal(coinLabel(coins), min + '–' + max)
+    for (let n = min; n <= max; n++)
+      assert.equal(rollCoins({ coins }, () => (n - min + 0.5) / (max - min + 1)).coins, n)
+  }
+})
 test('一星即可代理，逐次计费和掉落，不受原材料上限影响且不能补星或刷新战绩', () => {
   let p = newProfile(now)
   for (let part = 0; part < tutorialParts; part++) p = updateProfile(p, { type: 'lesson', part }, now)
@@ -94,11 +110,14 @@ test('一星即可代理，逐次计费和掉落，不受原材料上限影响�
   const cleared = updateProfile(p, chapterResult(p, 'first'), now)
   for (const count of [0, -1, 0.5, NaN, 11])
     assert.equal(updateProfile(cleared, { ...proxy, count }, now), cleared)
-  let rolls = 0
-  const next = updateProfile(cleared, proxy, now, () => (++rolls === 2 ? 0.99 : 0))
-  assert.equal(rolls, 10)
+  // Material and coin rolls are independent, even within one batch.
+  const rolls = Array.from({ length: 10 }, (_, i) => [i === 1 ? 0.99 : 0, i === 0 ? 0.99 : 0]).flat()
+  const next = updateProfile(cleared, proxy, now, () => rolls.shift()!)
+  assert.equal(rolls.length, 0)
   assert.equal(staminaAt(next.staminaFullAt, now), 0)
-  assert.equal(next.heroes.coins, cleared.heroes.coins + 200)
+  const coins = 23 + 9 * 17
+  assert.equal(next.heroes.coins, cleared.heroes.coins + coins)
+  assert.equal(awardFor(cleared, next, proxy)?.items.find((i) => i.kind === 'coins')?.amount, coins)
   assert.equal(next.heroes.tickets, cleared.heroes.tickets)
   assert.equal(next.heroes.stock['speed-1'], (cleared.heroes.stock['speed-1'] ?? 0) + 9)
   assert.equal(next.story, cleared.story)
@@ -291,7 +310,10 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   const completed = updateProfile(p, done, now)
   assert.equal(JSON.stringify(match.s), before)
   assert.equal(p.xp, 0)
-  assert.equal(completed.heroes.coins, 60)
+  const coins = completed.matches[0].coins
+  assert.ok(coins >= 52 && coins <= 68)
+  assert.equal(completed.matches[0].payouts?.coins, coins)
+  assert.equal(completed.heroes.coins, coins)
   assert.equal(completed.xp, 140)
   assert.equal(completed.matches[0].result, 'win')
   assert.equal(completed.matches[0].time, 147000)
@@ -312,7 +334,7 @@ test('结算一次记一局，只累计真人行动，重载、观战和未完�
   assert.deepEqual(persisted, completed)
   assert.equal(updateProfile(persisted, done, now), persisted)
   const nextDay = updateProfile(completed, { type: 'refresh' }, day(29))
-  assert.equal(nextDay.heroes.coins, 110)
+  assert.equal(nextDay.heroes.coins, coins + 50)
   assert.equal(nextDay.xp, 290)
   assert.deepEqual(
     unclaimed(nextDay).map((q) => q.id),
@@ -327,7 +349,8 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.stats.wins + p.stats.draws, 0)
   assert.equal(p.matches[0].result, 'mixed')
   assert.equal(p.xp, 100)
-  assert.equal(p.heroes.coins, 40)
+  const shared = p.heroes.coins
+  assert.ok(shared >= 35 && shared <= 45)
   assert.equal(p.stats.stops, 29)
   assert.equal(p.stats.catches, 1)
   assert.equal(p.stats.probes, 1)
@@ -344,7 +367,8 @@ test('同屏共享对局与个人计数，双方都有人时排除阵营胜率�
   assert.equal(p.matches[0].result, 'loss')
   assert.equal(p.matches[0].side, 'hunter')
   assert.equal(p.matches[0].xp, 100)
-  assert.equal(p.heroes.coins, 70)
+  const earned = p.heroes.coins - shared
+  assert.ok(earned >= 26 && earned <= 34)
   assert.deepEqual(roundTrip(p), p)
 })
 test('同一种子新对局独立记分，委托票仅首次增加 50 经验，不额外发券', () => {
@@ -352,13 +376,16 @@ test('同一种子新对局独立记分，委托票仅首次增加 50 经验，�
   const second = result(['runner1'], 'wuhan')
   assert.equal(g.seed, second.seed)
   assert.notEqual(g.runId, second.runId)
+  g.runId = 'field-A'
+  second.runId = 'field-B'
   const one = updateProfile(newProfile(now), { type: 'settle', match: g }, now)
   const two = updateProfile(one, { type: 'settle', match: second }, now)
   assert.deepEqual(one.record.newTickets, ['wuhan-runner'])
   assert.deepEqual(two.record.tickets, ['wuhan-runner'])
   assert.deepEqual(two.record.newTickets, [])
-  assert.equal(one.heroes.coins, 60)
-  assert.equal(two.heroes.coins, 120)
+  assert.equal(one.heroes.coins, 61)
+  assert.equal(two.matches[0].coins, 59)
+  assert.equal(two.heroes.coins, 61 + 59)
   assert.equal(one.matches[0].xp - two.matches[0].xp, 50)
   assert.equal(two.matches.length, 2)
   assert.deepEqual(roundTrip(two), two)

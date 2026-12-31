@@ -87,7 +87,9 @@ test('升级提示区分首通、未开放、重玩及每天的实战补给', ()
     assert.equal(rows.length, 3)
     for (const { title, value } of rows) {
       const { board } = boards.find((b) => b.board.title === title)!
-      assert.equal(value, [fieldPayout(board, 'loss')[id], fieldPayout(board, 'win')[id]].join('–'))
+      const expected =
+        id === 'coins' ? '26–68' : [fieldPayout(board, 'loss')[id], fieldPayout(board, 'win')[id]].join('–')
+      assert.equal(value, expected)
     }
   }
 })

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { stockEntries, type Material, type Supplies } from './materials'
 import type { Profile } from './progress'
 import { Coin } from './Resources'
+import { coinLabel } from './coinRewards'
 import { SupplyArt } from './SupplyArt'
 import { itemInfo, storySources, fieldSources, type UpgradeItem } from './supplySources'
 import './upgradeCosts.css'
@@ -31,7 +32,7 @@ export function StageSources({ id, profile }: { id: UpgradeItem; profile: Profil
             {best.map(({ code, status, repeat, stamina }) => (
               <span key={code}>
                 <b>{code}</b>
-                <strong>{id === 'coins' ? '×' + repeat : repeat + '%'}</strong>
+                <strong>{id === 'coins' ? '×' + coinLabel(repeat) : repeat + '%'}</strong>
                 <small>{status === '已通关' ? '可代理 · ' + stamina + '体力' : status}</small>
               </span>
             ))}
@@ -40,7 +41,8 @@ export function StageSources({ id, profile }: { id: UpgradeItem; profile: Profil
       )}
       {first && (
         <div className="first-source">
-          {first.code.startsWith('0-') ? '教学首通' : '单局三星首通'}　{first.code} <b>×{first.amount}</b>
+          {first.code.startsWith('0-') ? '教学首通' : '单局三星首通'}　{first.code}
+          <b>×{id === 'coins' ? coinLabel(first.amount) : first.amount}</b>
           <small>{first.status === '已通关' ? '可再战' : first.status}</small>
         </div>
       )}

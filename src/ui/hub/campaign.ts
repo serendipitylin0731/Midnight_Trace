@@ -7,6 +7,7 @@ import type { Session } from '../session'
 import { files, type Brief, type Goal } from './missions'
 import { credits, loot, components, materialKey, type Family, type Material, type Tier } from './materials'
 import { lessonHeroes, supply, type CardResult, type Heroes, type Supplies } from './heroes'
+import { rollCoins } from './coinRewards'
 
 export const chapters = [
   ['零点试车', '第一次进站，学会在地下铁里消失。'],
@@ -270,7 +271,8 @@ export function settleStage(
   if (!earned) return { story, heroes, report }
   const first = earned === 7 && !firstPrizeClaimed(story, stage.id)
   if (first) report.firstPrize = true
-  const roll = first ? undefined : random({ seed: daySeed(`replay:${stage.id}:${g.runId ?? g.seed}`) }, 100)
+  const runId = g.runId ?? String(g.seed)
+  const roll = first ? undefined : random({ seed: daySeed(`replay:${stage.id}:${runId}`) }, 100)
   const claimed = story.claimed ?? Object.keys(story.flags)
   return {
     story:
@@ -281,7 +283,7 @@ export function settleStage(
             claimed: first ? [...claimed, stage.id] : claimed,
           }
         : story,
-    heroes: supply(heroes, prizeFor(stage, first, roll)),
+    heroes: supply(heroes, rollCoins(prizeFor(stage, first, roll), runId)),
     report,
   }
 }

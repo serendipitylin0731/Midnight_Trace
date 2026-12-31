@@ -62,6 +62,7 @@ import { cityScene } from './cities'
 import { Loot, MaterialIcon } from './Resources'
 import { materialById } from './materials'
 import { currencies } from './store'
+import { coinLabel } from './coinRewards'
 
 export function Rating({ mask }: { mask: number }) {
   return (
@@ -177,7 +178,7 @@ function AutoStage({
           {stage.id}　{stage.title}
         </h3>
         <p>
-          每次消耗 {cost} 体力，必得 {coins} {currencies.coins}
+          每次消耗 {cost} 体力，随机获得 {coinLabel(coins)} 枚{currencies.coins}
           。材料按常规概率逐次结算。代理不补星，不领取三星首通奖励。
         </p>
         <div className="order-stepper">
@@ -205,7 +206,7 @@ function AutoStage({
         <p>
           {total > stamina
             ? '体力不足'
-            : `消耗 ${total} 体力　·　剩余 ${stamina - total}　·　必得 ${count * coins} ${currencies.coins}`}
+            : `消耗 ${total} 体力　·　剩余 ${stamina - total}　·　共获 ${coinLabel(coins, count)} 枚${currencies.coins}`}
         </p>
         <div>
           <button className="metal-btn" onClick={close}>
@@ -508,7 +509,7 @@ export function StoryPage({
                   </p>
                   <div className="mission-loot">
                     <b>{prizeTaken ? '重访' : '三星首通'}</b>
-                    <Loot value={prizeFor(choice, !prizeTaken)} labels />
+                    <Loot value={prizeFor(choice, !prizeTaken)} labels previewCoins />
                   </div>
                   <p className="mission-rule">
                     {prizeTaken
@@ -526,7 +527,7 @@ export function StoryPage({
                     <b>常规掉落 · {drops.reduce((sum, item) => sum + item.chance, 0)}% 获得一件</b>
                     <span>
                       手动与代理同概率
-                      {!prizeTaken && ` · ${currencies.coins} ×${prizeFor(choice, false).coins}`}
+                      {!prizeTaken && ` · ${currencies.coins} ×${coinLabel(prizeFor(choice, false).coins)}`}
                     </span>
                   </div>
                   <ul>
@@ -596,7 +597,11 @@ export function StoryPage({
                       <ChevronRight size={17} />
                     </button>
                   )}
-                  {cleared ? <small>免费重练 · 无奖励</small> : <Loot value={trainingPrize(part)} />}
+                  {cleared ? (
+                    <small>免费重练 · 无奖励</small>
+                  ) : (
+                    <Loot value={trainingPrize(part)} previewCoins />
+                  )}
                 </>
               )}
               <div className={choice ? 'stage-actions' : 'lesson-actions'}>

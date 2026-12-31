@@ -78,7 +78,8 @@ test('教学每一节都发放单独的首通收据，满级特员也发放同�
     }
     assert.equal(items.chips ?? 0, i % 2)
     assert.equal(items.manuals, 1 + (i % 2))
-    assert.equal(items.coins, 20)
+    assert.ok(items.coins >= 17 && items.coins <= 23)
+    assert.equal(items.coins, next.heroes.coins - p.heroes.coins)
     assert.equal(items.tickets ?? 0, i % 2)
     assert.equal(items.material, 1)
     assert.equal(submit(next, action).receipt, undefined)
@@ -120,6 +121,8 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
   const first = finish(true)
   const { next, receipt, items } = submit(p, first)
   assert.equal(receipt?.title, '主线首通奖励')
+  assert.ok(items.coins >= 44 && items.coins <= 56)
+  assert.equal(items.coins, next.heroes.coins - p.heroes.coins)
   assert.equal(items.tickets, prizeFor(t, true).tickets)
   assert.equal(items.hero, undefined)
   assert.equal(items.material, 2)
@@ -127,7 +130,7 @@ test('主线首通、重玩、失败的奖励区分，发放按真实增量核�
   const revisit = finish(true)
   revisit.match.runId = 'reward-1'
   const hit = submit(next, revisit)
-  assert.deepEqual(hit.items, { coins: 20, material: 1 })
+  assert.deepEqual(hit.items, { coins: 19, material: 1 })
   assert.equal(submit(hit.next, revisit).receipt, undefined)
   const miss = finish(true)
   miss.match.runId = 'reward-2'

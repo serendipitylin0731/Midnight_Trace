@@ -1,5 +1,6 @@
 import { asset } from '../assets'
 import { currencies } from './store'
+import { coinLabel } from './coinRewards'
 import { useTicketTime } from './localClock'
 import { branches, materialById, stockEntries, tierNames, type Material } from './materials'
 import { SupplyArt } from './SupplyArt'
@@ -70,7 +71,15 @@ export function TicketIcon({ large = false }: { large?: boolean }) {
     </svg>
   )
 }
-export function Loot({ value, labels = false }: { value: Partial<Supplies>; labels?: boolean }) {
+export function Loot({
+  value,
+  labels = false,
+  previewCoins = false,
+}: {
+  value: Partial<Supplies>
+  labels?: boolean
+  previewCoins?: boolean
+}) {
   return (
     <span className="resource-row">
       {!!value.tickets && (
@@ -82,7 +91,7 @@ export function Loot({ value, labels = false }: { value: Partial<Supplies>; labe
       {!!value.coins && (
         <span title={currencies.coins}>
           <Coin />
-          {labels && currencies.coins + ' '}×{value.coins}
+          {labels && currencies.coins + ' '}×{previewCoins ? coinLabel(value.coins) : value.coins}
         </span>
       )}
       {!!value.manuals && (
